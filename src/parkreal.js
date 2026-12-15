@@ -990,6 +990,7 @@ const parkEstate=(()=>{
    const view=camera.position;
    if(typeof detailOffices==='function')detailOffices(view);
    D4Office.draw?.(view);
+   D4Identity.update(view);
    for(const d of panes){
      const r=d.range||65;
      if(d.o.dead||d.o.falling||abs(d.y-view.y)>max(24,r*.479)||abs(d.x-view.x)>r||abs(d.z-view.z)>r)continue;
@@ -1111,12 +1112,16 @@ const parkEstate=(()=>{
  function westWindows(d,l,u,y,w,h,j,clear){
     const {f}=d,shade=[0x565860,0x5a5b61,0x595b62,0x5c5c63][(j+l)%4];
     const pier=0x67696e,alloy=0xb4b9bd,ink=0x30363e;
-    const bottom=l===1?1.355:.537,top=h-.337,glassH=top-bottom;
+    const sign=l===4&&(j<2||j>=8);
+    const bottom=sign?.261:l===1?1.355:.537,top=sign?1.715:h-.337,glassH=top-bottom;
     const o=clear?d.clear(l,'wall',u,y+h*.5,0,w+.009,h-.021,.304,121)
       :d.p(l,'wall',u,y+h*.5,-.082,w+.009,h-.021,.163,shade,48,0,3,2);
     const pitch=w/3,ww=clear?1.267:1.019;
     f(o,u,y+bottom*.5,.064,w+.008,bottom,.198,shade,48,0,0,0,3,1);
-    f(o,u,y+h-.168,.064,w+.008,.341,.198,shade,48);
+    if(sign){
+      f(o,u,y+(top+h)*.5,.064,w+.008,h-top+.005,.198,0x49454a,48,0,0,0,3,1);
+      D4Identity.west(d,o,u,y,w,j)
+    }else f(o,u,y+h-.168,.064,w+.008,.341,.198,shade,48);
     f(o,u,y+h-.012,.166,w+.013,.036,.037,0x383d43,5);
     if(l===1){
       f(o,u,y+.025,.196,w+.021,.133,.254,0x33383e,5);
@@ -3325,6 +3330,7 @@ const parkEstate=(()=>{
  }
  function build(){
    stairAdvice=null;
+   D4Identity.reset();
     if(typeof D4Access!=='undefined')D4Access.reset();
    parkStops.length=0;
    low.length=high.length=wings.length=seats.length=doors.length=extras.length=panes.length=sliders.length=spinners.length=0;

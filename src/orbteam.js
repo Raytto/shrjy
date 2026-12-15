@@ -2,9 +2,9 @@
 // State belongs to a single city run, including a temporary visit to free play.
 const OrbTeam=(()=>{
  const slots=[null,null,null],fx=[],supply=[],sea=['泡泡鳐','灯笼团子'];
- const aqua=0x38e6bd,amber=0xffca59;
+ const aqua=0x38e6bd,amber=0xffca59,personChance=.81;
  const fullText='你已收服满三个，不能再携带更多。先选一格放出来吧！';
- let count=10,selection=-1,serial=0,cooldown=0,shot=null,pending=false,spawnIn=0;
+ let count=10,selection=-1,serial=0,cooldown=0,shot=null,pending=false,spawnIn=0,metCoder=false;
  const held=()=>!!guard&&!vehicle&&guard.slot===4&&guard.orbMode!==false&&!race?.cup;
  const selected=()=>held()&&selection>=0?slots[selection]:null;
  const seal=()=>({id:'dragon',name:'烬羽 · 龙盘',color:0xff8d36,kind:'dragon'});
@@ -13,7 +13,7 @@ const OrbTeam=(()=>{
   if(guard)guard.orbVersion=serial
  }
  function reset(){
-  slots.fill(null);fx.length=supply.length=0;selection=-1;count=10;shot=null;cooldown=0;spawnIn=4;pending=false;
+  slots.fill(null);fx.length=supply.length=0;selection=-1;count=10;shot=null;cooldown=0;spawnIn=4;pending=metCoder=false;
   if(typeof OrbView!=='undefined')OrbView.clear();
   changed()
  }
@@ -81,6 +81,23 @@ const OrbTeam=(()=>{
  function fish(kind,color){
   const id=kind==='fish1'?0:1;
   return store({id:kind,kind,name:sea[id],color,group:'mob'})
+ }
+ // The surface simulation is suspended in transit. Settle the local throw on
+ // impact, without disturbing the equipped item or any pending street cast.
+ function stationBlock(){
+  if(metCoder||!guard||guard.ended||!Subway.active())return '已结束';
+  if(shot)return '出站后先完成地面投球';
+  if(!slots.includes(null))return '三格已满，出站后先放出一位伙伴吧';
+  return count?'':'球用完啦，出站后找发光的精灵球吧'
+ }
+ function stationCatch(){
+  if(stationBlock())return -1;
+  if(Math.random()>=personChance){count--;changed();return 0}
+  const person=Partners.commuter();
+  if(!person)return -1;
+  count--;metCoder=guard.packNews=true;
+  const item={...person,group:'person'};
+  store(item);return slots.indexOf(item)+1
  }
  function status(){
   const item=selected();
@@ -195,7 +212,7 @@ const OrbTeam=(()=>{
   }
   if(n.captain||n.giant||n.dragon||n.wyrm){flash('miss',p);toast('首领无法收服');return}
   const weakened=Number.isFinite(n.hp)&&n.top?clamp(1-n.hp/n.top):0;
-  const chance=type==='vehicle'?1:type==='person'?.81:.66+weakened*.29;
+  const chance=type==='vehicle'?1:type==='person'?personChance:.66+weakened*.29;
   if(Math.random()>=chance){
    flash('miss',p,amber);sfx('click');
    if(type==='person')say(n,'差点就要住进球里了！',1.88);
@@ -310,5 +327,6 @@ const OrbTeam=(()=>{
   }
  }
  return {get count(){return count},get selection(){return selection},get serial(){return serial},get supply(){return supply},
+  get metCoder(){return metCoder},stationBlock,stationCatch,
   fx,slots,held,selected,status,hint,reset,setup,dragon,select,key,base,cast,tick,draw,reward,fish}
 })();

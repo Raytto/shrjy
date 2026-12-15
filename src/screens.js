@@ -1,49 +1,112 @@
-// The shortcuts share destinations, cooldowns and arrival handling with the atlas.
+// The first desktop click and Esc share a single menu. All its pages keep
+// the simulation paused. Travel uses the atlas's existing arrival checks.
 const quickStops=[[0,'软件园 D4'],[11,'皇庭国际'],[15,'环球中心'],[28,'西岭雪山'],[17,'都江堰大坝'],[22,'马蹄莲桥']];
-function travelButtons(){
- return '<nav class="fastTravel" aria-label="快速传送">'+quickStops.map(([id,text])=>'<button type="button" data-district="'+id+'">'+text+'</button>').join('')+'</nav><button type="button" data-idea>提出建议和脑洞</button>'
+const pauseIcons={
+ travel:'<path d="M3 11 21 3l-8 18-2-8z"/>',
+ controls:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1m4 0h.1m4 0h.1m4 0h.1M6 12h.1m4 0h.1m4 0h.1m4 0h.1M8 15h8"/>',
+ street:'<path d="M2 21h20M4 21V8l7-4v17m0-10 8-3v13M7.5 11v1m0 3v1m7.5-3v1m0 3v1"/>',
+ settings:'<path d="M3 6h5m5 0h8M3 12h11m5 0h2M3 18h3m5 0h10"/><circle cx="10.5" cy="6" r="2.2"/><circle cx="16.5" cy="12" r="2.2"/><circle cx="8.5" cy="18" r="2.2"/>',
+ idea:'<path d="M9 17v-1c0-2-4-3-4-7a7 7 0 1 1 14 0c0 4-4 5-4 7v1zm1 4h4m-2-5V9m-2-1 2 2 2-2"/>',
+ back:'<path d="m14 6-6 6 6 6"/>'
+};
+const pauseIcon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(pauseIcons[id]||'<use href="#i-'+id+'"/>')+'</svg>';
+const pauseKey=k=>!k||touchUI?'':'<kbd aria-hidden="true">'+k+'</kbd>';
+const pauseOption=(go,title,k)=>'<button type="button" data-go="'+go+'">'+title+pauseKey(k)+'</button>';
+function entryMenu(){
+ mobileAdvice();
+ if(!guard||gate||touchUI||!mouseMode||document.pointerLockElement===canvas)return;
+ guard.awaitStart=true;
+ openMenu()
 }
-function fastTravel(e){
+function pauseMain(g){
+ const label=g.awaitStart?'点击开始游戏':'继续游戏';
+ const opt=(action,title)=>'<button type="button" data-go="page-'+action+'">'+pauseIcon(action)+title+'</button>';
+ const note=g.lockRetry?'浏览器未锁定鼠标，点击上方按钮重试。':g.awaitStart?'开始后锁定鼠标，按 Esc 暂停并释放。':'';
+ return '<header class="pauseTop"><h2 id="pauseTitle">'+(g.awaitStart?'守护软件园':'已暂停')+'</h2><span>'+pauseIcon('pin')+placeName(vehicle||player)+'</span></header>'+
+   '<button type="button" id="playNow" data-go="resume">'+pauseIcon('play')+label+pauseKey(g.awaitStart?'Enter':'Esc')+'</button>'+
+   (note?'<div class="lockTip" role="status">'+note+(g.lockRetry?'<button type="button" data-go="unlocked">不锁定鼠标继续</button>':'')+'</div>':'')+
+   '<div class="pauseGrid">'+opt('travel','快速传送')+opt('controls',touchUI?'触屏操作':'按键说明')+opt('street','街区与装备')+opt('settings','游戏设置')+'</div>'+
+   '<button type="button" class="pauseIdea" data-idea>'+pauseIcon('idea')+'提出建议和脑洞</button>'
+}
+function pauseStops(){
+ return '<nav class="pauseGrid" aria-label="传送目的地">'+quickStops.map(([id,text])=>'<button type="button" data-district="'+id+'">'+pauseIcon('pin')+text+'</button>').join('')+
+  pauseOption('move2','南湾外海','N')+pauseOption('street-map','城市地图','M')+'</nav><div class="powerNote" role="status" id="jumpNote"></div>'
+}
+$('sheet').addEventListener('click',e=>{
  const button=e.target.closest('[data-district]'),g=guard;
- if(!button||!g||g.ended||!hudPause&&gate!=='pause')return;
+ if(!button||!g||g.ended||gate!=='pause'||pausePage!=='travel')return;
  const i=Number(button.dataset.district);
- if(!quickStops.some(([id])=>i===id))return;
- e.stopPropagation();
- if(playing(g)&&!g.rushMode&&g.tripCD>0){toast('移动冷却 · '+ceil(g.tripCD)+' 秒');return}
- if(gate)resumeGame();
- else if(hudPause)playMouse(true);
- warpDistrict(i)
+ if(!quickStops.some(([id])=>id===i))return;
+ if(playing(g)&&!g.rushMode&&g.tripCD>0){$('jumpNote').textContent='再游玩 '+ceil(g.tripCD)+' 秒即可传送';return}
+ bootSound();resumeGame();warpDistrict(i)
+});
+function pauseStreets(g){
+ const trip=!playing(g)&&g.phase!=='loot'?pauseOption('race-menu','城市计时赛','U'):g.phase==='infinite'?pauseOption('retire','结束无尽'):pauseOption('resume',g.phase==='loot'?'继续拾取':'回到挑战');
+ return '<p class="runLine">LV '+String(g.level).padStart(2,'0')+'　·　击退 '+g.kills+'　·　守住 '+g.done+'/'+captains.length+' 轮</p>'+
+   '<div class="pauseGrid">'+pauseOption('street-map','城市地图','M')+pauseOption('bag','装备背包','I')+pauseOption('move3','调度载具','G')+
+   pauseOption('trophy','街区成就','F4')+trip+pauseOption('cam','切换视角','X')+'</div>'+
+   '<button class="boostMode" data-go="boost">'+pauseIcon('cube')+(g.rushMode?'返回常规进度':'火力全开 · 作弊')+pauseKey('F2')+'</button>'
 }
-$('releaseNote').addEventListener('click',fastTravel);
-$('sheet').addEventListener('click',fastTravel);
-function openMenu(){
+function pauseHelp(){
+ const groups=touchUI?[
+   ['移动与互动',['左手摇杆','推动移动，推过边缘加速'],['右侧画面','拖动转向，点准星使用'],['背包','点道具使用，长按拖动换位'],['钓鱼','面朝开阔水面，长按上提，松开下沉']],
+   ['出行与建造',['调度','选择载具，靠近后点上车'],['飞行','用摇杆转向，按升降键调整高度'],['建造','选建筑后旋转，点准星放置'],['伙伴','点背包携带格，再向空地投出']]
+ ]:[
+   ['移动与视角',['WASD / Shift','移动、驾驶 / 加速'],['鼠标','转动视角'],['空格 / C','跳跃、上升 / 下降'],['X / Z','切换视角 / 漫游飞行'],['Esc / L','暂停 / 只释放鼠标']],
+   ['道具与互动',['左键 / 右键','使用 / 聚焦或拆除'],['1 – 0 / I','快捷格 / 背包'],['Q / R','震退 / 装填或旋转'],['Shift + 1 – 3','选中伙伴，左键放出'],['E','互动、钓鱼或报名赛车']],
+   ['出行与竞速',['F / G','上下车 / 调度载具'],['M / U','城市地图 / 计时赛'],['空格 / R','手刹 / 脱困或复位'],['B / T / N','D 区 / 大坝 / 外港'],['V / Q','站台投球 / 离开地铁']],
+   ['街区与挑战',['J','提前开始挑战'],['F2 / F3','火力全开 / 性能面板'],['F4 / O','街区成就 / 声音'],['按住 / 松开','钓鱼时上提 / 下沉'],['H / P','暂停或继续']]
+ ];
+ return '<div class="controlList">'+groups.map(([title,...rows])=>'<section><h3>'+title+'</h3>'+rows.map(([key,text])=>'<div><b>'+key+'</b><span>'+text+'</span></div>').join('')+'</section>').join('')+'</div>'
+}
+function pauseSettings(){
+ return '<div class="pauseGrid">'+pauseOption('quality','性能 · '+budgetTitle())+pauseOption('sound','声音 · '+(soundOn?'开':'关'),'O')+pauseOption('rain',BasinRain.title())+
+  pauseOption('cam','切换视角','X')+'</div><div class="sunChoices">'+hourNames.map((v,i)=>'<button data-go="sun'+i+'" aria-pressed="'+(i===skyPart())+'">'+v+'</button>').join('')+
+  '<button data-go="sun4">'+(skyTime.frozen?'恢复昼夜':'固定时间')+'</button></div>'+
+  ParkRadio.panel()+'<label class="sensitivity"><span>转向灵敏度　<b id="sValue">'+sensitivity.toFixed(1)+' ×</b></span><input id="ssRange" type="range" min=".4" max="2.1" step=".1" value="'+sensitivity+'"></label>'+
+  '<div class="pauseGrid leaveRun">'+pauseOption('restart','重开本局')+pauseOption('quit','返回主菜单')+'</div>'
+}
+function openMenu(tab='main',focus=''){
  if(race?.cup)return GrandPrix.menu();
  if(!guard)return;
- const g=guard;
- const rows=touchUI?[['移动与瞄准','向上推过摇杆边缘加速，拖动转向，按住准星攻击'],['快捷栏','点背包展开四行，拖动道具可换位'],['建造','选木块后点拆除，选楼或车可旋转，点准星放置'],['支援站','点调度选择载具，右侧按钮离开'],['飞行','用摇杆前进转向，↑ / 降 控制高度']]:[
-  ['M / J','城市地图、提前开启挑战（首轮 30 秒，第二轮 60 秒，之后每轮 180 秒）'],['WASD / Shift','移动、驾驶与加速'],['X','切换第一、第三人称，上下车沿用所选视角'],['Esc / L','Esc 暂停和快速传送，L 释放鼠标'],['鼠标 / 左键 / 右键','移动转向、攻击、聚焦'],['1 – 0 / I','按格切换，I 展开背包，可拖动换位'],['F / E / G / Y','上下车、互动、调度、接人或鸣笛'],['Q / R / Z','震退、装填或旋转、漫游飞行'],['空格 / C / X','跳跃或上升、下降、切视角'],['B / T / N','D 区、大坝、外港'],['Esc 或 L / H','释放鼠标、暂停或继续'],['U / F3','城市计时赛、性能面板']
- ];
- const key=(c)=>touchUI?'':'<kbd>'+c+'</kbd>';
- const shortcut=(action,name,k)=>'<button data-go="'+action+'">'+name+(k?key(k):'')+'</button>';
- const rowName=()=>g.rushMode?'火力全开':g.free?'环湾巡航':race?race.row.name||'街区计时赛':playing(g)?(g.phase==='infinite'?'无尽挑战':'挑战 0'+g.wave):g.phase==='loot'?'领取首领箱':'天府漫游';
- const statsLine='LV '+String(g.level).padStart(2,'0')+'　·　击退 '+g.kills+'　·　守住 '+g.done+'/'+captains.length+' 轮';
- const showRace=!playing(g)&&g.phase!=='loot';
- const see=placeName(vehicle||player);
- const foot=[...rows,[touchUI?'钓鱼':'水边按 E','面向开阔水面抛竿，按住上提，松开下沉。钓起后可看图鉴。']];if(!touchUI)foot.splice(9,0,['空格 / R','驾驶时手刹、脱困或赛道复位']);
- const nav=['南湾外海','调度载具'];
- openSheet('pause','<section class="window guideBox">'+
-  '<header><div><strong><svg viewBox="0 0 24 24"><use href="#i-pin"/></svg>'+see+'<i></i>'+rowName()+'</strong><h2>已暂停 <em>'+statsLine+'</em></h2></div><button class="launch" data-go="resume"><svg><use href="#i-play"/></svg>继续游玩 '+key('H')+'</button></header>'+
-  '<div class="pColumns"><div class="pQuick"><div class="pBar"><span>街区</span><i></i></div>'+
-   '<div class="pSet">'+shortcut('street-map','城市地图','M')+shortcut('bag','装备背包','I')+(typeof StreetTrophy!=='undefined'?shortcut('trophy','街区成就','F4'):'')+(showRace?shortcut('race-menu','计时赛','U'):g.phase==='infinite'?shortcut('retire','结束无尽'):shortcut('resume',g.phase==='loot'?'继续拾取':'回到挑战'))+'</div>'+
-   '<div class="pBar"><span>快速传送</span><i></i></div>'+travelButtons()+'<div class="places goList">'+nav.map((a,i)=>shortcut('move'+(i+2),a)).join('')+'</div>'+
-   '<div class="pBar"><span>画面与操控</span><i></i></div><div class="places">'+shortcut('quality','性能 '+budgetTitle())+shortcut('sound','声音 · '+(soundOn?'开':'关'))+shortcut('cam','切换视角')+shortcut('rain',BasinRain.title())+'</div>'+
-   '<div class="places solarBtns">'+hourNames.map((v,i)=>'<button data-go="sun'+i+'" class="'+(i===skyPart()?'goldenHour':'')+'">'+v+'</button>').join('')+'<button data-go="sun4">'+(skyTime.frozen?'恢复昼夜':'固定时间')+'</button></div>'+
-   ParkRadio.panel()+'<label class="sensitivity"><span>转向灵敏度　<b id="sValue">'+sensitivity.toFixed(1)+' ×</b></span><input id="ssRange" type="range" min=".4" max="2.1" step=".1" value="'+sensitivity+'"></label>'+
-   '<button class="superPlay" data-go="boost"><svg><use href="#i-cube"/></svg><span>'+(g.rushMode?'返回常规进度':'火力全开 · 作弊')+'</span><small>'+(g.rushMode?'保留街区变化':'满级装备与全部载具')+'</small>'+key('F2')+'</button>'+
-  '</div><div class="pControls"><div class="pBar"><span>'+(touchUI?'触屏操作':'按键速查')+'</span><i></i></div><div class="hints">'+foot.map(([k,v])=>'<div><b>'+k+'</b><span>'+v+'</span></div>').join('')+'</div>'+
-   '<div class="otherModes"><button data-go="restart">重开本局</button><button data-go="quit">返回主菜单</button></div></div></div></section>');
- ParkRadio.connect();
- $('ssRange').oninput=e=>{sensitivity=Number(e.target.value);$('sense').value=sensitivity;$('sValue').textContent=sensitivity.toFixed(1)+' ×'}
+ const pages={travel:['快速传送',pauseStops],controls:[touchUI?'触屏操作':'按键说明',pauseHelp],street:['街区与装备',pauseStreets],settings:['游戏设置',pauseSettings]};
+ const page=pages[tab];
+ pausePage=page?tab:'main';
+ const html=page?'<header class="pauseTop"><h2 id="pauseTitle">'+pauseIcon(tab)+page[0]+'</h2><button type="button" data-go="page-main">'+pauseIcon('back')+'返回'+pauseKey('Esc')+'</button></header>'+page[1](guard):pauseMain(guard);
+ openSheet('pause','<section class="pausePanel" data-page="'+pausePage+'" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">'+html+'</section>');
+ if(tab==='settings'){
+   ParkRadio.connect();
+   $('ssRange').oninput=e=>{sensitivity=Number(e.target.value);$('sense').value=sensitivity;$('sValue').textContent=sensitivity.toFixed(1)+' ×'}
+ }
+ if(!touchUI){
+   const target=focus?$('sheet').querySelector('[data-go="'+focus+'"]'):null;
+   (target||$('sheet').querySelector('button')).focus({preventScroll:true})
+ }
+}
+function pauseKeys(e,k){
+ if(gate!=='pause')return false;
+ if(k==='Tab'){
+  const all=Array.from($('sheet').querySelectorAll('button:not(:disabled),input:not(:disabled)'));
+  const i=all.indexOf(document.activeElement);
+  e.preventDefault();all[i<0?0:(i+(e.shiftKey?-1:1)+all.length)%all.length]?.focus();return true
+ }
+ if((k==='Enter'||k==='NumpadEnter'||k==='Space')&&e.target?.tagName==='BUTTON')return true;
+ if(e.target?.tagName==='INPUT'&&!['Escape','KeyH','KeyP','KeyO'].includes(k))return true;
+ e.preventDefault();if(e.repeat)return true;
+ if(k==='Escape'||k==='KeyH'||k==='KeyP'){
+  if(k==='Escape'&&e.isTrusted&&performance.now()<blockEscape)return true;
+  if(pausePage!=='main')openMenu('main','page-'+pausePage);
+  else if(!guard.awaitStart)resumeGame();
+  return true
+ }
+ if((k==='Enter'||k==='NumpadEnter')&&pausePage==='main'){bootSound();resumeGame()}
+ else if(k==='KeyO'){audioToggle();openMenu(pausePage,'sound')}
+ else if(k==='KeyI'||k==='Digit0')openBag();
+ else if(k==='KeyG')openFleet();
+ else if(k==='KeyU'&&!playing(guard)&&guard.phase!=='loot')startRace();
+ else if(k==='KeyX'){cycleCamera();display(.001)}
+ else if(k==='F2')toggleRampage();
+ return true
 }
 function movePoint(i){
  const g=guard;if(!g||g.ended)return;
@@ -99,13 +162,14 @@ function exploreKeys(e,k){
     else if(k==='Enter'){e.preventDefault();$('travelBtn').click()}
     return true
  }
- if(!director&&(k==='KeyM'||k==='Tab')&&(!gate&&!paused||gate==='pause'||gate==='home'&&k==='KeyM')){
+ if(!director&&(k==='KeyM'||k==='Tab'&&gate!=='pause')&&(!gate&&!paused||gate==='pause'||gate==='home'&&k==='KeyM')){
    e.preventDefault();openAtlas();return true
  }
  if(!gate&&!director&&!paused&&k==='KeyY'&&(!guard||!vehicle||vehicle.rig)){e.preventDefault();openFleet();return true}
  return false
 }
 function modeKey(e,k){
+ if(pauseKeys(e,k))return true;
  if(!guard&&!gate)return false;
  const enter=k==='Enter'||k==='NumpadEnter',num=/^Digit[1-4]$/.test(k)?+k.slice(-1):0;
  if(gate){
@@ -115,10 +179,9 @@ function modeKey(e,k){
     if(k==='KeyR'&&race){e.preventDefault();recoverRace();return true}
   }
   if(e.target?.tagName==='INPUT'&&!['Escape','KeyH','KeyP'].includes(k)&&!['KeyM','KeyO'].includes(k))return true;
-  if(gate==='pause'&&k==='KeyO'){e.preventDefault();if(!e.repeat){audioToggle();openMenu()}return true}
   if(k==='Tab'||k==='Enter'&&e.target?.tagName==='BUTTON')return true;
   if(!e.repeat){
-   if((gate==='pack'||gate==='pause')&&k==='F2')toggleRampage();
+   if(gate==='pack'&&k==='F2')toggleRampage();
    else if(gate==='pack'&&(k==='KeyI'||k==='Digit0'))closeSheet();
    else if(gate==='home'&&enter){bootSound();beginGame()}
    else if(gate==='home'&&num&&num<=3){difficulty=num-1;homeScreen()}
@@ -126,8 +189,7 @@ function modeKey(e,k){
    else if(gate==='fleet'&&k==='Digit5')deploy(4);
    else if(gate==='fleet'&&num)deploy(num-1);
    else if(gate==='result'&&enter){if(guard.ended==='won')again();else rescuePlayer()}
-   else if(gate==='pause'&&(k==='KeyH'||k==='KeyP'))resumeGame();
-   else if((k==='Escape'||k==='KeyH'||k==='KeyP'||k==='KeyG'&&gate==='fleet')&&['pause','fleet','ask','pack','race','desk','parkLift'].includes(gate))closeSheet()
+   else if((k==='Escape'||k==='KeyH'||k==='KeyP'||k==='KeyG'&&gate==='fleet')&&['fleet','ask','pack','race','desk','parkLift'].includes(gate))closeSheet()
   }
   if(!e.metaKey&&!e.ctrlKey)e.preventDefault();return true
  }
@@ -143,13 +205,15 @@ function modeKey(e,k){
  e.preventDefault();if(!e.repeat){bootSound();actions[k]()}return true
 }
 function askScreen(action){
- openSheet('ask','<div class="window confirmBox"><div class="eyebrow">本局进度</div><h2>'+(action==='quit'?'返回主菜单？':'重新开始？')+'</h2><p>离开后，本局升级和场景变化会被清除。</p><div class="otherModes"><button data-go="resume">继续游玩</button><button data-go="'+(action==='quit'?'home':guard.free?'sea':'start')+'">确定离开</button></div></div>')
+ openSheet('ask','<div class="window confirmBox"><div class="eyebrow">本局进度</div><h2>'+(action==='quit'?'返回主菜单？':'重新开始？')+'</h2><p>离开后，本局升级和场景变化会被清除。</p><div class="otherModes"><button data-go="page-settings">取消</button><button data-go="'+(action==='quit'?'home':guard.free?'sea':'start')+'">确定离开</button></div></div>')
 }
 $('sheet').addEventListener('click',e=>{
  const button=e.target.closest('[data-go]');if(!button||button.disabled)return;
  const action=button.dataset.go,i=Number(action.slice(-1));
  bootSound();sfx('click');
- if(action.startsWith('diff')){difficulty=i;homeScreen()}
+ if(action.startsWith('page-'))openMenu(action.slice(5),action==='page-main'?'page-'+pausePage:'');
+ else if(action==='unlocked'&&guard?.lockRetry)resumeUnlocked();
+ else if(action.startsWith('diff')){difficulty=i;homeScreen()}
  else if(action.startsWith('ride'))deploy(i);
  else if(action.startsWith('desk'))officeChoice(i);
  else if(action.startsWith('course'))runRace(i);
@@ -164,14 +228,14 @@ $('sheet').addEventListener('click',e=>{
  else if(action==='retire')breakEndless();
  else if(action==='revive')rescuePlayer();
  else if(action==='challenge'){closeSheet(true);acceptChallenge()}
- else if(action==='sound'){audioToggle();openMenu()}
+ else if(action==='sound'){audioToggle();openMenu('settings',action)}
  else if(action==='street-map')openAtlas();
- else if(action==='cam'){cycleCamera();closeSheet()}
+ else if(action==='cam'){cycleCamera();display(.001);if(gate!=='pause')closeSheet()}
  else if(action==='trophy'&&typeof StreetTrophy!=='undefined')StreetTrophy.open()
- else if(action==='rain'){BasinRain.cycle();display(.001);openMenu()}
- else if(action.startsWith('sun')){const k=Number(action[3]);setHour(k===4?inGameTime():sunHours[k],k===4?!skyTime.frozen:false);openMenu();display(.001)}
- else if(action==='quality'){menuBudget();openMenu()}
- else if(action.startsWith('move')){if(i===3)openFleet();else{closeSheet();movePoint(i)}}
+ else if(action==='rain'){BasinRain.cycle();display(.001);openMenu('settings',action)}
+ else if(action.startsWith('sun')){const k=Number(action[3]);setHour(k===4?inGameTime():sunHours[k],k===4?!skyTime.frozen:false);openMenu('settings',action);display(.001)}
+ else if(action==='quality'){menuBudget();openMenu('settings',action)}
+ else if(action.startsWith('move')){if(i===3)openFleet();else if(playing(guard)&&!guard.rushMode&&guard.tripCD>0&&$('jumpNote'))$('jumpNote').textContent='再游玩 '+ceil(guard.tripCD)+' 秒即可传送';else{resumeGame();movePoint(i)}}
  else if(action==='quit'||action==='restart')askScreen(action);
  else setMode(action)
 });

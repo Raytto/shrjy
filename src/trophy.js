@@ -521,7 +521,7 @@ body:has(#sheet:not([hidden])) #streetFlash{display:none}
     root.focus({preventScroll:true})
  }
  function leave(){
-   if(fromPause)openMenu();else closeSheet()
+   if(fromPause)openMenu(pauseParent||'main','trophy');else closeSheet()
  }
  function key(e,k){
    if(gate==='trophy'){

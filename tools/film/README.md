@@ -1,6 +1,19 @@
 # 《守护软件园》游戏实录
 
-画面由游戏内场景渲染。横屏和竖屏使用独立视口和字幕布局，每版各 38 个片段、9,564 帧、30 fps，时长 5 分 18.8 秒。镜头 37 是移到第 7 和第 8 镜之间的地铁段，顺序以 `order.json` 为准。
+## 骑龙加载画面
+
+用独立目录和下面的离屏宿主，执行 `node cover.cjs ../守护软件园.html mounted ./previewHost.exe`。它读取构建出的单文件游戏，在独立副本里摆好骑手和巨龙。背景保留四只体型较小的首领。检查骑手、龙头和 WebGL 后生成 `mounted.png`，分辨率 2560 × 1440。预览与正式封面分别由这张原始渲染一次缩小编码。
+
+```powershell
+ffmpeg -i mounted.png -vf "scale=1920:1080:flags=lanczos,format=yuv420p" -c:v libwebp -compression_level 6 -quality 77 loading.webp
+ffmpeg -i mounted.png -vf "scale=256:144:flags=lanczos,format=yuv420p" -c:v libwebp -compression_level 6 -quality 45 loading-min.webp
+```
+
+## 短版预告与原实录
+
+1.4.2 预告按 1920 × 1080、30 帧每秒采集，共 29 段、3420 帧、114 秒。开头仅有渐隐片名，其余文字来自游戏内场景和界面。两个 720p 版本共用同一文件序列和同一条 48 kHz AAC 音轨，分别以约 1274 和 3380 kbps 两遍编码，直接用原采集帧制作 1080p 版。此版各段的帧序列、镜头脚本和混音校验清单保存在本次制作目录，未打入游戏。
+
+以下流程对应早期长版。画面由游戏内场景渲染。横屏和竖屏使用独立视口和字幕布局，每版各 38 个片段、9,564 帧、30 fps，时长 5 分 18.8 秒。镜头 37 是移到第 7 和第 8 镜之间的地铁段，顺序以 `order.json` 为准。
 
 ## 准备
 

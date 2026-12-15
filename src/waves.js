@@ -15,7 +15,7 @@ function eraseRun(){
  clearPack();
  for(const a of [monsters,hazards,cargo,rays,podShots,labels])a.length=0;
  routeSeen=routeHome=-1;routeTimer=0;
- guard=null;gate='';paused=false;mutedUI=false;
+ guard=null;gate='';paused=false;mutedUI=false;pauseParent='';sheetWasReleased=false;
  leaveLook(false);cancelInput();$('panel').hidden=true;$('sheet').hidden=true;$('battle').hidden=true;$('marks').hidden=true;
  $('hud').classList.remove('combat','cruising');document.body.classList.remove('inHome');
  $('slow').hidden=false;$('mobTalk').hidden=false;resumeLock=false;hasControl=false;restart(true,fromLobby);

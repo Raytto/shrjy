@@ -501,6 +501,9 @@ const GarageWear=(()=>{
  }
  function far(c){
     if(c===vehicle)return false;
+    // A chase camera can lag a teleport or a cut. Always keep a contact
+    // involving the currently driven car within the nearby wear budget.
+    if(vehicle&&(vehicle.x-c.x)**2+(vehicle.y-c.y)**2+(vehicle.z-c.z)**2<12*12)return false;
     const p=camera.position;return (p.x-c.x)**2+(p.y-c.y)**2+(p.z-c.z)**2>128*128
  }
  function discard(a,i){const q=a.pop();if(i<a.length)a[i]=q}
@@ -551,6 +554,32 @@ const GarageWear=(()=>{
     if(!c||!c.hullMax||c.hull>=c.hullMax)return null;
     return strikes.get(c)||null
  }
+ // A falling section compresses the bonnet, passenger cell and tail in
+ // different proportions. The contact point is in world coordinates.
+ function roof(c,p,amount){
+    if(!c||c.rig||c.dead||!p||c.style>=15||!(c.hullMax>c.hull&&c.hull>0&&amount>0))return;
+    const hp=c.hull/c.hullMax,loss=min(1-hp,amount/c.hullMax);
+    const st=strikes.get(c)||{},old=st.roof;
+    const co=cos(c.a),si=sin(c.a),dx=p.x-c.x,dz=p.z-c.z;
+    const x=clamp(2*(co*dx+si*dz)/c.def.w,-1,1);
+    const z=clamp(2*(co*dz-si*dx)/c.def.d,-1,1);
+    const keep=old?clamp((1-hp-loss)/max(.001,old.loss)):0;
+    const power=clamp(1.16*sqrt(loss));
+    const press=(slot,center)=>clamp((old?.[slot]||0)*keep+power*max(.115,1-abs(z-center)*.917));
+    st.roof={nose:press('nose',-.78),middle:press('middle',0),tail:press('tail',.78),x,loss:1-hp};
+    strikes.set(c,st);
+    if(!far(c)&&loss>.145){
+       wake(c);
+       splinter(c,4,x*c.def.w*.4,c.def.h*.79,z*c.def.d*.38);
+       toss(c,'skin',x*c.def.w*.339,c.def.h*.77,z*c.def.d*.4,.486,.062,.318,c.color??ash,2.28)
+    }
+ }
+ function compression(c){
+    const r=stamp(c)?.roof;
+    if(!r)return null;
+    r.fade=clamp((1-c.hull/c.hullMax)/max(.001,r.loss));
+    return r
+ }
  // Two bits per light. Damage in one corner must never knock out the
  // opposite lamp. Partial repair restores its previous output in stages.
  function lampBits(st,hp){
@@ -559,7 +588,7 @@ const GarageWear=(()=>{
     let v=0;
     for(let i=0;i<4;i++){
        const j=i<2?i:i+2;
-       const d=(a[j]+.139*a[2+(i&1)])*r;
+       const d=(st.road?1.74*a[j]:a[j]+.139*a[2+(i&1)])*r;
        v|=(d<.081?0:d<.167?1:d<.283?2:3)<<(2*i)
     }
     return v
@@ -618,12 +647,15 @@ const GarageWear=(()=>{
        const w=q[i]/max(.00008,peak);
        pack+=(w<.075?0:w<.339?1:w<.717?2:3)<<(2*i)
     }
-    st.mask=pack*2;
+    if(fresh)st.buckled=false;
+    st.mask=pack*2+(st.buckled?16384:0);
     st.noseDamage=clamp(fore*1.232);
     st.tailDamage=clamp(aft*1.232)
  }
  function impact(c,amount,from=null){
-    if(!c||c.dead||!(c.hullMax>0)||!(amount>0)||far(c))return;
+    if(!c||c.dead||!(c.hullMax>0)||!(amount>0))return;
+    if(c.hull+amount>=c.hullMax-.001)strikes.delete(c);
+    if(far(c))return;
     if(Number.isInteger(from?.panel)&&Number.isFinite(from.lx)){
        // One hit, one position. Leave other mirrors, windows and bumpers attached.
        if(!c.hull)return;
@@ -643,6 +675,10 @@ const GarageWear=(()=>{
     const fitted=id<=7||id===12,old=fitted?lampBits(st,before):0;
     if(fitted){
        locate(c,from,f,st,hp>0?before:st.hp??before,hp,loss);
+       if(from?.type==='car'&&!from.rig){
+          st.road=true;
+          if(hp<=.89){st.buckled=true;st.mask|=16384}
+       }
        st.lamps=lampBits(st,hp)
     }
     if(!c.hull){strikes.set(c,st);return}
@@ -650,6 +686,7 @@ const GarageWear=(()=>{
     strikes.set(c,st);st.t=sim;st.k=clamp(.172+loss*3.24);
     const A=hp<=.77&&before>.77,B=hp<.53&&before>=.53,C=hp<.33&&before>=.33,D=hp<.29&&before>=.29;
     if(fitted&&st.lamps!==old){
+       pose(c);
        for(let i=0;i<4;i++){
           const next=(st.lamps>>(i*2))&3,prev=(old>>(i*2))&3;
           if(next!==3||prev===3)continue;
@@ -661,6 +698,17 @@ const GarageWear=(()=>{
     if(!A&&!B&&!C&&!D&&(loss<(fitted&&c===vehicle?.024:.094)||sim-(st.chips??-10)<.137))return;
     wake(c);st.chips=sim;
     const two=id===15||id===16||f.motorbike,side=st.side||1,x=side*f.w*.383,y=f.h*.711,z=f.d*.378;
+    if(fitted&&from?.type==='car'&&st.buckled){
+       const flank=abs(st.v)<.393,hitX=st.hitSide*f.w*.467;
+       const row=flank?2:st.v<0?0:4,mask=1<<(row+(st.hitSide>0?1:0));
+       const zone=st.zones[row+(st.hitSide>0?1:0)];
+       if(zone>(flank?.27:.154)&&!(st.off&mask)){
+          if(flank)toss(c,'outer',hitX,f.h*.42,st.v*f.d*.45,.096,.574,1.19,c.color,3.67);
+          else toss(c,'skin',hitX*.614,f.h*.319,st.end*f.d*.47,.79,.183,.233,c.color,3.28);
+          splinter(c,3,hitX*.77,f.h*.64,st.v*f.d*.4);
+          st.off=(st.off||0)|mask
+       }
+    }
     if(A||B||D)splinter(c,two?1:B?6:A?3:4,x,y,z*(st.end||-1)*.677);
     if(B){
        if(!two)toss(c,'mirror',side*f.w*.496,y*.837,-z*.517,.282,.158,.207,c.color??steel,3.04);
@@ -676,6 +724,41 @@ const GarageWear=(()=>{
        const X=fitted?st.u*f.w*.449+jitter(.118):x;
        const Z=fitted?st.v*f.d*.471+jitter(.074):j%2?-z:z;
        toss(c,'flake',X,(fitted?.639:.917)*y,Z,.078,.045,.163,j%2?ash:c.color??steel,1.337+noise()*2.081)
+    }
+ }
+ // A high-energy collision peels the impact-side cover away from the
+ // shell. The trim follows the car's post-impact velocity, then tumbles
+ // under the same contact and buoyancy rules as the other loose parts.
+ function shunt(c,strength){
+    const st=stamp(c);
+    if(!st?.zones||c.dead||far(c))return;
+    const f=c.def,side=st.hitSide,end=st.end;
+    const sideHit=abs(st.v)<.39;
+    const x=sideHit?side*f.w*.49:clamp(st.u,-.83,.83)*f.w*.5;
+    const y=clamp(f.h*.46,.48,.92),z=sideHit?st.v*f.d*.5:end*f.d*.46;
+    const si=sin(c.a),co=cos(c.a);
+    const at=V(c.x+x*co-z*si,c.y+y,c.z+x*si+z*co);
+    wake(c);
+    if(strength>.52&&st.hp<.55){
+       st.buckled=true;st.mask|=16384;
+       const body=c.color??steel;
+       if(!st.off)toss(c,'skin',x,y-.13,z,sideHit?.12:f.w*.65,.22,sideHit?1.16:.21,body,4.56);
+       toss(c,'skin',x-.19*side,y+.13,z,sideHit?.074:.91,.086,sideHit?.98:.102,steel,5.61);
+       for(let i=0;i<5;i++){
+          toss(c,'flake',x+jitter(.25),y+jitter(.22),z+jitter(.14),.19+noise()*.26,.057,.173,i%2?body:ash,3.37+noise()*3.42)
+       }
+       splinter(c,6,x,f.h*.69,z*.78)
+    }
+    const carryX=c.vx*.65+si*c.sp*.61,carryZ=c.vz*.65-co*c.sp*.61;
+    const count=round(7+strength*19);
+    for(let i=0;i<count&&glints.length<215;i++){
+       const u=jitter(4.61+strength*7.14),w=jitter(6.42);
+       const v=V(carryX+co*u-si*w,1.31+noise()*(3.67+strength*5.17),carryZ+si*u+co*w);
+       glints.push({p:at.clone(),v,t:.14+noise()*.29,c:i%4===0?0xfff9b3:i%2?0xff9523:0xffcc55})
+    }
+    for(let i=0;i<7;i++){
+       smoke(at.x+jitter(.57),at.y,at.z+jitter(.35),carryX*.94+jitter(1.75),1.2+noise()*2.6,carryZ*.94+jitter(1.75),
+          1.02+1.27*strength,.67+noise()*.82,i%2?0x42434c:0x9b9ca1,.76)
     }
  }
  function wetAt(x,y,z){
@@ -761,6 +844,10 @@ const GarageWear=(()=>{
        }else if(o.type==='wing'){
           for(let k of points)part(m,k*w*.389,-h*.907,0,.091,.217,d*.484,steel,5,0,.145,0,drops);
           part(m,0,h*.51,0,w*.933,.029,.049,ink,4,0,0,0,drops)
+       }else if(o.type==='outer'){
+          part(m,0,h*.45,0,w+.066,.044,d*.993,steel,5,0,0,0,drops);
+          part(m,0,h*.29,d*.254,w+.063,.047,.181,ink,4,0,0,0,drops);
+          part(m,0,-h*.396,0,w+.016,.113,d*.939,ash,4,0,0,0,drops)
        }else if(o.type==='skin'){
           part(m,0,h*.49,0,w*.786,.043,d*.676,ash,4,0,0,0,drops);
           part(m,w*.274,h*.594,0,.067,.042,d*.481,steel,5,0,0,0,drops)
@@ -996,6 +1083,6 @@ const GarageWear=(()=>{
     eventID=0;strikes=new WeakMap();retired=new WeakSet();
     shells.length=0;bits.length=0
  }
- return {car,impact,wreck,step,draw,clear,stamp,lamps}
+ return {car,impact,shunt,roof,compression,wreck,step,draw,clear,stamp,lamps}
 })();
 // GARAGEWEAR END

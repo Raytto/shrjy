@@ -469,7 +469,7 @@ svg.glyph{stroke:none;fill:currentColor}.glyph .cut{stroke:#142132;stroke-width:
 #loadTrack i:after{content:'';inset:0;position:absolute;background:linear-gradient(110deg,transparent 25%,#fff9,transparent 75%);animation:loadingShine 1.5s linear infinite}
 @keyframes loadingShine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
 #splash .loadInfo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;text-align:left}
-#loading{font-size:14px;font-weight:700;color:#cee2eb}
+#loading{font-size:14px;font-weight:700;color:#cee2eb;font-variant-numeric:tabular-nums}
 #loadPct{color:#ffcf4e;font:900 18px var(--num);font-variant-numeric:tabular-nums}
 #mobileTip{line-height:1.7;color:#b4d1df;font-size:13px;margin:19px 0 0}#loadRetry{margin:17px auto;background:#ffcf4b;color:#16253a;padding:11px 23px;border-radius:5px}
 @media(max-height:450px){#splash .loadMark svg{width:59px;height:59px}#splash .loadScene svg{height:52px}#splash .loadMark b{font-size:29px}}

@@ -91,6 +91,21 @@ function leaveBay(c,t){
  c.a=next;
  if(u>=1)c.pullout=false
 }
+// Only the closing component of a collision can buckle the other car.
+// Project both vehicles before imparting the impulse or clearing its AI.
+function roadImpact(c,b,x,z,speed,si,co){
+ const dx=b.x-x,dz=b.z-z,cs=cos(b.a),sn=sin(b.a);
+ const vx=si*speed+co*c.slip+c.vx-(sn*b.sp+cs*b.slip+b.vx);
+ const vz=-co*speed+si*c.slip+c.vz-(-cs*b.sp+sn*b.slip+b.vz);
+ const closing=max(0,(dx*vx+dz*vz)/max(.01,hypot(dx,dz)));
+ const factor=clamp(c.def.mass/b.def.mass,.53,1.84);
+ const base=abs(speed)*1.05*factor;
+ const crush=c.style<15&&b.style<15?clamp((closing-17)/31):0;
+ // Preserve light knocks and existing lethal hits. A fresh vehicle can
+ // survive a severe shunt with folded panels, leaving it repairable.
+ const extra=min(max(0,b.hullMax*.93-base),27*crush*crush*factor);
+ return {factor,closing,crush,amount:base+extra}
+}
 function carMotion(dt){
  Junctions.tick(dt);if(typeof AutoFlow!=='undefined')AutoFlow.tick(dt);
  budget.carN=0;
@@ -195,17 +210,20 @@ function carMotion(dt){
     const a=x-b.x,d=z-b.z,l=hypot(a,d);
     if(hero&&abs(speed)>2.66&&c.locked===0){
       sfx('crash');shaking=.096;
-      const factor=clamp(f.mass/b.def.mass,.53,1.84);
+      const impact=roadImpact(c,b,x,z,speed,si,co),factor=impact.factor;
       b.vx+=si*speed*.79*factor;b.vz-=co*speed*.79*factor;
-      b.vy=clamp(abs(speed)*.24*factor,1,6);b.grounded=false;
+      if(b.grounded)b.vy=clamp(abs(speed)*.24*factor,1,6);
+      b.grounded=false;
       b.spin=rr(-1.97,1.97);if(typeof AutoFlow!=='undefined')AutoFlow.bump(b,speed);b.bot=false;c.sp*=clamp(.683*factor,.49,.91);c.locked=.36;
       const repeat=(b.tagged===c&&sim-b.ramAt<2.66);
       if(!repeat){
-         hitCar(b,abs(speed)*1.05*factor,true,c);hitCar(c,abs(speed)*.41/factor,true,b);
+         hitCar(b,impact.amount,true,c);hitCar(c,abs(speed)*.41/factor,true,b);
+         if(impact.crush>.22&&!b.dead&&typeof GarageWear!=='undefined')GarageWear.shunt(b,impact.crush);
          b.ramAt=sim;b.tagged=c
       }else{
          const side=co*(b.x-c.x)+si*(b.z-c.z)>0?1:-1;
-         b.vx+=co*side*5.8;b.vz+=si*side*5.8
+         const shed=5.8+clamp((abs(speed)-12)*.23,0,6);
+         b.vx+=co*side*shed;b.vz+=si*side*shed
       }
       award(230,'碰碰车');stats.crash++;
     }else if(!hero||abs(speed)<2.67){

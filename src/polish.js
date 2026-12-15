@@ -125,14 +125,8 @@ function impactWave(a){
    const k=h*(.18+i*.28),f=a.bays[floor((.13+i*.348)*a.bays.length)];
    const x=a.mast?a.pivot.x+v.x*k:f.x,z=a.mast?a.pivot.z+v.z*k:f.z;
    const p=V(x,.82,z);
-   const nearby=[];
-   region(x,z,4.72,o=>{
-    if(o.b===a.b||o.falling||o.type==='dam'||o.type==='pave'||o.type==='block'&&i===2)return;
-    if(pointGap(p,o)<4.11)nearby.push(o)
-   });
-   for(let o of nearby)explodePiece(o,p,6.84,false,true);
-   hitActors(p,5.86,9.72);
-   if(i===1){affected(p,9,10);if(h>8.6)kindle(p,true)}
+   // Only lift loose rubble here. Static and actor hits follow moving parts.
+   if(i===1)affected(p,9,10);
    for(let j=0;j<12;j++){
     const a=j*2.4,u=rr(.42,5.07);
     smoke(x+sin(a)*u,rr(.48,2.03),z+cos(a)*u,rr(-5.1,5.1),rr(1.61,3.78),rr(-5,5),rr(4.6,9.77),rr(1.57,3.66),pick([0xc9bca6,0xb6ab9d,0xa2988b]),.49)

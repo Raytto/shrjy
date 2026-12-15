@@ -50,7 +50,7 @@ function audioToggle(){
  $('audio').innerHTML='<svg><use href="#i-'+(soundOn?'audio':'mute')+'"/></svg>';
  updateSound();sfx('click')
 }
-// Desktop look begins on hover. Pointer Lock, when permitted, removes screen edges.
+// A user gesture starts desktop play and requests pointer lock.
 // UI navigation is deliberately separate; no cursor coordinates enter desktop actions.
 function flightNotice(){
  toast(!player.fly?'已退出飞行':touchUI?'按住 ↑ 上升，按住「降」下降':'飞行中 · 空格上升，C 下降')
@@ -78,8 +78,8 @@ function syncLook(){
  const label=$('releaseNote');
  label.hidden=!freeCursor||paused||!!director||!mouseMode;
  if(!label.hidden&&label.dataset.stopped!==String(hudPause)){
-    label.dataset.stopped=String(hudPause);
-    label.innerHTML=hudPause?'<div class="jumpHead"><b>已暂停　·　快速传送</b><span>点击场景或按 Esc 继续</span></div>'+travelButtons():'<b>鼠标已释放</b> 点击场景继续'
+   label.dataset.stopped=String(hudPause);
+   label.innerHTML=hudPause?'<b>已暂停</b> 点击场景继续':'<b>鼠标已释放</b> 点击场景继续'
  }
 }
 function leaveLook(showCursor=true){
@@ -91,11 +91,15 @@ function leaveLook(showCursor=true){
 function pauseOnHud(){
  if(gate||paused||director)return;
  if(race?.cup)return GrandPrix.menu();
+ if(guard){hudPause=false;openMenu();return}
  hudPause=true;cancelInput();leaveLook();syncUI();updateSound()
 }
 function lockDenied(seq=captureSeq){
  if(seq!==captureSeq||!requesting||document.pointerLockElement===canvas)return;
  clearTimeout(captureTimer);requesting=false;denied=true;
+ if(guard?.awaitStart&&!gate){
+   hudPause=false;guard.lockRetry=true;openMenu();return
+ }
  if(armed&&!freeCursor&&!paused&&!director){
    syncLook();
    if(performance.now()-captureHint>4800||captureHint<0){
@@ -114,6 +118,7 @@ function playMouse(force=false){
  if(!force&&navigator.userActivation&&!navigator.userActivation.isActive)return;
  const seq=++captureSeq;
  requesting=true;denied=false;
+ if(guard?.awaitStart){hudPause=true;updateSound()}
  clearTimeout(captureTimer);
  captureTimer=setTimeout(()=>lockDenied(seq),1800);
  try{
@@ -132,6 +137,9 @@ document.addEventListener('pointerlockchange',()=>{
  if(locked){
   denied=false;
   if(freeCursor||!armed||paused||director){document.exitPointerLock?.();return}
+  if(guard?.awaitStart){
+   guard.awaitStart=guard.lockRetry=false;hudPause=false;prev=performance.now();updateSound()
+  }
   // The button that initiated capture may still be down.
   syncLook();
  }else if(had){
@@ -154,6 +162,7 @@ addEventListener('blur',suspendInput);
 addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.ctrlKey)return;
  const k=e.code;
+ if(guard?.awaitStart&&!gate){if(k==='Escape')pauseOnHud();return}
  if(hudPause&&!gate&&!['Escape','KeyL','KeyH','KeyP','KeyM','KeyI','KeyX','KeyG','KeyJ','KeyO','Tab'].includes(k)&&!/^Digit/.test(k))return;
  if(exploreKeys(e,k)||modeKey(e,k))return;
  if(paused&&!['Escape','KeyH','KeyP'].includes(k))return;
@@ -163,7 +172,7 @@ addEventListener('keydown',e=>{
  bootSound();
  if(director){endDemo();if(k==='KeyV'||k==='Escape')return}
  if(k==='Escape'&&!paused&&mouseMode){
-   if(performance.now()<blockEscape)return;
+   if(e.isTrusted&&performance.now()<blockEscape)return;
    if(hudPause)playMouse(true);else pauseOnHud();
    return;
  }
@@ -193,7 +202,7 @@ canvas.addEventListener('mouseleave',()=>{
  if(document.pointerLockElement!==canvas&&!locked&&!requesting){resetMouseDelta();if(mouseMode)clearButtons()}
 });
 document.addEventListener('mousemove',e=>{
- if(paused||director||freeCursor||fromTouch(e)||pressing||stickID!==null)return;
+ if(paused||director||freeCursor||guard?.awaitStart||fromTouch(e)||pressing||stickID!==null)return;
  if(document.pointerLockElement===canvas){
    pan(e.movementX,e.movementY);
    return;
@@ -233,7 +242,7 @@ canvas.addEventListener('mousedown',e=>{
  if(fromTouch(e)||(e.button!==0&&e.button!==2))return;
  e.preventDefault();
  if(director){endDemo();return}
- if(paused||pressing)return;
+ if(paused||pressing||guard?.awaitStart)return;
  canvas.focus({preventScroll:true});
  const resume=freeCursor;
  // A trusted mouse press can retry a previous denial or a lost lock.

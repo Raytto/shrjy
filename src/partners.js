@@ -50,7 +50,14 @@ const Partners=(()=>{
   p.line=text;p.ttl=d;p.serial=++call;n.stayQuiet=sim+d+.45;
   if(sayWho===n)talkEnd=now
  }
- function capture(n){
+ // Only create the street citizen after a successful station encounter.
+ function commuter(){
+  const keep=seed,n=civilian(player.x,player.z);
+  seed=keep;
+  Object.assign(n,{life:64,vital:64,rescuedDown:0,skin:0xf5b57e,work:true,role:0});
+  return capture(n,true)
+ }
+ function capture(n,underground=false){
   const info=describe(n);
   if(!info)return false;
   if(!n.partner)enlist(n,info.id);
@@ -58,7 +65,8 @@ const Partners=(()=>{
   if(neighbor===n)neighbor=null;
   Object.assign(n,{seated:true,captured:true,follow:false,look:0,wait:0,wave:0,speed:0,strike:0});
   Object.assign(n.partner,{fold:.37,rise:0,out:false,target:null,arm:0,lift:0,rest:0,check:0,scale:1});
-  speak(n,types[info.id][3],1.22);
+  if(underground)n.partner.fold=n.partner.scale=0;
+  else speak(n,types[info.id][3],1.22);
   return info
  }
  function release(item,x,y,z){
@@ -337,5 +345,5 @@ const Partners=(()=>{
   }
   for(;i<labels.length;i++)labels[i].visible=false
  }
- return {setup,tick,draw,capture,release,describe,accessories}
+ return {setup,tick,draw,capture,release,describe,accessories,commuter}
 })();

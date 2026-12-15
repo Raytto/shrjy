@@ -59,7 +59,7 @@
 
 (function(){
   const update=window.siegeBoot,fail=window.siegeFail;
-  let last=performance.now(),paint=0;
+  let last=performance.now();
   window.siegePaint=()=>new Promise(ok=>{
     let fired=false;
     const done=()=>{if(fired)return;fired=true;ok()};
@@ -92,34 +92,89 @@
     if(n!==100||document.getElementById('loadRetry').hidden===false)return;
     try{document.cookie=key+id+'; Path=/; Max-Age=31536000; SameSite=Lax; Secure'}catch{}
   };
-  async function payload(reload){
+  const updates=__CITY_DELTAS__,opts={credentials:'omit',mode:'same-origin'};
+  const mb=n=>(n/1048576).toFixed(3);
+  async function download(path,length,message,reload=false){
     const ctl=new AbortController();
     last=performance.now();
     const timer=setInterval(()=>{if(performance.now()-last>41000)ctl.abort()},2500);
     try{
-      const res=await fetch(src,{credentials:'omit',signal:ctl.signal,mode:'same-origin',cache:reload?'reload':'default'});
+      const total=mb(length);
+      let visible='';
+      function progress(at){
+        const received=mb(at);
+        if(received===visible)return;
+        visible=received;
+        update(5+Math.floor(61*at/length),message+'  '+received+' / '+total+' MB')
+      }
+      progress(0);
+      const res=await fetch(path,{...opts,signal:ctl.signal,cache:reload?'reload':'default'});
       if(!res.ok)throw Error('asset');
-      let bytes;
-      if(res.body&&res.body.getReader){
-        const read=res.body.getReader();let at=0;bytes=new Uint8Array(size);
-        for(;;){
-          const {value,done}=await read.read();if(done)break;
-          if(at+value.length>size)throw Error('size');
-          bytes.set(value,at);at+=value.length;
-          last=performance.now();
-          const n=5+Math.floor(61*at/size);
-          if(n!==paint){
-            paint=n;update(n,(reload?'重新下载':upgrading?'更新游戏文件':'载入游戏')+'  '+(at/1048576).toFixed(1)+' / '+(size/1048576).toFixed(1)+' MB')
-          }
-        }
-        if(at!==size)throw Error('size');
-      }else bytes=new Uint8Array(await res.arrayBuffer());
-      if(bytes.length!==size)throw Error('size');
-      update(67,'检查游戏文件');
-      const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
-      if(Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('')!==sha)throw Error('check');
+      if(!res.body?.getReader){
+        const bytes=new Uint8Array(await res.arrayBuffer());
+        if(bytes.length!==length)throw Error('size');
+        progress(length);return bytes
+      }
+      const read=res.body.getReader(),bytes=new Uint8Array(length);
+      let at=0;
+      for(;;){
+        const {value,done}=await read.read();if(done)break;
+        if(at+value.length>length)throw Error('size');
+        bytes.set(value,at);at+=value.length;last=performance.now();
+        progress(at)
+      }
+      if(at!==length)throw Error('size');
       return bytes
     }finally{clearInterval(timer)}
+  }
+  async function verify(bytes){
+    if(bytes.length!==size)throw Error('size');
+    update(67,'检查游戏文件');
+    const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+    if(Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('')!==sha)throw Error('check');
+    return bytes
+  }
+  // Probe only the ordinary browser cache. Never retrieve an obsolete build
+  // from the network. Restricted caches and stale patches use the full file.
+  async function cached(path){
+    try{
+      const response=await fetch(path,{...opts,cache:'only-if-cached'});
+      if(response.ok)return new Uint8Array(await response.arrayBuffer())
+    }catch{}
+  }
+  async function incremental(){
+    if(!updates.length||(!lastGood&&!previous))return;
+    const current=await cached(src);
+    if(current)return verify(current);
+    for(const [old,patch,len] of updates){
+      const base=await cached('/city-'+old+'.js');
+      if(!base)continue;
+      const delta=await download('/city-'+patch+'.js',len,upgrading?'更新差异文件':'载入游戏');
+      const changes=JSON.parse(new TextDecoder().decode(delta)),bytes=new Uint8Array(size);
+      let i=0;
+      for(const part of changes){
+        if(typeof part==='string'){
+          const s=atob(part);
+          if(i+s.length>size)throw Error('size');
+          for(let n=0;n<s.length;n++)bytes[i++]=s.charCodeAt(n)
+        }else{
+          const [start,count]=part;
+          if(!Number.isInteger(start)||!Number.isInteger(count)||start<0||count<1||start+count>base.length||i+count>size)throw Error('size');
+          bytes.set(base.subarray(start,start+count),i);i+=count
+        }
+      }
+      if(i!==size)throw Error('size');
+      return verify(bytes)
+    }
+  }
+  async function payload(reload){
+    if(!reload){
+      try{
+        const patched=await incremental();
+        if(patched)return patched
+      }catch{notice.hidden=false;notice.textContent='正在重新获取游戏文件'}
+    }
+    return verify(await download(src,size,reload?'重新下载':upgrading?'更新游戏文件':'载入游戏',reload))
   }
   async function loader(){
     update(5,upgrading?'正在升级版本':'正在载入成都街区');
@@ -128,7 +183,7 @@
     try{bytes=await payload(false)}catch(e){
       if(!['size','check','asset'].includes(e.message)&&e.name!=='TypeError')throw e;
       notice.hidden=false;notice.textContent='正在重新获取游戏文件';
-      paint=0;bytes=await payload(true)
+      bytes=await payload(true)
     }
     update(70,'启动 3D 场景');
     await window.siegePaint();

@@ -492,13 +492,31 @@ const MetroArt=(()=>{
    const people=keep(new T.InstancedMesh(geo.box,matt,4096)),body=new T.Matrix4();
    people.frustumCulled=false;people.instanceMatrix.setUsage(T.DynamicDrawUsage);S.add(people);
    const coats=[0x2e688d,0xf1c34b,0xe47553,0x376e67,0xcfd9e7,0xc65f85,0x4a5168,0x6ab5b6,0xb59b74,0x343f57,0x5c9ada];
-   function crowd(list,t){
+   // This little crystal belongs to the platform scene so it is reflected in
+   // the floor just like a passenger. Build it once, on the first toss.
+   let crystal;
+   function orb(q){
+     if(!q?.t){if(crystal)crystal.visible=false;return}
+     if(!crystal){
+       const piece=(geo,color)=>new T.Mesh(geo,keep(new T.MeshBasicMaterial({color})));
+       crystal=piece(keep(new T.IcosahedronGeometry(.112,1)),0x10827d);
+       const band=keep(new T.TorusGeometry(.119,.009,5,20));
+       const a=piece(band,0xffc654),b=piece(band,0x52ffde);a.rotation.x=1.14;b.rotation.y=-.82;
+       const gem=piece(geo.box,0xfbe1a1);gem.rotation.z=.785;gem.position.z=.111;gem.scale.set(.085,.085,.022);
+       const pin=piece(geo.box,0x25e7b3);pin.position.z=.728;pin.scale.set(.6,.6,.54);gem.add(pin);
+       crystal.add(a,b,gem);S.add(crystal)
+     }
+     crystal.visible=true;crystal.position.set(q.x,q.y,q.z);crystal.rotation.set(q.t*11,q.t*6,q.t*4.3);
+     crystal.scale.setScalar(clamp((.8-q.t)*5))
+   }
+   function crowd(list,t,ball){
      let j=0,nShadow=0;
      for(let o of list||[]){
        if(j>4058||!o||!Number.isFinite(o.x+o.y+o.z))continue;
-       const id=abs((o.id??j)|0),step=o.walk?sin(o.walk)*.432:0,scale=.924+(id*37%13)*.009;
-       const face=[0xe2af88,0xf2c29d,0xbc815d,0xf3cba4][id%4],hair=[0x292731,0x312726,0x543632][id%3],co=coats[id%coats.length],jean=id%3===0?0x55667b:0x293848;
-       if(nShadow<shadows.instanceMatrix.count)shadows.setMatrixAt(nShadow++,xyz(o.x,o.y+.039,o.z,.93*scale,.746*scale,1,0,-HPI));
+       const id=abs((o.id??j)|0),step=o.walk?sin(o.walk)*.432:0,scale=o.coder?o.size:.924+(id*37%13)*.009;
+       const face=o.coder?0xf5b57e:[0xe2af88,0xf2c29d,0xbc815d,0xf3cba4][id%4],hair=o.coder?0x36263c:[0x292731,0x312726,0x543632][id%3],
+         co=o.coder?0x28bf98:coats[id%coats.length],jean=o.coder?0x18253c:id%3===0?0x55667b:0x293848;
+       if(nShadow<shadows.instanceMatrix.count)shadows.setMatrixAt(nShadow++,xyz(o.x,.039+(o.coder?0:o.y),o.z,.93*scale,.746*scale,1,0,-HPI));
        body.copy(xyz(o.x,o.y+.018,o.z,scale,scale,scale,-(o.a||0)));
        const limb=(x,y,z,w,h,d,c,tilt=0)=>{
           m.multiplyMatrices(body,xyz(x,y,z,w,h,d,0,tilt));
@@ -513,9 +531,22 @@ const MetroArt=(()=>{
        limb(0,1.58+bob,.123,.336,.192,.088,hair);
        limb(-.043,1.628+bob,-.147,.247,.079,.05,hair);
        if(id%3===1)limb(0,1.403+bob,.166,.29,.311,.098,hair);
-       if(id%3===0){limb(0,1.082,.178,.321,.388,.199,0x354357);limb(0,1.031,.274,.246,.178,.052,0x627588)}
+       if(o.coder){
+         limb(0,1.133+bob,.221,.434,.521,.227,0x243a55);limb(0,1.051+bob,.35,.368,.247,.067,0x365475);
+         limb(0,1.129+bob,.391,.33,.026,.016,yellow);limb(0,1.547+bob,-.172,.073,.019,.014,ink);
+         for(let e of sides){
+            limb(.153*e,1.158+bob,-.139,.047,.415,.044,jean);
+            limb(.153*e,1.104+bob,-.166,.045,.039,.013,yellow);
+            limb(.143*e,1.357+bob,.015,.053,.061,.364,jean);
+            for(let k of sides){
+               limb(.086*e,1.534+bob+k*.052,-.171,.141,.016,.016,jean);
+               limb(.086*e+k*.062,1.534+bob,-.171,.016,.108,.016,jean)
+            }
+            limb(.126*e,1.557+bob,-.181,.02,.022,.01,white)
+         }
+       }else if(id%3===0){limb(0,1.082,.178,.321,.388,.199,0x354357);limb(0,1.031,.274,.246,.178,.052,0x627588)}
        if(id%4===1){limb(0,1.306,-.131,.031,.177,.02,navy);limb(0,1.186,-.139,.102,.073,.026,white)}
-       if(id%4===2){
+       if(!o.coder&&id%4===2){
           limb(0,1.547+bob,-.168,.205,.017,.015,0x273545);
           for(let e of sides)limb(.071*e,1.533+bob,-.169,.096,.058,.012,0x233448)
        }
@@ -526,8 +557,25 @@ const MetroArt=(()=>{
           const a=step*e,sy=.425*cos(a);
           limb(e*.102,.806-sy,0-.415*sin(a),.141,.787,.173,jean,a);
           limb(e*.102,.825-.763*cos(a),-.768*sin(a)-.036,.16,.119,.247,id%2?0x1c2734:0xe4e7e5,a);
-          limb(e*.251,1.079+bob,.239*sin(a),.119,.455,.164,co,-a);
-          limb(e*.251,.82+bob+.036*abs(a),.48*sin(a),.105,.141,.13,face,-a)
+          const arm=e===1&&o.wave?-o.wave:a,ac=cos(arm),as=sin(arm);
+          limb(e*.251,1.318+bob-.239*ac,.239*as,.119,.455,.164,co,-arm);
+          limb(e*.251,1.318+bob-.498*ac,.498*as,.105,.141,.13,face,-arm)
+       }
+     }
+     if(ball?.t&&!ball.done){
+       for(let i=1;i<6&&j<4096;i++){
+         const f=i*.031/ball.t,h=.065-i*.009;
+         if(f>1)break;
+         people.setMatrixAt(j,xyz(mix(ball.x,ball.a,f),mix(ball.y,ball.b,f)+.047*i*ball.t,mix(ball.z,ball.c,f),h,h,h,t+i,t));
+         people.setColorAt(j++,tint(i%2?0x5affe2:yellow,matt))
+       }
+     }
+     if(ball?.done){
+       const u=clamp((ball.t-.38)/.42),r=ball.won?.68*(1-u)+.13:.4*u,h=.071*sin(u*PI);
+       for(let i=0;i<20&&j<4096;i++){
+          const a=i*2.39996+ball.t*6,y=ball.y+sin(i*4.11)*r*.79;
+          people.setMatrixAt(j,xyz(ball.x+r*cos(a),y,ball.z+r*sin(a),h,h*1.86,h,a,a+.73));
+          people.setColorAt(j++,tint(i%3===0?white:i%2||!ball.won?yellow:0x3bf6cf,matt))
        }
      }
      shadows.count=nShadow;shadows.visible=nShadow>0;shadows.instanceMatrix.needsUpdate=true;
@@ -554,7 +602,7 @@ const MetroArt=(()=>{
        const gate=gateSides.find(a=>a.dir===unit.dir);
        for(let d of gate.slide)d.root.position.z=d.e*1.19*(visible&&abs(tr.z)<.52?op:0)
      }
-     crowd(s.actors,s.t||0);
+     orb(s.ball);crowd(s.actors,s.t||0,s.ball);
      const target=renderer.getRenderTarget(),alpha=renderer.getClearAlpha();
      renderer.getClearColor(savedColor);backup.copy(camera);
      try{
@@ -563,6 +611,10 @@ const MetroArt=(()=>{
        camera.fov=s.fov??(camera.aspect<.79?78:67);
        camera.near=.034;camera.far=290;
        camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+       if(s.friend){
+         const n=s.friend;n.head.set(n.x,1.801,n.z).project(camera);
+         n.feet.set(n.x,0,n.z).project(camera)
+       }
        renderer.setClearColor(backdrop,1);
        const w=renderer.domElement.width,h=renderer.domElement.height,res=Math.min(.49,638/Math.max(w,h));
        floorUniforms.dimensions.value.set(w,h,0);

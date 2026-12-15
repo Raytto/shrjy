@@ -12,7 +12,7 @@ import { hosted, writeSite } from '../build-hosted.mjs';
 const hash = x => createHash('sha256').update(x).digest('hex');
 const html = build();
 const site = hosted(html);
-const loader = site.index.slice(site.index.lastIndexOf('<script>') + 8, site.index.lastIndexOf('</script>'));
+const loaderFor = t=>t.index.slice(t.index.lastIndexOf('<script>') + 8, t.index.lastIndexOf('</script>'));
 const label = 'V' + version();
 const marker = label + '-' + site.fingerprint;
 
@@ -58,39 +58,58 @@ test('website build has reproducible assets and content-based URLs', () => {
 
 // Execute only the shipped loader, with controlled response bytes, without
 // opening ports, writing visitor records, or evaluating the game in Node.
-async function boot({ saved, earlier = '', corrupt = 0, stop = false } = {}) {
+async function boot({ saved, earlier = '', corrupt = 0, stop = false, stream=false, target=site, prior=null, badDiff=false, badBase=false, blocked=false } = {}) {
   const status = { textContent:'', hidden:true };
   const parts = { updating:status, loadVersion:{ textContent:label }, loadRetry:{ hidden:true } };
-  const modes = [];
+  const modes = [], progress=[], paths=[];
   let resolve, injected = 0;
   const finished = new Promise(r => { resolve = r; });
   const ctx = {
     navigator:{ userAgent:'Desktop', maxTouchPoints:0 }, innerWidth:1280,
-    performance, crypto:webcrypto, TextDecoder, AbortController, setInterval, clearInterval,
+    performance, crypto:webcrypto, atob, TextDecoder, AbortController, setInterval, clearInterval,
     setTimeout:() => 0, requestAnimationFrame:cb => cb(), WebGL2RenderingContext:class {},
-    siegeBoot:()=>{}, siegeFail:() => resolve('failed'),
+    siegeBoot:(n,s)=>progress.push([n,s]), siegeFail:() => resolve('failed'),
     document:{
       cookie:saved ? '__Host-shrjy-build=' + saved : '',
       getElementById:name => parts[name], createElement:() => ({ remove(){} }),
       body:{ appendChild(tag) {
         injected++;
-        if (hash(tag.textContent) !== site.digest) return resolve('wrong-asset');
+        if (hash(tag.textContent) !== target.digest) return resolve('wrong-asset');
         if (!stop) ctx.siegeBoot(100, 'ready');
         resolve('ok');
       } }
     },
     fetch:async (path, options) => {
       modes.push(options.cache);
-      if (path !== '/' + site.file) throw Error('unexpected URL');
-      const bytes = new TextEncoder().encode(site.asset);
+      paths.push(path);
+      if(options.cache==='only-if-cached'){
+        if(blocked)throw new TypeError('restricted');
+        if(!prior||path==='/'+target.file)return {ok:false};
+        assert.equal(path,'/city-'+hash(prior).slice(0,16)+'.js');
+        const data=Uint8Array.from(prior);
+        if(badBase)data[1024]^=7;
+        return {ok:true,arrayBuffer:async()=>data.buffer};
+      }
+      const delta=target.updates.find(x=>path==='/city-'+x.patch.slice(0,16)+'.js');
+      if(delta){
+        const data=Uint8Array.from(delta.bytes);
+        if(badDiff)data[1]^=6;
+        return {ok:true,arrayBuffer:async()=>data.buffer};
+      }
+      if (path !== '/' + target.file) throw Error('unexpected URL');
+      const bytes = new TextEncoder().encode(target.asset);
       if (modes.length <= corrupt) bytes[1] ^= 1;
+      if(stream){
+        const parts=[bytes.subarray(0,1024),bytes.subarray(1024,2048),bytes.subarray(2048)];
+        return {ok:true,body:{getReader:()=>({read:async()=>parts.length?{done:false,value:parts.shift()}:{done:true}})}};
+      }
       return { ok:true, arrayBuffer:async () => bytes.buffer };
     }
   };
   ctx.window = ctx;
-  new Script(loader.replace('__EARLIER_GAME__', earlier)).runInNewContext(ctx);
+  new Script(loaderFor(target).replace('__EARLIER_GAME__', earlier)).runInNewContext(ctx);
   const result = await finished;
-  return { result, modes, notice:status.hidden ? '' : status.textContent, injected, cookie:ctx.document.cookie };
+  return { result, modes, progress, paths, notice:status.hidden ? '' : status.textContent, injected, cookie:ctx.document.cookie };
 }
 
 test('first visit, returning player, upgrade and changed files at the same version', async () => {
@@ -120,3 +139,36 @@ test('a corrupt cache receives exactly one fresh attempt and bad code never runs
   assert.equal(broken.cookie,'');
 });
 
+
+test('the MiB counters react before the next integer percent and always show three decimals', async () => {
+  const x = await boot({ saved:'V1.0.0-1234567890abcdef', stream:true });
+  assert.equal(x.result,'ok');
+  const readings=x.progress.filter(([,s])=>s.endsWith(' MB'));
+  const total=(Buffer.byteLength(site.asset)/1048576).toFixed(3);
+  assert.deepEqual(readings.map(([n,s])=>[n,s.split('  ').pop()]),['0.000','0.001','0.002',total].map(
+    (value,i)=>[i===3?66:5,value+' / '+total+' MB']));
+  assert.ok(site.poster.length<220000);
+  assert.ok(site.index.includes('rel="preload" as="image"'));
+  assert.ok(site.index.includes('center 34% / cover no-repeat, url("data:image/webp;base64,'));
+});
+
+test('matching HTTP cache uses a small patch, missing or corrupt data falls back to verified full bytes', async () => {
+  const prior=Buffer.from(site.asset.replace('await window.siegePaint();','/* prior version 🏎️ */await window.siegePaint();').replace('按键速查','旧快捷键'));
+  const patched=hosted(html,[prior,prior,Buffer.from(site.asset)]);
+  assert.equal(patched.updates.length,1);
+  assert.ok(patched.updates[0].len<1024);
+  const args={ saved:'V1.0.0-1234567890abcdef', target:patched, prior };
+  const ok=await boot(args);
+  assert.equal(ok.result,'ok');
+  assert.deepEqual(ok.modes,['only-if-cached','only-if-cached','default']);
+  assert.equal(ok.paths[2],'/city-'+patched.updates[0].patch.slice(0,16)+'.js');
+  assert.ok(ok.progress.some(([,s])=>s.includes('更新差异文件')));
+  assert.equal(ok.injected,1);
+  for (const change of [{prior:null},{badDiff:true},{badBase:true},{blocked:true}]) {
+    const miss=await boot({...args,...change});
+    assert.equal(miss.result,'ok');assert.equal(miss.injected,1);
+    assert.equal(miss.paths.at(-1),'/'+patched.file);
+  }
+  const cold=await boot({target:patched,stream:true});
+  assert.equal(cold.result,'ok');assert.deepEqual(cold.modes,['default']);
+});

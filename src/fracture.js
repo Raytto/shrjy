@@ -327,74 +327,8 @@ function buckle(a,p){
  }
  a.duration=column?sqrt(1.56/a.rate)+sqrt((span+27)/6.35)+1.27:
     2.57+sqrt((max(H,b.fallHeight||0)+79)/4.5);
- if(column)sweepInit(a);
+ FallImpact.init(a);
  seed=saved
-}
-// Contacts use the actual moving bays. Static parts are collected once per fall.
-function sweepInit(a){
- const {b,pivot:p,v,height:h}=a;
- const span=hypot(b.w,b.d)*.5;
- const x=p.x+.5*h*v.x,z=p.z+.5*h*v.z;
- const list=a.touch=[];a.impacts=0;a.restartAt=.08;a.deform=new Map();
- region(x,z,.5*h+span+6,o=>{
-   if(o.b===b||o.deck||o.virtual||o.type==='pave'||o.type==='dam'||o.type==='block'&&o.y<.66||o.y<-.4)return;
-   const dx=o.x-p.x,dz=o.z-p.z,d=dx*v.x+dz*v.z,s=abs(dx*v.z-dz*v.x),r=min(9,max(o.w,o.h,o.d)*.5);
-   if(s>=span+r+2||d<-.25*span-r||d>h+r+6||o.y>h+p.y+r||hypot(d,o.y-p.y)>h+span*.7+r)return;
-   list.push({o,d,r:min(r,1.8),y:o.y-p.y})
- });
- for(const f of a.bays){
-   f.tri=M();f.rocks=[];a.deform.set(f.iy,f);f.sprayed=-1
- }
- for(let o of a.list)o.bay.rocks.push(o)
-}
-function sweepFall(a){
- if(!a.touch||a.angle<a.restartAt||!a.touch.length)return;
- a.restartAt=a.angle+clamp(2.62/a.height,.009,.054);
- const {b,pivot:p,v,height:h}=a,dx=b.co??1,dz=b.si||0;
- const sx=sin(a.angle),cx=cos(a.angle),ys=clamp(h*.163,8,21);
- const hits=[],walls=new Map();
- for(let g of a.bays)g.tri.copy(g.matrix).invert();
- // Use unrotated height as a selector, then perform a local-space overlap test.
- for(let k=a.touch.length-1;k>=0;k--){
-    let {o,d,r,y}=a.touch[k];
-    if(o.dead||o.falling){a.touch[k]=a.touch[a.touch.length-1];a.touch.pop();continue}
-    if(d*cx-y*sx>hypot(b.w,b.d)*.41+r+3.5)continue;
-    const m=floor((d*sx+y*cx)/ys),f=a.deform.get(m)||a.deform.get(m+1)||a.deform.get(m-1);if(!f)continue;
-    vw.set(o.x,o.y,o.z).applyMatrix4(f.tri);
-    const x=vw.x-b.x,z=vw.z-b.z;
-    if(vw.y<p.y-r+.36||vw.y>p.y+h+r||abs(x*dx-z*dz)>b.w*.486+r||abs(x*dz+z*dx)>b.d*.486+r)continue;
-    a.touch[k]=a.touch[a.touch.length-1];a.touch.pop();
-    if(o.b&&!walls.has(o.b))walls.set(o.b,V(o.x,o.y,o.z));
-    hits.push({o,f});
- }
- if(!hits.length)return;
- breakCount=max(86,hits.length);
- for(const {o,f} of hits){
-   if(o.dead)continue;
-   const q=V(o.x-v.x*1.1,o.y+.33,o.z-v.z*1.1);
-   explodePiece(o,q,7.51,false,true);
-   a.impacts++;
-   if(a.t-f.sprayed<.139)continue;
-   f.sprayed=a.t;
-   const gain=clamp(62/(camera.position.distanceTo(q)+12),.13,.91);
-   if(!a.echo||a.t-a.echo>.36){a.echo=a.t;sfx('crash',gain);shaking=max(shaking,.121*gain)}
-   for(let i=0;i<5;i++)smoke(q.x+rr(-1.7,1.7),q.y,q.z+rr(-1.7,1.7),rr(-5.7,5.7),rr(-1.3,3.4),rr(-5,5),rr(4.9,11),rr(1.25,2.27),pick([0x9b9082,0xd7d0ba,0xbcafa8]),.429,8);
-   let j=0;
-   for(const r of f.rocks){
-     if(r.dead)continue;
-     const cap=4.3+min(2.1,hypot(r.w,r.d)*.35);
-     if((r.x-q.x)**2+(r.z-q.z)**2+(r.y-q.y)**2<cap*cap){
-       explodePiece(r,q,6.47,true,true);
-       if(++j===7)break
-     }
-   }
- }
- breakCount=0;
- for(let [n,c] of walls){
-   if(n.fall||n.active<=0)continue;
-   testSupport(n,c,true)
- }
- shadowDirty=reflectDirty=true
 }
 const fallingMat=M(),turnMat=M(),shiftMat=M(),slantMat=M();
 function fallTransforms(a,u){
@@ -447,6 +381,7 @@ function updateFalls(t){
    if(guard&&!a.secondary&&comboUntil>=sim-.067&&a.t<6.25)comboUntil=max(comboUntil,sim+1.02);
    a.t+=t*a.speed;const u=max(0,a.t-.079);
    fallTransforms(a,u);
+   FallImpact.step(a);
    const baseY=a.local?a.base-.03:a.l*(b.step||storey)-.12,co=b.co??1,si=b.si||0;
    let active=0;
    for(let k=0;k<list.length;k++){
@@ -474,14 +409,13 @@ function updateFalls(t){
        if(!a.local&&!a.landed&&(a.mast?a.angle>1.025:u>.79)){
          a.landed=true;impactWave(a);
          const d=camera.position.distanceTo(q),scale=clamp(53/(d+15),.14,1);
-         sfx('fall',scale);shaking=max(.24*scale,shaking);hitActors(q,10,11)
+         sfx('fall',scale);shaking=max(.24*scale,shaking)
        }
        continue
      }
      active++;
      for(const g of o.draw){g.B.mesh.setMatrixAt(g.k,m1.multiplyMatrices(tr,g.m));g.B.dirty=true}
    }
-   if(active&&a.mast)sweepFall(a);
    if(u>.28&&rnd()<min(1,18*t)){
      const f=pick(a.bays);
      const x=a.mast?pivot.x:f.x,z=a.mast?pivot.z:f.z;

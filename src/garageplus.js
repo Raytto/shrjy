@@ -41,6 +41,7 @@ function glassSill(id){
 }
 function wipeGlass(c,m,hp){
  const panel=windscreens[c.style];if(!panel||hp<.17)return 0;
+ if(c.hull<c.hullMax&&GarageWear.compression(c))return 0;
  const w=typeof CabView!=='undefined'&&CabView.wiper?CabView.wiper(c,glazing.value):null;
  const angle=.039+(w?.angle||0);
  const u=cos(angle)*.762,t=sin(angle)*.784;
@@ -108,6 +109,17 @@ function lightPack(c){
  const v=signal(c),bits=floor(v),t=ignition(c);
  return 2*bits+(v-bits)+(c.light>0?1:0)+(t<0?0:8*(1+round(t*24)))+256*(1+lampCode(c))
 }
+// The fourth instance channel usually carries the door angle. For a roof
+// strike its integer part stores three 4-bit compression values and the
+// lateral offset. The fractional part still drives the door animation.
+function roofPack(c,swing){
+ if(!c.hullMax||c.hull>=c.hullMax)return swing;
+ const r=GarageWear.compression(c);
+ if(!r)return swing;
+ const a=round(15*r.nose*r.fade),b=round(15*r.middle*r.fade),d=round(15*r.tail*r.fade);
+ if(!(a+b+d))return swing;
+ return -8-a-16*b-256*d-4096*round((r.x+1)*2)-(swing>4.5?.875:clamp(-swing*.5,0,.73))
+}
 
 const vert=`
 attribute vec4 detail, lacquer;
@@ -127,12 +139,21 @@ void main(){
  if(directHit>0.)packLife=1.;
  float code=floor(packLife*.5);
  float health=scrap?-1.:clamp(packLife-code*2.,0.,1.);
+ bool buckled=code>=8192.;
+ if(buckled)code-=8192.;
  float wear=clamp((.999-health)*1.14,0.,1.);
  ding=vec3(-1.,1.,1.);
  vec3 pn=normal;
- if(latch.x>6. && detail.w<0.){
+ float swing=detail.w;
+ float roofCode=0.;
+ if(swing<=-8.){
+    float encoded=-swing-8.;
+    roofCode=floor(encoded);
+    swing=fract(encoded)>.81?5.:-2.*fract(encoded);
+ }
+ if(latch.x>6. && swing<0.){
     vec2 pin=6.-latch,delta=p.xz-pin;
-    float c=cos(detail.w),s=sin(detail.w);
+    float c=cos(swing),s=sin(swing);
     mat2 turn=mat2(c,-s,s,c);
     p.xz=pin+turn*delta;pn.xz=turn*pn.xz;
  }
@@ -174,7 +195,7 @@ void main(){
      localWear=clamp((mix(mid,fore,frontWeight)+(aft-mid)*rearWeight)/3.,0.,1.);
      // Under the sloped windscreen the whole bonnet is a single moving part.
      if(type==7.)localWear=max(localWear,position.z<-.32?frontHit*.853:position.z>.571?rearHit*.742:0.);
-     ding=vec3(localWear,code>=4096.?-1.:1.,frontHit>=rearHit?1.:-1.);
+     ding=vec3(localWear,code>=4096.?-1.:1.,max(frontHit,rearHit)<.01?0.:frontHit>=rearHit?1.:-1.);
      side=.062+.938*localWear;
   }
   float force=wear*side;
@@ -189,9 +210,26 @@ void main(){
   p.y-=door*.041;
   p.x+=smoothstep(1.1,1.63,p.y)*wear*wear*.049*ding.y;
   p.y-=smoothstep(1.,1.83,p.y)*side*wear*wear*.061;
+  if(buckled&&!scrap){
+    // Fold only the struck end. Keep its axle and the passenger cell
+    // in place, and ease the fold out as the vehicle is repaired.
+    float severe=.44*smoothstep(.056,.38,wear)+.56*smoothstep(.34,.98,wear);
+    float atEnd=smoothstep(.49,.973,along);
+    float seam=sin(8.4*position.z+2.3*position.y+.8*sin(6.*position.x));
+    float spread=position.z*ding.z<0. ? .45:0.;
+    float crush=severe*atEnd*max(spread,smoothstep(.05,.67,side));
+    float high=smoothstep(.32,.93,position.y);
+    p.z-=sign(position.z)*crush*(.511+.088*seam+.059*ripple);
+    p.y+=crush*(high*.56-.134+.072*seam+.062*sin(position.x*8.));
+    p.x-=crush*(position.x*.134+.054*ding.y);
+    float sideBend=severe*door*(1.-atEnd);
+    p.x-=sign(position.x)*sideBend*(.287+.077*seam);
+    p.y-=sideBend*.129;
+    zones.x=-max(.04,max(crush,sideBend));
+  }
   if(latch.y>0.){
     float k=clamp((wear*frontHit-.161)*1.441,0.,1.)*(.323+.064*sin(clock*18.3));
-    if(detail.w>4.5)k=min(k,.187);
+    if(swing>4.5)k=min(k,.187);
     float d=max(0.,-p.z-latch.y);p.y+=d*k;p.z+=d*k*k*.51;
   }
   if(scrap){
@@ -199,6 +237,25 @@ void main(){
      p.y*=.954-.261*high;
      p.x+=high*(.118-.061*sin(p.z*4.73));p.z-=high*.143;
   }
+ }
+ if(roofCode>0.){
+    float nose=mod(roofCode,16.)/15.;
+    float middle=mod(floor(roofCode/16.),16.)/15.;
+    float tail=mod(floor(roofCode/256.),16.)/15.;
+    float offset=floor(roofCode/4096.)*.5-1.;
+    float z=position.z/max(.45,latch.x);
+    float press=mix(middle,z<0.?nose:tail,smoothstep(.04,.77,abs(z)));
+    press*=clamp(.915+.26*offset*position.x,.59,1.);
+    float shell=smoothstep(.28,.81,position.y);
+    float corrugation=sin(12.3*position.z+sin(position.x*5.))*sin(9.6*position.x+position.y);
+    p.y-=press*shell*(.122+.53*max(0.,p.y-.507)+.056*corrugation);
+    p.x+=press*shell*(.086*position.x+.055*offset);
+    p.z+=press*shell*(.064*sign(position.z)+.036*corrugation);
+    if(press>.07){
+      health=min(health,1.-press);
+      ding.x=max(ding.x,press);
+      zones.x=-press*shell*.81;
+    }
  }
  mat3 b=mat3(instanceMatrix);
  N=normalize(b*(pn/max(vec3(dot(b[0],b[0]),dot(b[1],b[1]),dot(b[2],b[2])),vec3(.0000001))));
@@ -261,7 +318,7 @@ void main(){
  vec2 cell=vec2(p0.x+p0.z*.89,p0.y);
  vec2 q=cell-vec2(.24,1.118);
  float cracks=0.;
- if(life<.79){
+ if(life<.79||zones.x<0.&&life<.89){
   if(ding.x>=0.){
   float signX=ding.y;
   float sideP=smoothstep(.706,.902,abs(p0.x))*(1.-smoothstep(.522,.982,abs(p0.z)));
@@ -273,6 +330,7 @@ void main(){
   float r=length(q),a=atan(q.y,q.x);
   float j=hashC(floor(a*5.5));
   float t=clamp((.881-life)*1.53,0.,1.)*(worn*.771+.229);
+  if(zones.x<0.)t=max(t,clamp((1.-life)*2.31,0.,1.)*worn);
   float l=abs(sin(4.*a+sin(23.*r)*.123+sin(61.*r)*.051));
   float f=abs(fract(r*8.+.161*sin(5.*a)+.051*sin(a*13.))-.39);
   float line=1.-smoothstep(.003,.013,l*r);
@@ -385,6 +443,14 @@ void main(){
       }
    }else if(ding.x<0.)col=mix(col,vec3(.158,.176,.206),stain);
    if(zones.x<.5)col=mix(col,vec3(.19,.163,.142),dark*dark*.354);
+   if(zones.x<-.095){
+     vec2 at=vec2(p0.x+p0.z*.79,p0.y);
+     float grit=hashC(dot(floor(at*vec2(33.,54.)),vec2(1.,69.)));
+     float fold=abs(sin(12.7*at.x+28.4*at.y+sin(8.2*at.x)+.5*grit));
+     float torn=smoothstep(.09,.55,-zones.x)*(.57+.43*grit);
+     vec3 metal=mix(vec3(.074,.071,.09),vec3(.47,.52,.57),smoothstep(.81,.96,fold));
+     col=mix(col,metal,torn*(.44+.56*step(fold,.62)));
+   }
  }
  float gloss=(k==1.||k==13.)?1.:k==2.?1.08:k==3.?.09:k==14.?.18:.297;
  float reflK=clamp((.152+.312*fres+.093*elev)*gloss,0.,.62);
@@ -468,7 +534,13 @@ void main(){
        c*=.39+.61*bright;
        c+=sweep*(k==5.?vec3(.578,.124,.037):vec3(.253,.232,.186));
     }
-    c=broken?vec3(.078,.069,.067):c*power;
+    c=broken?vec3(.038,.046,.056):c*power;
+    if((broken||power<.9)&&dist<34.&&abs(p0.z)>.78){
+       vec2 uv=vec2(p0.x+.25*p0.z,p0.y);
+       float crack=abs(sin(uv.x*37.+uv.y*19.+sin(41.*uv.y)));
+       float rim=(1.-smoothstep(.04,.167,crack))*(1.-smoothstep(16.,34.,dist));
+       c=mix(c,vec3(.43,.49,.52),rim*.72);
+    }
  }
  c*=1.-dark*dark*.125;
  if(life<-.5){
@@ -1988,9 +2060,11 @@ function sit(c,m,person,side,x,y,z,level=0,field=false){
 }
 function passengers(c,m,p,level){
  if(level===2)return;
+ const dent=c.hull<c.hullMax&&GarageWear.compression(c);
+ const drop=dent?dent.middle*dent.fade*.39:0;
  for(let s of both){
     const who=s<0?(c===vehicle?player:c.driver):c.passenger;
-    sit(c,m,who,s,p.chair*s,p.seat,p.wheelZ,level,p.field)
+    sit(c,m,who,s,p.chair*s,p.seat-drop,p.wheelZ,level,p.field)
  }
 }
 function flank(g,p,level){
@@ -2584,7 +2658,8 @@ function movingParts(c,m,p,level,hp,col){
  const {id,race,roof,cabin,H,field}=p;
  const wear=clamp((.938-hp)*1.287),close=!level,far=level===2,v=clamp(abs(c.sp||0)/18),impact=strike(c),side=impact?.side||1;
  const q=cubeAt;
- if(id===4&&hp>=.29){
+ const dent=impact?.roof,drop=dent?dent.middle*dent.fade:0,tail=dent?dent.tail*dent.fade:0;
+ if(id===4&&hp>=.29&&tail<.18){
     const tilt=hp>=.53?0:-.374;
     fit(m,E,tilt*.205,1.119+tilt*.318,2.283,.301,.417,.417,-HPI-tilt*.336,tilt*.627,tilt);
     put(discKit(3,level),E,0xffffff,hp);
@@ -2599,7 +2674,7 @@ function movingParts(c,m,p,level,hp,col){
        q(J,0,.71,.124,.016,.061,.023,bright,5)
     }
  }
- if((id===2||id===5||id===6)&&hp>=.29){
+ if((id===2||id===5||id===6)&&hp>=.29&&tail<.18&&!(impact?.buckled&&impact.back>.4&&hp<.53)){
     // The streamliner's deployed blade has a fixed pivot on two rising
     // supports. Deceleration tips it up. Both motions follow the drivetrain.
     const active=id===6,stream=active?clamp(((c.sp||0)-8.5)/16.4):0;
@@ -2637,13 +2712,13 @@ function movingParts(c,m,p,level,hp,col){
        if(!far)q(E,0,0,id===5?.118:.104,.764,.022,.012,brakeLamp,hp<.33?4:7)
     }
  }
- if(id===1&&hp>=.29){
-    fit(m,E,.066*wear,1.548,wear*.053,1,1,1,-.166*wear,.04*wear,.184*wear);
+ if(id===1&&hp>=.29&&drop<.44){
+    fit(m,E,.066*wear,1.548-drop*.643,wear*.053,1,1,1,-.166*wear,.04*wear,.184*wear);
     q(E,0,-.015,0,.692,.056,.268,carbon);
     q(E,0,.083,0,.582,.179,.202,0xffffff,31);
     if(close)for(let s of both)q(E,.287*s,.081,0,.02,.177,.208,0xffcb3a,7)
  }
- if(id===12){
+ if(id===12&&drop<.13){
     const live=!!c.siren&&hp>.21,blink=floor(sim*4.12)%2===0;
     q(m,0,1.557,-.036,1.107,.074,.289,ink,4);
     for(let s of both){
@@ -2658,7 +2733,7 @@ function movingParts(c,m,p,level,hp,col){
     q(m,0,1.637,-.036,.377,.123,.222,0xbac8d1);
     q(m,0,1.637,-.15,.321,.072,.022,live?bright:grey,live?7:4)
  }
- if(id===3&&hp>=.29){
+ if(id===3&&hp>=.29&&tail<.14){
     const sway=wear*(.806+.035*sin(sim*14)+.037*v*sin(sim*24));
     fit(m,E,0,.786,2.436,1,1,1,0,sway,.028*wear);
     q(E,0,.184,0,1.365,.378,.094,col);
@@ -2672,8 +2747,8 @@ function movingParts(c,m,p,level,hp,col){
  }
  if(far)return;
  for(let s of both){
-    if(s===side&&hp<.53)continue;
-    const z=cabin[0]+(field?.311:race?.519:.372),y=belt(p,z)+(field?.154:race?.086:.128);
+    if((s===side&&hp<.53)||drop>.21||dent&&dent.nose*dent.fade>.23)continue;
+    const z=cabin[0]+(field?.311:race?.519:.372),y=belt(p,z)+(field?.154:race?.086:.128)-drop*.29;
     const x=p.W+(race?.017:field?.036:.021),swing=s<0&&!level?-clamp(c.door||0,0,1.442):0;
     const u=swing?s*x-p.doorX:0,vz=swing?z-p.doorZ:0;
     const X=swing?p.doorX+cos(swing)*u+sin(swing)*vz:s*x;
@@ -2817,7 +2892,7 @@ function bonnetPass(c,p){
  }
  const hp=clamp(c.hull/c.hullMax);
  trs(O,c.x,c.y+(c.heave||0),c.z,1,1,1,-(c.a||0),c.pitch||0,c.roll||0);
- put(shape.front,O,c.color??c.def.color??0x327ea9,StreetDamage.pack(c,hp+(strike(c)?.mask||0)),brakeMode(c),lightPack(c),5);
+ put(shape.front,O,c.color??c.def.color??0x327ea9,StreetDamage.pack(c,hp+(strike(c)?.mask||0)),brakeMode(c),lightPack(c),roofPack(c,5));
  put(shape.cockpit,O,c.color??c.def.color??0x327ea9,1,0,0,0)
 }
 function draw(c,base){
@@ -2838,9 +2913,12 @@ function draw(c,base){
  const level=c===vehicle||d2<21*21?0:d2<49*49?1:2;
  const hp=StreetDamage.mask(c)?1:c.hullMax?clamp(c.hull/c.hullMax):1,col=c.color??c.def?.color??0x327ea9;
  trs(O,c.x,c.y+(c.heave||0),c.z,1,1,1,-(c.a||0),c.pitch||0,c.roll||0);
- if(level===2){if(!put(distant(p),O,col,hp,c.brake>0?1:0,c.siren?1:0,sim))return base(c);return}
- const model=bake(p,level),swing=level?0:-clamp(c.door||0,0,1.442);
  const condition=StreetDamage.pack(c,hp+(strike(c)?.mask||0));
+ if(level===2){
+    if(!put(distant(p),O,col,condition,c.brake>0?1:0,c.hull<c.hullMax?lightPack(c):c.siren?1:0,roofPack(c,0)))return base(c);
+    return
+ }
+ const model=bake(p,level),swing=roofPack(c,level?0:-clamp(c.door||0,0,1.442));
  if(!put(model.g,O,col,condition,brakeMode(c),lightPack(c),swing))return base(c);
  stamps(c,d,hp);
  const path=level?0:wipeGlass(c,O,hp);
@@ -3439,11 +3517,12 @@ function heavyMotion(c,h,level,hp){
  const color=c.color??p.color,x0=k.X||0;
  trs(O,c.x,c.y,c.z,1,1,1,-(c.a||0),c.pitch||0,c.roll||0);
   const condition=StreetDamage.pack(c,hp);
- put(h.g,O,color,condition,brakeMode(c),lightPack(c),sim);
+ const roof=roofPack(c,0);
+ put(h.g,O,color,condition,brakeMode(c),lightPack(c),roof||sim);
  serviceBar(c,O,hp,level);
  if(!level)stamps(c,(camera.position.x-c.x)**2+(camera.position.y-c.y)**2+(camera.position.z-c.z)**2,hp);
  const path=!level&&k.seats?wipeGlass(c,O,hp):0;
- put(h.v,O,color,condition,path,path>0?glassSill(id):0,sim);
+ put(h.v,O,color,condition,path,path>0?glassSill(id):0,roof||sim);
  if(k.ax.length){
     const b=discKit(id===10?6:4,level),v=clamp(abs(c.sp||0)/9),Dmg=clamp((.791-hp)*1.346);
     const spin=c.tyrePhase??-(c.trip||0)/p.r;

@@ -59,7 +59,7 @@ window.siegeBoot(96,'准备光照和音效');await window.siegePaint();
 display(.015);TownSound.warm();
 window.siegeBoot(100,'街区就绪');await window.siegePaint();
 $('splash').hidden=true;
-mobileAdvice();
+entryMenu();
 requestAnimationFrame(loop);
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){suspendInput();if(ac)ac.suspend().catch(()=>{})}

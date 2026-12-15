@@ -10,31 +10,42 @@ const badges={
  jet:'<path d="M5 11L28 21L39 20L24 4H34L58 20Q73 21 78 26Q74 30 58 32L34 48H24L39 32L28 31L5 41L10 27Z"/><path class="cut" d="M57 26H69M10 26H38"/>'
 };
 function glyph(k){if(k==='orb')return OrbView.icon(k);return '<svg class="glyph" viewBox="0 0 82 52" aria-hidden="true">'+badges[k]+'</svg>'}
-let sheetWasReleased=false;
+let sheetWasReleased=false,pausePage='main',pauseParent='';
 function openSheet(name,markup){
+ if(name==='pause'||name==='home')pauseParent='';
+ else if(gate==='pause')pauseParent=pausePage;
  if(!gate&&name!=='home'){
    hasControl=armed&&!freeCursor;
    sheetWasReleased=freeCursor
  }
  gate=name;paused=name!=='home';
- cancelInput();leaveLook(false);$('sheet').className=name;$('sheet').hidden=false;
+ cancelInput();leaveLook(name==='pause'&&!touchUI);$('sheet').className=name;$('sheet').hidden=false;
  $('sheet').innerHTML=markup;$('sheet').scrollTop=0;
  if(name!=='home')updateSound()
 }
 function closeSheet(force=false){
+ const resuming=force&&gate==='pause';
  if(gate==='pack')Pack.resetDrag();
  if(gate==='map')fromAtlas=false;
+ if(!force&&guard&&(pauseParent||guard.awaitStart)){
+   openMenu(pauseParent||'main');return
+ }
+ pauseParent='';
 
  gate='';paused=false;$('sheet').hidden=true;$('sheet').innerHTML='';
  cancelInput();canvas.focus({preventScroll:true});syncUI();
  if(hudPause||sheetWasReleased&&!force)leaveLook();
- else if((force||hasControl)&&!touchUI&&mouseMode)playMouse();
+ else if((force||hasControl)&&!touchUI&&mouseMode)playMouse(resuming||!!guard?.awaitStart);
  hasControl=sheetWasReleased=false;prev=performance.now();updateSound()
 }
 function resumeGame(){
- // Only the explicit Continue action resumes a HUD pause. Returning from a
- // nested inventory, map or lift keeps the cursor available for UI controls.
+ // Resume from a trusted click so browsers can grant pointer lock.
  hudPause=false;closeSheet(true)
+}
+function resumeUnlocked(){
+ guard.awaitStart=guard.lockRetry=false;
+ hudPause=false;hasControl=false;pauseParent='';sheetWasReleased=false;closeSheet();
+ denied=armed=true;syncLook()
 }
 function mobileAdvice(){
  if($('mobileTip').hidden&&!(touchUI&&navigator.maxTouchPoints>0))return;

@@ -198,6 +198,37 @@ window.poster=(()=>{
  }
  function fallState(){return [+(mast?.angle||0).toFixed(3),stats.toppled,mast?.landed||false]}
  function filming(){if(live&&vehicle?.wyrm)debris()}
- return {start,pose,prepareFlight,fallState,filming}
+ // Keep a clear sightline from the camera to the rider. Four smaller
+ // challengers share the background. The fifth would fill the left side.
+ function portrait(){
+   guard.awaitStart=false;pauseParent='';closeSheet(false);leaveLook(false);
+   capturing=true;mutedUI=true;soundOn=false;paused=false;syncUI();
+   adjustBudget(6,'film');budget.pixels=innerWidth*innerHeight;
+   renderer.setPixelRatio(1);renderer.setSize(innerWidth,innerHeight,false);
+   const css=document.createElement('style');
+   css.textContent='body *{visibility:hidden!important}body #world{visibility:visible!important;opacity:1!important}';
+   document.head.append(css);
+   torches.length=fleet.length=seen.length=0;panorama();
+   monsters.length=0;seed=173323;
+   const points=[[-582,0,420,-.015],[-614,68,398,.1],[-564,0,394,-.28],[-605,0,409,.23]];
+   points.forEach(([x,y,z,a],i)=>{
+     const [kind,,size]=captains[i],giant=GiantArt.profile(kind,size);
+     monsters.push({id:128+i,kind,x,y,z,a,walk:.8,phase:1,age:1.4,spawn:0,hurt:0,wind:0,windTotal:1,height:giant.height,giant})
+   });
+   const x=-586,y=60,z=532,yaw=-.018,pitch=-.14,side=4.9,back=22.8;
+   const X=x+cos(yaw)*side+sin(yaw)*back,Y=y-10,Z=z+sin(yaw)*side-cos(yaw)*back;
+   sim=17.95;Object.assign(player,{x:X,y:Y,z:Z,a:yaw,p:pitch});
+   setHour(17.65,true);BasinRain.choose(1);modeCam=0;
+   const ride={x:X,y:Y,z:Z,a:-1.175-yaw,age:sim,fireYaw:.275,firePitch:.245,breath:.54,phase:2,
+     height:DragonArt.flightSize,mount:true,ridden:true,airborne:1,clearance:89,speed:.91,first:false,
+     flight:{at:1.28,rise:-.02,glide:.13,bank:.236,trail:.236*.78,cruise:.9}};
+   drawFires=()=>{debris();DragonArt.draw(ride)};
+   director={cam:V(x,y,z),tar:V(x+sin(yaw)*100,y+Math.tan(pitch)*100,z-cos(yaw)*100),fov:49,t:0,cinema:true};
+   window.posterCamera=director;camera.fov=director.fov;shadowDirty=reflectDirty=true;
+   display(.016);display(.016);
+   const screen=p=>p.clone().project(camera).toArray().slice(0,2).map(v=>+v.toFixed(2));
+   return {cast:monsters.length,rider:screen(V(X,Y+10.67,Z)),head:screen(DragonArt.features(ride).a),gl:renderer.getContext().getError()}
+ }
+ return {portrait,start,pose,prepareFlight,fallState,filming}
 
 })();

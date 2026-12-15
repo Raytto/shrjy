@@ -9,7 +9,7 @@ const wide=orientation==='w';
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const src=read(input),gameSha=sha(fs.readFileSync(input));
 const must=(s,q,v)=>{if(!s.includes(q))throw Error('missing marker '+q.slice(0,64));return s.replace(q,()=>v)};
-let base=must(src,'actors();status();MetroArt.draw(s)','actors();status();MetroArt.draw(window.subcam?{...s,...window.subcam}:s)');
+let base=must(src,'MetroArt.draw(s)','MetroArt.draw(window.subcam?{...s,...window.subcam}:s)');
 base=must(base,'function viewCamera(t){','function viewCamera(t){if(director?.cinema&&vehicle?.wyrm){camera.position.copy(director.cam);camera.lookAt(director.tar);camera.fov=director.fov;camera.updateProjectionMatrix();camera.updateMatrixWorld(true);return}');
 for(const [k,v] of [
  ["function tone(f,f2,len,gain,wave='sine',delay=0){","window.mix9?.('tone',f,f2,len,gain,wave,delay);"],

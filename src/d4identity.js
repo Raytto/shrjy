@@ -2,14 +2,17 @@
 // woven shades. No photographs, screen captures or labelled desks are needed.
 const D4Identity=(()=>{
  const ink='#191b20',gold='#ffbf25';
- function badge(g,x,y,d,negative=false){
+ function badge(g,x,y,d,negative=false,lit=false){
   g.save();g.translate(x,y);g.scale(d/100,d/100);
-  if(!negative){
+  if(lit){
+   g.beginPath();g.roundRect(0,0,100,100,22);g.fillStyle=gold;g.fill();
+   g.strokeStyle='#ffe58b';g.lineWidth=1.3;g.stroke()
+  }else if(!negative){
    for(const [p,col] of [[0,ink],[5,gold]]){
     g.fillStyle=col;g.beginPath();g.roundRect(p,p,100-p*2,100-p*2,20-p);g.fill()
    }
   }
-  g.fillStyle=negative?gold:ink;
+  g.fillStyle=lit?'#ffffff':negative?gold:ink;
   g.beginPath();g.moveTo(6,55);g.lineTo(24,50);g.lineTo(32,39);g.lineTo(42,36);
   g.quadraticCurveTo(41,29,33,17);g.quadraticCurveTo(47,18,54,29);
   g.lineTo(56,15);g.bezierCurveTo(70,22,67,32,74,42);
@@ -18,11 +21,12 @@ const D4Identity=(()=>{
   g.quadraticCurveTo(13,75,8,62);g.closePath();g.fill();
   g.fillStyle=negative?ink:gold;g.beginPath();g.moveTo(37,46);g.lineTo(46,42);g.lineTo(43,47);g.fill();g.restore()
  }
+ const letters='M127 7V62H169 M231 7H188 M188 34H225 M188 62H231 M302 16A28 28 0 1 0 304 51V35H282 M351 5A29.5 29.5 0 1 1 350.9 5 M400 7V40C400 72 454 72 454 40V7';
  function label(g,x,y,w,neon=false){
   g.save();g.translate(x,y);g.scale(w/470,w/470);
   // Rounded sign lettering, individually spaced ▸ wall, window, canopy.
   if(!neon)badge(g,0,0,100);
-  const p=new Path2D('M127 7V62H169 M231 7H188 M188 34H225 M188 62H231 M302 16A28 28 0 1 0 304 51V35H282 M351 5A29.5 29.5 0 1 1 350.9 5 M400 7V40C400 72 454 72 454 40V7');
+  const p=new Path2D(letters);
   g.lineWidth=12.3;g.lineJoin='round';g.lineCap='square';g.strokeStyle=ink;
   if(neon){
    g.translate(-118,15);g.shadowColor='#ff8b00';g.shadowBlur=9;g.strokeStyle='#ffae12';g.lineWidth=16;g.stroke(p);g.shadowBlur=0;g.strokeStyle='#fff6bf';g.lineWidth=10;
@@ -108,5 +112,80 @@ const D4Identity=(()=>{
    for(let m of line.matchAll(/1+/g))F(124+i*80+(m.index+m[0].length*.5)*4,80+j*4,m[0].length*4,4.15)
   }))
  }
- return {skin,raised}
+ // Both west signs use the same artwork and optical depth. Their anchors
+ // belong to the two neighbouring facade bays, including on rebuilt lots.
+ const mounts=[];
+ let lamps,face,light;
+ function makeLight(){
+   const sheet=(w,h)=>{
+     const c=document.createElement('canvas');c.width=w;c.height=h;
+     return c.getContext('2d')
+   };
+   const g=sheet(1536,448);
+   g.translate(768,224);g.scale(2.645,2.645);g.translate(-230,-50);
+   badge(g,0,0,100,false,true);
+   g.strokeStyle='#fffefa';g.lineWidth=12.1;g.lineCap='square';g.lineJoin='round';
+   g.stroke(new Path2D(letters+' M188 34V62'));
+   g.textAlign='center';g.textBaseline='middle';g.font='bold 29px Arial,sans-serif';g.fillStyle='#fffefa';
+   g.lineWidth=1.32;
+   for(let i=0;i<5;i++){
+     const x=132+79.5*i;
+     g.strokeText('GAMES'[i],x,91);g.fillText('GAMES'[i],x,91)
+   }
+   const b=sheet(576,168);
+   b.shadowColor='#fffefa';
+   for(const r of [32,20,9]){b.shadowBlur=r;b.drawImage(g.canvas,0,0,576,168)}
+   const art=new T.CanvasTexture(g.canvas),halo=new T.CanvasTexture(b.canvas);
+   art.anisotropy=4;
+   face=new T.PlaneGeometry(14.56,14.56*448/1536);
+   light=new T.ShaderMaterial({
+    transparent:true,depthWrite:false,uniforms:{art:{value:art},halo:{value:halo},cycle:uniforms.cycle},
+    vertexShader:`
+     varying vec2 st;
+     varying vec3 look;
+     void main(){
+       vec4 world=modelMatrix*vec4(position,1.);
+       vec3 eye=world.xyz-cameraPosition;
+       look=vec3(dot(eye,modelMatrix[0].xyz),dot(eye,modelMatrix[1].xyz),-dot(eye,modelMatrix[2].xyz));
+       st=uv;gl_Position=projectionMatrix*viewMatrix*world;
+     }`,
+    fragmentShader:`
+     varying vec2 st;
+     varying vec3 look;
+     uniform vec4 cycle;
+     uniform sampler2D art,halo;
+     void main(){
+       vec2 shift=clamp(look.xy/max(.1,look.z),-2.7,2.7)*vec2(.0113,.03874);
+       vec4 tile=texture2D(art,st);
+       float side=0.;
+       for(int i=1;i<=5;i++)side=max(side,texture2D(art,st+shift*(float(i)*.2)).a);
+       float night=smoothstep(.05,.89,cycle.z+.38*cycle.w);
+       float bloom=texture2D(halo,st+.48*shift).a;
+       float edge=max(tile.a,side);
+       float alpha=edge+(1.-edge)*bloom*mix(.27,.77,night);
+       if(alpha<.009)discard;
+       vec3 tint=mix(vec3(1.,.71,.24),vec3(.89,.94,1.),smoothstep(.21,.37,st.x));
+       vec3 rim=mix(vec3(.19,.17,.15),tint*.69,night);
+       vec3 front=tile.rgb*mix(.97,1.11,night);
+       vec3 paint=mix(rim,front,tile.a);
+       vec3 glow=mix(vec3(.075,.058,.04),tint,night);
+       gl_FragColor=vec4(mix(glow,paint,edge/max(.001,alpha)),alpha);
+     }`
+   });
+   lamps=new T.Scene();scene.add(lamps);fxLayers.push(lamps)
+ }
+ function west(d,o,u,y,w,j){
+   if(j%2===0){d.bracket=o;return}
+   if(!lamps)makeLight();
+   const [x,z]=d.uv(u-w*.5,.391),mesh=new T.Mesh(face,light);
+   mesh.position.set(x,y+3.077,z);mesh.rotation.y=d.A;
+   mesh.visible=false;lamps.add(mesh);mounts.push({mesh,left:d.bracket,right:o})
+ }
+ function update(view){
+   for(const {mesh,left,right} of mounts){
+     mesh.visible=!left.dead&&!right.dead&&!left.falling&&!right.falling&&mesh.position.distanceToSquared(view)<750*750
+   }
+ }
+ function reset(){if(lamps)lamps.clear();mounts.length=0}
+ return {skin,raised,west,update,reset}
 })();

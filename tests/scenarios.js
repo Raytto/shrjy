@@ -29,9 +29,60 @@ window.runRegression = (() => {
     expect(!tip.hidden && y<H/2 && text.includes('赢取NB武器和载具') && text.includes('终极巨龙') &&
       (touchUI || text.includes('按J开启挑战')), 'Missing persistent challenge prompt: '+text);
   }
+  // Only the regression page supplies synchronous outcomes. The actual Chrome
+  // walkthrough checks the real gesture and native lock.
+  function mockLock(run) {
+    let held=null;
+    const set=target=>{held=target;document.dispatchEvent(new Event('pointerlockchange'))};
+    try {
+      Object.defineProperty(document,'pointerLockElement',{configurable:true,get:()=>held});
+      document.exitPointerLock=()=>set(null);
+      canvas.requestPointerLock=()=>set(canvas);
+      run();
+    } finally {
+      leaveLook(false);
+      delete canvas.requestPointerLock; delete document.exitPointerLock; delete document.pointerLockElement;
+    }
+  }
+  function startTestPage(){
+    if(gate==='pause'&&guard.awaitStart)mockLock(()=>action('resume'))
+  }
   function startup() {
     draw();
-    expect($('splash').hidden && !gate && !paused && guard.phase === 'ready', 'Direct entry');
+    expect($('splash').hidden&&gate==='pause'&&paused&&freeCursor&&guard.awaitStart,'Desktop must wait for a start gesture');
+    expect($('playNow').textContent.includes('点击开始游戏'),'Missing desktop start');
+    expect(!$('sheet').querySelector('[data-district],.controlList,#ideaForm,#musicRange'),'Keep submenus closed');
+    for(const el of $('sheet').querySelectorAll('button'))point(el);
+    const first={time:guard.time,clock:guard.nextIn,trial:guard.trial,angle:player.a};
+    tap('KeyW');tap('KeyJ');tap('Escape');simulate(.5,33);
+    expect(guard.time===first.time && guard.nextIn===first.clock&&guard.phase==='ready'&&gate==='pause','Do not play before click');
+    action('page-travel');expect($('sheet').querySelectorAll('[data-district]').length===6,'Six quick stops');
+    tap('Escape');action('page-controls');expect(!!$('sheet').querySelector('.controlList')&&pausePage==='controls','Help page');
+    action('page-main');click($('sheet').querySelector('[data-idea]'));expect(gate==='ideas','Feedback form');
+    tap('Escape');action('page-settings');
+    expect($('musicRange')&&$('ssRange')&&pausePage==='settings','Settings subpage');
+    action('sound');expect(pausePage==='settings','Keep settings open');action('sound');tap('Escape');
+    action('page-street');action('bag');tap('Escape');
+    expect(pausePage==='street' && gate==='pause' && guard.awaitStart,'Nested inventory must not start the game');
+    tap('Escape');tap('KeyM');tap('Escape');
+    expect(gate==='pause'&&pausePage==='main'&&guard.awaitStart,'Map cancel returns to initial pause');
+    mockLock(()=>{
+      const accept=canvas.requestPointerLock;
+      canvas.requestPointerLock=()=>{throw new Error('denied')};
+      click(point($('playNow')).el);simulate(.25,45);
+      expect(gate==='pause'&&guard.awaitStart&&guard.lockRetry&&guard.time===0&&guard.nextIn===first.clock,'Retry when lock was denied');
+      canvas.requestPointerLock=()=>{};
+      click(point($('playNow')).el);simulate(.25,45);
+      expect(hudPause&&requesting&&guard.time===0&&guard.trial===first.trial,'Pending lock must not advance');
+      canvas.requestPointerLock=accept;accept();
+      expect(locked&&armed&&!freeCursor&&!guard.awaitStart&&!hudPause&&!paused&&!handFire&&guard.trial===first.trial,'First click must lock without firing');
+      document.exitPointerLock();
+      expect(gate==='pause'&&paused&&freeCursor&&!armed&&!guard.awaitStart,'Lock loss opens the shared pause menu');
+      click(point($('playNow')).el);
+      expect(locked&&!paused&&armed&&!guard.awaitStart&&!handFire,'Reacquire from continue')
+    });
+    draw();
+    expect($('splash').hidden && !gate && !paused && guard.phase === 'ready', 'Ready after start');
     expect(guard.trial === 20 && guard.slot === 2 && !guard.rushMode, 'Initial 20 rounds');
     challengeHint();
     const badge = $('gameVersion').textContent.trim();
@@ -236,7 +287,53 @@ window.runRegression = (() => {
       click($('metroExit'));
       expect(!Subway.active() && Subway.near()?.i === to, 'Return to surface at destination');
     }
-    return {exits: exits.length, journeys: 2};
+    const fromMap = i => {
+      openAtlas(districts.find(d => d.metro === i).id); click($('travelBtn'));
+      expect(Subway.enter(), 'Enter platform at ' + stations[i].name);
+      advance(7.9);
+    };
+    const slots = OrbTeam.slots, start = OrbTeam.count, street = crowd.find(n => n.partner?.id === 'coder');
+    expect(street && OrbTeam.fish('fish1',0x28caae), 'Carry an existing companion into the station');
+    const kept = slots[0];
+    OrbTeam.select(0);
+    fromMap(2);
+    expect(!$('metroCatch').hidden, 'Spot the commuter at Century City');
+    tap('KeyV'); advance(.12); tap('KeyQ');
+    expect(!Subway.active() && OrbTeam.count === start && !slots[1], 'Exit during throw cancels without charging');
+    fromMap(1);
+    expect(!$('metroCatch').hidden, 'Spot the commuter at Jincheng Plaza');
+    const frozen = sim, people = crowd.length;
+    slots[1] = slots[2] = kept;
+    try {
+      tap('KeyV'); advance(.92);
+      expect(OrbTeam.count === start && slots.every(v => v === kept), 'Full party blocks station capture');
+    } finally { slots[1] = slots[2] = null; }
+    const random = Math.random;
+    try {
+      Math.random = () => .99;
+      tap('KeyV'); advance(.92);
+      expect(OrbTeam.count === start-1 && !slots[1] && !OrbTeam.metCoder && crowd.length === people, 'Failed throw costs exactly one ball');
+      Math.random = () => .12;
+      click($('metroCatch')); tap('KeyV'); advance(.92);
+    } finally { Math.random = random; }
+    const n = slots[1]?.n;
+    expect(slots[1]?.id === 'coder' && n?.captured && n !== street && !street.captured && crowd.length === people+1, 'One new partner, original coder retained');
+    expect(OrbTeam.count === start-2 && slots[0] === kept && !slots[2] && OrbTeam.selection === 0 && sim === frozen, 'Preserve party, selection and street clock');
+    click($('metroGo')); advance(1.32);
+    expect($('metroExit').hidden && $('metroCatch').hidden, 'Board normally with companion');
+    tap('KeyV'); tap('KeyE'); advance(1.32); tap('KeyQ');
+    expect(!Subway.active() && Subway.near()?.i === 1 && slots[1]?.n === n, 'Step off and return to street with companion');
+    OrbTeam.select(1);
+    for (let i=0;i<20;i++) simulate(1/60);
+    draw(); useAt(W/2,H/2);
+    for (let i=0;i<60;i++) simulate(1/60);
+    expect(!n.captured && n.partner.out && !slots[1] && slots[0] === kept && OrbTeam.count === start-2, 'Release the same programmer outside');
+    fromMap(2); advance(20.1); tap('KeyV'); advance(.92);
+    expect($('metroCatch').hidden && !slots[1] && OrbTeam.count === start-2, 'No second commuter across stations or train cycles');
+    tap('KeyQ');
+    beginGame(false,0,true); closeSheet(false); leaveLook(false);
+    expect(!OrbTeam.metCoder && OrbTeam.slots.every(v => !v), 'New city resets the encounter');
+    return {exits: exits.length, journeys: 2, commuter: n.name};
   }
 
   // Fire through the game's ordinary input path at known fixture coordinates.
@@ -678,10 +775,12 @@ window.runRegression = (() => {
     };
     try {
       tap('Escape');
-      expect(hudPause && freeCursor && !advances(), 'Esc must pause and release');
+      expect(gate==='pause' && paused && freeCursor && !advances(), 'Esc must pause and release');
+      action('page-travel');tap('Escape');
+      expect(gate==='pause' && pausePage==='main' && !advances(), 'One level back');
       tap('KeyI'); tap('Escape');
-      expect(!gate && hudPause && freeCursor && !advances(), 'Closing a bag must keep the HUD paused');
-      click($('helpGuard')); action('resume');
+      expect(gate==='pause' && paused && freeCursor && !advances(), 'Closing a bag must keep the HUD paused');
+      action('resume');
       expect(!gate && !hudPause && !freeCursor && advances(), 'Continue must actually resume the clock');
       for (const [key, sheet] of [['KeyI','pack'], ['KeyM','map']]) {
         tap('KeyL');
@@ -764,6 +863,11 @@ window.runRegression = (() => {
     draw();
     expect(touchUI && !mouseMode, 'Did not switch to touch');
     challengeHint();
+    openMenu();
+    for(const el of $('sheet').querySelectorAll('button'))point(el);
+    action('page-travel');click(point($('sheet').querySelector('[data-go="page-main"]')).el);
+    action('page-controls');expect($('sheet').textContent.includes('触屏操作'),'Touch help');
+    action('page-main');action('resume');expect(!gate&&!paused&&touchUI,'Touch menu resume');
     warpDistrict(22); stepGame(.22,false); syncUI(); draw();
     click(target('mobTalk').el);
     expect(gate==='angling','Mobile fishing prompt');
@@ -930,7 +1034,7 @@ window.runRegression = (() => {
     const g=guard;
     for (const i of [11,15,28,17,22,0]) {
       tap('Escape');
-      click($('releaseNote').querySelector('[data-district="'+i+'"]'));
+      action('page-travel'); click($('sheet').querySelector('[data-district="'+i+'"]'));
       expect(!gate && !hudPause && lastArrival===i && Number.isFinite(player.y), 'Travel '+i);
     }
     tap('KeyI'); action('bag-plan-1');
@@ -971,7 +1075,7 @@ window.runRegression = (() => {
     expect(!Angling.near(),'Inland casts');
     player.a=PI;
     expect(Angling.near()?.kind==='fish','Unmarked shore cast');
-    tap('Escape'); click($('releaseNote').querySelector('[data-district="22"]'));
+    tap('Escape'); action('page-travel'); click($('sheet').querySelector('[data-district="22"]'));
     const p=Angling.near();
     expect(p?.westView && p.x<player.x && abs(p.z-player.z)<.1,'Bridge sight line');
     const button = pressed => window.dispatchEvent(new KeyboardEvent(pressed?'keydown':'keyup',{code:'Space',bubbles:true,cancelable:true}));
@@ -1069,10 +1173,14 @@ window.runRegression = (() => {
     return {remaining:OrbTeam.count,slots:OrbTeam.slots.length};
   }
 
-  const cases = {cup, companions, campus, angling, water, clock, pack, drops, courtyard, cockpit:()=>checkCockpit({draw,expect,stand,tap}), occlusion, controls, touch, startup, entrance, camera:cameraMode, metro, street, placement, structure, challenge};
+  const cases = {
+    crashimpact:()=>checkCrashImpact({draw,expect,stand}),
+    fallimpact:()=>checkFallImpact({draw,expect}),
+    cup, companions, campus, angling, water, clock, pack, drops, courtyard, cockpit:()=>checkCockpit({draw,expect,stand,tap}), occlusion, controls, touch, startup, entrance, camera:cameraMode, metro, street, placement, structure, challenge};
   return name => {
     checks = 0;
     try {
+      if(name!=='startup')startTestPage();
       const summary = cases[name]();
       draw();
       const gl = renderer.getContext();

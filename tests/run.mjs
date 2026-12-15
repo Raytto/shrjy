@@ -11,7 +11,7 @@ import { parseArgs } from 'node:util';
 import { Script } from 'node:vm';
 import { build, version } from '../build.mjs';
 
-const names = ['startup', 'entrance', 'camera', 'occlusion', 'controls', 'cockpit', 'courtyard', 'metro', 'placement', 'street', 'structure', 'pack', 'drops', 'challenge', 'clock', 'water', 'campus', 'angling', 'cup', 'companions', 'touch'];
+const names = ['startup', 'entrance', 'camera', 'occlusion', 'controls', 'cockpit', 'courtyard', 'metro', 'placement', 'street', 'structure', 'pack', 'drops', 'challenge', 'clock', 'water', 'campus', 'angling', 'cup', 'companions', 'crashimpact', 'fallimpact', 'touch'];
 const { values, positionals } = parseArgs({
   options: { host: {type: 'string'}, 'build-only': {type: 'boolean'} },
   allowPositionals: true,
@@ -23,7 +23,7 @@ const host = values.host ? resolve(values.host) : local('../tools/film/previewHo
 const html = build();
 const end = /\n\}\)\(\);<\/script>/g;
 assert.equal(html.match(end)?.length, 1, 'Expected a single game closure');
-const harness = ['scenarios.js','cockpit.js'].map(name => readFileSync(local(name),'utf8')).join('\n');
+const harness = ['scenarios.js','cockpit.js','crashimpact.js','fallimpact.js'].map(name => readFileSync(local(name),'utf8')).join('\n');
 const subject = html.replace(end, suffix => '\n' + harness + suffix);
 const game = [...subject.matchAll(/<script>([\s\S]*?)<\/script>/gi)].at(-1)[1];
 new Script(game, {filename: 'regression.js'});
@@ -35,8 +35,11 @@ if (values['build-only']) {
   const dir = mkdtempSync(join(tmpdir(), 'shrjy-test-'));
   try {
     writeFileSync(join(dir, 'game.html'), subject);
-    const desktop = selected.filter(name => name !== 'touch');
+    const impact = selected.filter(name => name.endsWith('impact'));
+    const desktop = selected.filter(name => name !== 'touch' && !impact.includes(name));
     const batches = desktop.length ? [[1152,648,desktop]] : [];
+    // The collapse trial builds and damages its own city blocks.
+    if (impact.length) batches.push([1280,720,impact]);
     if (selected.includes('touch')) {
       // The film host accepts a viewport at launch. Keep each touch run isolated.
       for (const [w,h] of [[320,520],[480,800],[540,720],[740,360]]) batches.push([w,h,['touch']]);
