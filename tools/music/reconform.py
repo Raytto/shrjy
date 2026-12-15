@@ -101,8 +101,11 @@ def camera_accents(k,cuts):
         sample=round(st.offset[i]*st.H)+f*1600
         cues.append(dict(id=i,frame=f,sample=sample,cue=name))
         return sample/st.H
+    # The new opening shows a parked aircraft. Accent only the camera change.
+    fx.jet_wash(layer,at(1,45,'helipad to campus'),.348,.271,1,1.162)
     # Small movements live under the real footfalls and the revolving door.
     fx.jet_wash(layer,at(2,cuts[0],'ramp camera'),.346,.341,-1,1.25)
+    fx.jet_wash(layer,at(9,123,'exterior driving view'),.364,.288,1,1.136)
     fx.jet_wash(layer,at(10,cuts[1],'roadside cut'),.419,.379,1,1.21)
     car=read(FILM/(k+'9_10-events.json'))
     impacts=[e[0] for e in car if e[1:3]==['sfx','crash'] and e[0]>=cuts[1]-10]
@@ -120,6 +123,17 @@ def camera_accents(k,cuts):
         st.play(layer,t+.119,'ravel',0,.271*gain,.437,-pan,.089,1.424)
         if j==0:fx.shards(layer,t+.064,.31,.742,6)
     fx.jet_wash(layer,at(25,cuts[2],'shoulder camera'),.31,.352,1,.926)
+    fx.jet_wash(layer,at(27,43,'pickup view'),.284,.243,-1,1.242)
+    # The old selection flourish straddles the next shot. Remove only its
+    # exact samples from this staged copy, preserving the next alarm and
+    # using the new in-game chime as the sole pickup sound.
+    old=st.block('foley.f32',mode='r+')
+    fx.flare(old,208.698,-.611,66,.082,5)
+    ensure(st.rms(old[st.smp(208.698):st.smp(209.225)])<1e-6,'Selection flourish did not null')
+    old.flush()
+    pickups=read(FILM/(k+'9_27-events.json'))
+    for e in pickups:
+        if e[1:3]==['sfx','chime']:at(27,e[0],'in-game pickup chime')
     fx.jet_wash(layer,at(35,cuts[3],'dragon skyline cut'),.716,.658,-1,.757)
     # Flare, wingbeats and fire remain in the original fixed cues (f55, f208).
     layer.flush()
@@ -128,6 +142,9 @@ def mix(k,payload,release,baseline):
     os.chdir(ROOT)
     import studio,events,master,validate
     studio.film=events.film=validate.film=FILM
+    titles=read(FILM/'reel9.json')
+    for row in studio.timeline:
+        row['title'],row['label']=titles[row['id']][3:5]
     rows=payload['captures']
     fingerprint=mark(payload)
     key='release' if release else 'trial'

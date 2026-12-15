@@ -199,6 +199,8 @@ function drivePhysics(c,t,wet){
  c.sp=mix(c.sp,longitudinal,brake?(slide?.51:.61):.34);
  c.slip=clamp(lat*exp(-t*grip),-16.59,16.59);
  c.a+=rot;
+ // A turn carries the driver's head with the seat, preserving manual look.
+ if(c===vehicle&&modeCam===1&&!director){driveCam+=rot;player.a+=rot}
  c.brakePitch=damp(c.brakePitch,clamp((c.sp-prev)/(t||.016)*.0025,-.079,.048),8.2,t);
  // A locked tyre can draw rubber without earning drift distance.
  const skid=(abs(c.slip)>2.83||brake&&tail>5.9)&&c.grounded&&!flow;

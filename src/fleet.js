@@ -8,6 +8,7 @@ const rigs=[
 // craft and leave all game actions on the existing hotbar and interaction keys.
 const RigRide=(()=>{
  const states=new WeakMap(),read=c=>states.get(c);
+ const helicopter=c=>c.support===2&&!c.wyrm;
  const heel=i=>i===2?.64:i===3?.38:.04;
  const ease=(v,target,step)=>v+clamp(target-v,-step,step);
  const sea=(x,z,h)=>typeof StreamEffects!=='undefined'&&StreamEffects.seaLevel&&z>=coast?StreamEffects.seaLevel(x,z):h;
@@ -48,6 +49,7 @@ const RigRide=(()=>{
        auto:0,cancel:true,resting:false,age:0,turn:0,slide:0,direct:0,speed:0,brake:0,thrust:0,load:0,
        spin:aloft?1:.039,gear:aloft?0:1,bump:0,bank:0,tip:0,blocked:0,edge:0,guard:0,
        lock:false,raise:-1,pace:0,crest:0,spray:0,release:0,rev:0};
+    if(i===3){s.throttle=0;s.boosting=false}
     states.set(c,s);
     c.sp=c.vx=c.vy=c.vz=c.roll=c.pitch=c.slip=0;
     if(ship){s.floor=currentAt(c.x,c.z).h;s.wet=true;c.y=sea(c.x,c.z,s.floor)+.067}
@@ -131,7 +133,9 @@ const RigRide=(()=>{
     }
  }
  function heading(c,s,t,steer,ship,jet,v){
-    const turn=ship?1.02+.754*clamp(v*.153)-.426*clamp((v-8)/20):
+    const heli=helicopter(c);
+    const turn=heli?2.49-.86*clamp(v/38):
+       ship?1.02+.754*clamp(v*.153)-.426*clamp((v-8)/20):
        jet?s.ground?1.19*clamp(v*.25):1.569-.43*clamp((v-9)*.026):1.78-.35*clamp(v/22);
     let goal=turn*steer;
     if(jet&&s.ground&&c.sp<0)goal=-goal;
@@ -147,10 +151,10 @@ const RigRide=(()=>{
        }
     }
     s.edge=max(0,s.edge-t);
-    s.turn=damp(s.turn,goal,steer?9.8:13.8,t);
+    s.turn=damp(s.turn,goal,heli?(steer?13.7:19.8):steer?9.8:13.8,t);
     const da=s.turn*t;c.a+=da;driveCam+=da;player.a+=da;
-    const k=ship?.132:jet?s.ground?.01:.049:.114;
-    s.slide=damp(s.slide,-k*c.sp*s.turn,ship?5.03:jet?7.48:6.12,t)
+    const k=heli?.069:ship?.132:jet?s.ground?.01:.049:.114;
+    s.slide=damp(s.slide,-k*c.sp*s.turn,heli?10.7:ship?5.03:jet?7.48:6.12,t)
  }
  function feedback(c,s,o,t,speed,x,y,z){
     s.blocked+=t;
@@ -171,7 +175,8 @@ const RigRide=(()=>{
        if(!up)s.cancel=true;
        if(up&&s.cancel){s.auto=0;c.vy=max(-2.28,c.vy);toast('已取消自动降落',1.18)}
     }
-    const n=min(6,max(1,ceil(t*48))),dt=t/n;
+    // Limit distance per collision probe during fast arcade fly-bys.
+    const n=jet&&abs(c.sp)>37?min(12,max(1,ceil(t*96))):min(6,max(1,ceil(t*48))),dt=t/n;
     for(let j=0;j<n&&vehicle===c;j++){
        s.age+=dt;s.bump=max(0,s.bump-3.36*dt);s.guard=max(0,s.guard-dt);s.tip=max(0,s.tip-dt);
        c.locked=max(0,(c.locked||0)-dt);
@@ -241,6 +246,7 @@ const RigRide=(()=>{
  }
 
  function touchdown(c,s,impact,jet){
+    if(jet){s.throttle=0;s.boosting=false}
     s.ground=true;s.settling=false;s.raise=-1;s.lock=true;s.agl=0;
     s.bump=clamp(impact*.151+.16,.23,.88);s.rev=0;
     c.vy=0;
@@ -333,33 +339,56 @@ const RigRide=(()=>{
     if(!down&&up)s.raise=-1;
     const skim=gas>.06&&s.wet&&!s.ground;
     const brake=s.auto||down&&s.agl<4.82&&!skim;
+    // The jet remembers its power setting between inputs. Shift is a
+    // temporary multiplier, and an assisted stop clears the old setting.
+    if(jet){
+       if(s.auto||s.lock||s.ground&&down)s.throttle=0;
+       else if(abs(gas)>.035)s.throttle=clamp(s.throttle+t*gas*(gas<0?1.24:.81));
+       s.boosting=!!(boost&&!down&&!s.auto&&!s.lock&&s.throttle>.035)
+    }
     if(s.auto)c.sp=damp(old,0,6.17,t);
     else if(jet&&s.ground){
        // Holding reverse after a brake works on both a stick and the keyboard.
        if(gas>=-.06||old>.16||down||s.lock)s.rev=0;
        else s.rev+=t;
        const back=gas<-.06&&s.rev>.42&&!down;
-       const taxi=down||s.lock?0:back?5.28*gas:gas>0?gas*(boost?42:34):0;
-       c.sp=ease(old,taxi,(back?6:down||gas<0||s.lock?19:gas>0?boost?15.72:11.83:5.34)*t)
+       const taxi=down||s.lock?0:back?5.28*gas:s.throttle*(s.boosting?72:53);
+       c.sp=ease(old,taxi,(back?7:down||s.lock?33:gas<0?24:s.boosting?27:20)*t)
     }else if(jet){
-       let goal=gas>.02?max(9,(boost?47.6:34)*gas):gas<-.035?4.7:9;
-       if(brake)goal=min(goal,5.71+s.agl*1.21);
-       c.sp=damp(max(0,old),goal,brake?2.41:gas<0?1.95:gas>0?1.48:1.08,t)
+       const approach=down&&!skim&&s.agl<20;
+       let goal=9+s.throttle*(s.boosting?79:58);
+       if(approach)goal=min(goal,1.3+s.agl*1.85);
+       const pull=approach?4.28:gas<-.035?2.32:s.boosting?2.01:gas>.035?1.88:1.14;
+       c.sp=damp(max(0,old),goal,pull,t)
+    }else if(!c.wyrm){
+       // Ease directly off a roof before accelerating. Short stick movements
+       // still allow fine positioning, while a full push reaches cruise speed.
+       const stick=abs(gas)<.035?0:gas*(.34+.66*abs(gas));
+       const landing=down&&!skim&&s.agl<9;
+       const launch=s.ground?0:1-.82*clamp((s.liftTime||0)/.32);
+       const limit=landing?clamp((s.agl-.53)/8.47):launch;
+       const goal=stick*(gas<0?12:boost?45:33)*limit;
+       const reverse=old*goal<0,braking=landing||!goal||reverse;
+       const accel=reverse?126:braking?98:boost?49:41;
+       c.sp=ease(old,damp(old,goal,reverse?12.2:braking?9.3:3.63,t),accel*t);
+       s.liftTime=max(0,(s.liftTime||0)-t);
+       if(!goal&&abs(c.sp)<.09)c.sp=0
     }else{
+       const scale=brake?clamp((s.agl-.27)*.29):(s.ground||s.raise>0)&&!down?mix(.15,1,clamp(s.agl/23)):1;
        const powered=!s.ground||up||abs(gas)>.06&&!down&&!s.lock;
-       const scale=brake?clamp((s.agl-.27)*.29):c.wyrm&&(s.ground||s.raise>0)&&!down?mix(.15,1,clamp(s.agl/23)):1;
-       const goal=powered?gas*(c.wyrm?(boost?39:28):boost?22.4:16)*(gas<0?.58:1)*scale:0;
+       const goal=powered?gas*(boost?39:28)*(gas<0?.58:1)*scale:0;
        c.sp=damp(old,goal,brake?5.23:2.76,t)
     }
     if(abs(c.sp)<.019)c.sp=0;
     s.load=damp(s.load,clamp((c.sp-old)/(t*25),-1,1),6.5,t);
-    const takeoff=up||!s.lock&&(jet?c.sp>17.15&&gas>.12:abs(gas)>.055);
+    const takeoff=up||!s.lock&&(jet?c.sp>17.15&&s.throttle>.27&&gas>=0:abs(gas)>.055);
     if(!air&&takeoff&&!down){
-       s.ground=false;s.lock=false;s.raise=s.floor+heel(c.support)+(up?1.6:jet?7.93:c.wyrm?38.5:4.32);
+       s.ground=false;s.lock=false;s.raise=s.floor+heel(c.support)+(up?1.6:jet?11.72:c.wyrm?38.5:8.4);
+       if(helicopter(c))s.liftTime=.32;
        s.stage='lift'
     }
-    s.spin=damp(s.spin,s.ground?.31:1,s.ground?2.43:6.34,t);
-    const thrust=jet?clamp(abs(c.sp)/47.6)*.77+.23*max(0,gas):s.spin;
+    s.spin=damp(s.spin,s.ground?.31:1,s.ground?2.43:helicopter(c)?11.63:6.34,t);
+    const thrust=jet?clamp(abs(c.sp)/88)*.46+.44*s.throttle+(s.boosting?.1:0):s.spin;
     s.thrust=damp(s.thrust,thrust,7,t)
  }
  function conflict(c,x,y,z,jet,si,co,far){
@@ -377,7 +406,7 @@ const RigRide=(()=>{
  }
  function sky(c,s,t,gas,steer,up,down,boost,jet){
     motion(c,s,t,gas,up,down,boost,jet);
-    const v=abs(c.sp),height=heel(c.support),was=s.ground;
+    const v=abs(c.sp),height=heel(c.support),was=s.ground,heli=helicopter(c);
     heading(c,s,t,steer,false,jet,v);
     const si=sin(c.a),co=cos(c.a);
     const dx=(si*c.sp+co*s.slide)*t,dz=(-co*c.sp+si*s.slide)*t;
@@ -404,7 +433,7 @@ const RigRide=(()=>{
     const low=skim?.81+.087*sin(sim*3.4+c.trip*.05):0;
     let rise=0;
     if(!s.ground){
-       const vert=c.wyrm?18:jet?16:10;
+       const vert=c.wyrm?18:jet?(down?20.8:24.7):down?15.3:18.4;
        const racing=guard?.free&&guard.ringIndex<12&&surface.wet&&z>=coast;
        // Release descent at the top of a sea gate and settle within the ring.
        if(!racing||up||down||c.y<8.6)s.glide=false;
@@ -416,13 +445,14 @@ const RigRide=(()=>{
        }else if(up)rise=vert;
        else if(s.glide)rise=-clamp((c.y-8.14)*2.62,.42,vert);
        else if(s.raise>0){
-          rise=clamp((s.raise-c.y)*3.64,0,c.wyrm?18:jet?9.94:6.27);
+          rise=clamp((s.raise-c.y)*3.64,0,c.wyrm?18:jet?16.41:12.8);
           if(s.raise<c.y+.157)s.raise=-1
        }else if(c.vy<0&&gap<1.28&&!skim)rise=-min(3,.69+gap*2.31)
     }
     if(parking?.hold)rise=clamp((parking.y-c.y)*3.76,-8.76,4.43);
     if(!jet&&rise>0)rise*=clamp((s.spin-.031)*1.27);
-    c.vy=damp(c.vy,rise,down?8.31:6.24,t);
+    // Arrest vertical drift promptly on release; retain the soft landing flare.
+    c.vy=damp(c.vy,rise,heli?(down?10.8:rise?9.3:15.6):down?8.31:6.24,t);
     if(abs(c.vy)<.014)c.vy=0;
     let y=was&&s.ground?floor+height:min(510,c.y+c.vy*t);
     if(parking?.hold)y=max(y,min(c.y,parking.y));
@@ -446,13 +476,14 @@ const RigRide=(()=>{
     if(s.ground){c.vy=0;c.y=s.floor+height;s.agl=0}
     s.gear=damp(s.gear,s.wet&&jet?0:clamp((5.62-s.agl)*.274),8.02,t);
     const side=parking?.hold?clamp((parking.x-c.x)*co+(parking.z-c.z)*si,-1,1)*.147:0;
-    const bank=clamp(s.turn*(jet?.718:.589)+side,-1,1);
+    const bank=clamp(s.turn*(jet?.718:heli?.523:.589)+side,-1,1);
     const sway=clamp(s.agl*.464);
-    const moving=clamp(abs(c.sp)/(jet?35:16));
+    const moving=clamp(abs(c.sp)/(jet?67:16));
     s.bank=damp(s.bank,bank,7.2,t);
-    let pitch=jet?sway*(.027+.011*moving+.184*clamp(c.vy/16,-1,1))+.021*s.load:
+    let pitch=jet?sway*(.023+.009*moving+.295*clamp(c.vy/22,-1,1))+.034*s.load:
        sway*(-.12*clamp(c.sp/16,-1,1)-.089*s.load+.029*c.vy*.1+.008*sin(sim*2.43));
-    let roll=-s.bank*(jet?.557:.201)*sway;
+    if(heli)pitch=sway*(-.174*clamp(c.sp/33,-1,1)-.103*s.load+.048*clamp(c.vy/18,-1,1)+.005*sin(sim*2.43));
+    let roll=-s.bank*(jet?.368+.417*moving:heli?.078+.239*clamp(abs(c.sp)/28):.201)*sway;
     if(s.wet&&z>=coast&&s.agl<.94){
        // After splashdown the runners follow the local water slope, easing out
        // before the craft reaches its low-pass height. No camera shake applied.
@@ -681,9 +712,18 @@ function rigCamera(t){
  if(c.wyrm)return Firefriend.lens(c,t);
  const pitch=clamp(player.p,-1.25,.64),f=forward(driveCam,pitch);
  const ride=RigRide.read(c),pulse=ride?.bump||0;
+ // Extend the exterior view smoothly at speed. Keep both view angles under
+ // the same heading and manual look controls as the fixed cockpit seat.
+ const chase=(i===2||jet)&&!modeCam&&ride;
+ if(chase){
+   ride.boom=damp(ride.boom||0,clamp(abs(c.sp)/(jet?83:43)),4.62,t);
+   ride.lead=damp(ride.lead||0,clamp(c.vy/18,-1,1),5.2,t)
+ }
+ const speed=chase?ride.boom:0;
  const p=V(c.x,c.y+(boat?2.46:jet?2.47:3.04)-pulse*.058,c.z);
- p.addScaledVector(forward(driveCam),max(.31,-f.y)*(boat?3.66:5.37));
- const d=modeCam?0:boat?10.87:jet?15.94:15.17;
+ if(chase)p.y+=speed*.77+ride.lead*.52;
+ p.addScaledVector(forward(driveCam),max(.31,-f.y)*(boat?3.66:5.37)+speed*1.06);
+ const d=modeCam?0:boat?10.87:jet?15.94+speed*4.38:15.17+speed*3.52;
  if(!modeCam){
    const room=followSpace(p,f.clone().negate(),d+.28);
    camera.position.copy(p).addScaledVector(f,-max(.31,min(d,room-.28)));
@@ -691,9 +731,10 @@ function rigCamera(t){
    camera.lookAt(p.copy(camera.position).add(f))
  }else{
    const eye=V(c.x,c.y+(boat?1.6:1.38)-pulse*.091,c.z);
-   const hit=scanRay(eye,f,2.71,false),low=(ride?.floor??0)+.294;
-   const reach=min(2.54,max(.031,hit.d-.168),f.y<-.025?max(.031,(eye.y-low)/-f.y):2.54);
-   camera.position.copy(eye).addScaledVector(f,reach);
+   // Pivot at the driver's seat. Looking around must not move the seat.
+   const axis=forward(c.a,c.pitch||0),hit=scanRay(eye,axis,2.71,false),low=(ride?.floor??0)+.294;
+   const reach=min(2.54,max(.031,hit.d-.168),axis.y<-.025?max(.031,(eye.y-low)/-axis.y):2.54);
+   camera.position.copy(eye).addScaledVector(axis,reach);
    camera.rotation.set(pitch,-driveCam,-c.roll*.17,'YXZ')
  }
  camera.fov=damp(camera.fov,aiming?44:67+min(9,abs(c.sp)*.23),9,max(.002,t));

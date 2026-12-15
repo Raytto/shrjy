@@ -4,9 +4,9 @@ const Firefriend=(()=>{
  const ready=(g=guard)=>!!(g&&(g.emberPact||g.rushMode));
  function received(g){
    const first=!g.emberPact;
-   g.emberPact=true;
+   g.emberPact=true;g.packNews=true;
    if(!first)return;
-   g.lastSupport=touchUI?'解锁坐骑 · 在载具调度里召唤天龙':'坐骑解锁 · 按 G 召唤天龙，按 F 骑乘';g.tipLeft=6.6;
+   g.lastSupport=touchUI?'巨龙已入背包，点击召唤后走近骑乘':'巨龙已入背包 · 按 I 召唤，按 F 骑乘';g.tipLeft=6.6;
    g.alarmDetail='达成契约 · 烬羽成为你的坐骑';
    for(let k=0;k<3;k++)tone([392,587,784][k],[392,587,784][k]*1.003,.51,.074,'sine',.61+.13*k)
  }
@@ -47,7 +47,7 @@ const Firefriend=(()=>{
  }
  function summon(){
    const g=guard;
-   if(!ready(g)||gate!=='fleet'||vehicle?.wyrm)return;
+   if(!ready(g)||!['fleet','pack',''].includes(gate)||vehicle?.wyrm||director)return;
    if(vehicle)returnRig();
    standUp(true);
    const drop=bestSpot();

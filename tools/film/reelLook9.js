@@ -164,7 +164,7 @@ const TrailerLook=(()=>{
        if(u>=54&&u<131){c.save();c.globalAlpha=smooth(u,54,62)*(1-smooth(u,115,131));subtitle('成都  ·  环球中心上空',1440,890);c.restore()}
        if(u>181)wash(0,1920,'#fc761500','rgba(255,117,22,'+smooth(u,181,201)+')')
     }else if(m==='map'){
-       if(u<105){title(u);if(u<6)rect(0,0,1080,1920,'rgba(255,206,87,'+(1-u/6)+')');slug(u-21,'天府软件园 C 区','认出来了吗？','成都  /  高新区',84,1410)}
+       if(u<105){title(u);if(u<6)rect(0,0,1080,1920,'rgba(255,206,87,'+(1-u/6)+')');slug(u-45,'天府软件园 C 区','认出来了吗？','成都  /  高新区',60,1410)}
        else slug(u-105,'天府软件园 D 区','从 D4 西门出发','出生点',108,1410)
     }else if(m==='entry'){
        signature(u,206,'园区');
@@ -256,10 +256,7 @@ const TrailerLook=(()=>{
          if(R.kill>=0&&u>R.kill+1)subtitle(finale?'守城成功':'击退  '+name,1380,850,gold);
        }
     }else if(m==='reward'){
-       if(v.gate==='level'&&u>84&&u<126){
-         const el=document.querySelector('[data-go=pick0]');
-         if(el){let r=el.getBoundingClientRect();c.save();c.strokeStyle=gold;c.lineWidth=6;c.beginPath();c.roundRect(r.left*1080/innerWidth,r.top*1920/innerHeight,r.width*1080/innerWidth,r.height*1920/innerHeight,23);c.stroke();c.restore()}
-       }
+       if(u<43)subtitle('首领战利品',1436,720,gold);
     }else if(m==='subway'){
        if(u<111)slug(u,'地铁 1 号线','世纪城站','成都地铁',101,1410);
        if(u>125&&u<221)subtitle('车来了，上车！',1410,751,gold);

@@ -38,7 +38,7 @@ function stationClear(p){
 }
 function nearestStop(extend=0){
  const lift=typeof parkLiftNear==='function'?parkLiftNear(extend):null;
- if(!guard||vehicle||guard.free||player.swim||player.fly||player.y<-.8)return lift;
+ if(!guard||vehicle||guard.free||player.swim||player.fly||player.y<-.8&&!EastCourt.inside(player.x,player.z))return lift;
  const campus=player.x>=-560&&player.x<=30&&player.z>=-225&&player.z<=285;
  const interior=occupiedRoom(player)?.b?.indoorStops||(typeof guiStops!=='undefined'?guiStops:null);
  let best=lift,high=-99,X=sin(player.a),Z=-cos(player.a);
@@ -151,14 +151,14 @@ function standUp(silent=false){
  o.stool=null;
  if(!vehicle&&hypot(o.x-p.x,o.z-p.z)<.53){
    let [x,z,y]=p.back;
-   if(y<2&&(obAt(x,y,z,.283,1.8)||cars.some(c=>!c.dead&&blip(c,{x,z})<1.39)))[x,z]=clearSpot(x,z,.369);
+   if(y<2&&(obAt(x,y,z,.283,1.8)||cars.some(c=>!c.dead&&abs(c.y-y)<1.96&&blip(c,{x,z})<1.39)))[x,z]=clearSpot(x,z,.369);
    o.x=x;o.z=z;o.y=y>=2?y+.01:max(terrainDeck(x,z,y+.9)+.04,y);o.ground=true;o.vy=0;
    if(!silent)toast('休息结束',1.14)
  }
 }
 function resting(x,z){
  const o=player,p=o.stool;if(!p)return false;
- if(!liveStop(p.p)||hypot(o.x-p.x,o.z-p.z)>.5||o.fly||abs(x)+abs(z)>.15||o.vy>1.22||stun>0||isDown('Space','KeyC')||(guard?.hurt||0)>.13||currentAt(o.x,o.z).h>o.y+.45){
+ if(!liveStop(p.p)||hypot(o.x-p.x,o.z-p.z)>.5||o.fly||abs(x)+abs(z)>.15||o.vy>1.22||stun>0||isDown('Space','KeyC')||(guard?.hurt||0)>.13||currentAt(o.x,o.z).h>max(.02,o.y+.45)){
    standUp(true);return false
  }
  if(sim>=p.next){p.next=sim+2;if(guard)plusLife(guard,6,'午休')}
@@ -200,7 +200,7 @@ function useStation(p){
      g.stamps|=key;award(216,'今日打卡');g.safe=max(4.3,g.safe);
      const count=(g.stamps>>>5).toString(2).replace(/0/g,'').length;
      if(count>=3){
-       creditRide(g,6);toast('全勤奖 · '+rideName(6)+' 钥匙 +1　按 9 放置',3.5)
+       creditRide(g,6);toast('全勤奖 · '+rideName(6)+' 钥匙 +1　'+Pack.shortcut(g,'car-6','放置'),3.5)
      }else toast(text+'　'+count+'/3',3.41)
    }else toast(text,3)
  }

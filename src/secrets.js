@@ -11,6 +11,7 @@ const Secrets=(()=>{
     ['蓝润置地广场 · T1',7,11]
  ];
  const violet=0xc879ff,cyan=0x35f2df;
+ const spare={glaze:13,arc:12,storm:14,rift:17};
  const tint=p=>typeof p.gift==='number'?cyan:violet;
  function clear(){
     tracks.clear();caches.length=0;pad=world=null;probe=0;broken=-1;
@@ -23,7 +24,8 @@ const Secrets=(()=>{
     const tiles=b.all.filter(o=>o.type==='floor'&&o.solid&&abs(o.y+o.h*.5-y)<.1&&
        abs(o.x-x)<o.w*.5+6.11&&abs(o.z-z)<o.d*.5+6.11);
     if(!tiles.length||tiles.some(o=>o.dead||o.falling))return;
-    const c=parkAt({x,y,z,id:16,theta:-b.rot},'skydeck');
+    // Face the software park, leaving the approach from the lift clear of the tail.
+    const c=parkAt({x,y,z,id:16,theta:1.16-b.rot},'skydeck');
     // Use the same support solver as player-landed aircraft. A destroyed roof lets it fall.
     const s=RigRide.mount(c);
     s.resting=true;
@@ -60,7 +62,7 @@ const Secrets=(()=>{
     const {b,y}=t,c=t.hit||b.last||vehicle||player;
     const dx=c.x-b.x,dz=c.z-b.z,u=dx*b.co-dz*b.si,v=dx*b.si+dz*b.co;
     const faces=[[1,1,u/b.w],[1,-1,-u/b.w],[0,1,v/b.d],[0,-1,-v/b.d]].sort((a,b)=>b[2]-a[2]);
-    // Shoot clear of the broken facade towards an accessible, dry stretch of street.
+    // Choose a clear path from the breached facade to a dry stretch of street.
     for(const [east,sign] of faces){
        const width=(east?b.d:b.w)*.5-1.72,edge=(east?b.w:b.d)*.5;
        for(const shift of [0,4,-4,9,-9]){
@@ -92,20 +94,23 @@ const Secrets=(()=>{
     }
  }
  function grant(p){
-    const g=guard,k=p.gift;
+    const g=guard,gift=p.gift;
+    // Keep discoveries meaningful for advanced players without demoting existing gear.
+    const grade=typeof gift==='string'?max(arsenal[gift].lo,4):0;
+    const k=grade&&g.unlocked[gift]>=grade?spare[gift]:gift;
     let msg;
     if(typeof k==='number'){
        creditRide(g,k);
-       msg=rideName(k)+' 蓝图 +1 · 共 '+g.stock[k]+' 份';
+       msg=(gift!==k?'重复装备换得 ':'')+rideName(k)+' 蓝图 +1 · 共 '+g.stock[k]+' 份';
        g.found.planV=(g.found.planV||0)+1
     }else{
-       const before=g.unlocked[k]||0;
        // Award a separate path. Never substitute a crown, trial shot or challenge flag.
-       const rank=g.unlocked[k]=max(before,arsenal[k].lo,4);
-       const active=!isPlacing(g)&&(g.path===k||g.gear.rank<=rank);
+       const rank=g.unlocked[k]=grade;
+       const active=!vehicle&&!isPlacing(g)&&(g.path===k||g.gear.rank<=rank);
        if(active)equip(k);
+       else if(g.path===k)g.gear=gearStats(k,g.level);
        msg=(active?'已装备 ':'已入包 ')+rankName(arsenal[k],rank)+' Lv.'+rank;
-       if(!active)msg+=touchUI?' · 背包切换':' · 0 切换'
+       if(!active)msg+=touchUI?' · 背包切换':' · I 切换'
     }
     g.found.secret=(g.found.secret||0)+1;
     g.pickup=msg;g.pickFor=3.08;g.bloom=.22;
@@ -115,8 +120,8 @@ const Secrets=(()=>{
  function ground(p){
     // Recheck the footprint after impacts. A new crater or a placed block must not
     // leave a box buried in rubble or stranded on a missing road tile.
-    for(let j=0;j<76;j++){
-       const a=j*2.4,r=1.63*sqrt(j),x=p.x+r*cos(a),z=p.z+r*sin(a),y=terrainDeck(x,z);
+    for(let j=0;j<115;j++){
+       const a=j*2.4,r=j<76?1.63*sqrt(j):14.3+(j-76)*.93,x=p.x+r*cos(a),z=p.z+r*sin(a),y=terrainDeck(x,z);
        if(y<-.09||y>p.y+2.3||obAt(x,y+.04,z,.72,1.88,.34))continue;
        p.x=x;p.z=z;
        return max(y,floorAt(x,y+.04,z,.13))
@@ -140,11 +145,22 @@ const Secrets=(()=>{
        const p=caches[i];
        p.age+=dt;
        if(!p.landed){
-          const f=1-(1-clamp(p.age/1.24))**2;
+          // An impact can excavate the intended landing point while the canopy is open.
+          // Glide to the new surface over several frames, preserving downward motion.
+          if(check){
+             const target={x:p.tx,z:p.tz,y:p.level};
+             p.level=ground(target);
+             if(target.x!==p.tx||target.z!==p.tz){
+                p.x0=p.x;p.z0=p.z;p.tx=target.x;p.tz=target.z;
+                p.turn=p.age-dt;p.glide=clamp(blip(p,target)*.124,.24,2.25)
+             }
+          }
+          const u=clamp((p.age-(p.turn||0))/(p.glide||1.24)),f=p.glide?u*u*(3-2*u):u*(2-u);
           p.x=mix(p.x0,p.tx,f);p.z=mix(p.z0,p.tz,f);
           p.vy=max(-26,p.vy-dt*14.8);
+          if(p.glide&&u<1)p.vy=max(p.vy,-max(0,p.y-p.level)/((1-u)*p.glide+dt));
           p.y+=dt*p.vy;
-          if(p.y>p.level+.03)continue;
+          if(p.y>p.level+.03||u<1)continue;
           p.y=ground(p);p.landed=true;
           if(blip(c,p)<170)ring(V(p.x,p.y+.12,p.z),3.24,tint(p),.52)
        }else if(check&&blip(c,p)<120)p.y=ground(p);

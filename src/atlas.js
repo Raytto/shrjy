@@ -160,8 +160,8 @@ function openAtlas(index=null,home=false){
  const c=vehicle||player;
  atlasChoice=index??(pin>=0?pin:getNearest(c.x,c.z));
  const tabs=[
-   ['全部',null],['地标',[0,1,2,6,7,9,10,11,12,13,15,16,19,20,22,23,24,25,26,33]],
-   ['载具',[0,4,18,27,30,31]],['玩法',[0,2,4,7,11,17,18,21,27,29,30,31,32,34,35]],
+   ['全部',null],['地标',[0,1,2,6,7,9,10,11,12,13,15,16,19,20,22,23,24,25,26,33,...districts.filter(d=>d.eastCourt).map(d=>d.id)]],
+   ['载具',[0,2,4,18,27,30,31]],['玩法',[0,2,4,7,11,17,18,21,27,29,30,31,32,34,35]],
    ['地铁',districts.filter(d=>d.metro!=null).map(d=>d.id)],['未到访',districts.filter(d=>!atlasLog.has(d.id)).map(d=>d.id)]
  ];
  const filters='<div id="atlasTabs" role="group" aria-label="筛选地点">'+tabs.map(([name,ids],idx)=>'<button data-filter="'+idx+'" aria-pressed="'+(idx===0)+'"'+(ids&&!ids.length?' disabled':'')+'>'+name+'</button>').join('')+'</div>';
@@ -253,6 +253,7 @@ function warpDistrict(i){
  const far=hypot(tx-x,tz-z),angle=atan2(tx-x,z-tz);
  Object.assign(player,{x,z,y:feet,a:i===0?courtStart.a:angle,p:i===0?courtStart.p:i===18?-.11:clamp(atan2(d.h-1.72-feet,far)*.83,-.23,.71),fly:false,swim:false,vx:0,vy:0,vz:0,ground:true});
  if(d.metro!=null){const e=MetroMap.stops[d.metro].exits.find((v,j)=>MetroMap.live(d.metro,j));if(e){player.a=e.a;player.p=.13}}
+ if(d.eastCourt)player.p=-.3;
  if(i===17){player.a=.26;player.p=.168}
  if(i===18)player.a=PI;
  if(i===28){player.a=W<H?-1.008:-1.192;player.p=.193}

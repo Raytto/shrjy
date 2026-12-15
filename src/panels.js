@@ -22,6 +22,7 @@ function openSheet(name,markup){
  if(name!=='home')updateSound()
 }
 function closeSheet(force=false){
+ if(gate==='pack')Pack.resetDrag();
  if(gate==='map')fromAtlas=false;
 
  gate='';paused=false;$('sheet').hidden=true;$('sheet').innerHTML='';
@@ -44,19 +45,6 @@ function homeScreen(){
  '<div class="otherModes"><button data-go="sea">'+glyph('boat')+'海上漫游</button><button data-go="boost"><svg><use href="#i-cube"/></svg>火力全开</button></div></div>'+
  '<div class="issueFoot">D 区出发　 /　 初始 '+nova.cap+' 发重炮　 ·　 拾取首领箱解锁无限版</div>'+
  '<div class="monsterTag"><i></i> 终局之战 <strong>烬羽 · 天龙</strong></div>')
-}
-function upgradeScreen(){
- const g=guard,rare=g.rare;
- const trained=g.trained?.length||0,ulti=g.crowns===1&&rare;
- const head=rare?(g.killBoss||captains[g.done-1][1])+'　/　战利品':'升级　/　LV '+g.level;
- const detail=ulti?'裂隙重炮已解锁无限版，'+(touchUI?'点第 3 格':'按 3')+' 切换。':rare?'没选中的装备有机会再次出现。':trained?'背包中 '+trained+' 件装备已同步提升 1 级。':'本次生命上限 +5。';
- let html='<div class="window chooseBox"><div class="eyebrow">'+head+'</div><h2>'+(rare?'挑选 '+bountyGrade[g.crowns]+' 级装备':'选择装备与强化')+'</h2><p>'+detail+(rare?'新装备入包，保留已有加成。':'旧装备可从背包换回。')+'</p><div class="cards">';
- for(let i=0;i<3;i++){
-   const {path,perk,rank,owned}=g.options[i],v=gearStats(path,g.level,rank);
-   const tag=!owned?'新装备':rank>owned?'Lv '+owned+' → '+rank:g.path===path?'保留当前':'切换路线';
-   html+='<button class="loadCard" data-go="pick'+i+'" style="--card:'+hexColor(v.color)+'"><div class="cardLead"><b>0'+(i+1)+'</b><span>'+tag+'</span></div><div class="weapon">'+glyph(path)+'</div><div class="desc"><b>'+v.name+'</b><div class="identity">'+v.tag+'　·　Lv '+rank+' / '+v.hi+(rank===v.hi?'　满级':'')+'</div><p>'+v.tip+'</p><div class="specs">威力 '+v.hit+(v.pellets>1?' ×'+v.pellets:'')+'　装载 '+v.cap+'　每秒 '+(1/v.interval).toFixed(1)+'</div></div><div class="bonus"><b>'+perks[perk][0]+'</b><small>'+perks[perk][1]+'</small></div></button>'
- }
- openSheet('level',html+'</div><div class="subNote">时间暂停　 ·　 '+(touchUI?'点选一张卡片':'按 1 / 2 / 3 或点击卡片')+'　 ·　 当前 '+g.gear.name+' Lv '+g.gear.rank+'</div></div>')
 }
 function openFleet(){
  const g=guard||libre;

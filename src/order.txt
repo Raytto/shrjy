@@ -93,6 +93,7 @@ activities
 challenge
 inventory
 design
+pack
 mobility
 relations
 trophy

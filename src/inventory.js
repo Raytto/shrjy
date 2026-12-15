@@ -17,8 +17,13 @@ function clearPack(){
 function startPack(g){
  Object.assign(g,{stock:Array(18).fill(0),firstAid:2,stockPick:16,rot:0,trial:nova.cap,
   novaTime:0,trialGuide:false,switchGuide:false,slot:0,blade:true,placeHint:'',newsTime:0,placements:0,bagTab:0,paid:[],fireCount:0});
- // Slot 8 retains the reusable jeep. Slot 9 starts with a single rotorcraft key.
- g.stock[16]=1;
+ // The jeep is reusable. Supercar and aircraft keys are consumed on placement.
+ g.rideRanks=Array(18).fill(0);g.rideRanks[4]=1;
+ for(const id of [6,16,17])g.stock[id]=g.rideRanks[id]=1;
+ g.packCells=Array(40).fill(null);
+ g.packCells.splice(0,12,'path-pulse','slot-2','slot-4','slot-1','slot-5','car-4','car-6','car-16','car-17',null,'slot-3','slot-6');
+ g.packCells[19]='pact';
+ g.packOrder=0;g.packNoticed=new Set(g.packCells.filter(Boolean));
  Secrets.start(g);
  if(g.free)return;
  const stash=(x,z,k,i)=>{
@@ -30,7 +35,7 @@ function startPack(g){
  stash(-9.14,coast-6.31,'planV',15);stash(6.4,coast-5.2,'firstAid',1);
  for(let i=1;i<districts.length;i++){
    const d=districts[i],a=i*2.419;
-   if(!Number.isFinite(d.a)||!Number.isFinite(d.b))continue;
+   if(d.eastCourt||!Number.isFinite(d.a)||!Number.isFinite(d.b))continue;
    for(let j=0;j<8;j++){
      const x=d.a+sin(a+j)*5.8,z=d.b+cos(a+j)*5.8;
      if(overWater(x,z)||obAt(x,terrainDeck(x,z)+.18,z,.44,1.7))continue;
@@ -48,15 +53,17 @@ function randomRide(g){
 }
 function creditRide(g,id){
  if(id<5||id>17)return;
- g.stock[id]++;if(g.slot!==8||g.stock[g.stockPick]===0)g.stockPick=id
+ g.stock[id]++;g.rideRanks[id]||=1;
+ // An incoming key must never change the blueprint already under the reticle.
+ if(g.slot!==8&&!g.stock[g.stockPick])g.stockPick=id
 }
 function collectBlueprint(p){
  const g=guard,i=p.val;
  if(p.k==='firstAid'){
    if(g.firstAid>=9){const n=plusLife(g,13,'急救包');if(!n)g.ward=min(g.maxWard,g.ward+9);return n?'恢复 '+n+' 生命':'急救包已满 · 额外补盾'}
-   g.firstAid++;return '随身急救包 +1　·　7 使用'
+   g.firstAid++;return '随身急救包 +1　·　'+Pack.shortcut(g,'slot-6','使用')
  }
- creditRide(g,i);return rideName(i)+' +1　·　9 放置'
+ creditRide(g,i);return rideName(i)+' +1　·　'+Pack.shortcut(g,'car-'+i,'放置')
 }
 function portableAid(g){
  if(g.hp<=0)return;
@@ -66,7 +73,7 @@ function portableAid(g){
  g.ward+=shield;g.safe=max(g.safe,.56);if(!g.rushMode)g.firstAid--;
  g.pickup=(n?'生命 +'+n+(shield?'　':''):'')+(shield?'护盾 +'+round(shield):'');
  g.pickFor=1.76;g.bloom=.23;sfx('chime',.79);syncUI();
- const icon=$('belt').children[6];if(icon?.animate)icon.animate([{transform:'translateY(-5px)',filter:'brightness(2)'},{transform:'none'}],{duration:385})
+ const icon=$('belt').children[g.packCells.indexOf('slot-6')];if(icon?.animate)icon.animate([{transform:'translateY(-5px)',filter:'brightness(2)'},{transform:'none'}],{duration:385})
 }
 function beltPick(k,quiet=false){
  const g=guard;if(!g||paused||gate||director)return;
@@ -90,14 +97,7 @@ function beltPick(k,quiet=false){
  if(!quiet){sfx('click');g.newTool=.96}
  syncUI()
 }
-function wheelPick(dir){
- const g=guard;
- for(let i=1;i<=9;i++){
-   const k=(g.slot+dir*i+18)%9;
-   if(k===6||!g.rushMode&&(k===2&&!hasNova(g)&&g.trial<1||k===8&&!g.stock.some(q=>q>0)))continue;
-   beltPick(k);return
- }
-}
+function wheelPick(dir){Pack.wheel(dir)}
 function novaFire(x,y){
  const g=guard;
  if(g.novaTime>0||cool>0||gate||paused)return;
@@ -106,25 +106,25 @@ function novaFire(x,y){
    return
  }
  let dir=V(x/W*2-1,1-y/H*2,.15).unproject(camera).sub(camera.position).normalize();
- const o=camera.position,r=scanRay(o,dir,243,true);
- let shot=r;
- const m=hitRay(o,dir,shot.d,.21)[0];
- if(m)shot={p:m.p,o:m.n,d:m.d};
- if(dir.y<-.005&&o.y>0&&(!shot.o||shot.p.y<-.025)){
-    let sd=(o.y-.085)/-dir.y,sp=o.clone().addScaledVector(dir,sd);
-    if(sd<shot.d&&sd>0&&overWater(sp.x,sp.z))shot={p:sp,d:sd,o:{type:'water'}}
- }
- if(!shot.o&&dir.y<-.005&&o.y>0){
-    let dist=(o.y-.05)/-dir.y;if(dist<shot.d)shot={p:o.clone().addScaledVector(dir,dist),d:dist,o:null}
+ const o=camera.position,weight=5.2,{wall,hits}=gameCast(o,dir,243,weight,.21);
+ const m=hits[0];
+ let shot=m?{p:m.p,o:m.n,d:m.d}:wall;
+ if(!m&&o.y>.085&&shot.p.y<.085){
+    // The river has no solid wall geometry. Locate its visible surface.
+    let lo=0,hi=shot.d;
+    for(let j=0;j<13;j++){
+       const u=(hi+lo)*.5;
+       if(o.y+dir.y*u-fallFX(u,weight)>.085)lo=u;else hi=u
+    }
+    const p=o.clone().addScaledVector(dir,hi);p.y=.085;
+    if(inPlaySpace(p)&&overWater(p.x,p.z))shot={p,d:hi,o:{type:'water'}}
  }
  const target=shot.p;
- if(target.y>525||target.y<Peak.floorY-.12||target.x<worldLeft-6||target.z>south+8||target.z<north-6||target.x>east+8){
-   toast('对准街区、山体或水面试试',1.18);cool=.38;return
- }
  const origin=V(.32,-.27,.15).unproject(camera).sub(o).normalize().multiplyScalar(.79).add(o);
  if(vehicle&&!modeCam)origin.set(vehicle.x,vehicle.y+1.39,vehicle.z).addScaledVector(dir,1.38);
  const time=clamp(shot.d/109,.057,.78);
- flying.push({origin,p:target,t:time,travel:time,kind:0,nova:true,hit:shot.o,force:g.rushMode?12.5:8.22+max(0,novaRank(g)-4)*.33,damage:novaPower(g)*(g.buff>0?1.45:1)});
+ if(!shot.o||!inPlaySpace(target))fadeCast(origin,target,nova.color,weight,shot.d,time);
+ else flying.push({origin,p:target,t:time,travel:time,span:shot.d,weight,kind:0,nova:true,hit:shot.o,force:g.rushMode?12.5:8.22+max(0,novaRank(g)-4)*.33,damage:novaPower(g)*(g.buff>0?1.45:1)});
  sfx('pulse');tone(133,41,.36,.19,'sine');kick=.97;cool=g.novaTime=g.rushMode?.32:.79/g.rate;g.flash=.12;g.shots++;StreetRelations.report(g,true);
  if(!hasNova(g)){
    g.trial--;
@@ -382,6 +382,7 @@ function parkAt(a,origin='world'){
    parkedRigs.push(c)
  }
  c.invOrigin=origin;c.ticket=id;
+ if(guard&&typeof applyRideRank==='function')applyRideRank(c,id);
  return c
 }
 function nearDelivery(id,source='won',offset=0){
@@ -437,12 +438,12 @@ function stashRig(c){
  parkedRigs.push(c)
 }
 function earnedLoot(n){
- const g=guard,id=[5,10,11,16,17][g.done-1],v=nearDelivery(id);
- g.vehicleWins++;
- dropAt(n,'planV',id).prize=true;dropAt(n,'firstAid',1).prize=true;
- g.lastSupport=rideName(id)+(v?' 已送到附近 · 另赠钥匙':' 钥匙已掉落 · 第 9 格放置');
- g.tipLeft=6.5;
- if(g.done>=3)g.rides[g.done-2]=true
+ const g=guard,id=rideDrop(g,n.dragon?'dragon':n.kind,g.done);
+ const key=dropAt(n,'planV',id);
+ key.x=n.x+1.36;key.z=n.z+.42;key.prize=key.bossKey=true;
+ const aid=dropAt(n,'firstAid',1);
+ aid.x=n.x-1.22;aid.z=n.z+.39;aid.prize=true;
+ g.lastSupport=key.hint=rideName(id)+' 钥匙已掉落 · 靠近拾取';g.tipLeft=3.8
 }
 function awardMarkers(c){
  for(let a of deliveries){
@@ -491,11 +492,12 @@ function toggleRampage(){
     rides:[true,true,true,true],ready:[0,0,0,0],trips:[0,0,0,0],earned:[],found:{},kinds:{},history:[],waveLog:[],queue:[],cleared:[],stock:Array(18).fill(1),firstAid:5,stockPick:16,trialGuide:false,novaTime:0,
     unlocked:Object.fromEntries(Object.entries(arsenal).map(([k,v])=>[k,v.hi])),novaLevel:10,nextRide:4,gem:false,tripCD:0,rest:0,alarmTime:0,xp:0,options:[],ended:'',rare:false,wonCycle:false,
     shots:0,kills:0,lastTarget:null,pickFor:0,tag:0,levelTime:0,power:max(1.32,g.power),rate:1.24,mag:max(g.mag,1.62),crit:.29,safe:0,hurt:0};
+   p.packCells=g.packCells.slice();p.packNoticed=new Set(g.packNoticed);p.rideRanks=Array(18).fill(5);
    equip('shell');p.slot=2;
    nearDelivery(11,'cheat',0);nearDelivery(16,'cheat',1.69);nearDelivery(17,'cheat',-1.62);
    $('hud').classList.remove('cruising');
    if(gate)closeSheet(true);
-   p.tipLeft=4.6;p.lastSupport='顶级装备与无限载具已加入背包'+(touchUI?'':' · 0 查看');toast(touchUI?'火力全开 · 暂停后可返回原进度':'火力全开 · F2 返回原进度',3.43)
+   p.tipLeft=4.6;p.lastSupport='顶级装备与无限载具已加入背包'+(touchUI?'':' · I 查看');toast(touchUI?'火力全开 · 暂停后可返回原进度':'火力全开 · F2 返回原进度',3.43)
  }else{
    if(!reserve)return;
    for(let a of [cars,parkedRigs])for(let j=a.length-1;j>=0;j--)if(a[j].invOrigin==='cheat')a.splice(j,1);

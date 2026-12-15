@@ -62,6 +62,7 @@ const CityAddress=(()=>{
    return label
  }
  function address(p){
+   if(p.y<.36&&EastCourt.inside(p.x,p.z))return p.y< -3.73?'下沉庭院 · B1':'D4 · 下沉庭院';
    const room=p.y!=null&&occupiedRoom(p);if(room)return room.tag;
    const {x,z,y=0}=p,last=districts[lastArrival];
    if(last&&hypot(last.a-x,last.b-z)<7.3)return last.short;

@@ -20,7 +20,7 @@ Object.assign(badges,{
  van:'<path d="M7 34V8H49V16h13l12 11v8h-6a10 10 0 0 0-20 0H33a10 10 0 0 0-20 0Z"/><circle cx="23" cy="36" r="7"/><circle cx="58" cy="36" r="7"/><path class="cut" d="M16 17h24m15 4h6l4 5"/>',
  track:'<path d="M14 26h54l9 9-8 9H14L5 35ZM17 23l8-14h22l8 6h20v5H54v3Z"/><path class="cut" d="M15 35h50"/>'
 });
-const rideGlyph=i=>i===4?'jeep':i>=15?['boat','heli','jet'][i-15]:i===11?'track':i>=8?'van':'car';
+const rideGlyph=i=>['jeep','car','coupe','jeep','coach','shovel','van','track','cruiser','aidvan','rescue','boat','heli','jet'][i-4]||'car';
 function slotStatus(g,k){
  let inf='∞',i=g.stockPick;
  switch(k){
@@ -28,7 +28,7 @@ function slotStatus(g,k){
   case 1:return ['block',blockSet[blockID][0],inf,'#f4ba70','搭建'];
   case 2:return ['nova','裂隙重炮',hasNova(g)?inf:g.trial,'#ffc047',hasNova(g)?'已解锁':g.trial?'试用':'待解锁'];
   case 3:return ['swirl','引力漩涡',inf,'#75eaff','牵引'];
-  case 4:return g.blade?['blade','竹影练习刀',inf,'#adf8df','低伤']:['fist','拳头',inf,'#ff9a7b','近身'];
+  case 4:return g.blade?['blade','竹影武士刀',inf,'#adf8df','低伤']:['fist','拳头',inf,'#ff9a7b','近身'];
   case 5:return ['crown',plans[0][0],inf,'#ffdc8a','建造'];
   case 6:return ['firstAid','随身急救包',g.rushMode?inf:g.firstAid,'#ff858c','立即使用'];
   case 7:return ['jeep',rideName(4),inf,'#c8f38f','放置'];
@@ -37,38 +37,22 @@ function slotStatus(g,k){
  }
 }
 function syncBelt(g){
- const belt=$('belt');
- if(!belt.childElementCount)belt.innerHTML=Array.from({length:10},(_,i)=>'<button type="button" data-slot="'+i+'"><b>'+((i+1)%10)+'</b><i></i><em></em></button>').join('');
- const key=[g.slot,g.blade,g.path,g.gear.name,g.trial,g.rushMode,g.crowns,g.firstAid,g.stockPick,g.stock[g.stockPick],blockID,g.clip,!!vehicle].join('-');
- if(belt.dataset.sig!==key){
-   belt.dataset.sig=key;
-   for(let i=0;i<10;i++){
-     let btn=belt.children[i],a=slotStatus(g,i),zero=a[2]===0&&i!==0;
-     if(btn.dataset.icon!==a[0]){btn.children[1].innerHTML=glyph(a[0]);btn.dataset.icon=a[0]}
-     btn.style.setProperty('--item',a[3]);btn.children[2].textContent=a[2];
-     btn.className=(i===g.slot?'active ':'')+(zero?'empty':'');
-     btn.title=((i+1)%10)+'　'+a[1]+(zero?i===2?' · 挑战蛛后解锁':' · 背包查看来源':'');
-     btn.setAttribute('aria-label',btn.title);btn.setAttribute('aria-pressed',String(i===g.slot))
-   }
-   const a=slotStatus(g,g.slot);
-   $('gunIcon').innerHTML=glyph(a[0]);
-   $('equipment').style.setProperty('--w',a[3]);
- }
- const guide=!race&&g.trialGuide&&!hasNova(g)&&g.phase==='ready'&&!g.free;
+ Pack.paint(g);
+ const guide=!race&&!g.ended&&g.done<5&&g.phase==='ready'&&!g.free;
  $('learn').hidden=!guide;
  $('battle').classList.toggle('calm',g.phase==='ready');
  if(guide)$('rest').hidden=false;
  const needSwitch=!!g.switchGuide&&!hasNova(g)&&!g.free&&!vehicle&&!isPlacing(g);
  $('switchGuide').hidden=!needSwitch;
  if(needSwitch){
-   $('switchKey').hidden=touchUI;
-   const name=g.path==='pulse'?'普通手枪':g.gear.name;
-   put('switchTip',(touchUI?'点这里换成':'点击或按 1，换成')+'无限子弹的'+name);
+    const at=g.packCells.indexOf('path-pulse'),key=at>=0&&at<10?String((at+1)%10):'';
+    $('switchKey').hidden=touchUI||!key;put('switchKey',key);
+    put('switchTip',(!touchUI&&key?'点击或按 '+key+'，':'点这里')+'换成无限子弹的普通手枪');
  }
 }
 $('belt').onclick=e=>{
  const el=e.target.closest('[data-slot]');if(!el)return;
- e.preventDefault();bootSound();beltPick(+el.dataset.slot);el.blur()
+ e.preventDefault();bootSound();Pack.pick(+el.dataset.slot);el.blur()
 };
 function toolReadout(g){
  if(vehicle?.wyrm){put('kitName','赤焰龙息');put('ammo','∞');put('clipMax',touchUI?'按住攻击':'按住左键');fillID('roundFill',1);$('toolTag').hidden=true;return}
@@ -103,7 +87,7 @@ function promptText(g,def){
     if(bySpillway(player)&&!player.fly){
        if(g.slot===1&&gatePreview)return gatePreview.count?(touchUI?'点准星补坝':'左键补 '+gatePreview.count+' 块'+(gatePreview.targets.length?'　黄标是其余缺口':'')):(touchUI?'点黄标补坝':'对准黄标　左键修补坝面');
        if(g.slot===1)return touchUI?'点缺口补坝':'木方块　左键搭建或补坝　右键拆除';
-       if(stats.fixed<stats.holes&&(player.swim||out>0))return touchUI?'点木方块补坝':player.swim?'2 选木方块补坝　空格上浮':'按 2 选木方块补坝';
+       if(stats.fixed<stats.holes&&(player.swim||out>0))return touchUI?'点木方块补坝':Pack.shortcut(g,'slot-1','选方块补坝')+(player.swim?'　空格上浮':'');
        if(player.swim)return touchUI?'按降潜水　↑ 上浮':'按 C 潜水　空格上浮';
        if(g.slot===2)return touchUI?'点闸门泄洪 · 木方块补坝':'瞄准闸门泄洪　2 切换木方块补坝'
     }
@@ -121,20 +105,20 @@ function promptText(g,def){
     if(typeof vehicleHint==='function'){let s=vehicleHint(vehicle);if(s)return s}
     return def
  }
- if(g.phase==='loot'&&!g.gem)return '靠近金箱挑选新装备　稍后会自动拾取';
+ if(g.phase==='loot'&&!g.gem)return '靠近金箱拾取首领奖励';
  if(player.swim&&!isPlacing(g))return touchUI?'按降潜水　↑ 上浮　鲜鱼可回血':tide.value.x>.1?'空格上浮　C 下潜　命中鱼群可回血':'按 C 潜水　空格跃出水面　鲜鱼可回血';
  if(isPlacing(g))return g.placeHint||(touchUI?'对准落点，可点旋转':'准星选择落点　R 旋转');
  if(g.slot===1)return touchUI?'点按叠放木块，或对准大坝缺口补坝':'木方块　左键搭建或补坝　右键拆除';
  if(g.slot===3)return touchUI?'点准星制造漩涡，再次点击抛出碎片':'左键制造漩涡　聚拢并抛开周围碎块';
- if(g.slot===4)return touchUI?'点击攻击 · 再点第五格切换拳头和练习刀':g.blade?'点击挥刀　再按 5 切换拳头':'点击出拳　再按 5 切换练习刀';
+ if(g.slot===4)return (g.blade?'点击挥刀　':'点击出拳　')+Pack.shortcut(g,'slot-4',g.blade?'切换拳头':'切换武士刀');
  if(g.slot===2&&g.trial===nova.cap&&!hasNova(g)&&!playing(g)&&g.time<12&&hypot(player.x-courtStart.x,player.z-courtStart.z)<4.6){
     if(touchUI)return '点准星试射重炮 · 左摇杆走进 D4';
-    return nearCar?'左键试射重炮　W 进楼　F 上车':'左键试射重炮　1 切换手枪'
+    return nearCar?'左键试射重炮　W 进楼　F 上车':'左键试射重炮　'+Pack.shortcut(g,'path-pulse','切换手枪')
  }
  if(neighbor?.rescuedDown>0&&blip(neighbor,player)<3.67)return 'E 救援 · '+neighbor.name;
  if(nearCar&&(!playing(g)||blip(nearCar,player)<3.45)&&blip(nearCar,player)<6.34)return 'F '+(nearCar.driver?'接管':'驾驶')+'　'+(nearCar.rig?rigs[nearCar.support].name:carNames[nearCar.style]);
  if(neighbor&&blip(neighbor,player)<3.8&&g.phase==='ready')return 'E 邀请 '+neighbor.name+' 同行';
- if(g.rushMode&&!playing(g))return '火力全开　0 装备　J 无尽　F2 退出';
+ if(g.rushMode&&!playing(g))return '火力全开　I 背包　J 无尽　F2 退出';
  return def
 }
 function plusLife(g,amount,title='恢复'){
@@ -147,52 +131,3 @@ function plusLife(g,amount,title='恢复'){
  floatLabel({x:(vehicle||player).x+sin(player.a)*3.6,z:(vehicle||player).z-cos(player.a)*3.6,y:(vehicle||player).y+1.1},'+'+n+' 生命','#8bffb7',.87);
  return n
 }
-function openBag(tab=guard?.bagTab||0){
- const g=guard;if(!g||g.ended||gate&&!['pack','pause','fleet'].includes(gate))return;
- g.bagTab=tab;
- const tiles=[];
- const row=(name,shape,desc,amt,tint,action,sel=false,lock=false)=>{
-    tiles.push('<button class="invTile'+(sel?' chosen':'')+'" data-go="bag-'+action+'" style="--chip:'+tint+'" '+(lock?'disabled':'')+'><span>'+glyph(shape)+'</span><strong>'+name+'</strong><small>'+desc+'</small><em>'+amt+'</em></button>')
- };
- if(tab===0){
-   for(let k of Object.keys(arsenal)){
-     const v=gearStats(k,g.level),ok=g.unlocked[k];
-     row(v.name,k,ok?v.tag+' · 威力 '+v.hit+(v.pellets>1?'×'+v.pellets:''):v.lo>3?'首领箱 · 上限 '+v.hi+' 级':'升级解锁 · 上限 '+v.hi+' 级',ok?'Lv '+v.rank+' / '+v.hi:'Lv '+v.lo+' 起',hexColor(v.color),'path-'+k,k===g.path&&!g.slot,!ok)
-   }
-   row('裂隙重炮','nova',hasNova(g)?'威力 '+novaPower(g)+' · 无限充能':'击退蛛后解锁无限版',hasNova(g)?'Lv '+novaRank(g)+' / 10':'余 '+g.trial,'#ffb828','slot-2',g.slot===2,!hasNova(g)&&g.trial===0);
-   row('引力漩涡','swirl','吸起并抛出碎片','∞','#7ae9ff','slot-3',g.slot===3);
-   row('竹影练习刀','blade','低伤 · 逐块拆除','∞','#8cdcc0','melee-1',g.slot===4&&g.blade);
-   row('随身急救包','firstAid','立即恢复 32 生命与 12 护盾',g.rushMode?'∞':g.firstAid,'#ff858c','slot-6',false,!g.firstAid&&!g.rushMode);
-   if(g.fishMeals)row('随身鱼干','food','受伤后自动食用 · 每份恢复 9 生命',g.fishMeals,'#88ffcb','meal-0',false,true);
-   row('拳头','fist','近身击退','∞','#ff9e79','melee-0',g.slot===4&&!g.blade)
- }else if(tab===1){
-   row('木方块','block','边长 1 米 · 可叠放、拆除、补坝','∞','#efb56c','slot-1',g.slot===1);
-   row('皇庭国际中心','crown','41 层 · 高 208 米 · 可进楼与拆除','∞','#ffca6e','slot-5',g.slot===5);
-   row('去滨河空地','blueprint','到达后已对准空地，可旋转放置','→','#84ead4','site-32',false,!!vehicle||playing(g));
- }else{
-   for(let i=4;i<18;i++){
-     const n=g.rushMode||i===4?'∞':g.stock[i];
-     let t=['越野 · 水面漂浮','低趴 · 后驱','极速 · 跑山','旅行 · 全地形','大型 · 城市客运','工程 · 开挖地形','重型 · 冲撞','重型 · 履带','警灯 · 城市巡游','应急 · 补血','消防 · 水柱灭火','江面 · 漂移','旋翼 · 悬停','飞行 · 高速'][i-4];
-     row(rideName(i),rideGlyph(i),n?t:i>=15?'拾取信标或首领奖励':'街头或战斗拾取',n||'未获得',i<10?'#9beccf':i>=15?'#82d8ff':'#ffc676','car-'+i,i===4?g.slot===7:g.slot===8&&g.stockPick===i,!n)
-   }
- }
- const tabMarkup=['装备','自由建造','载具钥匙'].map((v,i)=>'<button class="'+(tab===i?'sel':'')+'" data-go="bag-tab-'+i+'">'+v+'</button>').join('');
- openSheet('pack','<div class="window bagBox"><div class="bagTop"><div><div class="eyebrow">INVENTORY　 /　 LV '+g.level+'</div><h2>随身背包</h2></div><button class="bagExit" data-go="resume">返回　0</button></div><div class="bagTabs">'+tabMarkup+'</div><div class="bagTiles">'+tiles.join('')+'</div><div class="bagBottom"><div>'+(vehicle?'下车后可放置建筑和载具':tab?(touchUI?'瞄准空地，点准星放置，点「旋转」调方向。':'选择物品，瞄准空地，左键放置。R 旋转。'):'已获得的路线随等级成长，随时可以换回。')+'<small>∞ 可重复使用　·　数字表示剩余次数</small></div><button data-go="boost">'+(g.rushMode?'恢复常规进度':touchUI?'火力全开':'火力全开　F2')+'</button></div></div>')
-}
-function bagAction(action){
- const g=guard;if(!g||gate!=='pack')return;
- let [,type,id]=action.split('-');
- if(type==='tab'){openBag(+id);return}
- if(vehicle&&!(type==='path'||type==='slot'&&(id==='2'||id==='6'))){toast(touchUI?'请先点离开载具':'先按 F 离开载具');return}
- if(type==='path'&&g.unlocked[id]){
-    const ammo=g.clip,cap=g.gear.cap,cd=g.reload;
-    equip(id);g.clip=ceil(g.gear.cap*ammo/cap);g.reload=cd;
-    closeSheet(true);g.newTool=.97;return
- }
- let k=+id;
- if(type==='melee'){g.blade=id==='1';closeSheet(true);beltPick(4,true);g.newTool=1.18;return}
- if(type==='site'){closeSheet(true);beltPick(5,true);openAtlas(32);return}
- if(type==='car'){k=+id===4?7:8;if(k===8)g.stockPick=+id}
- closeSheet(true);beltPick(k);g.newTool=1.5
-}
-

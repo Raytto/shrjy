@@ -12,6 +12,11 @@ const ShiftFilm=(()=>{
  let take,which,k,last,kind,day=13,npc,dialog,opened,hand=false,subject,acts,finale,target;
  const lens=(a,b,k0,k1)=>spline(a,b,.66*smooth(k,k0,k1)+.34*clamp((k-k0)/(k1-k0)));
  function mark(type,...rest){acts.push([k,type,...rest])}
+ function selectSlot(id,fallback){
+    const p=guard.packCells?.indexOf(id)??-1;
+    if(p>=0&&typeof Pack!=='undefined')Pack.pick(p);
+    else beltPick(fallback)
+ }
  function init(t){
    qa.start(false,1);cancelInput();freeCursor=false;armed=true;mouseMode=true;gate='';paused=false;touchUI=false;modeCam=0;director=viewer=null;mutedUI=true;
    adjustBudget(6,'portrait');setHour(t,true);BasinRain.choose(1);guard.roll=833;
@@ -44,7 +49,7 @@ const ShiftFilm=(()=>{
     const [m,n,d]=take;
     if(m==='rider'){
       boss9shots.start(5);boss9shots.frame(389);qa.run(8,false);
-      qa.click('[data-go=pick0]');qa.click('[data-go=again]');qa.run(.42,false);
+      if(gate||guard.phase!=='ready'||!guard.emberPact)throw Error('dragon reward incomplete');qa.run(.42,false);
       setHour(17.02,true);BasinRain.choose(1);base(-74.1,.04,154,0,.1);
       mutedUI=true;syncUI();qa.tap('KeyG');qa.click('[data-go=ride4]');mutedUI=true;syncUI();qa.run(.036,false);
       subject=parkedRigs.find(v=>v.wyrm);if(!subject)throw Error('no wyrm reward');
@@ -60,7 +65,9 @@ const ShiftFilm=(()=>{
     else if(m==='drive')drive9shots.start(n);
     else if(m==='fly')rdxFlyVertical.start(n,{hud:false,tier:6});
     else if(m==='tease'){boss9shots.start(5);boss9shots.frame(0)}
-    else if(m==='reward'){boss9shots.start(0);boss9shots.frame(299);mutedUI=false;syncUI();mark('drop',guard.phase,guard.killBoss)}
+    else if(m==='reward'){boss9shots.start(0);boss9shots.frame(299);
+       subject=cargo.find(p=>p.k==='crown');if(!subject)throw Error('missing gold drop');
+       mutedUI=true;syncUI();mark('drop',guard.phase,guard.killBoss,subject.path)}
     else{
       init(({map:9.21,entry:10.7,arcade:15.21,pool:13.56,snack:14.12,ping:14.2,chatter:12.29,depart:17.17,under:12.56,land:17.17,small:11.39,big:11.39,build:8.77,challenge:14.18})[m]||12);
       if(m==='entry'){
@@ -73,16 +80,16 @@ const ShiftFilm=(()=>{
          target=diveState.fish.filter(f=>!f.dead&&blip(f,player)<12).sort((a,b)=>abs(blip(a,player)-5)-abs(blip(b,player)-5))[0];mark('fish',diveState.fish.length,target?.x,target?.z)
       }
       if(m==='small'||m==='big'){
-        qa.tap('Digit1');mutedUI=m==='big';syncUI();player.a=1.587;player.p=.295;qa.run(.39,false);
-        if(m==='big'){qa.tap('Digit3');qa.run(.22,false)}
+        selectSlot('path-pulse',0);mutedUI=m==='big';syncUI();player.a=1.587;player.p=.295;qa.run(.39,false);
+        if(m==='big'){selectSlot('slot-2',2);qa.run(.22,false)}
         subject=houses.find(b=>b.kind==='campusCourt'&&b.x< -98&&abs(b.z-191)<20);mark('site',subject?.name)
       }
       if(m==='build'){
-        warpDistrict(32);qa.run(.22,false);qa.tap('Digit6');
+        warpDistrict(32);qa.run(.22,false);selectSlot('slot-5',5);
         const d=districts[32];facing(d.x,3,d.z);qa.run(.21,false);mark('build',guard.placeHint,player.x,player.z);
       }
       if(m==='challenge'){
-        base(-80.9,.01,181.05,-.016,.015);qa.tap('Digit1');mutedUI=false;syncUI();qa.run(.38,false);viewCamera(.016)
+        base(-80.9,.01,181.05,-.016,.015);selectSlot('path-pulse',0);mutedUI=false;syncUI();qa.run(.38,false);viewCamera(.016)
       }
     }
     return [i,kind,d,gate,guard?.phase]
@@ -198,22 +205,22 @@ const ShiftFilm=(()=>{
       if(i===137){pressed.delete('KeyD');pressed.add('KeyW')}
       if(i===172)pressed.delete('KeyW');
       if(i<20)break;
-      if(gate==='level')qa.click('[data-go=pick0]');
       if(!target||target.dead||target.spawn>.2){
          target=monsters.filter(n=>!n.dead&&n.spawn<.2).sort((a,b)=>blip(a,player)-blip(b,player))[0]
       }
       if(target){
          const delta=enemyCenter(target).sub(camera.position),l=delta.length();
          const dx=ang(player.a,atan2(delta.x,-delta.z)),dy=atan2(delta.y,hypot(delta.x,delta.z))-player.p;
-         player.a+=clamp(dx,-.106,.106);player.p+=clamp(dy,-.072,.072);viewCamera(.016);
+         player.a+=clamp(dx,-.106,.106);player.p+=clamp(dy,-.072,.072);if(i>140)player.p=max(player.p,-.39);viewCamera(.016);
          fireKey=abs(dx)<.095&&abs(dy)<.09&&l<42
       }else fireKey=false;
       break
    }
    case 'reward':{
-     if(gate==='level'){if(!opened){opened=k;mark('choice',k,guard.options?.map(o=>o.path))}
-       if(k>=max(opened+62,126)){qa.click('[data-go=pick0]');mark('picked',guard.gear.name,guard.phase)}
-       else return
+     if(k<43){tick(1/180);tick(1/180);return}
+     if(k===43){mutedUI=false;syncUI()}
+     if(!opened&&guard.crowns){
+        opened=k;mark('picked',guard.earned.at(-1)?.[1],guard.phase,guard.crowns)
      }
      if(guard.phase==='loot'){
         const q=cargo.find(m=>m.kind==='crown'||m.type==='crown'||m.k==='crown');
@@ -244,8 +251,16 @@ const ShiftFilm=(()=>{
      const z=h*(i<55?.62:.88),u=smooth(i,169,246);
      return [c.x-sin(yaw)*dist,c.y+h*(i<55?.68:1.51+2.03*u+1.68*(1-smooth(i,55,94))),c.z+cos(yaw)*dist,c.x+sin(c.a+.31)*u*14,c.y+z-16*u,c.z-cos(c.a+.31)*u*14,i<55?53:68]
    }
+   if(m==='reward'&&i<43){
+     const c=subject,v=innerHeight>innerWidth,d=v?6.07:5.86,t=smooth(i,0,42),a=player.a+(v?-.39+.42*t:.73-.57*t);
+     return [c.x-sin(a)*d,c.y+(v?2.52:3.23)-.79*t,c.z+cos(a)*d,c.x,c.y+.37,c.z,v?59:46]
+   }
    if(m==='map'){
-     if(i<105)return lens([-286,435,320,-416,6,74,57],[-214,467,111,-376,3,72,66],0,104);
+     if(i<45){
+       if(innerHeight>innerWidth)return lens([-478.8,200.4,344.8,-486.68,195.17,332.49,74.6],[-486.5,206.4,344.7,-487.18,194.65,332.7,66],0,44);
+       return lens([-480,197,342,-488.65,193.69,334.2,59],[-486.5,206.8,344.3,-491.1,193.36,332.5,56],0,44)
+     }
+     if(i<105)return lens([-286,435,320,-416,6,74,57],[-214,467,111,-376,3,72,66],45,104);
      return lens([-221,163,322,-131,7,193,67],[-225,41,208,-138,12,191,57],105,215)
    }
    if(m==='pool'&&i<48)return lens([-141.08,1.63,188.28,-143.2,1.36,184.97,70],[-141.49,2.11,187.07,-142.94,.84,184.51,65],0,47);

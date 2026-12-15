@@ -203,42 +203,84 @@ function useAt(x,y,alt=false){
  }
 
  if(cool>0||paused||director)return;
- if(vehicle){const ray=sight(x,y);if(ray.o){castPulse(ray.p,0);cool=.61}return}
+ if(vehicle){const ray=sight(x,y);castPulse(ray.p,0,5.25,!ray.o);cool=.61;return}
  const r=sight(x,y);
  if(tool===3){bop(r.o?.type==='citizen'?r.o:null);cool=.32;return}
  if(tool===2){if(!alt&&patchDam(x,y,r)){cool=.24;return}makeBlock(r,alt);cool=.19;return}
- if(!r.o){
-   if(r.p.y<-1.05){
-     const d=r.p.clone().sub(camera.position);r.p=camera.position.clone().addScaledVector(d,(-1.05-camera.position.y)/d.y);
-   }else{toast('瞄准街区内的建筑、车辆或地面',1.22);return}
- }
- if(r.p.x<worldLeft-5||r.p.x>east+5||r.p.z<north-6||r.p.z>south+5)return;
- const target=r.p.clone();
- // Keep the impact on the exact sight ray even against an oblique surface.
- castPulse(target,tool);
+ // The vortex can also be cast into empty space. Only an actual contact
+ // in the game world creates the pull, including in third person.
+ castPulse(r.p.clone(),tool,5.25,!r.o||!inPlaySpace(r.p));
  cool=tool===0?.42:guard&&!guard.rushMode?3.02:.95;
 }
-function castPulse(p,kind=0,radius=5.25){
+function inPlaySpace(p){
+ return p.y<=525&&p.y>=Peak.floorY-.12&&p.x>=worldLeft-6&&p.x<=east+8&&p.z>=north-6&&p.z<=south+8
+}
+// The first stretch is exactly on the cursor. Only distant game effects
+// bend. Sample the same curve for the voxel contacts and for the trail.
+function fallFX(d,weight){
+ const q=max(0,d-82)/140;
+ return q*q*weight
+}
+function curveFX(d,u,weight){return fallFX(d,weight)*u-fallFX(d*u,weight)}
+function gameCast(o,dir,limit,weight=0,size=0,actors=true,multi=false){
+ const hits=[],seen=new Set();
+ let offset=0,start=o,wall;
+ do{
+    const end=weight?min(limit,offset?offset+29:82):limit;
+    const goal=o.clone().addScaledVector(dir,end);
+    goal.y-=fallFX(end,weight);
+    const segment=goal.clone().sub(start),length=segment.length();
+    if(length<=.0001)break;
+    segment.multiplyScalar(1/length);
+    wall=scanRay(start,segment,length,actors);
+    for(const h of hitRay(start,segment,wall.d,size)){
+       if(h.d>wall.d||seen.has(h.n))continue;
+       h.d=offset+h.d/length*(end-offset);
+       if(h.d>limit||!inPlaySpace(h.p))continue;
+       seen.add(h.n);hits.push(h)
+    }
+    wall.d=offset+wall.d/length*(end-offset);
+    if(wall.o&&!inPlaySpace(wall.p))wall.o=null;
+    if(wall.o||hits.length&&!multi||end===limit)break;
+    start=goal;offset=end
+ }while(offset<limit);
+ return {wall,hits}
+}
+function fadeCast(origin,p,color,weight,span,travel=.5){
+ // Never dispatch impact callbacks for scenery beyond the action radius.
+ flying.push({origin:origin.clone(),p:p.clone(),t:travel,travel,pure:true,color,weight,span});
+}
+function castPulse(p,kind=0,radius=5.25,pure=false){
  const origin=V(.36,-.28,.15).unproject(camera).sub(camera.position).normalize().multiplyScalar(.72).add(camera.position);
- let travel=clamp(p.distanceTo(origin)/95,.041,.615);
- flying.push({origin,p,t:travel,travel,kind,radius});sfx('pulse');kick=.95;
+ const span=p.distanceTo(origin),travel=clamp(span/95,.041,.615);
+ if(pure)fadeCast(origin,p,toolColors[kind],0,span,travel);
+ else flying.push({origin,p,t:travel,travel,kind,radius});
+ sfx('pulse');kick=.95
 }
 function flyEffects(t){
  for(let i=flying.length-1;i>=0;i--){
-   const a=flying[i];a.t-=t;if(a.t>0)continue;
+   const a=flying[i];a.t-=t;
+   if(a.pure){
+      if(a.t<=-.21)flying.splice(i,1);
+      continue
+   }
+   if(a.t>0)continue;
    flying.splice(i,1);if(a.nova)novaImpact(a);else if(a.kind===1)singularity(a.p);else detonate(a.p,a.radius);
    hitTick=now+.245
  }
 }
 function drawPulses(){
- for(let a of flying){
-   const d=a.p.clone().sub(a.origin),r=1-a.t/a.travel,l=d.length();
+ for(const a of flying){
+   const r=clamp(1-a.t/a.travel),l=max(.001,a.p.distanceTo(a.origin)),span=a.span??l,weight=a.weight||0;
+   const fade=clamp((a.t+.21)/.123),color=a.color??toolColors[a.kind];
    const count=min(22,ceil(r*l/.127));
    for(let i=0;i<count;i++){
-    const u=r-.118*i/l,b=a.origin.clone().addScaledVector(d,u),k=.19*(1-i/count);
-    frag.add(trs(m1,b.x,b.y,b.z,k,k,k),i===0?0xf8feff:toolColors[a.kind],7)
+      const u=max(0,r-.118*i/l),k=.19*(1-i/count)*fade;
+      vw.lerpVectors(a.origin,a.p,u);vw.y+=curveFX(span,u,weight);
+      frag.add(trs(m1,vw.x,vw.y,vw.z,k,k,k),i===0?0xf8feff:color,7)
    }
-   vw.lerpVectors(a.origin,a.p,r);billboard(vw.x,vw.y,vw.z,1.21,toolColors[a.kind],.81,3)
+   vw.lerpVectors(a.origin,a.p,r);vw.y+=curveFX(span,r,weight);
+   billboard(vw.x,vw.y,vw.z,(a.pure?1.82:1.21)*fade,color,.81*fade,3)
  }
 }
 function travel(key,quiet=false){

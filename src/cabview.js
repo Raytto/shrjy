@@ -32,7 +32,20 @@ const CabView=(()=>{
  const cab=new T.Scene(),eye=new T.PerspectiveCamera(64,1,14,3700);
  const trim=M(),tmp=M(),mat=M(),stand=M(),consoleM=M(),deck=M(),helm=M(),controls=M(),arm=M(),post=M(),glass=M(),pivot=M();
  const pools=[],palette=new T.Color(),serials=new WeakMap();
- let serial=0,look=0,back=0;
+ let serial=0;
+ // The second scene is a scaled, fixed frame inside the vehicle. Use the
+ // same turn, suspension pose and lens as the body rendered in world space.
+ const basis=new T.Quaternion(),mount=new T.Quaternion(),seatEuler=new T.Euler();
+ const cabF=500/Math.tan(33*PI/180);
+ function pose(c){
+    const level=c.rig?(c.support===1?-.142:-.33):eyeHeight[c.style]?-.068:-.086;
+    basis.setFromEuler(seatEuler.set(c.pitch||0,-c.a,c.roll||0,'YXZ'));
+    mount.setFromEuler(seatEuler.set(level,0,0,'YXZ'));
+    eye.quaternion.copy(basis).multiply(mount).invert().multiply(camera.quaternion);
+    eye.position.set(0,0,cabF);
+    eye.aspect=camera.aspect;eye.fov=camera.fov;eye.zoom=camera.zoom;
+    eye.updateProjectionMatrix()
+ }
  const sun={value:new T.Vector4(1,0,0,0)};
  let solid,disk,tile,chip,inkwell,clock=-99,atlasStep=0;
  let unit=0,last=-100,spin=0,brake=0,hit=0,life=1,lastType=-1;
@@ -43,7 +56,7 @@ const CabView=(()=>{
     if(c.sp<-.21)return 2;
     return brake>.29?1:0
  }
- let F=800,A=860,s=1,Tall=false,narrow=false,compact=false,B=0,DX=0,roll=0,yaw=0,v=0,hp=1,id=0,
+ let A=860,s=1,Tall=false,narrow=false,compact=false,B=0,v=0,hp=1,id=0,
    kind=0,paint=0,led=0,body=0,edge=0,sky=0,race=false,marine=false,air=false,two=false,busy=false;
  const tone=c=>'#'+c.toString(16).padStart(6,'0');
  const soft=(c,k)=>((min(255,(c>>16)*k)|0)<<16)|((min(255,((c>>8)&255)*k)|0)<<8)|(min(255,(c&255)*k)|0);
@@ -92,14 +105,14 @@ const CabView=(()=>{
     inkwell=canvas.getContext('2d',{alpha:false});
     chip=new T.CanvasTexture(canvas);chip.colorSpace=T.NoColorSpace;chip.generateMipmaps=false;
     chip.minFilter=chip.magFilter=T.LinearFilter;
-    solid=batch(new T.BoxGeometry(),704);
+    solid=batch(new T.BoxGeometry(),1024);
     disk=batch(new T.CylinderGeometry(.5,.5,1,14),92);
     tile=batch(new T.PlaneGeometry(1,1),8,true)
  }
  // Virtual units are one thousandth of the image height. The perspective at z=0 is
  // identical at all aspect ratios. Deeper panels and nearer hands still foreshorten.
  function anchor(m,x,y,z,scale=1,p=0,a=0,r=0){
-    const q=(F-z)/F,f=q*scale;
+    const q=(cabF-z)/cabF,f=q*scale;
     return trs(m,x*q,y*q,z,f,f,f,a,p,r)
  }
  function place(m,base,x,y,z,scale=1,a=0,p=0,r=0){
@@ -541,7 +554,7 @@ const CabView=(()=>{
    bg.addColorStop(.35,wet?'#67ccdf':night?'#29384d':'#9db0b0');
    bg.addColorStop(1,wet?'#215c7b':night?'#0f1723':'#4b6472');
    g.fillStyle=bg;g.fillRect(0,0,512,126);
-   const pole=clamp(256+sin(yaw)*49+c.roll*56,177,335),D=244;
+   const pole=256,D=244;
    if(!wet){
       rearDepth.fill(1e5);
       streetMirror(c,g,night,pole,D,horizon,si,co);
@@ -720,7 +733,7 @@ const CabView=(()=>{
     const alert=hp<.24,drive=skating?'DRIFT':inReverse?'R':stopping?'BRAKE':'';
     const status=skating?'#ffc03f':inReverse?'#8eeaff':stopping?'#ff5838':cool;
     const tilt=abs(spin);
-    if(!air&&!marine&&id!==15&&(!busy||inReverse||id===8||id===14||id===16||look>.021&&back<.96)&&
+    if(!air&&!marine&&id!==15&&(!busy||inReverse||id===8||id===14||id===16)&&
        (clock<0||sim<roadPulse||sim-roadPulse>.072))rear(c,g);
     g.save();g.translate(0,128);
     g.fillStyle='#09161f';g.fillRect(0,0,512,128);
@@ -819,7 +832,7 @@ const CabView=(()=>{
     piece(m,x+w*.39,y-h*.5-4,z+10,6,2.4,4,teal,.9)
  }
  function mascot(m,x,y){
-    const swing=sin(sim*3.01)*(.036+min(.094,v*.004))-.22*spin+roll;
+    const swing=sin(sim*3.01)*(.036+min(.094,v*.004))-.22*spin-(vehicle?.roll||0)*.54;
     place(post,m,x,y,0,1,0,0,swing);
     piece(post,0,-13,0,2.1,32,2,ink);
     piece(post,0,-28,1,7,7,6,gold,.81,0,0,.71);
@@ -843,7 +856,7 @@ const CabView=(()=>{
        const x=k*A*(j===2?.686:.839),y=marine?-137:j===0?65:j===1?-66:249;
        const severity=strike?.zones?clamp((.872-hp)*2.48+.30*(strike.front||0),.479,1):1;
        const scale=clamp(A/764,.42,1.161)*(marine?.597:severity);
-       anchor(glass,x+DX*.26,y+roll*x,-226,scale,0,0,j*.937);
+       anchor(glass,x,y,-226,scale,0,0,j*.937);
        for(let i=0;i<6;i++){
           const a=i*1.054+j*.817,l=22+(i*17+j*21)%36;
           let u=0,z=0;
@@ -866,11 +879,11 @@ const CabView=(()=>{
     if(two)return;
     const rim=clamp(31*A/737,17,45),alpha=Tall?.052:.118;
     
-    anchor(trim,0,0,-157,1,0,0,roll*.462);
+    anchor(trim,0,0,-157);
     for(let k of sides){
        const x=k*A;
        if(!marine){
-          const x1=x*(1-alpha)+DX*.287,x2=x*1.039+DX*.137;
+          const x1=x*(1-alpha),x2=x*1.039;
           const z1=air?329:kind===4?534:554;
           const z2=kind===4?-245:air?66:-231;
           bar(trim,x1,z1,x2,z2,-3,rim+14,22,ink);
@@ -909,28 +922,28 @@ const CabView=(()=>{
     }
     if(!marine&&!air){
        piece(trim,0,514,4,A*2.31,52,21,coal);
-       if(!busy&&look<.91){
+       if(!busy){
           const w=Tall?A*(W<401?.632:.666):clamp(A*.395,163,326),h=w*.247;
-          const x=A*(Tall?W<401?.087:.181:.137)+DX*.114-(yaw<0?-1:1)*A*1.93*look;
+          const x=A*(Tall?W<401?.087:.181:.137);
           const y=(Tall&&W<401?379:466)-h*.52;
-          anchor(post,x,y,-119,1,0,-.037,roll*.27);
+          anchor(post,x,y,-119,1,0,-.037);
           const reach=522-y-h*.5;
           piece(post,0,h*.51+reach*.5,-15,36,reach+27,18,ink);
           piece(post,-3,h*.5+23,-3,18,41,12,coal);
           viewMirror(post,0,0,0,w,h);
           if(!Tall&&(kind===1||id===4))mascot(post,w*.412,-h*.5-3)
        }
-       if((kind===4||id===14)&&!Tall&&!compact&&look<.25){
+       if((kind===4||id===14)&&!Tall&&!compact){
           for(let k of sides){
-             const x=k*A*(.913+look);
-             anchor(post,x,62,-83,.94,0,0,roll*.241);
+             const x=k*A*.913;
+             anchor(post,x,62,-83,.94);
              bar(post,0,42,k*A*.14,78,-3,11,16,coal);
              bar(post,0,-56,k*A*.146,-63,-3,9,15,steel);
              viewMirror(post,0,0,0,85,117,k<0?0:419,93)
           }
        }
     }
-    if(kind===6&&c.siren&&look<.26){
+    if(kind===6&&c.siren){
        for(let k of sides){
           const on=(floor(sim*4.12)%2===0)===(k<0);
           piece(trim,k*A*.712,481,22,201,9,9,on?k>0?blue:red:coal,on?1:0)
@@ -939,68 +952,106 @@ const CabView=(()=>{
     breakGlass(c)
  }
 
- // As the driver looks sideways, the controls move below the frame. An inset speed
- // readout stays put. The two tips point towards the vehicle's actual heading.
- function glance(c){
-    if(look<.021)return;
-    const k=yaw<0?-1:1,q=look,p=back;
-    const high=air?188:marine?157:213;
-    const y=-544+q*high;
-    if(!two){
-       anchor(stand,0,y,-95,1,0,0,.31*roll);
-       piece(stand,0,-160,0,A*2.45,316,34,body);
-       piece(stand,0,-61,15,A*2.39,77,14,carbon);
-       piece(stand,0,-24,16,A*2.49,22,9,edge,.26);
-       piece(stand,0,1,15,A*2.46,21,25,coal);
-       piece(stand,0,9,28,A*2.41,4,5,marine?ivory:steel,.31);
-       piece(stand,0,-88,23,A*2.51,4,7,paint,.387);
-       if(air||marine){
-          for(let j of sides){
-             bar(stand,j*A*.431,1,j*A*.764,41,18,24,17,slate);
-             bar(stand,j*A*.751,41,j*A*1.071,60,18,24,17,steel);
-             bar(stand,j*A*.431,8,j*A*.764,48,28,4,7,led,.67)
+ // Side doors, roof, passenger seat and rear shelf share the same fixed
+ // coordinates as the windshield. Turning the head never animates a panel.
+ function surround(c){
+    if(two)return;
+    const half=A*1.206,front=-165,rear=cabF+1180,depth=rear-front,mid=(rear+front)*.5;
+    const sill=marine?-236:air?-342:-283,roof=551;
+    const seat=cabF+119;
+    stand.identity();
+    piece(stand,0,-798,mid,2*half,40,depth,ink);
+    // Low glances expose the footwell, lap, stitching and centre console.
+    const clothes=player.pants??0x22344b;
+    for(const k of sides){
+       const x=k*136;
+       piece(stand,x,-556,cabF-182,153,146,564,clothes,0,-k*.052,-.136);
+       piece(stand,x+k*14,-518,cabF-422,154,162,155,clothes,0,0,-.151);
+       piece(stand,x+k*14,-635,cabF-471,142,242,135,soft(clothes,.851),0,0,.249);
+       piece(stand,x+k*8,-727,cabF-536,121,94,216,ink);
+       piece(stand,x+k*8,-754,cabF-536,122,14,218,slate);
+       for(let i=0;i<3;i++)piece(stand,x+k*8,-683,cabF-603+i*25,88,6,9,steel);
+       piece(stand,x,-454,cabF-343,114,5,9,soft(clothes,1.22));
+    }
+    piece(stand,0,-694,cabF+42,532,129,663,coal);
+    piece(stand,394,-622,cabF-282,215,319,713,carbon);
+    piece(stand,394,-456,cabF-282,196,21,701,slate);
+    piece(stand,394,-441,cabF-443,152,15,295,ink);
+    piece(stand,395,-399,cabF-455,41,86,39,silver);
+    piece(stand,395,-354,cabF-455,84,49,83,coal);
+    piece(stand,395,-327,cabF-457,69,8,61,edge);
+    piece(stand,397,-429,cabF-91,174,53,272,body);
+    piece(stand,320,-402,cabF-91,3,4,249,paint,.22);
+    if(!marine){
+       piece(stand,0,roof+28,mid,half*2+34,52,depth,coal);
+       piece(stand,0,roof+3,mid,half*1.89,12,depth-145,carbon);
+       piece(stand,0,roof-11,cabF-217,206,24,111,ink);
+       piece(stand,0,roof-24,cabF-221,138,4,42,alloy,.34);
+       for(const k of sides){
+          piece(stand,k*half*.966,roof-19,mid,half*.094,65,depth,ink);
+          piece(stand,k*half*.972,roof-41,mid,half*.084,9,depth,edge,.16);
+          piece(stand,k*half*.57,roof-11,58,half*.644,26,320,slate);
+          piece(stand,k*half*.57,roof-26,58,half*.59,6,278,coal);
+          piece(stand,k*half*.915,roof-63,cabF,27,16,202,alloy);
+          for(const f of [-1,1])piece(stand,k*half*.94,roof-48,cabF+f*95,half*.067,40,22,coal)
+       }
+    }
+    for(const k of sides){
+       const x=k*half;
+       piece(stand,x,sill-302,mid,44,605,depth,body);
+       piece(stand,x-k*23,sill-6,mid,38,37,depth,coal);
+       piece(stand,x-k*46,sill-14,mid,9,8,depth,alloy,.28);
+       piece(stand,x-k*26,sill-108,mid,17,9,depth,paint,.33);
+       if(!marine){
+          for(const z of [seat+293,rear-28]){
+             piece(stand,x,sill+(roof-sill)*.5,z,41,roof-sill+38,81,ink);
+             piece(stand,x-k*22,sill+(roof-sill)*.5,z,14,roof-sill+9,53,coal)
           }
-       }else{
-          if(p<.96){
-             const push=A*(.59+.694*p);
-             const left=k*(-push+67);
-             piece(stand,left,-93,24,172,71,22,ink);
-             piece(stand,left,-86,44,118,23,13,alloy);
-             piece(stand,left-k*54,-81,44,34,33,17,slate);
-             piece(stand,left+k*43,-88,43,22,24,18,edge);
-             piece(stand,left+k*91,-78,39,12,17,13,paint,.629);
-             if(!Tall){
-                const U=-k*A*(1.206-.397*q+.471*p),V=213*(q-p)-32;
-                bar(stand,U-k*29,V-26,U-k*69,-7,-26,19,22,coal);
-                viewMirror(stand,U,V,-3,124,79,k>0?294:0,218)
-             }
-          }
-          if(p>.044){
-             for(let j of sides){
-                const x=j*A*.572,m=clamp(A*.0016,.42,1),y=-142+244*p;
-                place(post,stand,x,y,38,m);
-                if(y>1)for(let a of sides)piece(stand,x+a*39*m,.5*y-6,36,12*m,y+24,9,alloy);
-                piece(post,0,0,5,168,92,38,ink);
-                piece(post,0,4,24,153,78,16,coal);
-                piece(post,0,19,33,117,8,4,edge,.234);
-                piece(post,0,-23,34,131,3,4,paint,.41)
-             }
+          piece(stand,x-k*44,sill-81,seat-318,48,69,226,ink);
+          piece(stand,x-k*62,sill-74,seat-318,34,19,136,silver);
+          piece(stand,x-k*69,sill-166,seat-76,137,38,622,carbon);
+          piece(stand,x-k*81,sill-144,seat-76,117,11,535,slate);
+          for(let i=0;i<3;i++)piece(stand,x-k*88,sill-134,seat-246+i*48,35,8,29,i===0?led:ink,.36);
+          if(!air&&!Tall&&kind!==4&&id!==14){
+             trs(post,x+k*104,sill+186,front+208,1,1,1,-k*.69);
+             piece(post,-k*77,-73,-13,211,29,46,coal,0,0,0,k*.32);
+             piece(post,-k*148,-106,-12,89,69,61,ink);
+             viewMirror(post,0,0,0,159,91,k<0?0:294,218)
           }
        }
     }
+    piece(stand,0,sill-234,rear,half*2,485,65,body);
+    piece(stand,0,sill,rear-79,half*2,46,185,coal);
+    if(!marine){
+       piece(stand,0,roof-65,rear,2*half,144,66,carbon);
+       for(const k of sides){
+          piece(stand,k*half*.939,128,rear,half*.147,796,86,coal);
+          const x=k*half*.51;
+          piece(stand,x,sill-149,rear-158,half*.82,446,178,carbon);
+          for(const d of sides)piece(stand,x+d*72,sill+91,rear-143,17,183,17,silver);
+          piece(stand,x,sill+201,rear-143,295,149,123,ink);
+          piece(stand,x,sill+210,rear-213,273,113,27,coal);
+          piece(stand,x,sill+182,rear-229,194,6,8,edge,.22)
+       }
+    }
  }
- // A passenger is only visible through a deliberate right glance. Use the
- // actual passenger's outfit and state, no second town simulation in the cabin.
+ // Draw the actual passenger in the adjoining seat. This also keeps them
+ // visible in peripheral vision without making their scale depend on yaw.
  function rider(c){
     const n=c.passenger;
-    if(!n||yaw<.713||yaw>2.591||two||air||marine||id===9||id===11)return;
-    const reveal=clamp((yaw-.713)*1.407)*clamp((2.591-yaw)*1.853);
-    const swing=reveal*reveal*(3-2*reveal);
-    const scale=clamp(A*.00113,.29,1.042)*(.82+.18*swing);
-    const x=A*(1.364-.732*swing-.052*(yaw-1.58)),y=(Tall?-84:-139)+13*sin(sim*1.516)+roll*x*.68;
+    if(two||air||marine||id===9||id===11)return;
+    const scale=clamp(A*.00106,.72,1.015);
+    trs(stand,A*.789,-125,cabF+56,scale,scale,scale,PI-.133,-.01,.026*spin);
+    if(!n){
+       piece(stand,0,-241,-120,399,503,122,carbon);
+       piece(stand,0,56,-120,243,163,129,ink);
+       piece(stand,0,56,-50,209,124,20,coal);
+       piece(stand,0,-452,36,408,128,405,coal);
+       for(const k of sides)piece(stand,k*164,-232,-57,43,435,49,body);
+       return
+    }
     const skin=n.skin??0xf2b380,hair=n.hair??0x472d23,shirt=n.palette??0xc65231;
     const stress=clamp(hit*.931+(n.panic||0)*.692);
-    anchor(stand,x,y,-64,scale,-.01,-.458,.026*spin+roll*.73);
     piece(stand,53,-206,-120,372,481,104,carbon);
     piece(stand,58,64,-127,237,173,101,coal);
     piece(stand,58,65,-68,212,148,18,slate);
@@ -1051,18 +1102,6 @@ const CabView=(()=>{
     piece(post,0,-54,101,47,9+stress*13,8,0xab5546);
     for(let k of sides)piece(post,k*24,-51,101,12,8,9,0xab5546,0,0,0,k*.37)
  }
- function pointer(){
-    if(look<.121)return;
-    const L=two?117:air?148:135,scale=clamp((look-.07)*1.8,.095,1);
-    for(let k of sides){
-       place(post,consoleM,k*L,0,9,scale,0,0,yaw);
-       piece(post,0,0,1,34,34,14,ink,0,0,0,.785);
-       bar(post,-12,-2,0,11,11,6,4,led,.97);
-       bar(post,12,-2,0,11,11,6,4,led,.97);
-       piece(post,0,-6,11,5,18,4,edge,.952)
-    }
- }
-
  function cluster(c){
     const w=air?218:two?159:race?207:189,h=w*.386;
     const k=air?.21:two?.13:.02;
@@ -1126,7 +1165,7 @@ const CabView=(()=>{
  }
  function deckBody(c){
     if(two)return;
-    const X=(A+abs(DX)+147)/s;
+    const X=(A+26)/s;
     const high=marine?39:air?46:race?18:0;
     piece(deck,0,-299,-41,X*2.3,527,78,ink);
     piece(deck,0,-135+high,-17,X*2.18,165,57,body);
@@ -1196,6 +1235,15 @@ const CabView=(()=>{
 
  // A grip is assembled around a fixed contact. The wrist turns with it, the elbow
  // stays further out, so a tight turn never carries a forearm over the instruments.
+ const joint=V(),shoulder=V(),elbow=V(),span=V(),up=V(0,1,0),jointM=M(),pivotQ=new T.Quaternion();
+ function sleeve(a,b,tint,width){
+    span.subVectors(b,a);
+    const dist=span.length();
+    if(dist<.01)return;
+    pivotQ.setFromUnitVectors(up,span.multiplyScalar(1/dist));
+    jointM.makeRotationFromQuaternion(pivotQ).setPosition(a);
+    piece(jointM,0,dist*.5,0,width,dist+19,width,tint)
+ }
  function hold(base,k,x,y,z,twist,size=1,barMode=false){
     const cloth=player.palette??0xe9ad33,skin=player.skin??0xefba81;
     const glove=race||air?0x202932:kind===6?navy:coal;
@@ -1205,8 +1253,13 @@ const CabView=(()=>{
     const dx=k*(barMode?45:58),dy=barMode?-128:-158;
     const L=hypot(dx,dy),r=atan2(dx,-dy);
     place(arm,base,x,y,z,size,0,0,turn*.23);
-    const reach=Tall?572:214;
-    piece(arm,dx*.789+sin(r)*reach*.452,dy*.798-cos(r)*reach*.452,75+reach*.092,84,reach,78,soft(cloth,.836),0,0,-.189,r);
+    // The wheel drives the wrists. Each sleeve still ends at the shoulder,
+    // even when viewed from above or with the controls scaled for touch.
+    joint.set(dx*.79,dy*.80,74).applyMatrix4(arm);
+    shoulder.set(k*214,-223,cabF+43);
+    elbow.set(k*(262+25*min(1,abs(spin))),min(joint.y-43,-375),cabF-251);
+    sleeve(joint,elbow,soft(cloth,.883),81*size);
+    sleeve(elbow,shoulder,soft(cloth,.795),99*size);
     piece(arm,dx*.56,dy*.59,46,71,L*.86,71,cloth,0,0,-.48,r);
     piece(arm,dx*.793,dy*.803,74,81,69,82,soft(cloth,.817),0,0,-.478,r);
     piece(arm,dx*.337,dy*.349,31,73,14,73,edge,.157,0,-.381,r);
@@ -1343,7 +1396,7 @@ const CabView=(()=>{
 
  function bars(c){
     const scooter=id===16,dist=Tall?180:scooter?214:221;
-    const angle=spin*.046+roll*.063;
+    const angle=spin*.046;
     place(controls,deck,0,-27,39,1,-.096*spin,-.092,angle);
     if(!scooter){
        place(post,deck,0,-47,-191,1.023,spin*.137,.252);
@@ -1437,7 +1490,7 @@ const CabView=(()=>{
     const capacity=1432,N=1320,stride=7;
     const field=new Float32Array(N*stride),range=new Float32Array(12);
     let mesh,layout,attrs,blend=0,phase=0,pos=0,frames=0,
-        count=0,active=0,seedWet=31479,oldAspect=0,oldAim=0;
+        count=0,active=0,seedWet=31479,oldAspect=0;
     const lens={value:new T.Vector4(1,1,1,1)};
     function rng(){seedWet=(Math.imul(seedWet,1664525)+1013904223)>>>0;return seedWet/4294967296}
     function prepare(){
@@ -1457,7 +1510,7 @@ const CabView=(()=>{
               vec2 axis=shape.zw;
               vec2 normalDir=normalize(vec2(axis.y,-axis.x));
               vec2 p=shape.xy+axis*tile.y+normalDir*(tile.x*film.x);
-              gl_Position=vec4(p*lens.xy,.998,1.);
+              gl_Position=projectionMatrix*viewMatrix*vec4(p*lens.x,lens.y,1.);
               bead=film;
            }`,
          fragmentShader:`
@@ -1541,7 +1594,7 @@ const CabView=(()=>{
     }
     function reset(){
        field.fill(0);count=active=0;blend=phase=pos=0;frames=0;
-       oldAspect=A;oldAim=yaw;seedWet=53681+id*907;
+       oldAspect=A;seedWet=53681+id*907;
        if(mesh)mesh.visible=false
     }
     function draw(c,t,renew){
@@ -1557,30 +1610,29 @@ const CabView=(()=>{
        if(!mesh)prepare();
        mesh.visible=true;count=0;frames++;
        blend=frames===1?rain:damp(blend,rain,rain>blend?4.873:1.643,t);
-       const speed=clamp(v*.031),side=clamp(abs(yaw)*.832);
+       const speed=clamp(v*.031);
        const windshield=!(marine||id===11||id===19);
        const fast=kind===4||id===14||id===18||kind===5;
        const idle=.041,offset=clamp(.073*A,33,55);
        const pivot=B+2-(Tall?10:0),R=clamp(A-offset*.81,544,fast?641:609);
        const last=pos;
-       const fade=(1-clamp(look*2.58))*(.966-.063*speed);
+       const fade=.966-.063*speed;
        if(windshield){
           const arm=wiper(c,rain);phase=arm.phase;pos=arm.angle;
           for(let j=0;j<2;j++){
              const k=j===0?1:-1;
-             rotor(k*offset+DX*.391,pivot+roll*offset*k,idle+last,idle+pos,j)
+             rotor(k*offset,pivot,idle+last,idle+pos,j)
           }
        }
-       const top=marine?-45:488,bottom=marine?B-37:look>.1?-327:B-56;
+       const top=marine?-45:488,bottom=marine?B-37:B-56;
        const density=clamp((A/888)*(.13+.87*blend)*(marine?.35:air?.692:1),.032,1.3);
        const n=min(N,floor(921*density));
        const newBirth=frames===1||active===0;
        if(n<active)field.fill(0,n*stride,active*stride);
        active=n;
-       const pan=clamp(ang(oldAim,yaw),-.8,.8)*A*.685;oldAim=yaw;
        const V=1-.67*speed*(air?.89:1);
        const swept=windshield&&fade>.043&&abs(pos-last)>.00012,lo=R*R*.026,hi=R*R*1.022;
-       const amount=(.651+.305*blend)*(marine||id===4?1-look:1);
+       const amount=(.651+.305*blend);
        outer:for(let j=0;j<n*stride;j+=stride){
           let age=field[j+3]+t;
           if(age<0){field[j+3]=age;continue}
@@ -1600,15 +1652,15 @@ const CabView=(()=>{
           const f=age/field[j+4],r=field[j+2],s=field[j+6];
           const slide=clamp((f-field[j+5])*4);
           const drift=(.58+r*r*.147)*(1+slide*slide*23)*(1+speed*.96);
-          const slope=clamp(field[j]/A,-1,1)*speed*(air?1.4:.684)+spin*.279+s*.102+side*.057;
+          const slope=clamp(field[j]/A,-1,1)*speed*(air?1.4:.684)+spin*.279+s*.102;
           const rise=air||marine?speed*1.72-1:speed*.724-1;
-          const x=field[j]+=slope*t*drift-pan;
+          const x=field[j]+=slope*t*drift;
           const y=field[j+1]+=rise*t*drift;
           if(abs(x)>A+7||y>top||y<bottom){
              field[j+4]=0;continue
           }
           if(swept){
-             const g=x<DX*.391?6:0;
+             const g=x<0?6:0;
              const a=x-range[g],b=y-range[g+1],d=a*a+b*b;
              if(d>lo&&d<hi&&b>=-2){
                 const h=a*range[g+3]-b*range[g+2],H=a*range[g+5]-b*range[g+4];
@@ -1631,7 +1683,7 @@ const CabView=(()=>{
           sweep(0,R,fade);sweep(6,R,fade)
        }
        mesh.count=count;
-       lens.value.set(1/A,.002,blend,speed);
+       lens.value.set(1+171/cabF,-171,blend,speed);
        for(let b of [attrs,layout]){
           b.clearUpdateRanges();if(count)b.addUpdateRange(0,count*4);b.needsUpdate=true
        }
@@ -1665,24 +1717,12 @@ const CabView=(()=>{
     last=sim;
     for(let m of pools)m.count=0;
     const ratio=W/H;
-    A=ratio*500;Tall=ratio<.839;narrow=ratio<1.288;compact=H<497;
+    A=clamp(ratio*500,644,943);Tall=ratio<.839;narrow=ratio<1.288;compact=H<497;
     busy=!!(guard?.boss||guard?.alarmTime>0||guard?.phase==='alarm');
-    const fov=clamp(camera.fov,54,79);
-    F=500/Math.tan(fov*PI/360);
-    eye.position.z=F;eye.aspect=ratio;eye.fov=fov;eye.updateProjectionMatrix();
-    s=clamp(A*.00212,.443,compact?1.028:1.026);
+    pose(c);
+    s=clamp(ratio*1.06,.56,1.026);
     if(touchUI)s*=Tall?.933:.963;
-    yaw=ang(c.a||0,driveCam||0);
-    look=clamp((abs(yaw)-.368)/1.071);
-    back=clamp((abs(yaw)-1.79)/.844);
-    look=look*look*(3-2*look);back=back*back*(3-2*back);
-    const wave=clamp(v*.081),water=marine?.031*sin(sim*3.4):0;
-    const slip=c.rig?0:clamp((c.slip||0)*.0031,-.032,.032);
-    roll=clamp(-(c.roll||0)*(air?.154:.234)-.023*spin+.027*shaking*sin(sim*48)+water-slip,-.126,.126);
-    DX=clamp(-sin(yaw)*A*.094,-85,85)+s*(2.744*spin+shaking*18*sin(sim*76));
     B=(Tall?-158:compact?-194:-197)+(two?-17:air?-5:0);
-    B+=s*(brake*7.1+(c.pitch||0)*27-clamp(c.brakePitch||0,-.079,.048)*63+clamp(c.wobble||0,-.2,.2)*28+sin(sim*17.42)*wave*1.09+
-       shaking*32*cos(sim*54)+sin(sim*3.146)*(marine?6:1.1)-19*abs(sin(yaw)));
     const pulse=kind===6&&c.siren?(floor(sim*4.12)%2?1:-1)*(.611+.239*cos(sim*21)):0;
     const cy=uniforms.cycle.value;sun.value.set(cy.x,cy.y,hit,pulse);
     // Mirrors normally tick at 12 Hz. Refresh the same atlas earlier if an
@@ -1692,35 +1732,16 @@ const CabView=(()=>{
        delta>2||delta&&age>=(touchUI?.046:.029))atlas(c);
     pane.draw(c,t,reset);
     if(!two)windows(c);
-    glance(c);rider(c);
-    if(look<.949){
-       const drop=look*(179+301*look);
-       anchor(deck,DX,B-drop,-33,s,.021,-sin(yaw)*.078,roll);
-       if(two)bars(c);
-       else{
-          deckBody(c);
-          if(c.rig&&typeof RigRide!=='undefined')RigRide.panel?.(c,deck,piece,bar,dot,A/s,Tall||narrow);
-          if(kind===5||air)sticks(c);
-          else steering(c)
-       }
+    surround(c);rider(c);
+    anchor(deck,0,B,-33,s,.021);
+    if(two)bars(c);
+    else{
+       deckBody(c);
+       if(c.rig&&typeof RigRide!=='undefined')RigRide.panel?.(c,deck,piece,bar,dot,A/s,Tall||narrow);
+       if(kind===5||air)sticks(c);
+       else steering(c)
     }
-    const roadCluster=!air&&!marine&&!two,clusterY=B+look*(roadCluster?(Tall?-94:-56):Tall?11:15);
-    // Anchor the small speed/heading repeater to the side or rear ledge
-    // whenever the physical controls have left the view.
-    if(roadCluster&&look>.147){
-       const y0=-544+213*look-27,y1=clusterY-15;
-       const half=clamp((look-.147)*2.78)*min(A*.178,92);
-       anchor(stand,DX*(1-look),y0,-31,1);
-       const h=y1-y0;
-       for(let k of sides){
-          bar(stand,k*half*.674,0,k*half*.46,h,0,clamp(half*.168,3,17),15,coal);
-          bar(stand,k*half*.661,0,k*half*.444,h,11,clamp(half*.041,1,4),4,slate)
-       }
-       piece(stand,0,15,7,half*1.89,17,18,ink);
-       piece(stand,0,24,8,half*1.57,9,12,slate)
-    }
-    anchor(deck,DX*(1-look),clusterY,-33+296*clamp(look*5),s*(1-.137*look),.021,-sin(yaw)*.078*(1-look),roll*(1-.56*look));
-    cluster(c);pointer();
+    cluster(c);
     for(let m of pools){
        for(let a of [m.instanceMatrix,m.instanceColor,m.detail]){
           a.clearUpdateRanges();if(m.count)a.addUpdateRange(0,m.count*a.itemSize);

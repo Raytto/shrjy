@@ -137,11 +137,15 @@ function fireGuard(x,y){
  if(!energy)hiss(k==='shell'?1400:2750,187,k==='shell'?.231:.098,.125);
  if(k==='shell')tone(141,37,.246,.21,'sine');
  const hitOne=(dir,lead,idx)=>{
-  const wall=scanRay(origin,dir,220,true);
-  let hits=hitRay(origin,dir,wall.d,k==='shell'?.374:energy?.088:0);
-  if(!hits.length&&lead&&touchUI&&!mouseMode)hits=hitRay(origin,dir,wall.d,.28);
+  const weight=energy||k==='rift'||k==='orbit'?0:k==='shell'?6.3:k==='bolt'?4.6:2.55;
+  const {wall,hits}=gameCast(origin,dir,220,weight,k==='shell'?.374:lead&&touchUI&&!mouseMode?.28:energy?.088:0,true,k==='bolt');
   const front=hits[0],spot=front?front.p:wall.p;
    if(lead&&typeof catchOnRay==='function'&&catchOnRay(origin,dir,front?.d||wall.d,a,emit))return;
+   if(!front&&!wall.o){
+      if(!weight)trace(emit,spot,a.color,.158,.065);
+      else fadeCast(emit,spot,a.color,weight,wall.d,k==='shell'?.85:k==='bolt'?.55:.32);
+      return
+   }
    if(!front&&wall.o?.type==='citizen'){
      if(lead)StreetDamage.knock(wall.o,dir);
      trace(emit,spot,a.color,.095,.04);
@@ -151,14 +155,13 @@ function fireGuard(x,y){
    if(streetCar&&(k==='rift'||k==='glaze'))StreetDamage.strike(streetCar,spot,a.hit*.733);
    if(k==='rift'){
      let pos=front?enemyCenter(front.n):spot;
-     if(pos.y>127||pos.x<worldLeft||pos.x>east||pos.z<north||pos.z>south)return;
+      if(!inPlaySpace(pos)){trace(emit,spot,a.color,.19,.076);return}
      trace(emit,pos,a.color,.22,.111);
      singularity(pos,{dmg:a.hit*bonus,r:5.1+a.rank*.452});
      ring(pos,7.7,a.color,.4);tone(248,49,.77,.18);return
    }
    if(k==='orbit'){
      const p=front?enemyCenter(front.n):spot;
-     if(!front&&!wall.o){p.copy(origin).addScaledVector(dir,clamp(dir.y<-.001?-origin.y/dir.y:68,4,137))}
      for(let i of [-1,1]){
        const time=i>0?.64:.412;
        const P=V(p.x+i*5,p.y+19.4,p.z-i*3.31);
@@ -177,9 +180,8 @@ function fireGuard(x,y){
      trace(emit,spot,a.color,.15,.092);tone(1301,2094,.11,.063);return
    }
   if(k==='shell'){
-    if(!front&&!wall.o&&dir.y<-.006&&origin.y>0)spot.copy(origin).addScaledVector(dir,min(195,-origin.y/dir.y));
     const time=clamp(origin.distanceTo(spot)/82,.17,.87);
-    podShots.push({start:emit,end:spot.clone(),p:emit.clone(),time,life:time,h:min(12,2.5+time*7),dmg:a.hit*bonus,r:3.85+a.tier*.644+(g.rushMode?2.25:0),c:a.color,tgt:front?.n,streetCar});
+    podShots.push({start:emit,end:spot.clone(),p:emit.clone(),time,life:time,h:0,weight,span:front?.d??wall.d,dmg:a.hit*bonus,r:3.85+a.tier*.644+(g.rushMode?2.25:0),c:a.color,tgt:front?.n,streetCar});
     return
   }
   let end=spot;
@@ -218,11 +220,15 @@ function fireGuard(x,y){
      if(count>0){award(count*8,'破拆');hitTick=now+.093}
     }
     for(let j=0;j<4;j++)spark(spot,rr(1,4.91),a.color)
-  }else if(!front&&!wall.o&&dir.y<0&&origin.y>0){
-    const d=origin.y/-dir.y;
-    if(d<190){end=origin.clone().addScaledVector(dir,d);ring(end,1.31,0x98e9ff,.27)}
   }
-  if(k==='arc')sparkArc(emit,end,a.color);else trace(emit,end,a.color,energy?.127:k==='bolt'?.2:.08,energy?.052+(g.beamTime||0)*.036:k==='bolt'?.069:.042);
+  if(weight&&origin.distanceTo(end)>82){
+     const d=origin.distanceTo(end);
+     let prev=emit;
+     for(let j=1;j<=5;j++){
+        const next=emit.clone().lerp(end,j/5);next.y+=curveFX(d,j/5,weight);
+        trace(prev,next,a.color,k==='bolt'?.2:.085,k==='bolt'?.069:.042);prev=next
+     }
+  }else if(k==='arc')sparkArc(emit,end,a.color);else trace(emit,end,a.color,energy?.127:k==='bolt'?.2:.08,energy?.052+(g.beamTime||0)*.036:k==='bolt'?.069:.042);
  };
  hitOne(v,true,0);
  if(k==='fan'){
@@ -254,7 +260,7 @@ function battleEffects(t){
      blastAt(m.end,m.dmg,m.r,m.c,m.heavy?'pulse':'shell',m.tgt&&!m.tgt.dead&&blip(m.end,m.tgt)<m.r+m.tgt.radius?m.tgt:null);
      podShots.splice(j,1);continue
    }
-   const q=1-m.life/m.time;let p=m.p.clone();m.p.lerpVectors(m.start,m.end,q);m.p.y+=m.h*q*(1-q)*4;
+   const q=1-m.life/m.time;let p=m.p.clone();m.p.lerpVectors(m.start,m.end,q);m.p.y+=m.weight?curveFX(m.span,q,m.weight):m.h*q*(1-q)*4;
    trace(p,m.p,0xffb346,.11,.099)
  }
  if(g.reload>0){

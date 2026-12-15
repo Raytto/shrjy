@@ -345,11 +345,12 @@ function specialAction(x,y){
  }
  if(c.style===11){
     const o=camera.position,v=V(x/W*2-1,1-y/H*2,.15).unproject(camera).sub(o).normalize();
-    let ray=scanRay(o,v,194,false),hit=hitRay(o,v,ray.d,.33)[0];
-    const p=hit?hit.p:ray.o?ray.p:o.clone().addScaledVector(v,clamp(v.y<-.001?-o.y/v.y:77,6,160));
+    const weight=5.2,{wall:ray,hits}=gameCast(o,v,194,weight,.33,false),hit=hits[0];
+    const p=hit?hit.p:ray.p;
     const start=V(c.x+sin(c.a)*1.92,c.y+2.08,c.z-cos(c.a)*1.92);
     const time=clamp(start.distanceTo(p)/99,.165,.694);
-    podShots.push({start,p:start.clone(),end:p.clone(),time,life:time,h:1.8+time*5,tgt:hit?.n,lock:true,heavy:true,dmg:g.rushMode?618:182+g.level*9,r:g.rushMode?10.2:7.3,c:0x74ecff});
+    if(!hit&&!ray.o)fadeCast(start,p,0x74ecff,weight,ray.d,time);
+    else podShots.push({start,p:start.clone(),end:p.clone(),time,life:time,h:0,weight,span:hit?.d??ray.d,tgt:hit?.n,heavy:true,dmg:g.rushMode?618:182+g.level*9,r:g.rushMode?10.2:7.3,c:0x74ecff});
     glow(start,3.6,0x56faff,.27);sfx('pulse');shaking=.071;g.shots++;
     return true
  }

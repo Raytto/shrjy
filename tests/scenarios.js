@@ -23,10 +23,17 @@ window.runRegression = (() => {
   });
   const near = (a, b) => hypot(a.x-b.x, a.z-b.z) < .01;
   const lot = () => districts.find(d => d.name.includes('滨河空地'));
+  function challengeHint() {
+    const tip=$('learn'), text=tip.textContent.replace(/\s/g,'');
+    const {y}=point(tip);
+    expect(!tip.hidden && y<H/2 && text.includes('赢取NB武器和载具') && text.includes('终极巨龙') &&
+      (touchUI || text.includes('按J开启挑战')), 'Missing persistent challenge prompt: '+text);
+  }
   function startup() {
     draw();
     expect($('splash').hidden && !gate && !paused && guard.phase === 'ready', 'Direct entry');
     expect(guard.trial === 20 && guard.slot === 2 && !guard.rushMode, 'Initial 20 rounds');
+    challengeHint();
     const badge = $('gameVersion').textContent.trim();
     expect(/^V\d+\.\d+\.\d+$/.test(badge) && $('loadVersion').textContent.trim() === badge,
       'Loading screen and HUD versions must match');
@@ -86,6 +93,66 @@ window.runRegression = (() => {
     expect(followBack && modeCam === 1, 'X did not toggle the camera');
     tap('KeyX');
     return {button: toggle.textContent};
+  }
+
+  function courtyard() {
+    const d=districts.find(site=>site.eastCourt);
+    expect(d && d.id===42 && districts[42]===d, 'Missing D4 east courtyard at map destination 43');
+    tap('KeyM');
+    expect(gate==='map', 'Map did not open');
+    click(document.querySelector('[data-filter="1"]'));
+    const row=$('siteRows').querySelector('[data-site="'+d.id+'"]');
+    expect(row && !row.hidden && row.getClientRects().length, 'Courtyard missing in landmarks');
+    click(row);
+    expect($('placeTitle').textContent===d.name, 'Selected the wrong landmark');
+    click($('travelBtn')); draw();
+    expect(!gate && !paused && !vehicle && hypot(player.x-d.a,player.z-d.b)<.25,
+      'Travel did not arrive at the east stair head');
+    const seats=[...new Set([...streetSeats.values()].flat())]
+      .filter(s=>s.kind==='bench' && EastCourt.inside(s.x,s.z) && s.py<-4)
+      .sort((a,b)=>a.x-b.x);
+    expect(seats.length===2, 'Expected the garden bench and indoor bench');
+
+    const tick=()=>{sim+=1/60; controlHero(1/60);};
+    function walk(x,z,y) {
+      const distance=()=>hypot(x-player.x,z-player.z);
+      pressed.add('KeyW');
+      for (let i=0; i<270 && distance()>.43; i++) {
+        player.a=atan2(x-player.x,player.z-z);
+        tick();
+      }
+      pressed.delete('KeyW');
+      for (let i=0; i<32; i++) tick();
+      expect(distance()<.6 && abs(player.y-y)<.21 && player.ground && !player.swim && !player.fly,
+        'Blocked or wet route at '+[x,z]+' reached '+[player.x,player.y,player.z].map(n=>n.toFixed(2)));
+    }
+    const route=[[-57.51,d.b,-2.22],[-57.51,188.36,-4.44],[-50.72,188.36,-4.44],[-50.72,181.98,-4.44]];
+    const saved=guard.hp;
+    try {
+      for (const p of route) walk(...p);
+      guard.hp=64;
+      for (const seat of seats) {
+        walk(seat.px,seat.pz,seat.py);
+        player.a=atan2(seat.x-player.x,player.z-seat.z);
+        const previous={x:player.x,z:player.z}, hp=guard.hp;
+        expect(nearestStop()===seat, 'Incorrect target for '+seat.title);
+        tap('KeyE');
+        expect(player.stool?.p===seat && !gate && !player.swim, 'Could not sit at '+seat.title);
+        for (let i=0; i<110; i++) tick();
+        expect(guard.hp===hp, 'Bench healed before two seconds');
+        for (let i=0; i<41; i++) tick();
+        expect(guard.hp===hp+6 && player.stool?.p===seat && !player.swim, 'Bench recovery at '+seat.title);
+        tap('KeyE');
+        expect(!player.stool && near(previous,player) && !obAt(player.x,player.y,player.z),
+          'Cannot stand up safely at '+seat.title);
+      }
+      for (const p of route.reverse()) walk(...p);
+      walk(d.a,d.b,0);
+      return {landmark:d.id+1, benches:seats.length, recovered:guard.hp-64};
+    } finally {
+      if (player.stool) standUp(true);
+      guard.hp=saved;
+    }
   }
 
   function metro() {
@@ -184,8 +251,8 @@ window.runRegression = (() => {
     // Check the empty site before parking anything on the same lot.
     openBag(1); action('bag-site-' + lot().id); click($('travelBtn'));
     expect(g.slot === 5 && near(preview(),lot()), 'Construction site via bag and map');
-    expect(g.stock[16] === 1 && belt.children[8].dataset.icon === 'heli', 'Initial helicopter');
-    click(belt.children[8]);
+    expect(g.stock[16] === 1 && belt.children[7].dataset.icon === 'heli', 'Initial helicopter');
+    click(belt.children[7]);
     expect(g.slot === 8 && sizeOf(g).id === 16, 'Helicopter selection');
     aim(-120,390,1248,-43,1108);
     player.p = 1.36; viewCamera(.016); place();
@@ -198,7 +265,7 @@ window.runRegression = (() => {
     expect(heli?.support === 2 && heli.ticket === 16 && near(heli,p) &&
       abs(ang(heli.a,p.theta))<.001 && g.stock[16] === 0 && g.slot === 0,
       'Helicopter final position, rotation or stock');
-    tap('Digit8'); tap('KeyX');
+    tap('Digit6'); tap('KeyX');
     expect(followBack && g.slot === 7, 'Third-person SUV placement');
     aim(-137,317,1225,-69,1136);
     const spot = preview(); place();
@@ -263,6 +330,141 @@ window.runRegression = (() => {
     return {drop: +drop.toFixed(2), activeFloors: tower.active};
   }
 
+  const cell = i => $('sheet').querySelector('button[data-cell="'+i+'"]');
+  function point(el) {
+    const box=el.getBoundingClientRect();
+    const x=round(box.left+box.width/2), y=round(box.top+box.height/2);
+    const hit=document.elementFromPoint(x,y);
+    expect(box.width && box.height && el.contains(hit),
+      (el.id || 'Cell '+el.dataset.cell)+' covered by '+(hit?.id || hit?.tagName));
+    return {el,x,y};
+  }
+  function grid() {
+    const cells=$('sheet').querySelectorAll('button[data-cell]');
+    expect(gate==='pack' && cells.length===40 && guard.packCells.length===40, 'Missing 40-slot bag');
+    const pos=Array.from(cells,el=>point(el));
+    expect(pos.every(({el,x,y},i)=>+el.dataset.cell===i &&
+      abs(y-pos[i-i%10].y)<=1 && abs(x-pos[i%10].x)<=1 &&
+      (i%10===0 || x>pos[i-1].x) && (i<10 || y>pos[i-10].y)), 'Bag must have four rows of ten');
+  }
+  function dragCell(i,j,pointerType='mouse',cancel=false) {
+    const from=point(cell(i)), to=point(cell(j)), expected=guard.packCells.slice();
+    const send = (type,p,buttons) => from.el.dispatchEvent(new PointerEvent(type,{
+      pointerType,pointerId:13,isPrimary:true,button:0,buttons,
+      clientX:p.x,clientY:p.y,bubbles:true,cancelable:true
+    }));
+    send('pointerdown',from,1);
+    send('pointermove',{x:(from.x+to.x)/2,y:(from.y+to.y)/2},1);
+    send('pointermove',to,1);
+    send(cancel?'pointercancel':'pointerup',to,0);
+    if (!cancel) [expected[i],expected[j]]=[expected[j],expected[i]];
+    expect(gate==='pack' && expected.every((token,k)=>guard.packCells[k]===token &&
+      cell(k).dataset.go===(token?'bag-'+token:undefined)), pointerType+' drag '+i+' to '+j);
+    expect(expected.slice(0,10).every((token,k)=>$('belt').children[k].dataset.item===(token || '')),
+      'Hotbar out of sync with first row');
+  }
+  function pack() {
+    beginGame(false,0,true); closeSheet(false); leaveLook(false); draw();
+    const g=guard, belt=$('belt'), start=['path-pulse','slot-2','slot-4','slot-1','slot-5',
+      'car-4','car-6','car-16','car-17',null,'slot-3','slot-6'];
+    start[19]='pact';
+    expect(g.packCells?.length===40 && g.packCells.every((token,i)=>token===(start[i] ?? null)),
+      'Initial inventory and shortcuts');
+    const pick = (digit,slot,id) => {
+      tap('Digit'+digit);
+      const btn=belt.children[(digit+9)%10];
+      expect(!gate && g.slot===slot && (id===undefined || sizeOf(g).id===id) &&
+        btn.getAttribute('aria-pressed')==='true', 'Wrong item on key '+digit);
+    };
+    for (const [i,slot] of [0,2,4,1,5,7,8,8,8].entries())
+      pick(i+1,slot,i<5 ? undefined : Number(start[i].slice(4)));
+    tap('Digit0');
+    grid();
+    expect(cell(19).dataset.go==='bag-pact' && cell(19).textContent.includes('锁'), 'Locked dragon slot');
+    click(point(cell(19)).el);
+    expect(gate==='pack' && !g.emberPact && !parkedRigs.some(c=>c.wyrm), 'Early dragon summon');
+    dragCell(0,12,'mouse',true); // Cancelling a gesture must keep the item.
+    dragCell(0,12); dragCell(12,3); dragCell(12,0);
+    dragCell(1,9); // Make 0 a normal shortcut and leave a hole after 1.
+    click(point($('packClose')).el);
+    pick(1,1); pick(4,0); pick(0,2);
+    click(belt.querySelector('[data-slot="0"]'));
+    expect(g.slot===1 && !gate, 'Click on remapped shortcut');
+    const wheel = deltaY => canvas.dispatchEvent(new WheelEvent('wheel',{deltaY,bubbles:true,cancelable:true}));
+    wheel(120);
+    expect(g.slot===4 && !gate, 'Wheel must skip empty slots');
+    wheel(120);
+    expect(g.slot===0 && g.path==='pulse', 'Wheel did not follow remapped first row');
+    wheel(-120);
+    expect(g.slot===4 && !gate, 'Reverse wheel order');
+    click(point($('packToggle')).el);
+    dragCell(3,39);
+    click(point(cell(39)).el);
+    expect(!gate && g.slot===0 && g.path==='pulse', 'Select from last row');
+    tap('KeyI');
+    expect(gate==='pack' && cell(39)?.dataset.go==='bag-path-pulse', 'Moved item lost after reopen');
+    tap('KeyI');
+    expect(!gate && g.trial===20 && !g.placements, 'Moving items should not consume them');
+    return {cells:g.packCells.length, first:g.packCells[0], last:g.packCells[39]};
+  }
+
+  function drops() {
+    beginGame(false,0,true); closeSheet(false); leaveLook(false);
+    const g=guard;
+    g.roll=833;
+    tap('KeyJ');
+    expect(g.phase==='swarm' && !gate, 'Start challenge for drop test');
+    const slot=g.slot, path=g.path, step=() => {
+      sim+=.05; now+=.05; battleTick(.05);
+      if (gate || paused || hudPause || g.ended) throw Error('Pickup interrupted play: '+(gate || g.ended || 'pause'));
+    };
+    const gather = group => {
+      for (let i=0; i<40 && group.some(p=>cargo.includes(p)); i++) step();
+      expect(group.every(p=>p.taken && !cargo.includes(p)), 'Nearby drops were not collected');
+      expect(g.slot===slot && g.path===path, 'Pickup changed selected item');
+    };
+    const reward = kind => {
+      const n=spawnMob('web',player.x+4,player.z);
+      for (let i=0; i<20 && n.spawn>.24; i++) step();
+      const id=g.dropID, before=g.gained;
+      wound(n,n.top*10);
+      const pile=cargo.filter(p=>p.id>id), p=pile.find(p=>p.k===kind), xp=pile.find(p=>p.k==='xp');
+      expect(n.dead && p && xp?.val>0, 'Missing '+kind+' or XP on kill '+g.kills);
+      expect(!p.moving && !p.taken && Number.isFinite(p.y) && hypot(p.x-n.x,p.z-n.z)<1.4,
+        'Missing physical '+kind+' at enemy');
+      if (kind==='gear') expect(!g.unlocked[p.val], 'Prefer a new equipment path before upgrading');
+      else expect(!g.stock[p.val] && !g.rideRanks[p.val], 'Prefer an unowned vehicle');
+      draw();
+      for (let i=0; i<4; i++) step();
+      expect(cargo.includes(p) && !p.moving && g.gained===before, 'Drop collected before it appeared');
+      gather([p,xp]);
+      expect(g.gained>=before+xp.val, 'XP pickup did not grant experience');
+      if (kind==='gear') expect(g.unlocked[p.val]===p.rank, 'Equipment rank after pickup');
+      else expect(g.stock[p.val]===1 && g.rideRanks[p.val]===1, 'Initial vehicle key and rank');
+      return p;
+    };
+    const first=reward('gear'), car=reward('planV');
+    // The same family can yield more than one item. Prefer missing types.
+    expect(reward('gear').val!==first.val && reward('planV').val!==car.val, 'Early repeat');
+    const id=car.val, key=first.val;
+    // Inject repeats through the real drop path, leaving pickup and upgrades untouched.
+    gather([dropAt(player,'gear',key),dropAt(player,'planV',id)]);
+    expect(g.unlocked[key]===first.rank+1 && g.rideRanks[id]===2 && g.stock[id]===2, 'Repeat upgrade');
+    const level=g.level, maxRank=arsenal[key].hi;
+    gather([dropAt(player,'xp',needXP(level)),
+      ...Array.from({length:4},()=>dropAt(player,'planV',id)),
+      ...Array.from({length:maxRank-first.rank},()=>dropAt(player,'gear',key))]);
+    expect(g.unlocked[key]===maxRank, 'Repeated equipment did not reach its own cap');
+    expect(g.level>level && g.xp<needXP(g.level), 'XP must level up without choices');
+    expect(g.rideRanks[id]===5 && g.stock[id]===6, 'Vehicle rank cap and extra keys');
+    click($('packToggle'));
+    for (const token of ['path-'+key,'car-'+id])
+      expect(g.packCells.filter(v=>v===token).length===1, 'Missing or duplicated cell '+token);
+    action('bag-path-'+key);
+    expect(!gate && g.path===key && g.gear.rank===g.unlocked[key], 'Equip the upgraded pickup');
+    return {kills:g.kills, level:g.level, gear:key, rank:g.gear.rank, vehicle:id, keys:g.stock[id]};
+  }
+
   function challenge() {
     // Fresh world: earlier damage and placements must not affect progression.
     beginGame(false,0,true); closeSheet(false); leaveLook(false);
@@ -270,47 +472,84 @@ window.runRegression = (() => {
     g.roll = 833;
     expect(g.trial === 20 && g.slot === 2 && !hasNova(g), 'Trial setup');
     draw();
+    challengeHint();
     // Keep the real charge/guide logic, skip cooldowns and discard queued
     // projectiles before impact so the spawn remains usable for all five waves.
     const shots = g.shots, pending = flying.length;
     for (let i=1; i<=21; i++) {
       g.novaTime=cool=0; useAt(W/2,H/2);
       expect(g.shots-shots === min(i,20) && g.trial === max(0,20-i), 'Trial shot ' + i);
-      if (i===19) expect(!g.trialGuide && !g.switchGuide, 'Premature guide');
+      if (i===19) expect(!g.switchGuide && $('switchGuide').hidden && !$('learn').hidden, 'Premature switch prompt');
     }
     expect(flying.length-pending === 20, 'Extra or missing trial projectile');
     flying.length=pending;
     syncBelt(g);
     expect(!$('learn').hidden && !$('switchGuide').hidden, 'Trial exhausted without guidance');
-    click($('learn')); click($('switchGuide'));
+    challengeHint();
+    click($('learn'));
+    expect(g.phase==='swarm' && g.slot===2 && g.switchGuide && $('learn').hidden,
+      'Starting the challenge must not automatically switch items');
+    click($('switchGuide'));
     expect(g.phase === 'swarm' && g.slot === 0 && $('switchGuide').hidden, 'Guide button actions');
 
-    // Advance the real director, loot, upgrades and boss transitions.
-    // Force damage only; never assign completion, crowns or dragon ownership.
-    const bosses = new Set(), alarms = new Set();
-    let breath = false;
-    for (let i=0; i<5000 && !g.ended; i++) {
-      if (gate === 'level') { action('pick0'); continue; }
-      if (gate || paused) break;
-      if (g.phase === 'ready') click($('nextWave'));
-      sim += .065; now += .065; battleTick(.065);
-      if (g.phase === 'alarm') alarms.add(g.alarm);
+    // Kill enemies quickly, leaving drops, level-ups, and collection to the director.
+    const bosses=new Set(), alarms=new Set(), boxes=[], keys=[];
+    let breath=false;
+    const step = () => {
+      sim+=.065; now+=.065; battleTick(.065);
+      if (gate || paused || hudPause || g.ended) throw Error('Challenge interrupted: '+(gate || g.ended || 'pause'));
+    };
+    for (let i=0; i<5000; i++) {
+      if (g.phase==='ready') {
+        const box=boxes.at(-1);
+        expect(box?.taken && !cargo.includes(box) && g.done===g.crowns && g.earned.length===g.done &&
+          g.unlocked[box.path]>=box.rank && hasNova(g), 'Unclaimed reward for wave '+g.done);
+        // A distant vehicle key may follow the chest by several frames.
+        for (let j=0; j<95 && g.vehicleWins<g.done; j++) step();
+        const key=keys.at(-1);
+        expect(g.vehicleWins===g.done && key?.taken && !cargo.includes(key) && g.lastSupport!==key.hint,
+          'Uncollected key or stale pickup hint on wave '+g.done);
+        syncUI();
+        if (g.done===5) {
+          expect($('learn').hidden, 'Campaign hint still visible after five waves');
+          break;
+        }
+        challengeHint();
+        click($('nextWave'));
+        expect(g.phase==='swarm', 'Next wave not started');
+      }
+      step();
+      if (g.phase==='alarm') alarms.add(g.alarm);
       for (const n of monsters.slice()) {
         if (n.dead || n.spawn>.24) continue;
         if (n.captain) bosses.add(n.name);
-        if (n.kind === 'king' && n.phase === 1) { wound(n,n.top*.7); continue; }
+        if (n.kind==='king' && n.phase===1) { wound(n,n.top*.7); continue; }
         if (n.dragon) {
-          breath ||= hazards.some(h => h.kind === 'breath');
+          breath ||= hazards.some(h => h.kind==='breath');
           if (!breath && n.age<10) continue;
         }
         wound(n,n.top*10);
       }
+      if (g.phase==='loot' && g.done>boxes.length) {
+        const found=cargo.filter(p=>p.k==='crown');
+        const box=found[0];
+        expect(found.length===1 && box.val===g.done && !box.taken && g.crowns===boxes.length &&
+          box.path in arsenal && box.rank===bountyGrade[g.done], 'Missing physical chest for wave '+g.done);
+        const key=cargo.find(p=>p.k==='planV' && p.bossKey);
+        expect(key && !key.taken && key.hint, 'Missing boss vehicle key');
+        boxes.push(box); keys.push(key);
+      }
     }
-    expect(g.ended === 'won' && g.done === 5 && g.crowns === 5, 'Five waves and five rewards');
-    expect(bosses.size === 6 && alarms.size >= 6 && breath && g.emberPact, 'Final boss transition');
-    action('again'); tap('KeyG');
+    expect(g.phase==='ready' && g.done===5 && g.crowns===5 && boxes.length===5 && g.vehicleWins===5,
+      'Five chests and five vehicle rewards: '+[g.phase,g.done,g.crowns,boxes.length,g.vehicleWins]);
+    expect(bosses.size===6 && alarms.size>=6 && breath && g.emberPact, 'Final boss transition');
+    tap('KeyG');
     expect(gate === 'fleet' && $('sheet').querySelector('[data-go="ride4"]:enabled'), 'Dragon unavailable');
-    action('ride4');
+    tap('Escape'); tap('KeyI');
+    expect(gate==='pack' && cell(19)?.dataset.go==='bag-pact' && cell(19).textContent.includes('\u221e'),
+      'Unlocked dragon missing from bag');
+    click(point(cell(19)).el);
+    expect(!gate && !paused, 'Dragon summon left the bag open');
     const dragon = g.newRide;
     expect(dragon?.wyrm && parkedRigs.includes(dragon), 'Summon the unlocked dragon');
     stand(dragon.x, terrainDeck(dragon.x,dragon.z+1.4), dragon.z+1.4);
@@ -323,7 +562,20 @@ window.runRegression = (() => {
     cool=0; useAt(W/2,H/2);
     expect(vehicle === dragon && dragon.y>start+5 && dragon.burst>0 && dragon.fireEnd>sim,
       'Ride, gain altitude and breathe fire');
-    return {kills:g.kills, bosses:bosses.size, rewards:g.crowns, mounted:true};
+    tap('KeyJ');
+    expect(g.phase==='infinite' && !gate && !paused, 'Continue to endless mode');
+    g.nextGiant=0;
+    step();
+    const giant=g.boss, last=g.dropID;
+    expect(giant?.captain, 'Missing endless boss');
+    for (let i=0; i<50 && !giant.dead; i++) {
+      step();
+      if (giant.spawn<=.24) wound(giant,giant.top*10);
+    }
+    const drops=cargo.filter(p=>p.id>last).map(p=>p.k);
+    expect(giant.dead && drops.includes('gear') && drops.includes('planV') && !drops.includes('crown') &&
+      g.phase==='infinite' && g.crowns===5, 'Endless rewards must keep the challenge running');
+    return {kills:g.kills, bosses:bosses.size, rewards:g.crowns, mounted:true, endless:true};
   }
 
   function controls() {
@@ -406,13 +658,7 @@ window.runRegression = (() => {
     const pointer = (el,type,x,y) => el.dispatchEvent(new PointerEvent(type,{
       pointerType:'touch',pointerId:9,isPrimary:true,clientX:x,clientY:y,bubbles:true,cancelable:true
     }));
-    const target = id => {
-      const el=$(id), box=el.getBoundingClientRect();
-      const x=round(box.left+box.width/2), y=round(box.top+box.height/2);
-      const node=document.elementFromPoint(x,y);
-      expect(box.width && box.height && el.contains(node), id + ' covered by ' + (node?.id || node?.tagName));
-      return {el,x,y};
-    };
+    const target = id => point($(id));
     const press = id => {
       const {el,x,y}=target(id);
       pointer(el,'pointerdown',x,y); pointer(el,'pointerup',x,y);
@@ -420,6 +666,18 @@ window.runRegression = (() => {
     pointer(canvas,'pointerdown',W/2,H/2); pointer(canvas,'pointercancel',W/2,H/2);
     draw();
     expect(touchUI && !mouseMode, 'Did not switch to touch');
+    challengeHint();
+    click(target('packToggle').el);
+    grid();
+    dragCell(0,12,'touch'); dragCell(12,0,'touch');
+    dragCell(1,9,'touch');
+    click(target('packClose').el);
+    for (const id of ['stick','leap','mobBoard','fireTouch','swapBuild']) target(id);
+    challengeHint();
+    click(target('packToggle').el);
+    dragCell(9,1,'touch');
+    click(target('packClose').el);
+    expect(!gate && !paused && guard.slot===2 && guard.trial===20, 'Touch drag leaked into gameplay');
     for (const id of ['stick','leap','mobBoard','fireTouch','swapBuild']) target(id);
     press('leap'); stepGame(.14,false); press('leap'); stepGame(.04,false);
     syncUI(); draw();
@@ -452,7 +710,7 @@ window.runRegression = (() => {
     return {width:innerWidth,height:innerHeight,shots:g.shots};
   }
 
-  const cases = {occlusion, controls, touch, startup, entrance, camera:cameraMode, metro, street, placement, structure, challenge};
+  const cases = {pack, drops, courtyard, cockpit:()=>checkCockpit({draw,expect,stand,tap}), occlusion, controls, touch, startup, entrance, camera:cameraMode, metro, street, placement, structure, challenge};
   return name => {
     checks = 0;
     try {

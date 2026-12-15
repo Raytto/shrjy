@@ -99,8 +99,7 @@ function battleTick(t){
  tickCargo(t);
  if(g.ended){resultScreen();return}
  if(g.rushMode){g.xp=0;g.clip=g.gear.cap;g.reload=0;return}
- if(g.gem)giveChoice(g,true);
- else if(g.xp>=needXP(g.level)&&g.phase!=='loot')giveChoice(g)
+ while(g.xp>=needXP(g.level))grow(g)
 }
 function showHome(){
  fromAtlas=false;pin=-1;

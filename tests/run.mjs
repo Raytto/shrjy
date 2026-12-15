@@ -11,7 +11,7 @@ import { parseArgs } from 'node:util';
 import { Script } from 'node:vm';
 import { build, version } from '../build.mjs';
 
-const names = ['startup', 'entrance', 'camera', 'occlusion', 'controls', 'metro', 'placement', 'street', 'structure', 'challenge', 'touch'];
+const names = ['startup', 'entrance', 'camera', 'occlusion', 'controls', 'cockpit', 'courtyard', 'metro', 'placement', 'street', 'structure', 'pack', 'drops', 'challenge', 'touch'];
 const { values, positionals } = parseArgs({
   options: { host: {type: 'string'}, 'build-only': {type: 'boolean'} },
   allowPositionals: true,
@@ -23,7 +23,7 @@ const host = values.host ? resolve(values.host) : local('../tools/film/previewHo
 const html = build();
 const end = /\n\}\)\(\);<\/script>/g;
 assert.equal(html.match(end)?.length, 1, 'Expected a single game closure');
-const harness = readFileSync(local('scenarios.js'), 'utf8');
+const harness = ['scenarios.js','cockpit.js'].map(name => readFileSync(local(name),'utf8')).join('\n');
 const subject = html.replace(end, suffix => '\n' + harness + suffix);
 const game = [...subject.matchAll(/<script>([\s\S]*?)<\/script>/gi)].at(-1)[1];
 new Script(game, {filename: 'regression.js'});

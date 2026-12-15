@@ -344,38 +344,119 @@ const Interior=(()=>{
     box(stem,X,y+1.153,Z,steel+.023,.215,steel+.023,band,4,0,0,1);
     box(stem,X,y+1.344,Z,steel+.027,.054,steel+.027,0xf1eacb,4,0,0,1);
  }
- function desk(c,x,z,side,style){
-   const y=c.a.y,wood=paint(c,[0xe3d1ac,0xd0a273,0xe8dac0,0xc9d6d3],style);
-   const dark=0x24343c,metal=0x4e5966,mint=paint(c,[0x58c6d6,0xf1b347,0xa6c768,0x789fde],style);
-   const o=host(c,'desk',x,y+.634,z,1.78,1.268,.814,wood);
-   box(o,x,y+.76,z,1.79,.099,.847,wood,51);
-   box(o,x-.647,y+.364,z,.375,.711,.695,0x8b989e,5);
-   box(o,x+.756,y+.352,z,.079,.706,.712,metal,5);
-   box(o,x+.086,y+1.188,z-.152*side,.911,.536,.101,dark,5);
-   box(o,x+.085,y+.925,z-.154*side,.127,.253,.093,metal,5,0,0,1);
-   box(o,x+.085,y+1.19,z-.098*side,.824,.439,.014,style%4===1?0x334d66:0x162d4e,4);
-   for(let i=0;i<3;i++)box(o,x-.11+.057*i,y+1.298-i*.082,z-.087*side,.248+i*.092,.038,.009,i===1?0xe0fcff:mint,7,0,0,1);
-   box(o,x+.059,y+.833,z+.195*side,.551,.056,.213,metal,4,0,0,1);
-   box(o,x+.56,y+.844,z+.196*side,.116,.069,.157,metal,5,0,0,1);
-   box(o,x-.618,y+.921,z+.143*side,.161,.223,.156,style%3?mint:0xf2f1d8,4,0,0,1);
-   const X=x+.076,Z=z+.958*side;
-   const chair=host(c,'chair',X,y+.56,Z,.638,1.118,.66,dark);
-   box(chair,X,y+.489,Z,.666,.141,.599,0x253445,4);
-   box(chair,X,y+.827,Z+.252*side,.644,.632,.121,0x324a54,4);
-   box(chair,X,y+.257,Z,.125,.448,.118,0x72858a,5);
-   box(chair,X,y+.093,Z,.652,.102,.143,metal,5,0,0,1);
-   box(chair,X,y+.093,Z,.144,.104,.631,metal,5,0,0,1);
-   box(chair,X,y+1.058,Z+.252*side,.655,.077,.136,mint,4,0,0,1);
+ function officeSeat(c,x,z,side,accent,small){
+   const y=c.a.y,dark=0x253949;
+   const o=host(c,'chair',x,y+.559,z,.645,1.118,.647,dark);
+   box(o,x,y+.482,z,.646,.138,.596,small?accent:dark,4);
+   box(o,x,y+.824,z+.254*side,.639,.592,.126,accent,4);
+   box(o,x,y+.236,z,.113,.384,.117,0x909fa6,5);
+   box(o,x,y+.063,z,.565,.115,.473,dark,5,0,0,1);
+   if(!small)box(o,x,y+1.034,z+.254*side,.653,.093,.157,dark,4,0,0,1)
  }
- function shelf(c,x,z){
+ function desk(c,x,z,side,style){
+   const y=c.a.y,wood=paint(c,[0xebd6b3,0xe8bd87,0xf0dfc5,0xe0e3df],1);
+   const ink=0x203646,steel=0x4e5966,cloth=paint(c,[0x209592,0x3e789a,0x588c61,0xd1833f],5);
+   const tint=style%3===1?0xffc85a:0x79e2dd;
+   const o=host(c,'desk',x,y+.727,z,1.79,1.454,.85,wood);
+   box(o,x,y+.76,z,1.79,.099,.847,wood,51);
+   box(o,x-.637,y+.36,z,.372,.72,.698,0x9cabb2,5);
+   box(o,x+.76,y+.36,z,.087,.72,.711,steel,5);
+   // Matching acoustic panels and tops connect a pair visually. Each station
+   // still has its own support and takes its display and keyboard down with it.
+   box(o,x,y+1.027,z-.386*side,1.787,.475,.068,cloth,4);
+   box(o,x+.073,y+1.188,z-.124*side,.934,.533,.1,ink,5);
+   box(o,x+.073,y+.912,z-.124*side,.122,.209,.09,steel,5);
+   box(o,x+.073,y+1.188,z-.066*side,.845,.446,.018,style%4===1?0x315879:0x14294a,4);
+   box(o,x-.075*side,y+1.267,z-.052*side,.307,.044,.014,tint,7,0,0,1);
+   box(o,x+.047*side,y+1.149,z-.052*side,.477,.047,.014,0xd4f8ff,7,0,0,1);
+   box(o,x+.064,y+.837,z+.209*side,.551,.055,.208,steel,4,0,0,1);
+   box(o,x-.617,y+.921,z+.145*side,.163,.223,.157,style%3?tint:0xfbf4d7,4,0,0,1);
+   officeSeat(c,x+.064,z+.958*side,side,cloth,false)
+ }
+ function shelf(c,x,z,side){
    const y=c.a.y;
    const q=part(c,'cabinet',x,y+.862,z,1.176,1.723,.466,0x788b91,5);
    for(let k of [-1,1]){
-     box(q,x+.289*k,y+.86,z+.244,.55,1.635,.037,0xdadfdb,4);
-     box(q,x+.11*k,y+.84,z+.282,.048,.311,.049,0x4b6571,5,0,0,1);
-     box(q,x+.29*k,y+1.486,z+.274,.22,.064,.017,0x32727c,4,0,0,1)
+     box(q,x+.289*k,y+.86,z+.244*side,.55,1.635,.037,0xdadfdb,4);
+     box(q,x+.11*k,y+.84,z+.282*side,.048,.311,.049,0x4b6571,5,0,0,1);
+     box(q,x+.29*k,y+1.486,z+.274*side,.22,.064,.017,0x32727c,4,0,0,1)
    }
    box(q,x,y+1.786,z,1.218,.13,.505,0xa5adad,5)
+ }
+ function planter(c,x,z){
+   const y=c.a.y,pot=paint(c,[0xe8dbbc,0xb66546,0xebeee8],5);
+   const o=host(c,'cabinet',x,y+.683,z,.548,1.366,.548,pot);
+   box(o,x,y+.262,z,.466,.524,.466,pot,4);
+   box(o,x,y+.498,z,.529,.114,.529,pot,4,0,0,1);
+   box(o,x,y+.548,z,.407,.066,.407,0x544133,4,0,0,1);
+   box(o,x,y+.999,z,.224,.932,.229,0x498446,4);
+   for(let s of [-1,1]){
+      box(o,x+.183*s,y+.902,z,.208,.743,.24,s>0?0x77b94c:0x31895b,4,0,-s*.45);
+      box(o,x,y+.799,z+.195*s,.175,.635,.226,s>0?0x5da245:0x85bb4c,4,HPI,s*.61)
+   }
+ }
+ function waterCooler(c,x,z,side){
+   const y=c.a.y,o=host(c,'cabinet',x,y+.777,z,.533,1.554,.502,0xc9e4ef);
+   box(o,x,y+.564,z,.521,1.128,.493,0xe0eeee,4);
+   box(o,x,y+.788,z+.248*side,.41,.372,.06,0x375065,5);
+   box(o,x,y+.594,z+.279*side,.442,.061,.128,0xa2bbc3,5,0,0,1);
+   box(o,x,y+1.134,z,.539,.092,.51,0x5887a9,5);
+   box(o,x,y+1.368,z,.383,.38,.378,0x47b8ea,4);
+   box(o,x,y+1.48,z,.399,.048,.396,0xa8e5ed,4,0,0,1);
+   for(let k of [-1,1])box(o,x+k*.103,y+.937,z+.297*side,.094,.109,.067,k===1?0xf06a43:0x51c5f2,4,0,0,1)
+ }
+ function meeting(c,x,z,side){
+   const y=c.a.y,wood=0xeac693,dark=0x254051;
+   const accent=paint(c,[0x308781,0x3d7896,0xce7140],3);
+   const o=host(c,'desk',x,y+.407,z,2.914,.814,1.108,wood);
+   box(o,x,y+.756,z,2.913,.115,1.108,wood,51);
+   for(let u of [-1,1])box(o,x+u*1.038,y+.357,z,.123,.714,.881,dark,5);
+   box(o,x-.739,y+.833,z-.265*side,.517,.043,.318,dark,5);
+   box(o,x-.739,y+.986,z-.414*side,.517,.322,.036,dark,5);
+   box(o,x-.739,y+.989,z-.391*side,.461,.257,.014,0x63bbda,7,0,0,1);
+   box(o,x+.768,y+.83,z+.257*side,.351,.03,.429,0xf5f4e9,4,.21,0,1);
+   box(o,x+.5,y+.921,z-.216*side,.156,.214,.155,0xf1af33,4,0,0,1);
+   for(let u of [-1,1])for(let v of [-1,1])officeSeat(c,x+u*.778,z+v*.953,v,accent,true);
+   // A freestanding chart uses a single destructible cabinet, including its feet.
+   const back=z-2.069*side;
+   const q=host(c,'cabinet',x,y+1.018,back,2.166,2.036,.435,dark);
+   box(q,x,y+1.445,back,2.166,1.18,.087,dark,5);
+   box(q,x,y+1.445,back+.049*side,2.016,1.033,.021,0xeff4e9,4);
+   for(let u of [-1,1]){
+     box(q,x+.825*u,y+.455,back,.063,.903,.064,dark,5);
+     box(q,x+.825*u,y+.048,back,.132,.095,.433,dark,5,0,0,1)
+   }
+   box(q,x-.411*side,y+1.787,back+.067*side,.833,.073,.02,0x247594,4,0,0,1);
+   for(let k=0;k<4;k++){
+     const h=[.192,.381,.271,.557][k];
+     box(q,x+(k-1.5)*.387*side,y+1.077+h*.5,back+.067*side,.272,h,.021,k===3?0xf69c38:0x239b9c,4,0,0,1)
+   }
+ }
+ function lounge(c,x,z,side){
+   const y=c.a.y,cloth=paint(c,[0xd26443,0xd69b34,0x258c89],2),base=0x324653;
+   const back=z-.858*side;
+   const sofa=host(c,'chair',x,y+.512,back,2.62,1.024,.944,cloth);
+   box(sofa,x,y+.146,back,2.46,.291,.811,base,4);
+   box(sofa,x,y+.407,back+.115*side,2.287,.272,.704,cloth,4);
+   for(let k of [-1,1]){
+     box(sofa,x+.563*k,y+.725,back-.312*side,1.105,.594,.311,cloth,4);
+     box(sofa,x+1.207*k,y+.463,back,.206,.612,.921,cloth,4);
+     box(sofa,x+.869*k,y+.731,back-.006*side,.39,.367,.201,k>0?0xffe3a6:0x4b747b,4,0,k*.109,1)
+   }
+   const u=x-.259,v=z+.555*side;
+   const coffee=host(c,'desk',u,y+.263,v,1.461,.526,.721,0xe9c296);
+   box(coffee,u,y+.477,v,1.461,.097,.721,0xe9c296,51);
+   for(let k of [-1,1])box(coffee,u+.49*k,y+.218,v,.103,.435,.582,base,5);
+   box(coffee,u-.227,y+.564,v,.468,.079,.324,0x2b778b,4,.209,0,1);
+   box(coffee,u-.203,y+.623,v,.374,.051,.297,0xffedd6,4,-.136,0,1);
+   box(coffee,u+.445,y+.633,v,.153,.215,.158,0xd78242,4,0,0,1);
+   const X=x+1.274,Z=z+.977*side;
+   const seat=host(c,'chair',X,y+.48,Z,.89,.96,.879,0x397d86);
+   box(seat,X,y+.161,Z,.74,.322,.71,base,4);
+   box(seat,X,y+.424,Z,.884,.273,.863,0x397d86,4);
+   box(seat,X+.337,y+.702,Z,.204,.512,.864,0x397d86,4);
+   planter(c,x-1.836,z-.705*side);
+   waterCooler(c,x+1.836,z-.778*side,side)
  }
  function furnishCell(c){
    const {doc,a,x,z,n,i,j}=c;
@@ -385,27 +466,69 @@ const Interior=(()=>{
    // Original club, shopfronts, lifts, stairs and landmark lobbies have priority.
    if((b.kind==='campusCourt'||b.kind==='campusTower'||b.kind==='spawn')&&n===0||
       doc.center&&n<2||doc.open&&n===0||b.kind==='arch'&&a.y<8||
-      b.kind==='royal'||b.kind==='atrium')return;
+      b.kind==='royal'||b.kind==='atrium'||doc.manual&&n&&!c.base||
+      doc.wings&&abs(x)<18.94&&abs(z)<18.94&&a.y<12.5)return;
    const key=Math.abs((doc.id*103+i*29+j*13+n*5)|0);
    const space=dx>=6.3&&dz>=5.16;
-   const clear=(u,v,w,d)=>!conflicts(doc,u,v,w,d,a.y,2.11);
-   const width=min(1.26,dx*.185);
-   const side=(key%2?1:-1);
-   c.uid=100;
+   const side=dx<7.95||dz<7.3?(j*2<doc.nz-1?-1:1):((doc.id+j+n)%2?1:-1);
+   // A return wall, walkway or neighbouring wing may belong to another
+   // building. Query it once, before any of this bay's props join the grid.
+   let obstacles;
+   region(c.X,c.Z,3.365,o=>{
+      if(!o.solid||o.interior&&o.b===b||o.type==='pave'||o.y+o.h*.5<=a.y+.08||o.y-o.h*.5>=a.y+2.11)return;
+      (obstacles??=[]).push(o)
+   });
+   const clear=(u,v,w,d)=>{
+      if(conflicts(doc,u,v,w,d,a.y,2.11))return false;
+      if(obstacles){
+        const [X,Z]=worldPair(b,u,v);
+        for(const o of obstacles){
+           const [du,dv]=o.ow?planGap(o,X,Z):[max(0,abs(o.x-X)-o.w*.5),max(0,abs(o.z-Z)-o.d*.5)];
+           if(du*du+dv*dv<(w*w+d*d)*.25)return false
+        }
+      }
+      if(n&&c.base&&a.real)for(const k of [-1,1])for(const m of [-1,1]){
+         if(!covering(a.real,u+k*w*.46,v+m*d*.46,.024))return false
+      }
+      return true
+   };
+   // Leave a continuous outer aisle. Larger arrangements require one clear
+   // footprint. Their centres sit off the seams of the four breakable tiles.
+   const layout=(doc.id*5+i*3+j*7+n*5)%13;
+   if(dx>=7&&dz>=7.16&&a.h>=2.98){
+     if(layout<2){
+       if(clear(x+.183,z-.187*side,3.256,3.747)){
+         c.uid=140;meeting(c,x+.183,z+.314*side,side)
+       }
+       return
+     }
+     if(layout===4||layout===11){
+       if(clear(x+.088,z+.171*side,4.419,3.025)){
+         c.uid=150;lounge(c,x+.088,z+.108*side,side)
+       }
+       return
+     }
+   }
    let ok=0;
    for(let m of (space?[-1,1]:[0])){
-      const u=x+m*width,v=z-side*min(1.497,dz*.166);
+      const u=x+m*.905,v=z-side*min(1.142,dz*.18);
       c.uid=100+(m+1)*5;
-      if(dx>=3.9&&dz>=3.8&&clear(u,v+.4*side,2.04,2.11)){
-        desk(c,u,v,side,key+(m+1));ok++
+      if(dx>=3.9&&dz>=3.8&&clear(u,v+.422*side,1.82,1.88)){
+        desk(c,u,v,side,key+m+1);ok++
       }
    }
-   if(space&&(key%3!==0||!ok)){
-      const u=x+dx*.249,v=z+side*dz*.325;
+   if(space&&(key%5||!ok)){
+      const wide=dx>=8.07,sign=i*2<doc.nx-1?1:-1;
+      const u=x+sign*(wide?2.382:1.484),v=z+side*(wide ? .494 : 1.051);
       c.uid=125;
-      if(clear(u,v,1.42,.796))shelf(c,u,v)
+      if(clear(u,v,1.292,.942)){
+         const type=key%7;
+         if(type<2)shelf(c,u,v,side);
+         else if(type===4||type===6)waterCooler(c,u,v,side);
+         else planter(c,u,v)
+      }
    }
-   if(!ok&&clear(x,z,1.59,2.021)){
+   if(!ok&&dx>=3.9&&dz>=3.8&&clear(x,z,1.88,1.922)){
       c.uid=132;desk(c,x,z-.431,1,key)
    }
  }

@@ -156,7 +156,7 @@ function finishRace(){
  if(vehicle)vehicle.brake=.68;
  race=null;
  tone(524,589,.24,.079);tone(658,698,.25,.075,'triangle',.127);tone(780,977,.38,.081,'sine',.278);
- syncUI();toast((key?rideName(racePrize(row))+' 钥匙 +1　'+(touchUI?'第 9 格放置':'按 9 放置'):touchUI?'点计时赛再来一场':'U 再来一场'),3.42)
+ syncUI();toast((key?rideName(racePrize(row))+' 钥匙 +1　'+Pack.shortcut(guard,'car-'+racePrize(row),'放置'):touchUI?'点计时赛再来一场':'U 再来一场'),3.42)
 }
 function raceHud(){
  const g=guard,r=race;

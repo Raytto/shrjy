@@ -48,41 +48,6 @@ function gearStats(k,level,grade=0){
 }
 function novaRank(g){return g.rushMode?10:g.novaLevel||4}
 function novaPower(g){return g.rushMode?1410:g.crowns?round(dpsCurve[novaRank(g)]*.845*g.power):65}
-function pathRanks(g,rare){
- const grade=rare?bountyGrade[g.crowns]:trainingCap[g.crowns],open=Object.keys(arsenal).filter(k=>arsenal[k].lo<=grade&&(!rare||arsenal[k].hi>=grade));
- let choices=[],rest=shuffleList(open);
- function take(k){if(k&&rest.includes(k)&&!choices.includes(k))choices.push(k)}
- if(rare){
-   const fresh=rest.filter(k=>!g.unlocked[k]);
-   const high=fresh.filter(k=>arsenal[k].lo>=max(3,grade-2));
-   take(high[0]||fresh[0]);
-   const last=shuffleList(g.skipped||[]).find(k=>!choices.includes(k)&&rest.includes(k));
-   if(last&&nextRoll()<.72)take(last);
-   if(choices.length<2)take(fresh.find(k=>!choices.includes(k)));
-   if(g.crowns>=3&&!g.unlocked.rift&&!choices.includes('rift')&&g.crowns===3)take('rift');
-   if(choices.length<3)take(rest.find(k=>!choices.includes(k)&&(!g.unlocked[k]||g.unlocked[k]<grade)))
- }else{
-   if(g.path!=='pulse'||g.crowns===0)take(g.path);
-   take(rest.find(k=>!g.unlocked[k]&&arsenal[k].hi>=grade));
-   take(rest.find(k=>g.unlocked[k]&&k!==g.path&&arsenal[k].hi>=grade));
- }
- for(let k of rest)if(choices.length<3&&(rare||k!=='pulse'||g.crowns===0))take(k);
- return shuffleList(choices.slice(0,3)).map(path=>{
-   const a=arsenal[path],owned=g.unlocked[path]||0;
-   const rank=rare?grade:clamp(max(owned,min(grade,(g.crowns===0?g.level+1:grade)-(g.crowns>1&&!owned?1:0))),a.lo,a.hi);
-   return {path,rank,owned}
- })
-}
-function trainBag(g){
- const cap=trainingCap[g.crowns],list=[];
- for(let k of Object.keys(g.unlocked)){
-    const next=min(arsenal[k].hi,cap,g.unlocked[k]+1);
-    if(next>g.unlocked[k]){g.unlocked[k]=next;list.push(k)}
- }
- if(g.crowns&&g.novaLevel<cap){g.novaLevel++;list.push('nova')}
- g.trained=list;
- g.gear=gearStats(g.path,g.level)
-}
 function equip(k){
  const g=guard;g.path=k;g.slot=0;g.beamTime=g.stacked=0;g.beam=null;g.gear=gearStats(k,g.level);g.clip=g.gear.cap;g.reload=0;g.flash=0;cool=0;tool=0;lifting=.86;
 }
@@ -99,57 +64,156 @@ function shuffleList(input){
 function nextRoll(){
  const g=guard;g.roll=(Math.imul(g.roll,1664525)+1013904223)>>>0;return g.roll/4294967296;
 }
-function offerUpgrade(){
- const g=guard;
- if(g.rare){
-    g.trained=[];
-    if(g.crowns===1)g.novaLevel=4;
-    else g.novaLevel=max(g.novaLevel,bountyGrade[g.crowns]-1)
- }else{g.xp-=needXP(g.level);trainBag(g)}
- g.level++;g.maxHP+=5;plusLife(g,6,'升级');
- const paths=pathRanks(g,g.rare);
- const pool=Object.keys(perks).filter(k=>!(k==='spirit'&&g.drain>=2||k==='haste'&&g.haste>=.36||k==='luck'&&g.crit>=.46||k==='coil'&&g.rate>=1.4||k==='mag'&&g.mag>2.57||k==='focus'&&g.power>1.73));
- const bonus=shuffleList(pool);
- if(g.hp<g.maxHP*.36&&!bonus.slice(0,3).includes('heart')){let j=bonus.indexOf('heart');[bonus[2],bonus[j]]=[bonus[j],bonus[2]]}
- g.options=paths.map((entry,i)=>({...entry,perk:bonus[i]}));
- [392,523,659,784].forEach((v,i)=>tone(v,v*1.01,.34,.092,'sine',i*.066));
- upgradeScreen()
+// Enemy families favor different finds. Missing items take priority over repeats,
+// including items the player can already see on the ground but has not picked up.
+const spoils={
+ web:  [['rapid','bolt','rail'],[7,12,5]],
+ moth: [['arc','rail','glaze'],[12,16,6]],
+ pup:  [['fan','rapid','storm'],[5,6,7]],
+ glob: [['glaze','arc','fan'],[13,9,14]],
+ ram:  [['storm','bolt','shell'],[10,11,7]],
+ shell:[['shell','storm','orbit'],[11,14,16]],
+ seer: [['rift','orbit','arc'],[17,16,6]],
+ king: [['orbit','rift','shell'],[17,16,11]],
+ dragon:[['rift','orbit','storm'],[16,17,6]]
+};
+const rideTiers=[[7,12,13],[5,8,9,14],[6,10,15],[11],[16],[17]];
+function rideRank(g,id){
+ return g?.rideRanks?.[id]||(id===4||g?.stock?.[id]?1:0)
 }
-function chooseUpgrade(index){
- const g=guard;if(!g||gate!=='level'||!g.options[index])return;
- const {perk,path,rank}=g.options[index];
- perks[perk][2](g);g.unlocked[path]=rank;g.slot=0;equip(path);g.history.push([path,perk,rank,g.rare]);
- if(g.rare)g.skipped=g.options.filter((_,i)=>i!==index).map(q=>q.path);
- g.options=[];g.safe=max(g.safe,1.48);g.bloom=.22;g.newTool=1.7;closeSheet();
- toast(g.gear.name+'  Lv.'+rank+'  ·  '+perks[perk][0],2.52);sfx('chime');
- if(g.rare){g.earned.push([g.crowns,g.gear.name,rank]);g.rare=false;if(g.wonCycle){g.ended='won';resultScreen()}}
+function applyRideRank(c,id){
+ if(!c||!guard||id<4||id>17||!c.hullMax)return c;
+ const rank=max(1,rideRank(guard,id));
+ const base=c.baseLootHull??=c.hullMax;
+ const hp=round(base*(1+.15*(rank-1)));
+ if(hp!==c.hullMax){
+    const missing=max(0,c.hullMax-c.hull);
+    c.hull=c.hull>0?max(1,hp-missing):0;c.hullMax=hp
+ }
+ c.rideRank=rank;return c
+}
+function routeDrop(g,family,grade,rare=false){
+ const [pool]=spoils[family]||spoils.web;
+ const open=Object.keys(arsenal).filter(k=>arsenal[k].lo<=grade&&(!rare||arsenal[k].hi>=grade));
+ const preferred=[...new Set([...pool,...open])].filter(k=>open.includes(k));
+ let best=null,score=-Infinity;
+ for(const k of preferred){
+    const a=arsenal[k],rank=g.unlocked[k]||0;
+    const held=cargo.some(p=>!p.taken&&(p.k==='gear'&&p.val===k||p.k==='crown'&&p.path===k));
+    const weight=(!rank&&!held?1000:0)+(rank<min(grade,a.hi)?420:0)+(held?-220:0)+
+       (pool.includes(k)?80-9*pool.indexOf(k):0)+8*a.lo+min(a.hi,grade)-rank;
+    if(weight>score){score=weight;best=k}
+ }
+ const path=best||'pulse',a=arsenal[path];
+ const rank=clamp(rare?grade:max(a.lo,grade-1),a.lo,a.hi);
+ return {path,rank}
+}
+function rideDrop(g,family,prize=0){
+ const [,pool]=spoils[family]||spoils.web;
+ const tier=clamp(prize||g.crowns,0,5),eligible=rideTiers.slice(0,tier+1).flat();
+ let best=eligible[0],score=-Infinity;
+ for(const id of eligible){
+    const rank=rideRank(g,id),held=cargo.some(p=>!p.taken&&!p.local&&p.k==='planV'&&p.val===id);
+    const value=(!rank&&!held?1000:0)+(rank<5?340:0)-(held?240:0)-rank*13+
+       (pool.includes(id)?68-6*pool.indexOf(id):0)+(rideTiers[tier].includes(id)?119:0)+
+       (prize&&id===[5,10,11,16,17][prize-1]?230:0);
+    if(value>score){score=value;best=id}
+ }
+ return best
+}
+function grantRideDrop(g,id){
+ const rank=min(5,rideRank(g,id)+1);
+ creditRide(g,id);
+ (g.rideRanks??=Array(18).fill(0))[id]=rank;
+ for(const a of [cars,parkedRigs])for(const c of a){
+    if(!c.dead&&c.ticket===id&&c.invOrigin==='place')applyRideRank(c,id)
+ }
+ if(vehicle?.rig&&vehicle.ticket===id&&vehicle.invOrigin==='place')applyRideRank(vehicle,id);
+ return rideName(id)+' +1 · Lv.'+rank+(rank>1?' 耐久 +'+15*(rank-1)+'%':'')
+}
+function takeGear(g,path,rank){
+ const a=arsenal[path],owned=g.unlocked[path]||0;
+ // A newly discovered path does not change the selected slot or interrupt driving.
+ const next=max(owned,min(a.hi,max(rank,owned+1)));
+ g.unlocked[path]=next;
+ if(g.path===path&&next!==owned){
+   g.gear=gearStats(path,g.level);g.clip=g.gear.cap;g.reload=0
+ }
+ if(next===owned){g.clip=g.gear.cap;g.reload=0;g.buff=max(g.buff,3.6)}
+ return (owned?(next===owned?'补给强化 ':'升级 '):'获得 ')+rankName(a,next)+' Lv.'+next
+}
+function grow(g,crown=false){
+ if(!crown)g.xp-=needXP(g.level);
+ g.level++;g.maxHP+=5;plusLife(g,6,'升级');
+ if(g.crowns&&g.novaLevel<trainingCap[g.crowns])g.novaLevel++;
+ if(!crown)g.unlocked.pulse=min(arsenal.pulse.hi,g.unlocked.pulse+1);
+ const pool=Object.keys(perks).filter(k=>!(k==='spirit'&&g.drain>=2||k==='haste'&&g.haste>=.36||k==='luck'&&g.crit>=.46||k==='coil'&&g.rate>=1.4||k==='mag'&&g.mag>2.57||k==='focus'&&g.power>1.73));
+ const key=g.hp<g.maxHP*.36?'heart':pool[(g.level-2)%pool.length];
+ perks[key][2](g);g.gear=gearStats(g.path,g.level);
+ g.history.push([g.path,key,g.gear.rank,crown]);
+ if(g.history.length>128)g.history.shift();
+ g.safe=max(g.safe,.64);g.bloom=.2;
+ if(!crown)floatLabel(vehicle||player,'Lv.'+g.level+' · '+perks[key][0],'#ffe6a0',1.42,true);
+ tone(392,678,.23,.079,'sine');syncUI()
+}
+function claimCrown(g,p){
+ if(g.phase!=='loot'||g.crowns>=g.done||p.val!==g.done)return '';
+ g.crowns=g.done;g.phase='ready';g.gem=g.trialGuide=g.switchGuide=false;
+ const grade=bountyGrade[g.crowns],path=p.path||routeDrop(g,'web',grade,true).path;
+ g.novaLevel=max(g.novaLevel||0,grade-1);
+ grow(g,true);
+ const msg=takeGear(g,path,grade);
+ g.earned.push([g.crowns,rankName(arsenal[path],g.unlocked[path]),g.unlocked[path]]);
+ g.wonCycle=g.done===5;g.safe=max(g.safe,2.4);
+ g.alarm=g.wonCycle?'五轮守卫完成':'第 '+g.done+' 轮守卫完成';
+ g.alarmDetail=g.wonCycle?(touchUI?'再点挑战开启无尽模式':'按 J 开启无尽模式'):
+    g.crowns===1?'裂隙重炮已解锁 · 无限充能':(touchUI?'点挑战继续下一轮':'按 J 继续下一轮');
+ g.alarmTime=3.68;
+ syncUI();sfx('chime');
+ return msg
 }
 const items={
  xp:['经验晶体',0x62ffbe,'◆'],med:['医疗包',0xf54c61,'✚'],ward:['护盾',0x68bfff,'⬡'],burst:['强化弹',0xffbd32,'↑'],
- crown:['首领武器箱',0xffca3a,'♛'],plan:['扩容箱',0xdf80ff,'★'],support:['载具信标',0x5ae8ff,'✦']
+ gear:['装备晶核',0xba8bff,'✦'],crown:['首领武器箱',0xffca3a,'♛'],plan:['扩容箱',0xdf80ff,'★'],support:['载具信标',0x5ae8ff,'✦']
 };
 function dropAt(o,k,val=0){
- let g=guard,t=vehicle||player,x=o.x+rr(-.87,.87),z=o.z+rr(-.87,.87);
- if(k==='support'){x=o.x;z=o.z}
+ const g=guard;
+ // Endless captains issue their encounter supplies through this common drop point.
+ if(o.captain&&g.phase==='infinite'&&!o.lootIssued){
+    o.lootIssued=true;
+    const family=o.dragon?'dragon':o.kind;
+    issueGear(o,family,10,true);
+    dropAt(o,'planV',rideDrop(g,family,5)).prize=true
+ }
+ let x=o.x+rr(-.87,.87),z=o.z+rr(-.87,.87);
+ if(k==='support'||k==='crown'){x=o.x;z=o.z}
  const p={k,x,z,y:max(groundAt(x,z)+.58,o.y+.73),val,age:0,id:++g.dropID,moving:false};
- cargo.push(p);return p;
+ if(k==='gear'){p.rank=arsenal[val].lo;p.prize=true}
+ cargo.push(p);return p
+}
+function issueGear(n,family,grade,rare=false){
+ const q=routeDrop(guard,family,grade,rare),p=dropAt(n,'gear',q.path);
+ p.rank=q.rank;p.prize=true;p.family=family;
+ return p
 }
 function dropsFor(n){
- const g=guard,big=n.kind==='king';
- if(big)return;
- const d=fauna[n.kind];dropAt(n,'xp',d[7]+(n.elite?10:0));
+ const g=guard,d=fauna[n.kind],family=n.dragon?'dragon':n.kind;
+ if(n.lootIssued)return;
+ n.lootIssued=true;
+ dropAt(n,'xp',(d?.[7]||8)+(n.elite?10:0));
+ const gear=g.kills===1||g.kills!==2&&((g.kinds[family]||1)+(family==='ram'||family==='shell'?1:0))%2===1;
+ const reward=gear?issueGear(n,family,trainingCap[g.crowns]):dropAt(n,'planV',rideDrop(g,family));
+ reward.prize=true;reward.family=family;
  const r=nextRoll(),low=g.hp<=g.maxHP*.46;
  if(r<(low?.24:.052)||g.kills===3)dropAt(n,'med');
  else if(r<(low?.292:.105))dropAt(n,'ward');
  else if(r<(low?.386:.202)||g.kills===6)dropAt(n,'burst');
  else if(r<(low?.428:.239)||g.kills===11)dropAt(n,'plan',floor(needXP(g.level)*.4));
  if(r>.934||g.kills===2)dropAt(n,'firstAid',1);
- else if(r>.887&&g.kills>5)dropAt(n,'planV',randomRide(g));
- if(g.nextRide<4&&g.kills>=g.shipAt[g.nextRide]){
-  dropAt(n,'support',g.nextRide);g.nextRide++;
- }
+ if(g.nextRide<4&&g.kills>=g.shipAt[g.nextRide])dropAt(n,'support',g.nextRide++);
 }
 function collect(p){
+ if(p.taken)return;p.taken=true;
  const g=guard,k=p.k,t=vehicle||player;
  if(k==='xp'){
    g.xp+=p.val;g.gained+=p.val;g.xpFlash=.29;
@@ -157,8 +221,18 @@ function collect(p){
    floatLabel(p,'+'+p.val+' XP','#8bffcf',.82)
  }else{
    let msg='';
-   if(k==='crown'){g.gem=true;msg='首领武器箱 · 三选一';sfx('chime')}
-   if(typeof collectBlueprint==='function'&&(k==='firstAid'||k==='planV'))msg=collectBlueprint(p);
+   if(k==='crown')msg=claimCrown(g,p);
+   if(k==='gear')msg=takeGear(g,p.val,p.rank);
+   if(k==='firstAid')msg=collectBlueprint(p);
+   if(k==='planV'){
+      msg=grantRideDrop(g,p.val);
+      if(p.bossKey){
+         g.vehicleWins++;if(p.val>=15)g.rides[p.val-14]=true;
+         if(p.hint&&g.lastSupport===p.hint){
+            g.lastSupport=msg;g.tipLeft=2.5
+         }
+      }
+   }
    if(k==='med'){
      const heal=min(g.maxHP-g.hp,21);
      plusLife(g,heal,'医疗包');g.ward=min(g.maxWard,g.ward+round((21-heal)*.44));
@@ -172,27 +246,34 @@ function collect(p){
     msg='扩容箱 · 装载 +8%  /  '+p.val+' XP'
    }
    if(k==='support'){
-    g.rides[p.val]=true;g.ready[p.val]=0;creditRide(g,p.val+14);
+    g.rides[p.val]=true;g.ready[p.val]=0;grantRideDrop(g,p.val+14);
     msg='解锁 '+rigs[p.val].name+(touchUI?' · 点支援调度':' · G 调度');g.lastSupport=msg;g.tipLeft=6.3;
     [391,587,784].forEach((v,i)=>tone(v,v,.27,.11,'triangle',i*.086))
    }
-   if(k!=='support')sfx('place');g.bloom=.23;g.pickup=msg;g.pickFor=2.22;
-   floatLabel(p,items[k][0],hexColor(items[k][1]),.96)
+   if(k!=='support'&&k!=='crown')sfx(k==='gear'?'chime':'place');
+   const prize=k==='gear'||k==='planV'||k==='crown';
+   const priority=k==='crown'?3:prize?2:1;
+   if(msg&&(g.pickFor<=1.54||priority>=(g.pickPriority||0))){
+      g.pickPriority=priority;g.pickup=msg;g.pickFor=k==='crown'?3.74:2.42
+   }
+   g.bloom=.23;
+   floatLabel(p,prize?msg:items[k][0],hexColor(items[k][1]),prize?1.38:.96);
+   if(prize)syncUI()
  }
  g.found[k]=(g.found[k]||0)+1;
 }
 function tickCargo(t){
  const g=guard,c=vehicle||player;
  for(let j=cargo.length-1;j>=0;j--){
-   let p=cargo[j];p.age+=t;
+   let p=cargo[j];if(p.taken){cargo.splice(j,1);continue}p.age+=t;
    const dst=hypot(c.x-p.x,c.z-p.z,c.y+.62-p.y);if(p.local&&dst>36)continue;
     const urgent=p.k==='xp'||p.k==='support'||p.prize;
    if(!p.moving){
     const level=terrainDeck(p.x,p.z);
     p.y=damp(p.y,level+.63+sin(sim*3+p.id)*.107,5,t);
-    p.moving=p.age>.26&&(p.local?dst<2.44&&abs(p.y-c.y)<3.2:(dst<g.magnet+(p.k==='support'?10:0)||urgent&&p.age>4.05||g.rest>0));
+    p.moving=p.age>(p.prize?.49:.26)&&(p.local?dst<2.44&&abs(p.y-c.y)<3.2:(dst<g.magnet+(p.k==='support'?10:0)||urgent&&p.age>4.05||g.rest>0));
    }
-   if(p.k==='crown'){p.moving=p.age>.85&&(dst<8.8||p.age>4.42)}
+   if(p.k==='crown')p.moving=p.age>.85&&(dst<8.8||p.age>3.3);
    if(p.moving){
     let delta=max(.01,hypot(c.x-p.x,c.y+1-p.y,c.z-p.z));
     const a=min(1,t*(21+delta*3.83)/delta);
@@ -224,7 +305,17 @@ function drawCargo(){
     }
     model(f,0,0,0,.73,.66,.73,0x182b45);model(f,0,.12,0,.767,.126,.767,c,7);
     model(f,0,.36,0,.164,.07,.761,c,7);model(f,0,.36,0,.76,.07,.164,c,7);
-    model(f,0,.732,0,.399,.442,.39,c,7,a,.66,.528,ridges)
+    if(k==='gear'){
+       const col=arsenal[p.val].color;
+       model(f,0,.862,0,.442,.579,.443,col,7,a,.527,.627);
+       for(let j=0;j<min(5,ceil(p.rank*.5));j++)model(f,(j-2)*.151,-.129,.374,.096,.176,.046,col,7)
+    }else if(k==='planV'){
+       for(const s of [-1,1]){
+          model(f,s*.144,.982,0,.077,.338,.095,c,7);
+          model(f,0,.982+s*.135,0,.278,.079,.095,c,7)
+       }
+       model(f,0,.638,0,.089,.371,.102,c,7);model(f,.075,.518,0,.181,.083,.102,c,7)
+    }else model(f,0,.732,0,.399,.442,.39,c,7,a,.66,.528,ridges)
    }
    for(let i=0;i<3;i++){
     let q=(sim*1.28+i/3)%1;drops.add(trs(m1,x+.41*sin(i*2.1),y+1.81*q,z+.43*cos(i*2.1),.055,.122,.055),c,7)

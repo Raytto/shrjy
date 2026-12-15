@@ -49,16 +49,22 @@ function carInstruments(c,active,cab,flying){
  deck.classList.toggle('driving',active);deck.classList.toggle('cab',!!cab);
  if(!active)return;
  const m=hypot(c.sp,c.slip||0),v=round(m*3.6);
- const limit=c.def?.speed||[1,20,16,34][c.support]||30;
+ const jet=c.support===3?RigRide.read(c):null;
+ const limit=c.def?.speed||[1,20,33,67][c.support]||30;
  const f=clamp(m/limit/1.34),gear=f*6.91;
  const reverse=c.sp<-.231,skid=c.sliding>.18;
  const letter=flying?'▲':c.rig?'≈':reverse?'R':m<.14?'P':c.style===15?'B':'D'+(floor(gear)+1);
  const fwd=inputY()>.4,boost=fwd&&isDown('ShiftLeft','ShiftRight','turbo');
  let message=flying?round(c.y)+' m':c.rig?'航行':skid?'漂移 '+round(c.sliding*10)/10+'s':c.grounded===false?'腾空':isDown('Space','handbrake')?'手刹':reverse?'倒车':c.brake>.06?'制动':boost?'加速':c.siren?'出勤':v>1?'行驶':'驻车';
  const q=m<.152?.056:c.rig||c.style===15||flying?f:mix(.15+f*.68,.255+.566*(gear-floor(gear)),clamp(gear))+.145*clamp(c.engineLoad||0);
+ if(jet)message+='\n'+jetPower(jet);
+ tripStrip.classList.toggle('throttle',!!jet);
  put('tripGear',letter);put('tripVelocity',v+'');put('tripMode',message);
- tripStrip.classList.toggle('fast',skid||boost);tripStrip.classList.toggle('stop',!c.rig&&(reverse||!skid&&c.brake>.06));
- tripPower.style.transform='scaleX('+clamp(q).toFixed(2)+')'
+ tripStrip.classList.toggle('fast',jet?!!jet.boosting:skid||boost);tripStrip.classList.toggle('stop',!c.rig&&(reverse||!skid&&c.brake>.06));
+ tripPower.style.transform='scaleX('+clamp(jet?jet.throttle||0:q).toFixed(2)+')'
+}
+function jetPower(s){
+ return s?.auto?'自动降落':(s?.boosting?'加速 ':'油门 ')+round(clamp(s?.throttle||0)*100)+'%'
 }
 const impactStrip=$('impactStrip'),impactTime=$('impactTime');
 function impactReadout(g){
@@ -102,7 +108,7 @@ function drawBattleHUD(){
   put('hullName',(c.wyrm?'烬羽 · 天龙':k===2&&W<1280?'阿帕奇直升机':rigs[k]?.name||carNames[c.style])+(hullInWater(c)&&!c.rig?' · 浮航':''));
   put('hullValue',(ratio<.29?'严重受损  ':ratio<.6?'受损  ':'耐久  ')+ceil(c.hull||0)+' / '+c.hullMax);
   fillID('hullFill',ratio);$('hullFill').style.background=ratio<.3?'#ff5e55':ratio<.6?'#ffac36':'#6bdaff';
-  put('speedBox',round(hypot(c.sp,c.slip||0)*3.6)+' km/h'+(flying?'    '+round(c.y)+' m':''))
+  put('speedBox',round(hypot(c.sp,c.slip||0)*3.6)+' km/h'+(flying?'    '+round(c.y)+' m':'')+(k===3?'   '+jetPower(RigRide.read(c)):''))
  }else put('speedBox','');
  if(g.boss){
    put('bossValue',ceil(g.boss.hp)+' / '+g.boss.top);
@@ -111,6 +117,13 @@ function drawBattleHUD(){
  const kit=tool===2;toolReadout(g);
  const dashboard=vehicle&&!vehicle.wyrm&&modeCam===1&&typeof drawCab==='function';
  carInstruments(vehicle,!!vehicle,dashboard,flying);
+ const showPower=dashboard&&vehicle.support===3;
+ $('cockpitPower').hidden=!showPower;
+ if(showPower){
+   const a=RigRide.read(vehicle);
+   put('cockpitPower',jetPower(a));$('cockpitPower').classList.toggle('pushed',!!a?.boosting);
+   $('cockpitPower').style.setProperty('--fraction',round(100*clamp(a?.throttle||0))+'%')
+ }
  $('speedBox').style.visibility=dashboard?'hidden':'';if(dashboard)$('toolTag').hidden=true;
   put('pushLabel',g.pulse>0?g.pulse.toFixed(1)+'s':'震退');
  $('push').classList.toggle('ready',g.pulse===0);put('buildLabel',touchUI&&kit?g.slot===1?'拆除':'旋转':g.slot===1?'武器':'搭建');
@@ -122,6 +135,8 @@ function drawBattleHUD(){
  let line='';
  if(freeCursor)line='鼠标已释放';
  else if(kit)line=touchUI?'点地面搭建 · 点缺口修坝':'左键搭建或补坝　右键拆除　1 返回武器';
+ else if(vehicle?.rig&&vehicle.support===3)line=touchUI?'推拉摇杆调油门　↑ / 降 升降':'W / S 调油门　松手保持　Shift 加速　A / D 转向　空格 / C 升降　F 降落';
+ else if(vehicle?.rig&&vehicle.support===2&&!vehicle.wyrm)line=touchUI?'摇杆飞行　松手悬停　↑ / 降 控制高度':'W 起飞前进　Shift 加速　松手悬停　空格 / C 升降　F 降落';
  else if(vehicle)line=touchUI?flying?'摇杆驾驶　↑ / 降 控制高度':'摇杆驾驶 · 右侧按键离开':flying?'W / S 加减速　A / D 转向　空格 / C 升降　X 视角　F 离开':'WASD 驾驶　Shift 加速　X '+(modeCam?'车外':'车内')+'视角　F 离开';
  else if(sea)line='G 调度载具　N 返回外港　M 城市地图';
  else if(calm&&g.done===0)line=touchUI?'点挑战主动召唤异兽':'WASD 移动　F 上车　M 地图　J 主动开战';
@@ -133,15 +148,91 @@ function drawBattleHUD(){
  else if(g.rides.some(Boolean))line='G 载具调度　T 大坝　N 外港　H 操作';
  else line='Shift 冲刺　E 邀请同行　H 操作';
  if(!freeCursor&&vehicle&&typeof FlightPark!=='undefined')line=FlightPark.hint?.(vehicle)||line;
- put('promptBar',promptText(g,line));
+ let prompt=promptText(g,line);
+ if(touchUI&&nearCar&&!vehicle&&/^F (驾驶|接管)　/.test(prompt)){
+    prompt='点'+$('mobBoard').textContent+'　'+prompt.slice(prompt.indexOf('　')+1)
+ }
+ if(touchUI&&innerWidth<390&&prompt==='摇杆飞行　松手悬停　↑ / 降 控制高度')prompt='松手悬停　↑ 升　降落';
+ put('promptBar',prompt);
  put('centerTip',now<until?notice:g.pickFor>0?g.pickup:g.streak>=3&&g.chainEnd>now?g.streak+' 连击':'');
  put('supportNews',g.tipLeft>0?g.lastSupport:'');
  put('rarity',g.buff>0?'强化弹  +45%   '+ceil(g.buff)+'s':g.espresso>0?'咖啡 +28%　'+ceil(g.espresso)+'s':'');
  put('surge',touchUI&&!playing(g)?'':floodLabel(c));
  raceHud();if(typeof RideEvents!=='undefined')RideEvents.hud();
  put('legendHint',!sea&&g.time<20?'● 敌对　◆ 同伴　● 市民':'');
+ fitActionPrompt();
  impactReadout(g);drawMarkers()
 }
+// Format the final line, including overrides from activities. Recalculate
+// only on a text or layout change; the pulse runs entirely on the compositor.
+function fitActionPrompt(){
+ const box=$('promptBar'),battle=$('battle'),belt=$('belt'),text=box.textContent;
+ const key=[text,$('packToggle')?.classList.contains('packExtra'),innerWidth,innerHeight,touchUI,!!vehicle,modeCam,!!race,paused,hudPause,freeCursor,!!$('centerTip').textContent].join('|');
+ if(key===box.hintLayout&&(!text||box.firstElementChild||!box.classList.contains('actionHint')))return;
+ box.hintLayout=key;
+ box.classList.remove('actionHint','hintHidden','hintStill');
+ box.style.removeProperty('left');
+ if(!text||battle.classList.contains('racing'))return;
+ if(touchUI&&/(?:^|\s)(?:[A-Z]{1,4}\d?|Shift|空格|鼠标|左键|右键)(?:\s|$)/.test(text)){
+   box.classList.add('hintHidden');return
+ }
+ const rect=belt.getBoundingClientRect();
+ if(!rect.height){box.hintLayout='';return}
+ const cx=(rect.left+rect.right)*.5,h=round(rect.height*(text.length<=15?.76:2/3));
+ const base=rect.top-(touchUI?7:11)-h,short=text.length<=15;
+ // Consider only rows adjacent to HUD panels. A phone can fit a short
+ // instruction alongside a control even if the centred position is blocked.
+ const panels=[],rows=[base];
+ if(!touchUI&&innerWidth<740&&!short)rows.push(innerHeight*.5-h-20);
+ for(const id of ['heroTray','armory','stick','fireTouch','leap','descend','mobBoard','mobTalk','centerTip','packToggle']){
+    const el=$(id);if(!el||el.hidden||id==='packToggle'&&!el.classList.contains('packExtra'))continue;
+    const r=el.getBoundingClientRect();
+    if(!r.width||!r.height||r.top>=base+h+4)continue;
+    panels.push(r);rows.push(r.top-h-7)
+ }
+ let top=base,room=0,left=cx,best=-Infinity;
+ const wanted=min(rect.width,h*(short?6.6:touchUI?9.2:13.5));
+ for(const y of rows){
+    if(y>base||y<innerHeight*.535&&(touchUI||y+h>innerHeight*.5-18))continue;
+    let a=9,b=innerWidth-9;
+    for(const r of panels){
+       if(r.bottom<=y-3||r.top>=y+h+3)continue;
+       if(r.left<cx&&r.right>cx){a=b;break}
+       if(r.right<=cx)a=max(a,r.right+6);else b=min(b,r.left-6)
+    }
+    const w=min(rect.width,b-a);
+    if(w<94)continue;
+    const x=clamp(cx,a+min(w,wanted)/2,b-min(w,wanted)/2);
+    const value=min(w,wanted)-(base-y)*.26-abs(x-cx)*.33;
+    if(value>best){best=value;top=y;left=x;room=min(w,2*min(x-a,b-x))}
+ }
+ if(!room){box.classList.add('hintHidden');return}
+ const span=document.createElement('span');
+ let end=0;
+ for(const m of text.matchAll(/(?:^|\s)([A-Z]{1,4}\d?|Shift|空格|左键|右键)(?=\s|$)/g)){
+    const i=m.index+m[0].length-m[1].length;
+    span.append(text.slice(end,i));
+    const tag=document.createElement('strong');tag.textContent=m[1];
+    if(short&&!i)tag.className='actionKey';
+    span.append(tag);end=i+m[1].length
+ }
+ span.append(text.slice(end));box.replaceChildren(span);
+ battle.style.setProperty('--hintHeight',h+'px');
+ battle.style.setProperty('--hintLift',round(rect.bottom-top-h)+'px');
+ box.style.left=round(left)+'px';
+ box.style.setProperty('--hintWidth',floor(room*.956)+'px');
+ const size=clamp(floor(h*(short ? .64 : .467)),12,short?32:21);
+ box.style.setProperty('--hintSize',size+'px');
+ box.classList.add('actionHint');
+ box.classList.toggle('hintStill',paused||hudPause||freeCursor);
+ const width=box.clientWidth-2*parseFloat(getComputedStyle(box).paddingLeft)-2;
+ const fit=floor(size*width/max(1,span.scrollWidth)*10)/10;
+ if(fit<size){
+    if(fit<10.5&&touchUI){box.classList.add('hintHidden');return}
+    box.style.setProperty('--hintSize',fit+'px')
+ }
+}
+
 function bearing(x,z){
  const who=vehicle||player;
  return ['北面','东北','东面','东南','南面','西南','西面','西北'][((round(atan2(x-who.x,-(z-who.z))*4/PI)%8)+8)%8]

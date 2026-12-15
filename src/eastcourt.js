@@ -124,6 +124,7 @@ const EastCourt=(()=>{
    const light=p(0,'trim',-3,-.175,-1.874,5.813,.144,.282,warm,7);
    for(let i=0;i<3;i++)flowerBox(-44.937,B,185.27+2.126*i,1.03,1.478,[0xe0bf8c,0xbf5847],.543);
    const seat=p(0,'bench',-2.985,B+.262,-2.98,3.238,.525,.634,0x9e6d42,51);
+   addOutdoorSeat(seat,-HPI,'下沉庭院 · 内廊',B);
    f(seat,-2.985,B+.824,-3.254,3.238,.646,.129,0xa77c4c,51);
    for(let k=0;k<4;k++)f(seat,-2.985,B+.626+.14*k,-3.175,3.242,.046,.035,0xdba572,51)
  }
@@ -168,6 +169,7 @@ const EastCourt=(()=>{
    flowerBox(-47.721,B,190.901,3.254,.981,[0xc57e61,0xf7de94]);
    // A low timber rest bench by the shrubs.
    const bench=p('bench',-52.83,B+.246,180.174,3.35,.492,.597,iron,5);
+   addOutdoorSeat(bench,0,'下沉庭院 · 林下长椅',B);
    for(let k=0;k<4;k++)f(bench,-52.83,B+.529,179.968+.142*k,3.483,.076,.123,0xb98a54,51)
  }
  // Blue-grey glazing around the southeast corner and the high internal ribbon.
@@ -220,5 +222,12 @@ const EastCourt=(()=>{
  function build(local,grove){
    open();garden();stair();arcade(local);promenade(grove)
  }
- return {inside,build,ribbon};
+ function index(){
+   if(districts.some(d=>d.eastCourt))return;
+   const x=-52,z=180.295;
+   districts.push({id:districts.length,eastCourt:true,name:'软件园 D4 东侧 · 下沉庭院',short:'下沉庭院',
+     x,z,a:-66.12,b:z,h:-2.75,side:1,u:invU(x),v:invV(z),shot:[-68,188.62,7.2,-51,183.7,-1.96,56],
+     hint:'沿台阶下到 B1，花坛和玻璃门后的长椅都可以坐。'})
+ }
+ return {inside,build,ribbon,index};
 })();
