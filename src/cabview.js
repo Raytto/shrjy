@@ -55,8 +55,8 @@ const CabView=(()=>{
  let dialSpeed=-1,dialHealth=-1,dialMode=-1;
  function statusMode(c){
     if(c.rig)return 0;
+    if(reverseGear(c))return 2;
     if(v>1&&(c.drift>.45&&c.sliding>.5||c.sliding>.193&&abs(c.slip||0)>3.93))return 3;
-    if(c.sp<-.21)return 2;
     return brake>.29?1:0
  }
  let A=860,s=1,Tall=false,narrow=false,compact=false,B=0,v=0,hp=1,id=0,
@@ -720,7 +720,7 @@ const CabView=(()=>{
     }
     g.restore()
  }
- function atlas(c){
+ function atlas(c,kmh){
     const g=inkwell,cool=tone(led),warm=tone(edge);
     const flow=clamp(v/(c.def?.speed||[1,20,16,34][c.support])/1.34);
     const test=startBand(c);
@@ -728,10 +728,10 @@ const CabView=(()=>{
     const revs=kind===5||two&&!c.def?.motorbike||air||marine?flow*.78:
        mix(.076+flow*.46,.258+.632*phase,clamp(gear));
     const rpm=max(test,clamp(revs+driveLoad*.122+.006*cos(sim*14.39)));
-    const speed=String(round(v*3.6));
-    const kph=c.sp<-.21?'R':v<.14?'P':id===15?'B':air?'A':'D';
+    const speed=String(kmh);
+    const kph=reverseGear(c)?'R':!kmh?'P':id===15?'B':air?'A':'D';
     const skating=statusMode(c)===3;
-    const stopping=!c.rig&&brake>.29&&c.sp>=-.21;
+    const stopping=!c.rig&&brake>.29&&kph!=='R';
     const inReverse=!c.rig&&kph==='R';
     const alert=hp<.24,drive=skating?'DRIFT':inReverse?'R':stopping?'BRAKE':'';
     const status=skating?'#ffc03f':inReverse?'#8eeaff':stopping?'#ff5838':cool;
@@ -821,7 +821,7 @@ const CabView=(()=>{
        print(g,88,65,marine?String((round(c.a*180/PI)%360+360)%360)+'°':kind===5?round((id===9?c.boom||0:hp)*100)+'%':(c.trip>999?(c.trip*.001).toFixed(2)+' km':round(c.trip||0)+' m'),35,'#f5fcff');
        band(g,15,100,149,10,13,kind===5&&id===9?clamp(c.boom||0):hp,cool)
     }
-    dialSpeed=round(v*3.6);dialMode=statusMode(c);dialHealth=round(hp*100);
+    dialSpeed=kmh;dialMode=statusMode(c);dialHealth=round(hp*100);
     g.restore();
     if(c.rig&&typeof RigRide!=='undefined')RigRide.dials?.(g,c);
     chip.needsUpdate=true;clock=sim;atlasStep++
@@ -1115,8 +1115,8 @@ const CabView=(()=>{
     piece(consoleM,0,0,24,w+14,h+10,11,ink);
     screen(consoleM,0,0,31,w,h,0,128,332,128);
     piece(consoleM,0,h*.5+10,13,w+24,9,57,coal);
-    const warning=hp<.243,stopping=!c.rig&&brake>.25&&c.sp>=-.21;
-    const rev=!c.rig&&c.sp<-.21;
+    const rev=!c.rig&&reverseGear(c);
+    const warning=hp<.243,stopping=!c.rig&&brake>.25&&!rev;
     const revbar=race?max(startBand(c),clamp((v/(c.def?.speed||35)/1.34*6.91)%1+max(0,c.engineLoad||0)*.091)):0;
     const meter=stopping||revbar>.944?red:rev?ice:warning?orange:air?led:edge;
     piece(consoleM,0,h*.5+9,41,w*.592,3.7,3,meter,stopping?1:.589);
@@ -1217,7 +1217,7 @@ const CabView=(()=>{
           piece(deck,x,-21,33,79,92,44,ink);
           piece(deck,x,y+52,53,126,11,35,gold,.72)
        }
-       info(x,y,68,kind===1?.844:kind===6?.864:air?.794:.772,-.091,!c.rig&&kind!==4&&kind!==5&&kind!==6&&c.sp<-.21);
+       info(x,y,68,kind===1?.844:kind===6?.864:air?.794:.772,-.091,!c.rig&&kind!==4&&kind!==5&&kind!==6&&reverseGear(c));
        if(kind===6){
           for(let i=0;i<4;i++){
              piece(deck,x-53+36*i,-46,51,33,25,24,coal);
@@ -1736,7 +1736,7 @@ const CabView=(()=>{
     kind=spec[0];paint=spec[1];led=spec[2];body=spec[3];edge=spec[4];
     two=kind===7;marine=kind===8;air=kind>=9;race=kind===2||id===20||id===21;
     if(two||id===4||race)paint=c.color??paint;
-    sky=uniforms.cycle.value.z;v=c.rig?abs(c.sp||0):hypot(c.sp||0,c.slip||0);
+    sky=uniforms.cycle.value.z;v=vehicleSpeed(c);
     hp=c.hullMax>0?clamp(c.hull/c.hullMax):clamp(1-(c.dmg||0)/26);
     const target=c.rig?clamp((c.roll||0)/(marine?.127:id===18?.216:.61),-1,1):
           clamp((c.turn||0)*2.261,-1,1),stop=clamp((c.brake||0)*6);
@@ -1762,11 +1762,10 @@ const CabView=(()=>{
     B=(Tall?-158:compact?-194:-197)+(id===20?17:id===21?3:two?-17:air?-5:0);
     const pulse=kind===6&&c.siren?(floor(sim*4.12)%2?1:-1)*(.611+.239*cos(sim*21)):0;
     const cy=uniforms.cycle.value;sun.value.set(cy.x,cy.y,hit,pulse);
-    // Mirrors normally tick at 12 Hz. Refresh the same atlas earlier if an
-    // instrument would otherwise lag through a brake, direction or health change.
-    const delta=abs(round(v*3.6)-dialSpeed),age=sim-clock;
+    // Update changed digits immediately. The rear mirror keeps its own cadence.
+    const kmh=speedKmh(v),age=sim-clock;
     if(age>.083||age<0||reset||age>.034&&startBand(c)>.001||statusMode(c)!==dialMode||round(hp*100)!==dialHealth||
-       delta>2||delta&&age>=(touchUI?.046:.029))atlas(c);
+       kmh!==dialSpeed)atlas(c,kmh);
     pane.draw(c,t,reset);
     if(!two)windows(c);
     surround(c);rider(c);

@@ -22,17 +22,47 @@ BUILD = re.search(rb'id="gameVersion"[^>]*>(V[0-9.]+)<', HTML)[1].decode()
 DB = STATE / "visits.sqlite3"
 def open_db():
     return sqlite3.connect(DB, timeout=1.6, isolation_level=None)
+def feedback_key(value):
+    return ''.join(ch for ch in unicodedata.normalize('NFKC',value).casefold()
+                   if not ch.isspace() and unicodedata.category(ch)!='Cf')
+
+def prepare_feedback(con):
+    # V1.4.0 made the body hash unique across the entire site. Rebuild that
+    # constraint atomically, preserving every post, id, timestamp and QA flag.
+    con.execute('BEGIN IMMEDIATE')
+    columns={row[1] for row in con.execute("PRAGMA table_info(feedback)")}
+    legacy=bool(columns) and 'signature_key' not in columns
+    if legacy:
+        con.execute("ALTER TABLE feedback RENAME TO feedback_140")
+    con.execute("""CREATE TABLE IF NOT EXISTS feedback (
+        id INTEGER PRIMARY KEY, content TEXT NOT NULL,
+        signature TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL,
+        content_hash TEXT NOT NULL, device_hash TEXT NOT NULL,
+        version TEXT NOT NULL, qa INTEGER NOT NULL DEFAULT 0,
+        signature_key TEXT NOT NULL,
+        UNIQUE(device_hash, signature_key, content_hash))""")
+    if legacy:
+        con.create_function("normalize_signature",1,feedback_key)
+        con.execute("""INSERT INTO feedback
+            SELECT id,content,signature,created_at,content_hash,device_hash,version,qa,
+                   normalize_signature(signature) FROM feedback_140""")
+        con.create_function("normalize_signature",1,None)
+        con.execute("DROP TABLE feedback_140")
+    con.execute("CREATE INDEX IF NOT EXISTS feedback_device_time ON feedback(device_hash,created_at)")
+    con.execute("CREATE INDEX IF NOT EXISTS feedback_by_content ON feedback(content_hash)")
+    con.execute("""CREATE VIEW IF NOT EXISTS feedback_density AS
+        SELECT f.content, totals.submissions, totals.devices, totals.last_at, f.content_hash
+        FROM (SELECT min(id) first_id, count(*) submissions, count(DISTINCT device_hash) devices,
+                     max(created_at) last_at
+              FROM feedback WHERE qa=0 GROUP BY content_hash) AS totals
+        JOIN feedback AS f ON f.id=totals.first_id""")
+    con.commit()
+
 with closing(open_db()) as con:
     con.executescript("""
       PRAGMA journal_mode=WAL;
       PRAGMA synchronous=NORMAL;
       PRAGMA secure_delete=ON;
-      CREATE TABLE IF NOT EXISTS feedback (
-        id INTEGER PRIMARY KEY, content TEXT NOT NULL,
-        signature TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL,
-        content_hash TEXT NOT NULL UNIQUE, device_hash TEXT NOT NULL,
-        version TEXT NOT NULL, qa INTEGER NOT NULL DEFAULT 0);
-      CREATE INDEX IF NOT EXISTS feedback_device_time ON feedback(device_hash, created_at);
       CREATE TABLE IF NOT EXISTS visits (
         id TEXT PRIMARY KEY, visitor_id TEXT NOT NULL, ip TEXT,
         device TEXT, os TEXT, browser TEXT, version TEXT NOT NULL,
@@ -52,6 +82,7 @@ with closing(open_db()) as con:
        round(avg(CASE WHEN played=1 THEN play_ms END)/1000.,1) avg_play_seconds
        FROM audience GROUP BY day;
     """)
+    prepare_feedback(con)
 def sign(tag, txt):
     return hmac.digest(KEY,(tag+txt).encode('ascii'),'sha256')[:16].hex()
 def valid(tag, val):
@@ -167,12 +198,12 @@ class Web(BaseHTTPRequestHandler):
                 return reply(413,'size')
             if re.search(r'[\x00-\x08\x0b-\x1f\x7f]',content) or re.search(r'[\x00-\x1f\x7f]',signature):
                 return reply(400,'invalid')
-            clean=''.join(ch for ch in unicodedata.normalize('NFKC',content).casefold()
-                          if not ch.isspace() and unicodedata.category(ch)!='Cf')
+            clean=feedback_key(content)
             if not clean:
                 return reply(400,'empty')
-            # Retain the original wording and line breaks. The display name is
-            # optional and changing it cannot cause a repeated idea to be stored.
+            author=feedback_key(signature)
+            if not author:
+                signature=''
             normalized=hashlib.sha256(clean.encode('utf-8')).hexdigest()
             jar=SimpleCookie()
             jar.load(self.headers.get('Cookie',''))
@@ -189,7 +220,8 @@ class Web(BaseHTTPRequestHandler):
                                (data['visit'][:24],visitor,now-172800)).fetchone()
                 if not page:
                     status=(403,'session')
-                elif c.execute('SELECT 1 FROM feedback WHERE content_hash=?',(normalized,)).fetchone():
+                elif c.execute('SELECT 1 FROM feedback WHERE device_hash=? AND signature_key=? AND content_hash=?',
+                               (device,author,normalized)).fetchone():
                     status=(200,'duplicate')
                 else:
                     times=c.execute('SELECT created_at FROM feedback WHERE device_hash=? AND created_at>? '
@@ -197,8 +229,8 @@ class Web(BaseHTTPRequestHandler):
                     if len(times)>=10:
                         status=(429,'limited',max(1,times[9][0]+600-now))
                     else:
-                        c.execute('INSERT INTO feedback(content,signature,created_at,content_hash,device_hash,version,qa) '
-                                  'VALUES(?,?,?,?,?,?,?)',(content,signature,now,normalized,device,page[0],page[1]))
+                        c.execute('INSERT INTO feedback(content,signature,created_at,content_hash,device_hash,version,qa,signature_key) '
+                                  'VALUES(?,?,?,?,?,?,?,?)',(content,signature,now,normalized,device,page[0],page[1],author))
                         status=(201,'saved')
                 c.commit()
             return reply(*status)

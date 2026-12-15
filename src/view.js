@@ -48,14 +48,14 @@ function carInstruments(c,active,cab,flying){
  const deck=$('battle');
  deck.classList.toggle('driving',active);deck.classList.toggle('cab',!!cab);
  if(!active)return;
- const m=hypot(c.sp,c.slip||0),v=round(m*3.6);
+ const m=vehicleSpeed(c),v=speedKmh(m);
  const jet=c.support===3?RigRide.read(c):null;
  const limit=c.def?.speed||[1,20,33,67][c.support]||30;
  const f=clamp(m/limit/1.34),gear=f*6.91;
- const reverse=c.sp<-.231,skid=c.sliding>.18;
- const letter=flying?'▲':c.rig?'≈':reverse?'R':m<.14?'P':c.style===15?'B':'D'+(floor(gear)+1);
+ const reverse=reverseGear(c),skid=c.sliding>.18;
+ const letter=flying?'▲':c.rig?'≈':reverse?'R':v===0?'P':c.style===15?'B':'D'+(floor(gear)+1);
  const fwd=inputY()>.4,boost=fwd&&isDown('ShiftLeft','ShiftRight','turbo');
- let message=flying?round(c.y)+' m':c.rig?'航行':skid?'漂移 '+round(c.sliding*10)/10+'s':c.grounded===false?'腾空':isDown('Space','handbrake')?'手刹':reverse?'倒车':c.brake>.06?'制动':boost?'加速':c.siren?'出勤':v>1?'行驶':'驻车';
+ let message=flying?round(c.y)+' m':c.rig?'航行':skid?'漂移 '+round(c.sliding*10)/10+'s':c.grounded===false?'腾空':isDown('Space','handbrake')?'手刹':reverse?'倒车':c.brake>.06?'制动':boost?'加速':c.siren?'出勤':v>0?'行驶':'驻车';
  const q=m<.152?.056:c.rig||c.style===15||flying?f:mix(.15+f*.68,.255+.566*(gear-floor(gear)),clamp(gear))+.145*clamp(c.engineLoad||0);
  if(jet)message+='\n'+jetPower(jet);
  tripStrip.classList.toggle('throttle',!!jet);
@@ -109,7 +109,7 @@ function drawBattleHUD(){
   put('hullName',(c.wyrm?'烬羽 · 天龙':touchUI&&k===2?'阿帕奇':touchUI&&k===3?'隼翼':k===2&&W<1280?'阿帕奇直升机':rigs[k]?.name||carNames[c.style])+(hullInWater(c)&&!c.rig?' · 浮航':''));
   put('hullValue',(ratio<.29?'严重受损  ':ratio<.6?'受损  ':'耐久  ')+ceil(c.hull||0)+' / '+c.hullMax);
   fillID('hullFill',ratio);$('hullFill').style.background=ratio<.3?'#ff5e55':ratio<.6?'#ffac36':'#6bdaff';
-  put('speedBox',round(hypot(c.sp,c.slip||0)*3.6)+' km/h'+(flying?'    '+round(c.y)+' m':'')+(k===3?'   '+jetPower(RigRide.read(c)):''))
+  put('speedBox',speedKmh(vehicleSpeed(c))+' km/h'+(flying?'    '+round(c.y)+' m':'')+(k===3?'   '+jetPower(RigRide.read(c)):''))
  }else put('speedBox','');
  if(g.boss){
    put('bossValue',ceil(g.boss.hp)+' / '+g.boss.top);

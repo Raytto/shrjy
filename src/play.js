@@ -62,6 +62,10 @@ function choose(id){
  lifting=.78;tool=id;cool=0;sfx('click');tipTime=now+4;syncUI()
 }
 function put(k,t){let a=$(k);if(a.textContent!==t)a.textContent=t}
+// Vehicle telemetry is in metres per second. Sideways motion counts in a slide.
+function vehicleSpeed(c){return c.rig?abs(c.sp||0):hypot(c.sp||0,c.slip||0)}
+function speedKmh(mps){return round(mps*3.6)}
+function reverseGear(c){return c.sp<=-.5/3.6}
 function syncUI(){
  $('hud').classList.toggle('touch',touchUI);
  $('hud').hidden=!!director||mutedUI;
@@ -94,8 +98,8 @@ function drawHUD(){
  if(frame%5===1||frame<3){checkGoals();closestActors();syncUI()}
  let message='';
  if(vehicle){
-   const v=round(hypot(vehicle.sp,vehicle.slip||0)*3.6);
-   put('speed',String(v).padStart(3,'0'));put('gear',vehicle.sp<-1?'R':v>0?'D':'P');$('rpm').style.width=min(100,v/1.19)+'%';
+   const v=speedKmh(vehicleSpeed(vehicle));
+   put('speed',String(v).padStart(3,'0'));put('gear',reverseGear(vehicle)?'R':v>0?'D':'P');$('rpm').style.width=min(100,v/1.19)+'%';
    message=touchUI&&vehicle.rig&&typeof RigRide!=='undefined'?RigRide.hint(vehicle):vehicle.rig?(rigs[vehicle.support].name+' · 耐久 '+ceil(vehicle.hull)+(vehicle.support>=2?'　空格上升 / C 下降':'')+'　E 离开'):vehicle.passenger?vehicle.passenger.name+(vehicle.trip>12?'  ·  下车完成接送':'  ·  再开 '+ceil(12-vehicle.trip)+' 米'):touchUI?'摇杆转向 · 向上推过边缘加速':'W / S 加减速　空格 手刹　点击破坏　X 视角';
    if(typeof FlightPark!=='undefined')message=FlightPark.hint?.(vehicle)||message;
  }else if(tool===2&&zone==='dam'&&out>0)message='对准缺口修补坝面 · 也可在下游筑墙';

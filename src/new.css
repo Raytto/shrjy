@@ -848,3 +848,14 @@ body.casting>:not(#world):not(#sheet){visibility:hidden!important}
 #sheet #ideaSend{flex-shrink:0;min-width:118px;min-height:44px;padding:9px 16px;border:0;color:#16222c;background:#ffca51;border-radius:8px;font-size:15px;font-weight:900}
 #sheet #ideaForm button:disabled{opacity:.52;cursor:default}
 @media(max-height:520px){#sheet #ideaForm{padding:12px 15px}#ideaForm label{margin:5px 0}#sheet #ideaForm textarea{height:76px;min-height:72px}#sheet #ideaNote{margin:6px auto}#sheet #ideaForm input{height:34px}#sheet #ideaSend{min-height:35px;padding:7px 11px}}
+
+#sheet.mobileAdvice{display:grid;place-items:center;padding:10px;background:#06101b99}
+#sheet.mobileAdvice section{margin:auto;width:min(340px,90vw);box-sizing:border-box;background:linear-gradient(145deg,#1a3346,#0a1425 82%);border:1px solid #a6d5f449;border-radius:16px;padding:clamp(12px,4vmin,24px);text-align:center;box-shadow:0 16px 60px #02071088;color:white}
+#sheet.mobileAdvice svg{color:var(--gold);display:block;margin:0 auto}
+#sheet.mobileAdvice h2{font-size:clamp(19px,5.7vmin,24px);margin:12px 0 6px;line-height:1.22;letter-spacing:0}
+#sheet.mobileAdvice p{color:#bfcee1;font-size:14px;line-height:1.5;margin:0 0 19px}
+#sheet.mobileAdvice div{display:flex;gap:10px}
+#sheet.mobileAdvice button{flex:1;min-width:0;padding:9px 1px;min-height:46px;touch-action:manipulation;border-radius:8px;border:1px solid #c6e1ff4d;background:#26394e;color:#f5f8ff;font-size:16px;font-weight:800;cursor:pointer}
+#sheet.mobileAdvice button:first-child{color:#122033;background:var(--gold)}
+#sheet.mobileAdvice button:active{filter:brightness(.85)}
+@media(max-height:242px){#sheet.mobileAdvice svg{display:none}}

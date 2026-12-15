@@ -36,6 +36,13 @@ function resumeGame(){
  // nested inventory, map or lift keeps the cursor available for UI controls.
  hudPause=false;closeSheet(true)
 }
+function mobileAdvice(){
+ if($('mobileTip').hidden&&!(touchUI&&navigator.maxTouchPoints>0))return;
+ openSheet('mobileAdvice','<section role="dialog" aria-modal="true" aria-labelledby="mobileTitle">'+
+   '<svg aria-hidden="true" viewBox="0 0 54 40" width="54" height="40" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2.6"><rect x="3" y="2" width="48" height="30" rx="4"/><path d="M27 32v6M16 38h22M9 25h36M15 18l8-8 5 5 4-4 7 7"/></svg>'+
+   '<h2 id="mobileTitle">建议PC浏览器体验</h2><p>手机也能玩，横屏视野更宽。</p>'+
+   '<div><button type="button" data-go="resume">要得</button><button type="button" data-go="resume">不要管我</button></div></section>')
+}
 function homeScreen(){
  openSheet('home','<div class="brandHome"><svg><use href="#i-wave"/></svg>PARK GUARDIANS <small>成都</small></div>'+
  '<div class="homeActions"><button class="cityHome" data-go="tour"><svg><use href="#i-play"/></svg>看演示 <small>42 s</small></button><button class="cityHome" data-go="atlas"><svg><use href="#i-pin"/></svg>天府导览 <small>'+districts.length+' 站</small></button></div><div class="homeBody"><div class="issue"><i></i>成都 · 天府软件园　 /　 SEASON 01</div>'+

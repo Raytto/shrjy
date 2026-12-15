@@ -259,12 +259,12 @@ body.cup-driving #hud.touch #mobile #leap{right:calc(max(14px,env(safe-area-inse
    if(hide||typeof paused!=='undefined'&&paused){release();return}
    if(gasID!==null){pressed.add('gas');pressed.add('turbo')}
    const time=r.time||0,lap=r.lap||1,pos=r.place||1;
-   const velocity=Math.abs(me.speed??r.car.sp),speed=Math.round(velocity*3.6);
+   const speed=speedKmh(Math.abs(me.speed??r.car.sp));
    const f=Math.max(0,Math.min(1,me.progress/route.length-(lap-1)));
    text(ui.rank,String(pos));text(ui.total,'/ '+r.riders.length);
    text(ui.lap,String(lap));text(ui.clock,clockTime(time));
    text(ui.split,r.lastLap?'上圈 '+clockTime(r.lastLap):'环球飞环');
-   text(ui.best,'极速 '+Math.round(r.best*3.6));
+   text(ui.best,'极速 '+speedKmh(r.best));
    if(ui.speed.textContent!==String(speed)){
      text(ui.speed,String(speed));
      const a=Math.min(1,speed/200)*250;

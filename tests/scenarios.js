@@ -126,6 +126,24 @@ window.runRegression = (() => {
     expect(vehicle === c && followBack && modeCam === 0, 'Entering a vehicle must retain follow view');
     click(toggle); draw();
     expect(!followBack && modeCam === 1, 'Switch to cab view');
+    // Inspect the number actually drawn on the instrument texture, including
+    // changes of only one km/h between two renders at the same simulation time.
+    const ink = CanvasRenderingContext2D.prototype, paint = ink.fillText;
+    const before = {sp:c.sp,slip:c.slip}, hidden=mutedUI;
+    let shown;
+    try {
+      mutedUI=false;
+      ink.fillText=function(value,x,y,...other){
+        if (this.canvas.width===512 && x===165 && y===63) shown=Number(value);
+        return paint.call(this,value,x,y,...other);
+      };
+      for(const [speed,slide,want,r] of [[20,15,90,false],[8,0,29,false],[8.25,0,30,false],[-.25,0,1,true],[-5,0,18,true],[5,0,18,false],[0,0,0,false]]){
+        c.sp=speed;c.slip=slide;drawCab(c);
+        expect(shown===want && speedKmh(vehicleSpeed(c))===want && reverseGear(c)===r,'Vehicle dial '+speed+' / '+slide+' got '+shown);
+      }
+    } finally {
+      ink.fillText=paint;Object.assign(c,before);mutedUI=hidden;
+    }
     board(); draw();
     expect(!vehicle && !followBack && modeCam === 0, 'Leave vehicle in first person');
     tap('KeyX');
@@ -731,6 +749,17 @@ window.runRegression = (() => {
       const {el,x,y}=target(id);
       pointer(el,'pointerdown',x,y); pointer(el,'pointerup',x,y);
     };
+    const initialTip=$('mobileTip').hidden;
+    $('mobileTip').hidden=false;
+    for(const [i,title] of ['要得','不要管我'].entries()){
+      mobileAdvice();draw();
+      expect(paused && gate==='mobileAdvice' && $('mobileTitle').textContent==='建议PC浏览器体验','Mobile prompt');
+      const b=$('sheet').querySelectorAll('button')[i];
+      expect(b.textContent===title,'Mobile choice '+title);
+      click(point(b).el);draw();
+      expect(!gate && !paused && $('sheet').hidden,'Mobile continue '+title);
+    }
+    $('mobileTip').hidden=initialTip;
     pointer(canvas,'pointerdown',W/2,H/2); pointer(canvas,'pointercancel',W/2,H/2);
     draw();
     expect(touchUI && !mouseMode, 'Did not switch to touch');

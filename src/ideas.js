@@ -10,7 +10,7 @@ const Ideas=(()=>{
   if(!guard||guard.ended||gate!=='pause'&&!hudPause)return;
   source=gate;
   const hosted=typeof window.submitParkIdea==='function';
-  const note=hosted?'相同内容只收录一次。每台设备 10 分钟内最多提交 10 条。':'当前为离线版。请在游戏网页版提交，草稿仅保留在本页。';
+  const note=hosted?'同一设备、同一署名的相同建议只收一次。匿名按设备去重。每台设备 10 分钟最多 10 条。':'当前为离线版。请在游戏网页版提交，草稿仅保留在本页。';
   openSheet('ideas','<section id="ideaForm" class="window" role="dialog" aria-modal="true" aria-label="提出建议和脑洞">'+
    '<header><h2>提出建议和脑洞</h2><button type="button" id="ideaBack" aria-label="关闭反馈">×</button></header>'+
    '<label for="ideaText">想在这座城里玩什么？ <small>必填</small><span id="ideaMeter"></span></label>'+
@@ -43,7 +43,7 @@ const Ideas=(()=>{
    busy(false);
    if(res.status==='saved'||res.status==='duplicate'){
     text=box.value='';changed();reply.dataset.ok='1';
-    reply.textContent=res.status==='saved'?'已收到，谢谢你的脑洞！':'这条建议已经收录，无需重复提交。';
+    reply.textContent=res.status==='saved'?'已收到，谢谢你的脑洞！':'你已经提交过这条建议了。';
     sfx('chime',.45);back.focus();return
    }
    const msgs={limited:'提交有点快，'+Math.max(1,Math.ceil((res.retry||600)/60))+' 分钟后再试。',size:'内容较长，请缩短后重试。',

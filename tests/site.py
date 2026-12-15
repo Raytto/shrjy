@@ -92,22 +92,25 @@ def main():
         check(suggest('空','',Cookie=''),403,'session')
         assert suggest('空',Origin='https://example.invalid').status==403
         check(suggest('建议在桥下\n放一艘小船。'),201,'saved')
-        check(suggest('\n建议在桥下 放一艘小船。 ','重名'),200,'duplicate')
+        check(suggest('\n建议在桥下 放一艘小船。 ','\u200b'),200,'duplicate')
         check(suggest('  Ｄ４增加花园  ','  玩家  '),201,'saved')
-        check(suggest('d4 增加花园'),200,'duplicate')
-        for i in range(8):
+        check(suggest('d4 增加花园',' 玩 家 '),200,'duplicate')
+        check(suggest('D4增加花园','同机玩家乙'),201,'saved')
+        for i in range(7):
             check(suggest('场景'+str(i)),201,'saved')
-        check(suggest('桥上摆摊'),429,'limited')
+        check(suggest('桥上摆摊','换名不增加额度'),429,'limited')
         _,next_page=get('/')
         check(suggest('桥上摆摊',proof=next_page),429,'limited')
         with closing(sqlite3.connect(env["DB"])) as db:
             rows=db.execute('SELECT content,signature,qa FROM feedback ORDER BY id').fetchall()
             assert len(rows)==10 and rows[0]==('建议在桥下\n放一艘小船。','',1)
             assert rows[1]==('Ｄ４增加花园','玩家',1)
+            assert not db.execute('SELECT * FROM feedback_density').fetchall()
             before=cookie
             cookie=''
             _,other=get('/')
-            check(suggest('Ｄ４增加花园',proof=other),200,'duplicate')
+            check(suggest('Ｄ４增加花园','玩家',proof=other),201,'saved')
+            check(suggest('d4增加 花园','玩家',proof=other),200,'duplicate')
             check(suggest('桥上摆摊',proof=other),201,'saved')
             check(suggest('测试',proof=next_page),403,'session')
             cookie=before
@@ -115,8 +118,23 @@ def main():
             db.commit()
             check(suggest('十分钟后再来',proof=next_page),201,'saved')
             check(suggest('继续提交',proof=next_page),429,'limited')
-            assert db.execute("SELECT count(*) FROM feedback").fetchone()[0]==12
-        print("PASS: required feedback, optional name, Unicode deduplication, persisted rolling device limit")
+            assert db.execute("SELECT count(*) FROM feedback").fetchone()[0]==13
+            # Distinguish devices and signed contributors, excluding QA.
+            db.execute('UPDATE feedback SET qa=0 WHERE id IN (2,3)')
+            db.commit()
+            assert db.execute("SELECT submissions,devices FROM feedback_density WHERE submissions>1").fetchall()==[(3,2)]
+        with closing(sqlite3.connect(':memory:',isolation_level=None)) as old:
+            old.executescript("""CREATE TABLE feedback (
+              id INTEGER PRIMARY KEY,content TEXT,signature TEXT,created_at INTEGER,
+              content_hash TEXT UNIQUE,device_hash TEXT,version TEXT,qa INTEGER);
+              CREATE INDEX feedback_device_time ON feedback(device_hash,created_at);
+              INSERT INTO feedback VALUES(17,'天台','Ａ b',131,'123','abc','V1.4.0',0);""")
+            env['prepare_feedback'](old)
+            env['prepare_feedback'](old)
+            assert old.execute('SELECT * FROM feedback').fetchone()==(17,'天台','Ａ b',131,'123','abc','V1.4.0',0,'ab')
+            old.execute("INSERT INTO feedback VALUES(18,'天台','ab',141,'123','def','V1.4.1',0,'ab')")
+            assert old.execute("SELECT submissions,devices FROM feedback_density").fetchone()==(2,2)
+        print("PASS: signature + device + body uniqueness, feedback density, upgrade, device rate limit")
         print("PASS: entry, last build, visit duration, stale update, isolated QA, returning browser")
 
 

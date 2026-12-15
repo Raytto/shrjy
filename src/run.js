@@ -55,11 +55,11 @@ function loop(stamp){
 }
 window.siegeBoot(90,'生成建筑和街区');await window.siegePaint();
 difficulty=1;beginGame(false,0,true);closeSheet(false);leaveLook(false);
-if(touchUI)toast("建议横屏游玩",4);
 window.siegeBoot(96,'准备光照和音效');await window.siegePaint();
 display(.015);TownSound.warm();
 window.siegeBoot(100,'街区就绪');await window.siegePaint();
 $('splash').hidden=true;
+mobileAdvice();
 requestAnimationFrame(loop);
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){suspendInput();if(ac)ac.suspend().catch(()=>{})}

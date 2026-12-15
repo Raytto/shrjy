@@ -180,7 +180,7 @@ function raceHud(){
  put('killcount',(r.index+1)+' / '+s.points.length);
  fillID('waveProgress',r.index/s.points.length);
  put('runTime',r.time.toFixed(2)+'s');put('record',bestTime?'最佳 '+bestTime.toFixed(2):'金牌 '+s.gold+'s');
- put('speedBox',vehicle?round(abs(vehicle.sp)*3.6)+' km/h'+(r.slip>.51?'　漂移 '+floor(r.drift)+' m':r.air>.3?'　腾空 '+r.air.toFixed(1)+' s':''):'');
+ put('speedBox',vehicle?speedKmh(vehicleSpeed(vehicle))+' km/h'+(r.slip>.51?'　漂移 '+floor(r.drift)+' m':r.air>.3?'　腾空 '+r.air.toFixed(1)+' s':''):'');
  const miss=r.off>1.15||r.miss>.87||r.slow>4.5;
  put('promptBar',!vehicle?'F 重新上车　R 回上个检查点':miss?'R 回到赛道　计时增加 2 秒':!r.started?touchUI?'前推摇杆起步':'W 起步　Shift 加速　空格 手刹':touchUI?'通过光门，点复位回上一个检查点':'Shift 加速　空格 手刹　R 复位　U 路线');
  if(r.split>0&&r.tip)put('centerTip',r.tip);
@@ -205,7 +205,7 @@ function circuit(t){
  if(!c||c.rig)return;
  if(!r.started&&abs(c.sp)>.82){r.started=true;sfx('click')}
  if(!r.started)return;
- r.best=max(r.best,abs(c.sp));
+ r.best=max(r.best,vehicleSpeed(c));
  if(r.time<360&&r.ghost.length<=r.time*5){const tick=floor(r.time*5);r.ghost[tick]=[c.x,c.z];}
  r.slip=c.sliding||0;r.drift=max(r.drift,c.drift||0);
  if(!c.grounded&&c.vy>-13){r.air+=t;r.airTime+=t;if(r.air>.264)r.wasAir=true}
@@ -337,7 +337,7 @@ function raceTags(){
     a.fillStyle='#071d2de3';a.beginPath();a.roundRect(x,y0,w,85,13);a.fill();
     a.fillStyle=r.medal===2?'#ffca52':'#7af4d8';a.beginPath();a.roundRect(x+14,y0+10,5,65,3);a.fill();
     worldText(r.row.name+'　'+medals[r.medal]+'　 '+r.time.toFixed(2)+' s',center+4,y0+33,'#ffe582',W<420?17:20);
-    worldText('极速 '+round(r.best*3.6)+' km/h　漂移 '+floor(r.drift)+' m　'+(r.faster?'本场最佳':'最佳 '+bestTime.toFixed(2)+'s'),center+5,y0+61,'#a6f5f6',13);
+    worldText('极速 '+speedKmh(r.best)+' km/h　漂移 '+floor(r.drift)+' m　'+(r.faster?'本场最佳':'最佳 '+bestTime.toFixed(2)+'s'),center+5,y0+61,'#a6f5f6',13);
     a.restore();return
  }
  const r=race,c=vehicle||player;
