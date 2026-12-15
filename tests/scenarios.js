@@ -70,8 +70,20 @@ window.runRegression = (() => {
           'Blocked or misrouted door ' + [sign,dx,player.x,player.z]);
       }
     }
-    stand(courtStart.x, .045, courtStart.z);
-    return {passages: 6, peak: ramp.peak};
+    const snack = parkStops.find(p => p.kind === 'snack' && p.title.includes('D4'));
+    expect(liveStop(snack) && !civicSigns[536], 'D4 snack shelf must work without its former sign');
+    stand(snack.px, floorAt(snack.px,.25,snack.pz), snack.pz, atan2(snack.x-snack.px,snack.pz-snack.z));
+    guard.hp = guard.maxHP - 23;
+    guard.ward = guard.maxWard - 10;
+    closestActors();
+    expect(nearestStop() === snack, 'Snack shelf must be reachable');
+    tap('KeyE');
+    expect(guard.hp === guard.maxHP - 7 && guard.ward === guard.maxWard - 2 &&
+      guard.pocketSnack === 1 && stationCD(snack) > 0, 'D4 snack pickup, healing and cooldown');
+    tap('KeyE');
+    expect(guard.hp === guard.maxHP - 7, 'Extra pickup during restock');
+    beginGame();
+    return {passages: 6, peak: ramp.peak, snack: true};
   }
 
   function cameraMode() {
