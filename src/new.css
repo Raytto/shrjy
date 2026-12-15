@@ -486,7 +486,7 @@
 @media(max-width:575px),(max-height:520px){#metroPanel header{padding:6px 9px}#metroPanel strong{font-size:16px}#metroDeck{padding:9px}#metroPanel button{padding:6px;font-size:12px}#metroTrace,#metroAct{font-size:10px}#metroTrace{gap:0}#metroPanel #metroGo{min-width:90px}}
 
 #battle:not(.handheld) #rest{transform:none}
-#battle #rest #nextWave{position:fixed;left:50%;top:clamp(10px,1.85vh,20px);transform:translateX(-50%);background:#ff8a29;color:#201508;border:1px solid #ffb560;box-shadow:0 3px 10px #1b100742,inset 0 1px #ffffff24;border-radius:6px;font-size:14px;font-weight:900;padding:0 22px;white-space:nowrap;line-height:32px;min-height:0;letter-spacing:.5px}
+#battle #rest #nextWave{position:fixed;font-variant-numeric:tabular-nums;left:50%;top:clamp(10px,1.85vh,20px);transform:translateX(-50%);background:#ff8a29;color:#201508;border:1px solid #ffb560;box-shadow:0 3px 10px #1b100742,inset 0 1px #ffffff24;border-radius:6px;font-size:14px;font-weight:900;padding:0 22px;white-space:nowrap;line-height:32px;min-height:0;letter-spacing:.5px}
 #battle #rest #learn{position:fixed;top:calc(clamp(10px,1.85vh,20px) + 41px);left:50%;transform:translateX(-50%);padding:4px 10px}
 @media(max-width:900px),(max-height:500px){#battle #rest #nextWave{top:10px;font-size:12px;line-height:27px;padding:0 14px}#battle #rest #learn{top:46px;font-size:10px}}
 @media(max-width:640px){#battle #rest #nextWave{top:58px;font-size:12px;line-height:26px;padding:0 14px}#battle #rest #learn{top:91px;max-width:96vw;white-space:normal}}
@@ -730,3 +730,16 @@ body:has(#sheet:not([hidden])) #battle:not(.racing) #promptBar.actionHint{animat
 @media(prefers-reduced-motion:reduce){
  #battle:not(.racing) #promptBar.actionHint{animation:none}
 }
+
+#battle #rest #nextWave.imminent{color:#fff;background:#a33612;box-shadow:0 0 0 2px #ffbf66,0 3px 10px #190e006e}
+@media(max-width:1050px),(max-height:500px){
+ #battle #rest #nextWave,#battle #rest:has(#learn:not([hidden])) #nextWave{font-size:13px;padding:0 12px;letter-spacing:0}
+}
+@media(max-width:760px){
+ #battle #rest #nextWave,#battle #rest:has(#learn:not([hidden])) #nextWave{font-size:12px;padding:0 8px}
+}
+
+@media (orientation:landscape) and (max-width:660px) and (max-height:420px){
+ #battle.handheld.cab #rest #learn{box-sizing:border-box;min-width:0;max-width:calc(100vw - 324px);font-size:10px;line-height:1.26;padding:4px 6px;gap:4px}
+}
+

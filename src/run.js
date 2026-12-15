@@ -2,7 +2,7 @@ window.siegeBoot(73,'加载地标和材质');
 initDistrictTextures();
 window.siegeBoot(82,'铺设道路和河流');
 initTerrain();ridgeLine();
-function simulate(t){
+function simulate(t,elapsed=t){
  if(Subway.active())return Subway.step(t);
  if(gate==="home"){sim+=t;now+=t;return}
  if(paused||hudPause)return;
@@ -11,7 +11,7 @@ function simulate(t){
  cool=max(0,cool-t);if(!director)tickInput(t);
  const s=slow?t*.26:t;
  sim+=s;
- PlazaFlocks.tick();flyEffects(s);updateVortex(s);Interior.flush();updateFalls(s);simulateFlow(s);carMotion(s);if(typeof VehicleAssist!=='undefined')VehicleAssist.tick(s);walkTown(s);controlHero(s);tickDiving(s);circuit(t);if(guard)battleTick(s);else if(!director){if(vehicle?.rig||libre.ready.some(x=>x>0))fleetTick(s);if(vehicle?.rig)smokeDamage(vehicle,s)}
+ PlazaFlocks.tick();flyEffects(s);updateVortex(s);Interior.flush();updateFalls(s);simulateFlow(s);carMotion(s);if(typeof VehicleAssist!=='undefined')VehicleAssist.tick(s);walkTown(s);controlHero(s);tickDiving(s);circuit(t);if(guard)battleTick(s,elapsed);else if(!director){if(vehicle?.rig||libre.ready.some(x=>x>0))fleetTick(s);if(vehicle?.rig)smokeDamage(vehicle,s)}
  if(typeof GarageWear!=='undefined')GarageWear.step(s);if(typeof Streetscape!=='undefined')Streetscape.tick(s);
  Secrets.tick(s);
  if(typeof courtTick==='function')courtTick(s);
@@ -30,8 +30,8 @@ function display(t){
  if(typeof northGateDraw==="function")northGateDraw();
  Interior.draw();render();drawHand();drawHUD();if(frame%6===1)updateSound();updateSites()
 }
-function stepGame(t,paint=true){
- const n=max(1,ceil(t*60));for(let k=0;k<n;k++)simulate(t/n);
+function stepGame(t,paint=true,elapsed=t){
+ const n=max(1,ceil(t*60));for(let k=0;k<n;k++)simulate(t/n,elapsed/n);
  if(paint)display(t)
 }
 let lastHudPaint=-1e4;
@@ -40,7 +40,7 @@ function loop(stamp){
  const start=performance.now(),raw=stamp-prev,t=min(.0833,max(.00001,raw*.001));prev=stamp;
  if(gate==='club'&&!capturing){Club.step(t);return}
  if(viewer&&!capturing){viewer.t+=t;sim+=t;display(t)}else if(!paused&&!capturing){
-   if(!hudPause||Subway.active())stepGame(t);
+   if(!hudPause||Subway.active())stepGame(t,true,clamp(raw*.001,0,.5));
    else if(stamp-lastHudPaint>=120){lastHudPaint=stamp;display(0)}
  }
  budgetTick(raw,performance.now()-start);

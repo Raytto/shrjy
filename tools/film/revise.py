@@ -6,11 +6,11 @@ from pathlib import Path as P
 from encode import sha, read, put, verify
 
 KIT=P(__file__).resolve().parent
-TAKES=[35,10,2,25,18,27,9,1,36]
+TAKES=[35,10,2,25,18,27,9,1,36,15,16,32,33]
 STAMP={3,4,6,20,21,22,23}
 # Similar target size to the sample, with more room for fast camera motion.
-RATE={1:4280,2:3930,3:2920,4:2920,6:2950,9:4820,10:5000,18:4140,
-      20:5330,21:5330,22:5330,23:5330,25:4590,27:2720,35:6730,36:4710}
+RATE={1:4280,2:3930,3:2920,4:2920,6:2950,9:4820,10:5000,15:5750,16:4290,18:4140,
+      20:5330,21:5330,22:5330,23:5330,25:4590,27:2720,32:4220,33:5560,35:6730,36:4710}
 NAME={'p':'portrait','w':'landscape'}
 WIDTH={'p':1080,'w':1920}
 HEIGHT={'p':1920,'w':1080}
@@ -128,6 +128,10 @@ class Production:
             if i==10:
                 detail=next((json.loads(l) for l in log.splitlines() if l.lstrip().startswith('{') and '"hull"' in l and '"peak"' in l),None)
                 require(detail and detail['live'] and detail['peak']>90 and detail['hull']<.999,token+' impact')
+            if i in (32,33):
+                report=next((json.loads(l) for l in log.splitlines() if l.lstrip().startswith('{') and '"air9"' in l),None)
+                require(report and report['gl']==0 and report['shots']>0 and report['damage']>0
+                    and report['hull']>0 and report['rig']==i-30,token+' air support')
             if i==18:require(final[4]>=4 and final[6]>0,token+' facade')
             if i==25:require('[100,"switch",1' in log and final[5]>0,token+' challenge')
             if i==27:require('"picked"' in log,token+' upgrade')

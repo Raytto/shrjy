@@ -1,19 +1,40 @@
-// Folded curtain walls and roofs. A unit triangular face is transformed by three actual corners.
-// Each facet belongs to a breakable wall so tilted glass, edge trim and roof share one lifetime.
-
+// Folded curtain walls and roofs. One closed prism per breakable triangle.
+// Each face uses its own normal and UVs. End faces share the section treatment
+// of ordinary box walls. No secondary instances or unowned back faces.
 function faceBatch(){
- const a=new T.BufferGeometry();
- a.setAttribute('position',new T.BufferAttribute(new Float32Array([0,0,0,1,0,0,.5,1,0]),3));
- a.setAttribute('normal',new T.BufferAttribute(new Float32Array([0,0,1,0,0,1,0,0,1]),3));
- a.setAttribute('uv',new T.BufferAttribute(new Float32Array([0,0,1,0,.5,1]),2));
- const mat=solidMat.clone();mat.uniforms=uniforms;mat.side=T.DoubleSide;
+ const a=new T.BufferGeometry(),p=[],n=[],uv=[],index=[];
+ const corners=[[0,0],[1,0],[.5,1]];
+ function vertex(i,z,x,y,w){
+    const [u,v]=corners[i];p.push(u,v,z);n.push(x,y,w);uv.push(u,v)
+ }
+ for(let i=0;i<3;i++)vertex(i,.5,0,0,1);
+ for(let i=0;i<3;i++)vertex(i,-.5,0,0,-1);
+ index.push(0,1,2,5,4,3);
+ for(let i=0;i<3;i++){
+   const j=(i+1)%3,k=p.length/3;
+   const x=corners[j][1]-corners[i][1],y=corners[i][0]-corners[j][0];
+   vertex(i,-.5,x,y,0);vertex(j,-.5,x,y,0);
+   vertex(j,.5,x,y,0);vertex(i,.5,x,y,0);
+   index.push(k,k+1,k+2,k,k+2,k+3)
+ }
+ a.setAttribute('position',new T.BufferAttribute(new Float32Array(p),3));
+ a.setAttribute('normal',new T.BufferAttribute(new Float32Array(n),3));
+ a.setAttribute('uv',new T.BufferAttribute(new Float32Array(uv),2));a.setIndex(index);
+ const mat=solidMat.clone();mat.uniforms=uniforms;
+ mat.defines={...mat.defines,PANEL_PRISM:1};
  return new Batch(a,26400,false,true,true,mat)
 }
 const facets=faceBatch();
 function triPanel(b,o,A,B,C,col,tex=74,u=1,v=1){
  const pt=p=>{let [x,z]=worldPair(b,p[0],p[2]);return V(x,p[1],z)};
- let a=pt(A),d=pt(B).sub(a),e=pt(C).sub(a).addScaledVector(d,-.5),n=V().crossVectors(d,e).normalize();
- const mat=M().makeBasis(d,e,n).setPosition(a),k=facets.add(mat,col,tex,u,v);
+ let a=pt(A),d=pt(B).sub(a),e=pt(C).sub(a).addScaledVector(d,-.5),n=V().crossVectors(d,e);
+ const area=n.length();
+ if(area<.000001)return;
+ const wall=o?.type==='wall',slab=o?.type==='floor';
+ // Thin signage remains a raised plate. Structural bays have a solid core.
+ const thick=wall?.36:slab?.3:tex===7?.018:clamp(sqrt(area)*.043,.036,.216);
+ n.multiplyScalar(thick/area);
+ const mat=M().makeBasis(d,e,n).setPosition(a),k=facets.add(mat,col,tex,u,v,17);
  if(o&&k>=0)o.draw.push({B:facets,k,m:mat,c:col,t:tex});
 }
 function prism(u,v,h,profile,name,id,sign,rot=0,frame=CREAM,slope=0){

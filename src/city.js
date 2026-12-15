@@ -23,23 +23,59 @@ function anchor(b,type,x,y,z,w,h,d,color,l=0,solid=true){
  parts.push(o);if(b)b.all.push(o);mapPart(o);return o;
 }
 function form(o,x,y,z,w,h,d,c,t=0,ry=0,rx=0,rz=0,u=1,v=1,ao=1,B=stat){
+ // Encode the local thickness axis alongside ambient occlusion. Pieces split
+ // by chipPanel inherit that channel and need no extra render batch.
+ if(o?.b&&B===stat&&ao<8){
+   if(o.type==='wall'&&h>.54&&max(w,d)>.58&&min(w,d)<1.45){
+     if(o.draw.length&&h>1&&max(w,d)>1.2&&min(w,d)<.065){
+       if(w<d)w=.065;else d=.065
+     }
+     ao+=w<d?32:16
+   }else if(o.type==='floor'&&w>.65&&d>.65&&h<1.2)ao+=48
+ }
  const mat=trs(m1,x,y,z,w,h,d,ry,rx,rz),leaf=o?.type==='tree',mul=o?.feature||o?.via==='jzHalo'||o?.via==='jinshang'?min(w,h,d)<.11?2:3:o?.type==='bridge'&&max(w,d)>2?3:o?.b?.kind==='frame'&&(o.type==='core'||o.type==='floor')?4:o?.b?.kind==='truss'?(max(w,d,h)>=1.37&&min(w,h,d)>.219?4:2):leaf?(o.draw.length===0?2:t===52?(o.draw.length===1||o.draw.length===9||w>=3.4?3:w>=1.8?2:1):0):o?.b&&!B.inside&&(o.type==='wall'&&max(w,d)*h>5||o.type==='floor'&&w*d>9&&o.l===o.b.levels-1||t>=64&&max(w,d)*h>=18&&min(h,max(w,d))>1)?4:0,k=B.add(mat,c,t,u,v,ao,mul);
  if(o&&k!==-1)o.draw.push({B,k,m:mat.clone(),c,t});
  return o;
 }
 function piece(b,type,x,y,z,w,h,d,c,t=0,l=0,rot=0,u=1,v=1,ao=1,B=stat){
+ // The same solid dimensions feed the world grid, ray bounds and render mesh.
+ if(b&&type==='wall'&&B===stat&&h>1.05&&max(w,d)>1.2&&min(w,d)<.32){
+   if(w<d)w=.32;else d=.32
+ }
  const o=anchor(b,type,x,y,z,abs(cos(rot))*w+abs(sin(rot))*d,h,abs(cos(rot))*d+abs(sin(rot))*w,c,l);
  return form(o,x,y,z,w,h,d,c,t,rot,0,0,u,v,ao,B)
 }
 function decor(x,y,z,w,h,d,c,t=0,r=0,p=0,g=0,u=1,v=1,ao=1,B=farfield){form(null,x,y,z,w,h,d,c,t,r,p,g,u,v,ao,B)}
 function setHidden(o){o.dead=true;if(o.litTrack)AvenueLights.off(o);if(o.footRails)for(const part of o.footRails)if(!part.dead)setHidden(part);const a=m1.makeScale(0,0,0);for(const r of o.draw){r.B.mesh.setMatrixAt(r.k,a);r.B.dirty=true}}
+// Several hand-built landmarks feed their own transforms into the city batch.
+// Classify those once, after construction, without changing draw order or IDs.
+function sealCustomPanels(){
+ const attr=stat.a;
+ for(const b of houses)for(const o of b.all){
+   if(o.type!=='wall'||o.dead)continue;
+   for(const r of o.draw){
+     if(r.B!==stat)continue;
+     const a=r.m.elements,ao=attr.getW(r.k);
+     if(ao>8&&r!==o.draw[0])continue;
+     const h=hypot(a[4],a[5],a[6]),w=hypot(a[0],a[1],a[2]),d=hypot(a[8],a[9],a[10]);
+     const gap=min(w,d);
+     if(h<=.54||max(w,d)<=.58||gap>=1.45||gap<.0001)continue;
+     if(ao<8)attr.setW(r.k,ao+(w<d?32:16));
+     const size=r===o.draw[0]?.32:.065;
+     if(gap>=size-.00001||h<=1.05||max(w,d)<=1.2)continue;
+     const c=w<d?0:8;
+     for(let i=c;i<c+3;i++)a[i]*=size/gap;
+     stat.mesh.setMatrixAt(r.k,r.m)
+   }
+ }
+}
 function resetWorld(){
  streetSeats.clear();
  if(typeof GarageWear!=='undefined')GarageWear.clear();
  seed=585892;stat.returned=[];
  for(const b of groups){b.mesh.count=0;b.dirty=true}
  grid.clear();paving.clear();lamps.length=0;for(const a of [parts,houses,piers,marks,sectors,track,solids])a.length=0;
- buildMetro();AvenueLights.reset();Understory.place();Skyline.reset();Peak.reset();Interior.reset();shadowDirty=reflectDirty=true;
+ buildMetro();sealCustomPanels();AvenueLights.reset();Understory.place();Skyline.reset();Peak.reset();Interior.reset();shadowDirty=reflectDirty=true;
 }
 function roadDist(x){return abs(x-round(x/36)*36)}
 const storey=3.56;

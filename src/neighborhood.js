@@ -86,8 +86,8 @@ const JinYueLakes=(()=>{
        const n=13,m=b.p.length,r=waterGrid(n,m);
        for(let i=0;i<m;i++)for(let j=0;j<n;j++){
           const [x,z,w]=b.p[i],k=i*n+j,edge=i===0||i===m-1||j===0||j===n-1;
-          r.pos.setXYZ(k,x+(i===0?-1.28:i===m-1?1.28:0),.113+.019*sin(i*.478+j*.501),z+(w+3.12)*(.5-j/(n-1)));
-          r.aux.setXYZ(k,2.018,edge?.799:.062,.21)
+          r.pos.setXYZ(k,x+(i===0?-1.28:i===m-1?1.28:0),channelLevel(z)+.019*sin(i*.478+j*.501),z+(w+4.62)*(.5-j/(n-1)));
+          r.aux.setXYZ(k,2.018,edge?.799:.062,10.21)
        }
        r.pos.needsUpdate=r.aux.needsUpdate=true;r.g.computeBoundingSphere();r.m.frustumCulled=true;
        b.sheet=r;riverSheets.push(r)

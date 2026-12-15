@@ -20,12 +20,17 @@ function contactY(x,z,y){
  if(z>=coast)return (typeof CoastLife!=='undefined'?CoastLife.surface(x,z,y+1.34):null)??(-.066+sin(3.7*sim+x*.51)*.073);
  const deck=bridgeTop(x,z,y+1.34);
  if(deck>0&&deck<=y+1.34)return deck;
- if(isRiver(x,z))return -.071+.062*sin(3.7*sim+x*.5);
+ if(isRiver(x,z))return currentAt(x,z).h-.243+.062*sin(3.7*sim+x*.5);
  const h=groundAt(x,z,y+1.54),pile=pileMap[pileAt(x,z)]||0,w=currentAt(x,z);
+ // A cut flooded from the bank can be deep before it reaches street height.
+ if(w.bank)return max(h+min(.29,pile*.24),w.h-.263+.049*sin(sim*3.7+x*.5));
  return max(h+min(.29,pile*.24),w.h>.23?w.h-.494+.117*sin(sim*3.7+x):Peak.floorY)
 }
 function carWater(c){
- return c.z>=coast?overWater(c.x,c.z):isRiver(c.x,c.z)&&!(c.y>.46&&bridgeTop(c.x,c.z,c.y+1)>0)
+ if(c.z>=coast)return overWater(c.x,c.z);
+ if(isRiver(c.x,c.z))return !(c.y>.46&&bridgeTop(c.x,c.z,c.y+1)>0);
+ const bank=BankFlow.at(c.x,c.z);
+ return !!bank&&bank.depth>.26&&c.y<bank.h+.28
 }
 // For a missing short strip, check the supporting lips on both sides of
 // the lowered axle. Both lips must fit inside one wheelbase. A large gap,

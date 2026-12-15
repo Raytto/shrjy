@@ -11,7 +11,7 @@ import { parseArgs } from 'node:util';
 import { Script } from 'node:vm';
 import { build, version } from '../build.mjs';
 
-const names = ['startup', 'entrance', 'camera', 'occlusion', 'controls', 'cockpit', 'courtyard', 'metro', 'placement', 'street', 'structure', 'pack', 'drops', 'challenge', 'touch'];
+const names = ['startup', 'entrance', 'camera', 'occlusion', 'controls', 'cockpit', 'courtyard', 'metro', 'placement', 'street', 'structure', 'pack', 'drops', 'challenge', 'clock', 'water', 'touch'];
 const { values, positionals } = parseArgs({
   options: { host: {type: 'string'}, 'build-only': {type: 'boolean'} },
   allowPositionals: true,

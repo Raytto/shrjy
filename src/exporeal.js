@@ -75,8 +75,8 @@ const SwanExpo=(()=>{
      for(let k=0;k<row.p.length;k++)for(let j=0;j<n;j++){
        const [x,z,w]=row.p[k],i=k*n+j;
        const v=z+(k===0?-1.18:k===row.p.length-1?1.18:0);
-       r.pos.setXYZ(i,x+(w+3.12)*(j/(n-1)-.5),.118+.025*sin(k*.418+j*.41),v);
-       r.aux.setXYZ(i,2.08,j===0||j===n-1||k===0||k===row.p.length-1?.79:.04,.22)
+       r.pos.setXYZ(i,x+(w+4.62)*(j/(n-1)-.5),channelLevel(v)+.025*sin(k*.418+j*.41),v);
+       r.aux.setXYZ(i,2.08,j===0||j===n-1||k===0||k===row.p.length-1?.79:.04,10.22)
      }
      r.pos.needsUpdate=r.aux.needsUpdate=true;
      r.g.computeBoundingSphere();r.m.frustumCulled=true;

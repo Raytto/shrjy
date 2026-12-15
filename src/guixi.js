@@ -308,8 +308,8 @@ const Guixi=(()=>{
    shore.forEach(({A,B},q)=>{
       for(let j=0;j<m;j++)for(let i=0;i<n;i++){
         let k=n*(m*q+j)+i,f=i/(n-1);
-        a.pos.setXYZ(k,MX(mix(A[j][0],B[j][0],f)),.136+.027*sin(.31*j+.54*i),MZ(mix(A[j][1],B[j][1],f)));
-        a.aux.setXYZ(k,1.88,i===0||i===n-1?.647:.02,.035)
+        a.pos.setXYZ(k,MX(mix(A[j][0],B[j][0],f)),canal.h+.027*sin(.31*j+.54*i),MZ(mix(A[j][1],B[j][1],f)));
+        a.aux.setXYZ(k,1.88,i===0||i===n-1?.647:.02,10.035)
       }
    });
    a.pos.needsUpdate=a.aux.needsUpdate=true

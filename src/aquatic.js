@@ -108,7 +108,9 @@ function seedShoal(who){
       const x1=X+seaRandom(k,j)*2-1,y1=Z+seaRandom(k,j+6)*1.98-.74;
       const h=groundAt(x1,y1);
       if(h> -2.29||!overWater(x1,y1))continue;
-      D.fish.push({x:x1,y:max(h+.55,-depth-.23*j),z:y1,a:a+j*.11,k:k+j,
+      const surface=currentAt(x1,y1).h;
+      if(surface-h<1.3)continue;
+      D.fish.push({x:x1,y:max(h+.55,surface-depth-.23*j),z:y1,a:a+j*.11,k:k+j,
          ax:X,az:Z,depth:depth+.233*j,t:seaRandom(k+j,9)*TAU,pace:.653+.47*seaRandom(k,j+2),
          size:.6+seaRandom(k,j+78)*.634,style:mode,scare:0,dead:false})
     }
@@ -136,14 +138,15 @@ function tickDiving(t){
    const len=f.pace*t*(f.scare>0?3.71:1);
    f.a+=ang(f.a,a)*min(1,t*2.52);
    const x=f.x+sin(f.a)*len,z=f.z-cos(f.a)*len,h=groundAt(x,z);
-   if(!overWater(x,z)||h> -1.89||h>f.y-.12){f.a+=PI*.97;f.scare=.581;continue}
-   f.x=x;f.z=z;f.y=damp(f.y,max(h+.37,-f.depth+.167*sin(f.t*2.21)),2.1,t)
+   const surface=currentAt(x,z).h;
+   if(!overWater(x,z)||h> -1.89||h>f.y-.12||surface-h<.95||f.y>surface-.11){f.a+=PI*.97;f.scare=.581;continue}
+   f.x=x;f.z=z;f.y=min(surface-.17,damp(f.y,max(h+.37,surface-f.depth+.167*sin(f.t*2.21)),2.1,t))
  }
  for(let i=D.bubbles.length-1;i>=0;i--){
    const b=D.bubbles[i];b.y+=b.b*t;b.a+=t*4.26;b.t+=t;
-   if(b.y>=.035||b.t>7)D.bubbles.splice(i,1)
+   if(b.t>7||b.y>=currentAt(b.x,b.z).h-.05)D.bubbles.splice(i,1)
  }
- if(player.swim&&player.y< -1.6&&sim>D.entered&&!vehicle){
+ if(player.swim&&player.y<currentAt(player.x,player.z).h-1.6&&sim>D.entered&&!vehicle){
    D.entered=sim+.83;driftBubbles(o.x+1.16*sin(o.a),o.y+1.26,o.z-1.16*cos(o.a),4)
  }
  for(let i=D.food.length-1;i>=0;i--){
@@ -153,7 +156,7 @@ function tickDiving(t){
    if(f.t>.331&&dist<12.1&&o.y<5){
      const k=1-exp(-t*(dist>7?3.32:8));
      f.x=mix(f.x,o.x,k);f.y=mix(f.y,o.y+.81,k);f.z=mix(f.z,o.z,k)
-   }else f.y=min(.37,f.y+t*2.29);
+   }else f.y=min(currentAt(f.x,f.z).h+.19,f.y+t*2.29);
    if(dist<1.55&&f.t>.33){
      D.food.splice(i,1);const g=guard;
      const healed=plusLife(g,9,f.z>=coast?'海味':'江鲜');
@@ -193,10 +196,10 @@ function splashCatch(p,r){
  if(p.y>r+1||p.y< -16||p.z<coast-30&&p.x<west)return;
  if(scareSchool(p,r*.953,null)||r>1.45&&overWater(p.x,p.z)){
    const z=p.z,x=p.x;let n=min(45,ceil(7+r*4));
-   const o=V(x,.19,z);ring(o,1.8*r,0xbff7ff,.433);
+   const h=currentAt(x,z).h,o=V(x,h+.04,z);ring(o,1.8*r,0xbff7ff,.433);
    for(let i=0;i<n;i++){
      const s=i*2.39,k=seaRandom(i,n),a=r*(.013+.145*k);
-     smoke(x+a*sin(s),.15,z+a*cos(s),3.23*k*sin(s),1.35+seaRandom(i+2,n)*6.27,k*4.33*cos(s),.46+k*.873,.39+.63*k,k<.35?0x65c8ef:0xc2ecf3,.65)
+     smoke(x+a*sin(s),h+.03,z+a*cos(s),3.23*k*sin(s),1.35+seaRandom(i+2,n)*6.27,k*4.33*cos(s),.46+k*.873,.39+.63*k,k<.35?0x65c8ef:0xc2ecf3,.65)
    }
    sfx('splash',.73)
  }

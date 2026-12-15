@@ -65,13 +65,14 @@ function startWave(n){
  tone(293,370,.16,.08);tone(392,466,.23,.087,'triangle',.133)
 }
 function breakWave(){previewChampion()}
-function battleTick(t){
+function battleTick(t,elapsed=t){
  const g=guard;if(!g||paused)return;
  if(g.ended){if(!gate)resultScreen();return}
  g.time+=t;if(playing(g)){g.playTime+=t;g.stage+=t}
  battleEffects(t);packTick(t);fleetTick(t);bystanders(t);
  if(typeof streetTick==='function')streetTick(t);
  if(g.free){ferryRun(t);return}
+ countChallenge(g,elapsed);
  const c=vehicle||player;
  if(g.phase==='alarm'){
     g.rest=max(0,g.rest-t);

@@ -8,12 +8,19 @@ const silentFlow={h:0,vx:0,vz:0},flowSlots=Array.from({length:32},()=>({h:0,vx:0
 const waterKey=(x,z)=>clamp(round(x)+98,0,NX-1)+NX*clamp(round(z)-DZ+60,0,NZ-1);
 let slotIndex=0;
 function currentAt(x,z){
- if(z>=coast)return bayFlow;if(isRiver(x,z))return canal;
- if(!flooding||x<=-98||x>=98||z<DZ-60||z>DZ+80)return silentFlow;
+ if(z>=coast)return bayFlow;
+ if(isRiver(x,z)){
+    if(z<=coast-24)return canal;
+    const r=flowSlots[slotIndex++&31];r.h=channelLevel(z);r.vx=canal.vx;r.vz=canal.vz;return r
+ }
+ if(inReservoir(x,z)){
+    const r=flowSlots[slotIndex++&31];r.h=pool;r.vx=r.vz=0;return r
+ }
+ if(!flooding||x<=-98||x>=98||z<DZ-60||z>DZ+80)return BankFlow.at(x,z)||silentFlow;
  const X=x+98,Z=z-DZ+60,i=floor(X),j=floor(Z),k=j*NX+i,g=k+NX;
  const u=X-i,v=Z-j,a=(1-u)*(1-v),b=u*(1-v),c=(1-u)*v,d=u*v;
  const A=a*H2O[k],B=b*H2O[k+1],C=c*H2O[g],D=d*H2O[g+1],h=A+B+C+D;
- if(h<.019)return silentFlow;
+ if(h<.019)return BankFlow.at(x,z)||silentFlow;
  const w=flowSlots[slotIndex++&31],inv=1/max(.09,h);
  w.h=max(0,h+(A*min(.19,bed[k])+B*min(.19,bed[k+1])+C*min(.19,bed[g])+D*min(.19,bed[g+1]))/h);
  w.vx=(A*speedX[k]+B*speedX[k+1]+C*speedX[g]+D*speedX[g+1])*inv;
@@ -37,12 +44,30 @@ function rebuildBed(){
 }
 const oceanVS=`
 attribute vec3 wave;varying vec3 v,info;
-void main(){v=position;info=wave;gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);}
+uniform float clock;
+void main(){
+ v=position;info=wave;
+ // Only cut-bank patches encode their speed below -10. Neighbouring vertices
+ // use the same world-space wave phase even across two different chunks.
+ if(wave.z < -10.){
+   info.z=-wave.z-10.;
+   float s=sin(dot(v.xz,vec2(.79,.38))-clock*2.06);
+   float t=sin(dot(v.xz,vec2(-.51,.88))+clock*1.47);
+   v.y+=(.012+.021*info.y)*(s+.53*t);
+ }
+ gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
+}
 `;
 const oceanFS=sampleShadow+glnoise+`
-varying vec3 v,info;uniform float clock,mirrorOn;uniform mat4 mirrorM;uniform sampler2D reflMap;
+varying vec3 v,info;uniform sampler2D channelMask;uniform float clock,mirrorOn;uniform mat4 mirrorM;uniform sampler2D reflMap;
 void main(){
  bool jet=info.y<-.5;
+ // River ribbons extend just beyond their banks; clip the overscan so an
+ // excavated opening shows the moving inflow, never a suspended water plane.
+ if(info.z>10.){
+    vec2 uv=vec2((v.x+2120.)/3200.,1.-(v.z+4880.)/6760.);
+    if(all(greaterThanEqual(uv,vec2(0.)))&&all(lessThan(uv,vec2(1.)))&&texture2D(channelMask,uv).r<=.501)discard;
+ }
  if(!jet&&info.x<.022)discard;
  vec3 toView=normalize(cameraPosition-v);
  vec2 p=jet?vec2(v.x*1.31,(v.z-v.y*.49)*.273-clock*3.12):v.xz*vec2(.85,.55)-clock*vec2(.083,.63);
@@ -70,7 +95,7 @@ void main(){
  float fres=pow(1.-max(0.,dot(n,toView)),3.5);
  vec3 reflectDir=reflect(-toView,n);
  float spec=pow(max(dot(reflectDir,sun),0.),80.);
- float speed=info.z;
+ float speed=info.z>10.?info.z-10.:info.z;
  float froth=.39*q+.31*r+.30*noise(p*3.5+q*6.);
  float foam=jet?smoothstep(.51,.822,froth+.14*info.x):smoothstep(.43,.891,froth*.63+info.y*.33+.129*speed);
  float shade=shadow(v,n);
@@ -125,6 +150,7 @@ const flood=waterGrid(NX,NZ),weir=waterGrid(62,56),spill=waterGrid(17,28,105);
 const basinPulse=new Float32Array(NN),damFace=DZ-59.74;
 let driedAt=0,flowStops=0,flowRadius=44,flowRows=32;
 function clearFlow(){
+ BankFlow.reset();
  flooding=false;bedDirty=true;pool=17.94;out=0;flowPeak=0;wetCells=0;floodTimer=0;
  driedAt=flowStops=0;flowRadius=44;flowRows=32;
  for(let a of [H2O,bed,fluxX,fluxZ,speedX,speedZ,mist,basinPulse])a.fill(0);
@@ -209,6 +235,7 @@ function feedCurrent(a,dt){
  }
 }
 function simulateFlow(dt){
+ BankFlow.tick(dt);
  if(!flooding&&stats.holes===driedAt)return;
  flooding=true;
  if(bedDirty)rebuildBed();
@@ -276,6 +303,7 @@ function simulateFlow(dt){
  }
 }
 function drawFlow(){
+ BankFlow.draw();
  drawBay();
  if(camera.position.z<DZ+970){
     const p=weir.pos.array;

@@ -105,7 +105,8 @@ def camera_accents(k,cuts):
     fx.jet_wash(layer,at(1,45,'helipad to campus'),.348,.271,1,1.162)
     # Small movements live under the real footfalls and the revolving door.
     fx.jet_wash(layer,at(2,cuts[0],'ramp camera'),.346,.341,-1,1.25)
-    fx.jet_wash(layer,at(9,123,'exterior driving view'),.364,.288,1,1.136)
+    # Already in scenes.travel. Preserve the single leftward sweep at f123.
+    at(9,123,'exterior driving view (existing sweep)')
     fx.jet_wash(layer,at(10,cuts[1],'roadside cut'),.419,.379,1,1.21)
     car=read(FILM/(k+'9_10-events.json'))
     impacts=[e[0] for e in car if e[1:3]==['sfx','crash'] and e[0]>=cuts[1]-10]
@@ -133,7 +134,27 @@ def camera_accents(k,cuts):
     old.flush()
     pickups=read(FILM/(k+'9_27-events.json'))
     for e in pickups:
-        if e[1:3]==['sfx','chime']:at(27,e[0],'in-game pickup chime')
+        if e[1:3]==['sfx','chime']:
+            cue=at(27,e[0],'in-game pickup chime')
+            if e[0]==68:
+                # Keep the four-note native pickup in front of the score.
+                # Work only on these staged tracks, with no extra click or tune.
+                t0=st.smp(cue-.065)
+                t1=st.smp(cue+.814)
+                phase=np.arange(t1-t0,dtype=np.float64)/st.H-.065
+                shape=np.interp(phase,[-.065,0,.457,.814],[0,1,1,0])
+                shape=(shape*shape*(3-2*shape)).astype(np.float32)[:,None]
+                layer[t0:t1]*=1+.885*shape
+                score=st.block('score.f32',mode='r+')
+                score[t0:t1]*=1-.182*shape
+                score.flush()
+    # Two short camera changes inside the new city flight.
+    # Let any nearby engine impact remain in front of the wind change.
+    jet=read(FILM/(k+'9_33-events.json'))
+    for frame,pan in [(94,1),(212,-1)]:
+        nearby=sum(e[1]=='sfx' and abs(e[0]-frame)<=8 for e in jet)
+        accent=.355/(1+.34*nearby)
+        fx.jet_wash(layer,at(33,frame,'flight camera'),.374,accent,pan,.829 if pan==1 else .976)
     fx.jet_wash(layer,at(35,cuts[3],'dragon skyline cut'),.716,.658,-1,.757)
     # Flare, wingbeats and fire remain in the original fixed cues (f55, f208).
     layer.flush()
@@ -228,6 +249,13 @@ def main():
         print(k,'draft differences',delta,'awaiting',waiting,flush=True)
         if args.release:
             ensure(bool(required) and not waiting,'Awaiting certified replacement shots '+str(waiting))
+            pickup=read(FILM/(k+'9_27-events.json'))
+            # On the final capture the item is collected seven frames sooner
+            # than in the scout. The original in-game chord is retained.
+            ensure([e[0] for e in pickup if e[1:3]==['sfx','chime']]==[68],k+' expected a native pickup at frame 68')
+            ensure({394,494,591,787}<={e[2] for e in pickup if e[:2]==[68,'tone']},k+' pickup chord missing from event capture')
+            ensure(not any(e[0]==126 and e[1:3] in (['sfx','click'],['sfx','chime']) for e in pickup),
+                   k+' old selection prompt still audible at frame 126')
         jobs[k]=rows
     if not args.release and not args.trial:return
     hashes={p:digest(ROOT/p) for p in ('reconform.py','master.py','studio.py','events.py','foley.py','validate.py',

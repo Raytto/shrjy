@@ -1,4 +1,20 @@
-// No global spawn timer. Only the player's challenge action can start a new tier.
+// One clock for the next available tier. Modal screens and side activities
+// preserve the remainder. Manual starts consume the same clock.
+function scheduleChallenge(g){
+ g.nextIn=g.free?null:g.done===0?30:g.done===1?60:180;
+}
+function countChallenge(g,dt){
+ if(g.nextIn==null||g.ended||g.free||g.phase!=='ready'&&g.phase!=='loot')return;
+ if(gate||director||race||shootout||hudPause||paused||Subway.active()||document.hidden&&!capturing)return;
+ g.nextIn=max(0,g.nextIn-dt);
+ if(g.nextIn<1e-6&&g.phase==='ready')acceptChallenge(true)
+}
+function challengeLabel(g){
+ const name=(touchUI?'':'J　')+(g.done>=captains.length?'开启无尽':'挑战 '+(g.done+1)+' 级');
+ if(g.nextIn==null)return name+'　›';
+ const left=ceil(max(0,g.nextIn-1e-6));
+ return name+'　'+(innerWidth<=760?left+' 秒后开战':left+' 秒后自动开启')
+}
 const captains=[
  ['web','绒夜蛛后',4.32,157,'蛛群母体 · 留意蓄力扑咬'],
  ['moth','金翅 · 短路',5.22,416,'抬头寻找金冠，电弧会沿街道扫过'],
@@ -12,33 +28,34 @@ function initQuest(g){
   Object.assign(g,{phase:'ready',done:0,crowns:0,revives:0,playTime:0,wave:1,stage:0,
     queue:[],quota:0,unlocked:{pulse:1},earned:[],front:-1,cleared:[],aid:-1,
     engaged:false,lastFight:-20,gem:false,story:0,killBoss:'',wonCycle:false,vehicleWins:0,packIndex:0});
-  g.rides[0]=true;startPack(g);
+  g.rides[0]=true;startPack(g);scheduleChallenge(g);
   if(!g.free){g.shipAt=[0,10,33,62];g.nextRide=1}
 }
 function civilianStreet(){
   return !guard||guard.free||guard.phase==='ready'||guard.phase==='loot'
 }
-function acceptChallenge(){
+function acceptChallenge(auto=false){
  const g=guard;
  if(!g||g.ended||gate||director)return;
  if(g.phase!=='ready'){
     if(g.phase==='loot')toast('靠近金箱领取战利品 · 稍后自动吸附');
     return
  }
- if(freeCursor&&!touchUI)playMouse();
+ g.nextIn=null;
+ if(auto!==true&&freeCursor&&!touchUI)playMouse();
  if(typeof stopSport==='function')stopSport(true);
  if(g.free){
    g.free=false;g.ringIndex=0;
    $('hud').classList.remove('cruising');put('modeButton','街区')
  }
- if(player.fly&&!vehicle&&!g.rushMode){player.fly=false;player.vy=0}
+ if(auto!==true&&player.fly&&!vehicle&&!g.rushMode){player.fly=false;player.vy=0}
  if(g.done>=captains.length){startEndless(g);return}
  const n=nextStage(g);
  g.loop=0;g.engaged=false;g.lastFight=-20;g.phase='swarm';
  g.boss=null;g.bossPos=null;g.dragonWave=false;g.bossRage=false;g.timeStart=g.time;g.activeChampion=captains[n-1];
  g.front=-1;g.stage=0;plusLife(g,6);
  g.trialGuide=false;
- if(tool!==0&&!g.switchGuide){tool=0;g.slot=0;lifting=.87}
+ if(auto!==true&&tool!==0&&!g.switchGuide){tool=0;g.slot=0;lifting=.87}
  race=null;rebuildRoutes(1,vehicle||player);startWave(n);syncUI();syncLook();
  if(typeof musicCue==='function')musicCue('raid')
 }
@@ -127,7 +144,7 @@ function finishChallenge(n){
  const g=guard;
  if(g.phase!=='duel')return;
  if(g.wave===5&&!n.dragon)return Emberwing.wake(g);
- g.done++;g.phase='loot';g.killBoss=n.name;g.gem=false;g.tripCD=0;
+ g.done++;g.phase='loot';scheduleChallenge(g);g.killBoss=n.name;g.gem=false;g.tripCD=0;
  g.waveLog.push([g.wave,+g.stage.toFixed(1),g.waveKills,g.level,g.hp,g.received-g.waveLoss]);
  g.alarm=n.name+' 已击退';g.alarmDetail='拾取金箱 · '+bountyGrade[g.done]+' 级装备与载具钥匙';g.alarmTime=2.38;
  g.rest=g.finish=0;g.safe=3.6;g.ward=g.maxWard;plusLife(g,15);
@@ -179,14 +196,14 @@ function startEndless(g){
   g.phase='infinite';g.wave=5;g.ended='';g.front=-1;g.boss=null;g.bossPos=null;
   g.wonCycle=false;g.engaged=true;g.timeStart=g.time;g.stage=0;g.waveKills=0;g.queue=[];g.rest=0;
   g.safe=3.3;g.ward=g.maxWard;g.alarmTime=3;g.alarm='无尽来袭';g.alarmDetail='异兽将不断出现 · H 可回到自由街区';
-  g.roundSpawn=0;g.next=1.53;g.overlordHint=false;g.skyNext=!!g.rushMode;g.nextGiant=g.rushMode?13:44;g.siegeRecord=g.siegeRecord||0;
+  g.roundSpawn=0;g.next=1.53;g.overlordHint=false;g.skyNext=!!g.rushMode;g.nextGiant=4.5;g.siegeRecord=g.siegeRecord||0;
   g.next=0;g.siegePressure=1;g.lastElite=0;race=null;
   for(let k of ['web','moth','pup'])spawnMob(k);
   if(typeof musicCue==='function')musicCue('endless');syncGuard();syncUI();sfx('chime')
 }
 function breakEndless(){
  const g=guard;if(!g||g.phase!=='infinite')return;
- g.siegeRecord=max(g.siegeRecord,g.waveKills);g.phase='ready';g.boss=null;g.bossPos=null;
+ g.siegeRecord=max(g.siegeRecord,g.waveKills);g.phase='ready';g.nextIn=null;g.boss=null;g.bossPos=null;
  g.safe=3;g.alarm='守住了 '+minute(g.stage);g.alarmDetail='击退 '+g.waveKills+' 只 · 最佳 '+g.siegeRecord+' 只';g.alarmTime=3.5;
  for(let a of [monsters,hazards,podShots])a.length=0;
  for(let p of cargo)if(!p.local)p.moving=true;g.loop=0;g.queue=[];
@@ -195,7 +212,7 @@ function breakEndless(){
 function endlessDirector(g,t){
   g.siegePressure=min(10,1+floor(g.stage/46));
   const n=g.siegePressure,cap=min(touchUI?14:19,8+n);
-  g.next-=t;g.nextGiant-=t;
+  g.next-=t;if(!g.boss)g.nextGiant-=t;
   if(!g.boss&&g.nextGiant<=4.5&&g.nextGiant>0&&!g.overlordHint){
     g.overlordHint=true;g.alarmTime=4.48;g.alarm=(g.skyNext?Emberwing.def[1]:captains[4][1])+' 即将出现';g.alarmDetail=g.skyNext?Emberwing.def[4]:'清出街区，寻找巨兽的光核';
     tone(175,43,.64,.116,'triangle')
@@ -207,7 +224,7 @@ function endlessDirector(g,t){
       p.hp=p.top=round((5700+915*n)*g.setting.tough)
     }
     g.skyNext=!g.skyNext;
-    g.nextGiant=65+n*3.51;g.overlordHint=false;syncGuard()
+    g.nextGiant=180;g.overlordHint=false;syncGuard()
   }
   if(g.next>0||monsters.length>=cap)return;
   const pick=nextRoll(),type=pick<.17?'web':pick<.34?'pup':pick<.5?'moth':pick<.64?'glob':pick<.77?'ram':pick<.86?'shell':'seer';

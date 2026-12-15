@@ -225,7 +225,23 @@ varying vec3 pos,N,tint;varying vec2 st;flat varying vec4 meta;
 void main(){
  mat3 b=mat3(instanceMatrix);N=normalize(b*(normal/max(vec3(dot(b[0],b[0]),dot(b[1],b[1]),dot(b[2],b[2])),vec3(.0000001))));
  pos=(instanceMatrix*vec4(position,1.)).xyz;
+ #ifdef PANEL_PRISM
+ // Facet bases can be skewed. Transform normals with the cofactor matrix.
+ N=normalize(cross(b[1],b[2])*normal.x+cross(b[2],b[0])*normal.y+cross(b[0],b[1])*normal.z);
+ #endif
  tint=instanceColor;meta=detail;st=uv;
+ if(detail.w>8.){
+   float axis=floor(detail.w/16.);
+   meta.w=detail.w-axis*16.;
+   float face=axis<1.5?normal.z:axis<2.5?normal.x:normal.y;
+   if(abs(face)<.5){
+     // The exposed edge is a cross section, never a repeated window texture.
+     float id=floor(detail.x+.5);
+     meta.y=(axis<2.5&&(id==6.||(id>=8.&&id<=23.)||id>=62.))?1.:0.;
+     meta.x=-2.;meta.z=1.;
+     st.x=.5+(axis<1.5?position.z:axis<2.5?position.x:position.y);
+   }
+ }
  gl_Position=projectionMatrix*(viewMatrix*vec4(pos,1.));
 }`;
 const solidMat=new T.ShaderMaterial({uniforms,vertexShader:sharedVS,fragmentShader:sampleShadow+glnoise+`
@@ -241,7 +257,18 @@ void main(){
  t.y=7.-floor(id/8.);
  vec2 r=fract(uv);vec2 tile=(t+(r*.982+.009))/8.;
  vec4 al=textureGrad(imageMap,tile,dFdx(uv)*.12275,dFdy(uv)*.12275);
-  if(id==61.){
+  if(id== -2.){
+    float edge=min(st.x,1.-st.x);
+    float grain=hash(floor((pos.xy+pos.z*vec2(.713,.597))*19.));
+    vec3 aggregate=mix(vec3(.46,.445,.41),vec3(.72,.70,.65),grain);
+    vec3 frame=mix(vec3(.215,.274,.31),vec3(.38,.46,.49),grain);
+    vec3 fill=mix(aggregate,frame,meta.y);
+    float bead=1.-smoothstep(.019,.049,abs(edge-.137));
+    fill=mix(fill,vec3(.12,.14,.16),bead*.88);
+    vec3 trim=mix(vec3(.81,.77,.7),vec3(.57,.83,.91),meta.y);
+    al=vec4(mix(trim,fill,smoothstep(.053,.087,edge)),1.);
+    id=0.;
+  }else if(id==61.){
     vec2 p=vec2((pos.x+2120.)/3200.,1.-(pos.z+4880.)/6760.);
      if(pos.z>1880.)discard;
      if(pos.x>-740.&&pos.x< -530.&&pos.z< -1850.){

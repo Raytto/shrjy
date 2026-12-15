@@ -359,6 +359,7 @@ const Peak=(()=>{
     }
     if(!taken)continue;
     total+=taken;cuts.set(k,out);changed(i,j);
+    if(i>=mx)BankFlow.deepen(x0(i)+1,z0(j)+1);
     if(u===n&&supports.has(k)){
      for(const obj of supports.get(k))if(!obj.dead)setHidden(obj);
      supports.delete(k)

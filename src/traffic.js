@@ -122,7 +122,8 @@ function carMotion(dt){
   }
   const f=c.def;
   let flow=currentAt(c.x,c.z),water=flow.h,si=sin(c.a),co=cos(c.a);
-  let swim=clamp((water-.29)*.95);c.soak=swim;
+  const wetDepth=flow.bank?min(flow.depth,max(0,water-c.y+.69)):water;
+  let swim=clamp((wetDepth-.29)*.95);c.soak=swim;
   c.locked=max(0,c.locked-t);c.door=max(0,c.door-1.86*t);c.light=max(0,c.light-t);c.brake=max(0,c.brake-t);
   c.action=max(0,c.action-t*2.46);
   if(hero){drivePhysics(c,t,swim);if(c.pullout)leaveBay(c,t)}

@@ -109,7 +109,7 @@ function jump(){
  if((!guard||!playing(guard))&&now-lastJump<.335){player.fly=!player.fly;player.vy=0;flightNotice();lastJump=-2;sfx('click');return}
  lastJump=now;if(player.fly)return;
  if(player.ground||player.swim||grace>0){
-   sfx('jump');player.vy=player.swim?6.86:7.85;
+   sfx('jump');player.vy=player.swim?(currentAt(player.x,player.z).h<-.28?9.28:6.86):7.85;
    player.y+=.07;player.ground=false;grace=0;
  }
 }
@@ -135,12 +135,17 @@ function controlHero(t){
  const x=inputX(),z=inputY(),k=1/max(1,hypot(x,z)),m=isDown('ShiftLeft','ShiftRight','turbo');
  if(o.stool&&resting(x,z))return;
  const w=currentAt(o.x,o.z),flow=w.h;
- o.swim=(overWater(o.x,o.z)||flow>.96)&&o.y<flow-.31&&!o.fly;
+ const wasSwimming=o.swim;
+ o.swim=(w.bank?w.depth>.66:overWater(o.x,o.z)||flow>.96)&&o.y<flow-.31&&!o.fly;
+ if(w.bank&&o.swim&&!wasSwimming){
+   ring(V(o.x,flow+.034,o.z),1.62,0xc5f6fc,.46);
+   sfx('splash',.45)
+ }
  let speed=o.fly?m?26:12:o.swim?5.7:m?10.68:5.68;
  if(stun>0)speed*=.53;if(guard)speed*=1+guard.haste+(guard.espresso>0&&!o.fly&&!o.swim?.28:0);
  const dx=(z*sin(o.a)+x*cos(o.a))*speed*k,dz=(-z*cos(o.a)+x*sin(o.a))*speed*k;
  o.speed=damp(o.speed,hypot(dx,dz),11,t);
- const wind=!o.fly&&flow>o.y+.17?clamp(flow*.34,0,.79):0;
+ const wind=!o.fly&&flow>o.y+.17?clamp((w.bank?min(w.depth,flow-o.y):flow)*.34,0,.79):0;
  o.vx=damp(o.vx,dx+w.vx*wind,o.ground?15:6.9,t);o.vz=damp(o.vz,dz+w.vz*wind,o.ground?15:6.9,t);
  if(o.fly){
    o.vy=damp(o.vy,((isDown('Space')?1:0)-(isDown('KeyC','ControlLeft')?1:0))*speed,12,t);
@@ -186,6 +191,14 @@ function controlHero(t){
    if((lip(x-r,z-r)||lip(x+r,z-r)||lip(x-r,z+r)||lip(x+r,z+r))&&!obAt(x,.024,z,.319,1.72))ground=0;
  }
  const swimming=overWater(o.x,o.z)&&ground<flow-.66,atSurface=flow-.79+sin(sim*4)*.07;
+ // Holding climb at a low river bank clears the lip without requiring a second jump.
+ if(swimming&&flow<-.25&&o.y>=atSurface-.16&&o.y<flow-.15&&isDown('Space')&&abs(x)+abs(z)>.13&&o.vy<2){
+   const d=.89/max(.01,hypot(dx,dz)),X=o.x+dx*d,Z=o.z+dz*d;
+   const rim=groundAt(X,Z,flow+1.32);
+   if(!overWater(X,Z)&&rim>flow&&rim<flow+1.22&&!obAt(X,rim+.019,Z,.268,1.73,.08)){
+      o.vy=9.31;o.depth=null;o.ground=false
+   }
+ }
  if(swimming&&o.y<flow-.29&&(o.vy<=3.98||o.y<atSurface-.23)){
    // Keep both feet over the stepped riverbed while descending. The centre
    // can be one voxel deeper than a corner, which would jam the next ascent.
@@ -193,7 +206,7 @@ function controlHero(t){
      const k=.319*.75,limit=min(o.y+.43,flow-.87);
      for(let i=-1;i<=1;i+=2)for(let j=-1;j<=1;j+=2){
        const u=o.x+i*k,v=o.z+j*k,h=Peak.ground(u,v,limit);
-       if(h>ground&&isRiver(u,v))ground=h
+       if(h>ground&&(isRiver(u,v)||w.bank&&overWater(u,v)))ground=h
      }
    }
    const up=isDown('Space'),down=isDown('KeyC','ControlLeft');

@@ -6,8 +6,8 @@ bind('lapBack',()=>{if(race)recoverRace();else if(rescuePrompt())VehicleAssist.r
 const cityMask=new Uint8Array(mapW/2*mapH/2), roadTexture=document.createElement('canvas'),chartTexture=document.createElement('canvas');
 const ranStep=(x,z)=>x<west||x>=east||z<north||z>=coast?0:cityMask[floor((x-west)*.5)+mapW*.5*floor((z-north)*.5)];
 const isRiver=(x,z)=>ranStep(x,z)===1;
-const overWater=(x,z)=>z>=coast?typeof CoastLife==='undefined'||!CoastLife.land(x,z):isRiver(x,z);
-const canal={h:.172,vx:.02,vz:.17},roadways=[],passages=[],flyovers=[],parks=[];
+const overWater=(x,z)=>z>=coast?typeof CoastLife==='undefined'||!CoastLife.land(x,z):isRiver(x,z)||!!BankFlow.at(x,z)||inReservoir(x,z);
+const canal={h:-.9,vx:.02,vz:.17},roadways=[],passages=[],flyovers=[],parks=[];
 const roadPoints=RoadReal.roads.map(r=>r.pts.map(p=>[invU(p[0]),invV(p[1])]));
 const avenueX=RoadReal.avenueX,avenue=v=>invU(avenueX(MZ(v)));
 function spline(raw,step=2){
@@ -55,7 +55,7 @@ function terrainBrush(g,x0,z0,x1,z1,radar=false){
  for(let row of riverRows) {
     for(const shore of [row.L,row.R])cityStroke(g,shore,radar?'#265952':'#688e4d',25);
     if(!radar){for(const shore of [row.L,row.R]){cityStroke(g,shore,'#9dbc68',9.8);cityStroke(g,shore,'#ad9a72',4.2)}}
-    cityStroke(g,row.outline,radar?'#1e7389':'#6c9ca1',0,true);
+    cityStroke(g,row.outline,radar?'#1e7389':'#ad9a72',0,true);
     for(let p of row.banks)cityStroke(g,p,radar?'#3b6460':'#d4b987',3.21);
  }
  if(typeof districtGrass==='function')districtGrass(g,x0,z0,x1,z1,radar);
@@ -101,8 +101,10 @@ function composeRegion(){
  wc.fillStyle='#000';wc.fillRect(west,north,mapW,mapH);
  for(let row of riverRows)cityStroke(wc,row.outline,'#fff',0,true);
  data=wc.getImageData(0,0,water.width,water.height).data;
- for(let i=0;i<cityMask.length;i++)if(data[4*i]>124)cityMask[i]=1;
+ for(let i=0;i<cityMask.length;i++)if(data[4*i]>127)cityMask[i]=1;
  uniforms.channelMask={value:inkTexture(water,true)};
+ // Snap both ground and water to the same columns as the retaining wall.
+ uniforms.channelMask.value.minFilter=uniforms.channelMask.value.magFilter=T.NearestFilter;
  for(const [j,r] of RoadReal.roads.entries())roadways.push({j,w:r.width/4.94,p:roadPoints[j],road:r});
 }
 const LaneTiles=(()=>{
@@ -134,16 +136,107 @@ const LaneTiles=(()=>{
  }
  return {follow,stats:()=>[px,pz,needsWork,redraws]}
 })();
+// Visible banks and the solver share the exact snapped edge of the terrain mask.
+// Only the thin side faces are additional geometry. Opening a paving column
+// collapses its own faces, including both sides at corners.
+function channelLevel(z){
+ const f=clamp((z-coast+24)/24);
+ return canal.h+(.055-canal.h)*f*f*(3-2*f)
+}
+function inReservoir(x,z){
+ const d=DZ-62.74-z;
+ if(d<0||d>292||x< -186||x>61)return false;
+ const k=76/(54*54),v=min(54,(sqrt(16+4*k*d)-4)/(2*k)),i=min(53,floor(v));
+ const a=lakeStrip(i),b=lakeStrip(i+1),t=clamp((a.z-z)/(a.z-b.z));
+ return abs(x-mix(a.x,b.x,t))<mix(a.w,b.w,t)*.5
+}
+const WaterBanks=(()=>{
+ const links=new Map(),removed=new Set();
+ let pos;
+ function reset(){
+    if(!removed.size)return;
+    for(const i of removed){pos.setY(i,0);pos.setY(i+1,0)}
+    removed.clear();pos.needsUpdate=true
+ }
+ function cut(key){
+    const sides=links.get(key);
+    if(!sides)return;
+    for(const i of sides){
+       pos.setY(i,-1.15);pos.setY(i+1,-1.15);removed.add(i)
+    }
+    pos.needsUpdate=true
+ }
+ function build(){
+    if(pos)return;
+    const xyz=[],index=[],w=mapW/2,rows=mapH/2;
+    function quad(x,y,z,X,Y,Z,u,h,v,U,H,V){
+       const i=xyz.length/3;
+       xyz.push(x,y,z,X,Y,Z,u,h,v,U,H,V);
+       index.push(i,i+2,i+1,i+1,i+2,i+3);
+       return i
+    }
+    function side(x,z,a,b,X,Z){
+       const key=gkey(X,Z),i=quad(x,0,z,a,0,b,x,-1.15,z,a,-1.15,b);
+       let s=links.get(key);if(!s)links.set(key,s=[]);s.push(i)
+    }
+    for(let j=0;j<rows;j++)for(let i=0;i<w;i++){
+       const k=i+j*w;if(cityMask[k]!==1)continue;
+       const x=west+i*2,z=north+j*2;
+       if(i&&cityMask[k-1]!==1)side(x,z,x,z+2,x-1,z+1);
+       if(i+1<w&&cityMask[k+1]!==1)side(x+2,z,x+2,z+2,x+3,z+1);
+       if(j&&cityMask[k-w]!==1)side(x,z,x+2,z,x+1,z-1);
+       if(j+1<rows&&cityMask[k+w]!==1)side(x,z+2,x+2,z+2,x+1,z+3)
+    }
+    // The elevated reservoir retains its original hydraulic head and dam face.
+    // Carry its embankments beyond the north edge, closing the far end.
+    const rim=19.46;
+    for(let j=0;j<54;j++){
+      const a=lakeStrip(j),b=lakeStrip(j+1);
+      for(const s of [-1,1]){
+         const x=a.x+s*a.w*.5,X=b.x+s*b.w*.5;
+         quad(x,rim,a.z,X,rim,b.z,x,-.47,a.z,X,-.47,b.z);
+         quad(x,rim,a.z,X,rim,b.z,x+s*4.3,rim+.22,a.z,X+s*4.3,rim+.22,b.z);
+         quad(x+s*4.3,rim+.22,a.z,X+s*4.3,rim+.22,b.z,x+s*12,-.64,a.z,X+s*12,-.64,b.z)
+      }
+    }
+    const last=lakeStrip(54),l=last.x-last.w*.5,r=last.x+last.w*.5,z=last.z;
+    quad(l,rim,z,r,rim,z,l,-.47,z,r,-.47,z);
+    quad(l,rim,z,r,rim,z,l,rim+.08,z-5,r,rim+.08,z-5);
+    const g=new T.BufferGeometry();
+    pos=new T.BufferAttribute(new Float32Array(xyz),3).setUsage(T.DynamicDrawUsage);
+    g.setAttribute('position',pos);g.setIndex(index);
+    const mat=new T.ShaderMaterial({uniforms,side:T.DoubleSide,vertexShader:
+      'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+      fragmentShader:sampleShadow+glnoise+`
+      varying vec3 p;
+      void main(){
+        vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+        float grain=noise(p.xz*4.7+p.y*vec2(4.1,8.9));
+        bool high=p.z<`+String(DZ-62.735)+`&&p.x<62.&&p.x> -190.;
+        float h=(high?19.46:0.)-p.y;
+        vec3 col=mix(vec3(.26,.24,.205),vec3(.54,.48,.38),grain);
+        col=mix(col,vec3(.33,.392,.218),.57*(1.-smoothstep(.05,.28,h)));
+        col*=1.-.37*smoothstep(.56,1.04,h);
+        if(high&&h<.07)col=mix(col,vec3(.38,.47,.26),.61);
+        col*=ambientColor()+sunColor()*max(0.,dot(sun,n))*.69;
+        float d=distance(p,cameraPosition);
+        gl_FragColor=vec4(mix(col,hazeColor(normalize(p-cameraPosition)),1.-exp(-d*.00044)),1.);
+      }`});
+    const mesh=new T.Mesh(g,mat);mesh.frustumCulled=false;
+    scene.add(mesh);fxLayers.push(mesh)
+ }
+ return {build,cut,reset}
+})();
 function watercourse(p){
  const w=13,r=waterGrid(w,p.length);riverSheets.push(r);
  for(let k=0;k<p.length;k++)for(let j=0;j<w;j++){
-   const lane=k*w+j,[x,z]=shoreCurve(p,k,(p[k][2]+3.1)*(j/(w-1)-.5));
-   r.pos.setXYZ(lane,x,.118+.023*sin(k*.47+j*.28),z);r.aux.setXYZ(lane,2.11,j===0||j===w-1?.05+.756*clamp(min(p.length-k-1,k)/12):.05,.25)
+   const lane=k*w+j,[x,z]=shoreCurve(p,k,(p[k][2]+4.62)*(j/(w-1)-.5));
+   r.pos.setXYZ(lane,x,channelLevel(z)+.023*sin(k*.47+j*.28),z);r.aux.setXYZ(lane,2.11,j===0||j===w-1?.05+.756*clamp(min(p.length-k-1,k)/12):.05,10.25)
  }
  r.pos.needsUpdate=r.aux.needsUpdate=true
 }
 const bridgeFoot=spline(byMap(27,[1833,795],[1819,824],[1803,854],[1799,880],[1802,919],[1805,948],[1808,971],[1807,1014],[1812,1042],[1814,1056]),5);
-function initTerrain(){composeRegion();watercourse(stream);watercourse(fork);watercourse(marinaFork);watercourse(emeraldCut);parkWaterways.forEach(watercourse);if(typeof endOfRiver==='function')endOfRiver()}
+function initTerrain(){composeRegion();WaterBanks.build();watercourse(stream);watercourse(fork);watercourse(marinaFork);watercourse(emeraldCut);parkWaterways.forEach(watercourse);if(typeof endOfRiver==='function')endOfRiver()}
 
 // Unchanged paving is a sparse surface. Splitting one tile allocates only the path to its damaged 2 m leaves.
 const slabRoot=new Map(),emptySlab=M().makeScale(0,0,0);
@@ -179,7 +272,7 @@ function removePavement(o){
     }
     n=n.sub[(x>=n.x+r?1:0)+(z>=n.z+r?2:0)]
  }
- discardSlab(n);paving.set(id,o);return true
+ discardSlab(n);paving.set(id,o);BankFlow.open(o);return true
 }
 function pavementHits(p,r,list){
  if(p.x+r<west||p.x-r>east||p.y>r||p.y< -1.11-r||p.z-r>=coast||p.z+r<=north)return;
@@ -201,7 +294,12 @@ function terrainDeck(x,z,h=1e4){
  const w=currentAt(x,z).h;
  return w>.022||overWater(x,z)?max(y,w):y
 }
-function riverPanel(c){return c.z<coast&&isRiver(c.x,c.z)&&c.y<1.56}
+function riverPanel(c){
+ if(c.z>=coast)return false;
+ if(isRiver(c.x,c.z))return c.y<channelLevel(c.z)+1.39;
+ if(inReservoir(c.x,c.z))return c.y<pool+1.39;
+ const w=BankFlow.at(c.x,c.z);return !!w&&w.depth>.45&&c.y<w.h+1.39
+}
 function hullInWater(c){return c.z>=coast?overWater(c.x,c.z):riverPanel(c)}
 function floodLaunch(x,z){
  let best=null,bestD=Infinity;

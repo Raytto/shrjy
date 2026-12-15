@@ -109,15 +109,9 @@ function novaFire(x,y){
  const o=camera.position,weight=5.2,{wall,hits}=gameCast(o,dir,243,weight,.21);
  const m=hits[0];
  let shot=m?{p:m.p,o:m.n,d:m.d}:wall;
- if(!m&&o.y>.085&&shot.p.y<.085){
-    // The river has no solid wall geometry. Locate its visible surface.
-    let lo=0,hi=shot.d;
-    for(let j=0;j<13;j++){
-       const u=(hi+lo)*.5;
-       if(o.y+dir.y*u-fallFX(u,weight)>.085)lo=u;else hi=u
-    }
-    const p=o.clone().addScaledVector(dir,hi);p.y=.085;
-    if(inPlaySpace(p)&&overWater(p.x,p.z))shot={p,d:hi,o:{type:'water'}}
+ if(!m&&shot.p.y<max(.21,pool)){
+    const surface=waterContact(o,dir,shot.d,weight);
+    if(surface)shot=surface
  }
  const target=shot.p;
  const origin=V(.32,-.27,.15).unproject(camera).sub(o).normalize().multiplyScalar(.79).add(o);
@@ -174,21 +168,41 @@ function clearsForPlan(o){
  if(o.type==='trim')return o.h<=1.7&&o.draw.some(r=>r.t===52);
  return planProps.has(o.type)
 }
+// A river, the estuary, the dam and a freshly opened bank cut need not
+// share a height. Check the floor under the reticle and refine its crossing.
+function waterContact(origin,dir,limit,weight=0){
+ if(dir.y>=-.00001&&!weight)return null;
+ const p=V();
+ const point=d=>{
+   p.copy(origin).addScaledVector(dir,d);p.y-=fallFX(d,weight);
+   return p
+ };
+ let hi=limit,lo=0;
+ for(const guess of [0,canal.h,origin.z<DZ+120?pool:bayFlow.h]){
+    if(origin.y<=guess||point(limit).y>guess)continue;
+    let level=guess;
+    for(let pass=0;pass<3;pass++){
+       if(origin.y<=level||point(limit).y>level)break;
+       if(weight){
+          lo=0;hi=limit;
+          for(let j=0;j<15;j++){
+             const d=(lo+hi)*.5;
+             if(point(d).y>level)lo=d;else hi=d
+          }
+       }else hi=(level-origin.y)/dir.y;
+       if(!(hi>.045&&hi<limit)||!inPlaySpace(point(hi)))break;
+       const wet=currentAt(p.x,p.z);
+       if(!overWater(p.x,p.z)&&wet.h<.022)break;
+       if(abs(wet.h-level)<.025){p.y=wet.h;return {o:{type:'water'},d:hi,p,n:V(0,1,0)}}
+       level=wet.h
+    }
+ }
+ return null
+}
 function placementRay(g){
  const origin=camera.position,dir=camera.getWorldDirection(V());
  const ray=scanRay(origin,dir,camera.far,false,true,g.slot===5?clearsForPlan:null);
- // The rendered water surface can lie above the bottom returned by scanRay.
- if(dir.y<-.00001&&origin.y>0){
-    let d=-origin.y/dir.y;
-    if(d<camera.far){
-       const p=origin.clone().addScaledVector(dir,d);
-       const level=currentAt(p.x,p.z).h;
-       if(level>.022){d=(level-origin.y)/dir.y;p.copy(origin).addScaledVector(dir,d)}
-       if(d>.045&&d<ray.d&&(overWater(p.x,p.z)||currentAt(p.x,p.z).h>.022))
-         return {o:{type:'water'},d,p,n:V(0,1,0)}
-    }
- }
- return ray
+ return waterContact(origin,dir,ray.d)||ray
 }
 function emptySlot(x,z,def,theta,loose=false){
  const {id,w,d,h,kind}=def,build=kind==='plan',boat=!build&&id===15;

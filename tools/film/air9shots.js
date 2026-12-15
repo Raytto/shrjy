@@ -26,6 +26,7 @@ window.air9shots=(()=>{
     gate='fleet';deploy(model);
     c=vehicle;if(!c?.rig||c.support!==model)throw Error('support dispatch failed');
     armed=true;freeCursor=false;handFire=fireKey=false;
+    if(modeCam)qa.tap('KeyX');if(modeCam)throw Error('external camera unavailable');
     mutedUI=opt.hud===false;g.tipLeft=0;syncUI();
     g.quota=g.waveKills=chapters[4].slice(2,9).reduce((a,b)=>a+b,0);
     // Jet opens during the final seconds of the stage-five warning.

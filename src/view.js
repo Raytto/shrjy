@@ -105,7 +105,7 @@ function drawBattleHUD(){
  put('levelText','LV '+String(g.level).padStart(2,'0'));put('xpNumber',g.xp+' / '+needXP(g.level)+' XP');
  if(vehicle){
   let ratio=hullRatio(vehicle),k=c.support;
-  put('hullName',(c.wyrm?'烬羽 · 天龙':k===2&&W<1280?'阿帕奇直升机':rigs[k]?.name||carNames[c.style])+(hullInWater(c)&&!c.rig?' · 浮航':''));
+  put('hullName',(c.wyrm?'烬羽 · 天龙':touchUI&&k===2?'阿帕奇':touchUI&&k===3?'隼翼':k===2&&W<1280?'阿帕奇直升机':rigs[k]?.name||carNames[c.style])+(hullInWater(c)&&!c.rig?' · 浮航':''));
   put('hullValue',(ratio<.29?'严重受损  ':ratio<.6?'受损  ':'耐久  ')+ceil(c.hull||0)+' / '+c.hullMax);
   fillID('hullFill',ratio);$('hullFill').style.background=ratio<.3?'#ff5e55':ratio<.6?'#ffac36':'#6bdaff';
   put('speedBox',round(hypot(c.sp,c.slip||0)*3.6)+' km/h'+(flying?'    '+round(c.y)+' m':'')+(k===3?'   '+jetPower(RigRide.read(c)):''))
@@ -131,7 +131,10 @@ function drawBattleHUD(){
  $('warning').hidden=!(g.alarmTime>0||preview);$('warning').classList.toggle('red',preview||!!g.boss);
  put('warningName',preview?g.activeChampion[1]+' 即将出现  '+ceil(g.rest):g.alarm||'');
  put('warningDetail',preview?(g.dragonWave?'沉钟倒下 · 抬头看  ':'首领预警  /  ')+bearing(...g.bossPos)+' · '+round(hypot(c.x-g.bossPos[0],c.z-g.bossPos[1]))+' 米':g.alarmDetail||'');
- if(calm)put('nextWave',(touchUI?'':'J    ')+(g.done>=5?'开启无尽  ∞':'挑战 '+(g.done+1)+' 级  ›'));
+ if(calm){
+   put('nextWave',challengeLabel(g));
+   $('nextWave').classList.toggle('imminent',g.nextIn!=null&&g.nextIn<=5);
+ }
  let line='';
  if(freeCursor)line='鼠标已释放';
  else if(kit)line=touchUI?'点地面搭建 · 点缺口修坝':'左键搭建或补坝　右键拆除　1 返回武器';
@@ -139,7 +142,7 @@ function drawBattleHUD(){
  else if(vehicle?.rig&&vehicle.support===2&&!vehicle.wyrm)line=touchUI?'摇杆飞行　松手悬停　↑ / 降 控制高度':'W 起飞前进　Shift 加速　松手悬停　空格 / C 升降　F 降落';
  else if(vehicle)line=touchUI?flying?'摇杆驾驶　↑ / 降 控制高度':'摇杆驾驶 · 右侧按键离开':flying?'W / S 加减速　A / D 转向　空格 / C 升降　X 视角　F 离开':'WASD 驾驶　Shift 加速　X '+(modeCam?'车外':'车内')+'视角　F 离开';
  else if(sea)line='G 调度载具　N 返回外港　M 城市地图';
- else if(calm&&g.done===0)line=touchUI?'点挑战主动召唤异兽':'WASD 移动　F 上车　M 地图　J 主动开战';
+ else if(calm&&g.done===0)line=touchUI?'点挑战提前开战':'WASD 移动　F 上车　M 地图　J 提前开战';
  else if(g.stage<8)line=touchUI?'左侧摇杆移动，拖动转向 · 按住准星攻击':'WASD 移动　按住左键攻击　R 装填　Q 震退';
  else if(neighbor?.rescuedDown>0)line='E 救援 '+neighbor.name;
  else if(buddy)line='同行援护 · '+buddy.name+'　E 道别';
@@ -178,8 +181,12 @@ function fitActionPrompt(){
  }
  const rect=belt.getBoundingClientRect();
  if(!rect.height){box.hintLayout='';return}
- const cx=(rect.left+rect.right)*.5,h=round(rect.height*(text.length<=15?.76:2/3));
- const base=rect.top-(touchUI?7:11)-h,short=text.length<=15;
+ // A landscape cockpit has a narrow clear strip between the reticle and
+ // the instruments. Leave approach prompts and the exterior HUD at full size.
+ const compactCab=vehicle?.rig&&modeCam===1&&!vehicle.wyrm&&innerHeight<=540&&innerWidth>innerHeight;
+ const short=!compactCab&&text.length<=15,cx=(rect.left+rect.right)*.5;
+ const h=compactCab?clamp(round(innerHeight*.067),19,29):round(rect.height*(short?.76:2/3));
+ const base=compactCab?round(innerHeight*.552):rect.top-(touchUI?7:11)-h;
  // Consider only rows adjacent to HUD panels. A phone can fit a short
  // instruction alongside a control even if the centred position is blocked.
  const panels=[],rows=[base];
@@ -221,7 +228,7 @@ function fitActionPrompt(){
  battle.style.setProperty('--hintLift',round(rect.bottom-top-h)+'px');
  box.style.left=round(left)+'px';
  box.style.setProperty('--hintWidth',floor(room*.956)+'px');
- const size=clamp(floor(h*(short ? .64 : .467)),12,short?32:21);
+ const size=compactCab?clamp(round(h*.555),12,15):clamp(floor(h*(short ? .64 : .467)),12,short?32:21);
  box.style.setProperty('--hintSize',size+'px');
  box.classList.add('actionHint');
  box.classList.toggle('hintStill',paused||hudPause||freeCursor);

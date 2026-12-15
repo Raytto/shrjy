@@ -358,7 +358,7 @@ const StreamEffects=(()=>{
     if(shown&&z<DZ+81&&z>DZ-60&&abs(x)<98){
        let h=waterAt(x,z);if(h>.042)return h
     }
-    return !overWater(x,z)?-1:z>=coast?seaLevel(x,z):.137
+    return !overWater(x,z)?null:z>=coast?seaLevel(x,z):currentAt(x,z).h-.035
  }
  function bowMist(c,fast){
     if(droplets>2400||fast<=.135)return;
@@ -369,7 +369,7 @@ const StreamEffects=(()=>{
        const u=(p.w+sim*(2.5+2.11*p.v))%1;
        const side=j%2?1:-1,l=side*(.68+.37*p.v+u*fast*(p.u+.51)),k=1.23-u*(2.96+1.3*p.v);
        const x=c.x+fx*k-fz*l,z=c.z+fz*k+fx*l,h=topAt(x,z);
-       if(h<-.34)continue;
+       if(h==null)continue;
        const height=(.136+.59*p.u)*fast*4*u*(1-u);
        const w=.025+.038*p.w;
        atom(x,h+.083+height,z,w,w,.07+.109*p.u,c.a+.21*side,(.5-u)*1.12,0xe5ffff)
@@ -403,10 +403,10 @@ const StreamEffects=(()=>{
           for(let i=0;i<K;i++){
              const u=i*.5-1,l=u*half,X=x-fz*l,Z=z+fx*l;
              const h=force>.006?topAt(X,Z):.006;
-             const alpha=h<-.34?0:force*(q?.946:.67);
+             const alpha=h==null?0:force*(q?.946:.67);
              const lift=alpha*(q?.135:.069)*(1-abs(u))*(.86+.31*sin(j*.968-sim*14.2));
              const k=((q+1)*N+j)*K+i;
-             trail.pos.setXYZ(k,X,max(-.16,h)+.025+lift,Z);
+             trail.pos.setXYZ(k,X,(h??tracked.y)+.025+lift,Z);
              trail.aux.setXYZ(k,u,dt,alpha)
           }
        }

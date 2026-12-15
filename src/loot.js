@@ -166,8 +166,8 @@ function claimCrown(g,p){
  g.earned.push([g.crowns,rankName(arsenal[path],g.unlocked[path]),g.unlocked[path]]);
  g.wonCycle=g.done===5;g.safe=max(g.safe,2.4);
  g.alarm=g.wonCycle?'五轮守卫完成':'第 '+g.done+' 轮守卫完成';
- g.alarmDetail=g.wonCycle?(touchUI?'再点挑战开启无尽模式':'按 J 开启无尽模式'):
-    g.crowns===1?'裂隙重炮已解锁 · 无限充能':(touchUI?'点挑战继续下一轮':'按 J 继续下一轮');
+ g.alarmDetail=g.wonCycle?(touchUI?'3 分钟后进入无尽，点上方可提前开始':'3 分钟后进入无尽，按 J 可提前开始'):
+    g.crowns===1?'裂隙重炮已解锁 · 无限充能':(touchUI?'下一轮倒计时已开始，可点上方提前开战':'下一轮倒计时已开始，可按 J 提前开战');
  g.alarmTime=3.68;
  syncUI();sfx('chime');
  return msg
