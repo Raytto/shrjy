@@ -1,0 +1,226 @@
+// North is negative Z. Source coordinates used to construct geometry are pixels in the supplied 758 x 898 sketch.
+
+function rescuePrompt(){return !race&&vehicle&&typeof VehicleAssist!=='undefined'?VehicleAssist.offer():''}
+bind('lapBack',()=>{if(race)recoverRace();else if(rescuePrompt())VehicleAssist.recover()});bind('lapSelect',startRace);bind('driveNow',startRace);
+
+const cityMask=new Uint8Array(mapW/2*mapH/2), roadTexture=document.createElement('canvas'),chartTexture=document.createElement('canvas');
+const ranStep=(x,z)=>x<west||x>=east||z<north||z>=coast?0:cityMask[floor((x-west)*.5)+mapW*.5*floor((z-north)*.5)];
+const isRiver=(x,z)=>ranStep(x,z)===1;
+const overWater=(x,z)=>z>=coast?typeof CoastLife==='undefined'||!CoastLife.land(x,z):isRiver(x,z);
+const canal={h:.172,vx:.02,vz:.17},roadways=[],passages=[],flyovers=[],parks=[];
+const roadPoints=RoadReal.roads.map(r=>r.pts.map(p=>[invU(p[0]),invV(p[1])]));
+const avenueX=RoadReal.avenueX,avenue=v=>invU(avenueX(MZ(v)));
+function spline(raw,step=2){
+ const pts=[];
+ for(let i=0;i<raw.length-1;i++){
+  const a=raw[max(0,i-1)],b=raw[i],c=raw[i+1],d=raw[min(i+2,raw.length-1)],len=max(2,ceil(hypot(c[0]-b[0],c[1]-b[1])/step));
+  for(let j=0;j<len;j++){
+    const t=j/len,t2=t*t,t3=t2*t,one=k=>.5*(2*b[k]+(c[k]-a[k])*t+(2*a[k]-5*b[k]+4*c[k]-d[k])*t2+(3*b[k]-a[k]-3*c[k]+d[k])*t3);
+    pts.push([one(0),one(1),b.length>2?one(2):undefined])
+  }
+ }pts.push(raw[raw.length-1]);
+ return pts
+}
+const stream=spline(riverTrace,6.3),fork=spline(riverFork,6.3),marinaFork=spline(eastBranch,5);
+const riverSheets=[],riverRows=[],parkWaterways=[];
+const emeraldCut=spline(byMap(91,[603,191,26],[615,184,30],[627,179,33],[641,174,32],[651,169,26],[663,161,23],[676,153,17],[681.4,149.78,8]),5.1);
+function shoreCurve(p,i,t){
+   const a=p[max(0,i-1)],b=p[min(i+1,p.length-1)],dx=b[0]-a[0],dy=b[1]-a[1],l=hypot(dx,dy)||1,k=p[i],h=t/l;
+   return [k[0]+dy*h,k[1]-dx*h]
+}
+function shoreRow(p) {
+ const border=side=>p.map((k,i)=>shoreCurve(p,i,(k[2]*.5)*side)),paths=side=>p.map((k,i)=>shoreCurve(p,i,(k[2]*.5+6.5)*side));
+ const L=border(-1),R=border(1);
+ riverRows.push({p,L,R,outline:L.concat(R.slice().reverse()),banks:[paths(-1),paths(1)]})
+}
+function cityStroke(g,p,color,w=1,close=false){
+ if(!p?.length)return;
+ g.beginPath();g.moveTo(p[0][0],p[0][1]);for(let j=1;j<p.length;j++)g.lineTo(p[j][0],p[j][1]);
+ if(close)g.closePath();if(!w){g.fillStyle=color;g.fill()}else{g.lineWidth=w;g.strokeStyle=color;g.stroke()}
+}
+function yard(g,x,z,w,d,col,rot=0){
+ if(!rot){g.fillStyle=col;g.fillRect(x-w*.5,z-d*.5,w,d);return}
+ g.save();g.translate(x,z);g.rotate(-rot);g.fillStyle=col;g.fillRect(-w*.5,-d*.5,w,d);g.restore()
+}
+function terrainBrush(g,x0,z0,x1,z1,radar=false){
+ g.save();g.lineCap='round';g.lineJoin='round';g.fillStyle=radar?'#273e44':'#98ac75';g.fillRect(x0-3,z0-3,x1-x0+6,z1-z0+6);
+ if(!radar){
+    // Variation belongs to parcels and groves, so markings and curbs stay legible.
+    for(let iz=floor(z0/78);iz<=z1/78;iz++)for(let ix=floor(x0/78);ix<=x1/78;ix++){
+      let a=sin(ix*42.645+iz*92.401)*38184.12;
+      if(a-floor(a)>.53)yard(g,ix*78+39,iz*78+39,78,78,a-floor(a)<.8?'#9aa975':'#97a676')
+    }
+ }
+ if(typeof metroYards==='function')metroYards(g,x0,z0,x1,z1,radar);
+ for(let row of riverRows) {
+    for(const shore of [row.L,row.R])cityStroke(g,shore,radar?'#265952':'#688e4d',25);
+    if(!radar){for(const shore of [row.L,row.R]){cityStroke(g,shore,'#9dbc68',9.8);cityStroke(g,shore,'#ad9a72',4.2)}}
+    cityStroke(g,row.outline,radar?'#1e7389':'#6c9ca1',0,true);
+    for(let p of row.banks)cityStroke(g,p,radar?'#3b6460':'#d4b987',3.21);
+ }
+ if(typeof districtGrass==='function')districtGrass(g,x0,z0,x1,z1,radar);
+ if(typeof CoastLife!=='undefined')CoastLife.paint(g,x0,z0,x1,z1,radar);
+ RoadReal.paint(g,x0,z0,x1,z1,radar);
+ if(typeof parkGround==='function'&&x1>-670&&x0<196&&z1>-404&&z0<531)parkGround(g,x0,z0,x1,z1,radar);
+ if(typeof promenade==='function')promenade(g,x0,z0,x1,z1,radar);
+ if(!radar&&Understory.loaded())Understory.paint(g,x0,z0,x1,z1,false);
+ if(radar){
+   for(const b of RoadReal.bridges)cityStroke(g,b.pts,b.kind==='walk'?'#d4d0a6':b.kind==='bridge'?'#9fa2a0':'#b59a6c',b.width);
+   for(const t of RoadReal.tunnels)cityStroke(g,t.pts,'#8d9098',t.width);
+   cityStroke(g,bridgeFoot,'#f3dcb4',8)
+ }
+ g.restore()
+}
+function inkTexture(canvas,pixel=false){
+ const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.NoColorSpace;
+ if(pixel){tex.generateMipmaps=false;tex.minFilter=tex.magFilter=T.LinearFilter}
+ else tex.anisotropy=min(6,renderer.capabilities.getMaxAnisotropy());
+ return tex
+}
+function composeRegion(){
+ shoreRow(stream);shoreRow(fork);shoreRow(marinaFork);shoreRow(emeraldCut);
+ if(typeof FinancePark!=='undefined')FinancePark.water();
+ if(typeof northwestLakes==='function')northwestLakes();
+ if(typeof SwanSouth!=='undefined')SwanSouth.water();
+ if(typeof guixiPonds!=='undefined')for(const channel of guixiPonds){let p=spline(channel,5.7);parkWaterways.push(p);shoreRow(p)}
+ for(let k=0;k<2;k++){
+   const a=k?chartTexture:roadTexture,f=k?.25:.5;
+   a.width=mapW*f;a.height=mapH*f;
+   const g=a.getContext('2d',{alpha:false});g.setTransform(f,0,0,f,-west*f,-north*f);terrainBrush(g,west,north,east,coast,!!k);
+ }
+ uniforms.roadMap.value=inkTexture(roadTexture);
+ const water=document.createElement('canvas');water.width=mapW*.5;water.height=mapH*.5;
+ const wc=water.getContext('2d',{alpha:false,willReadFrequently:true});wc.setTransform(.5,0,0,.5,-west*.5,-north*.5);
+ RoadReal.mask(wc);
+ if(typeof CoastLife!=='undefined')CoastLife.mask(wc);
+ for(const r of sideStreets)cityStroke(wc,r.pts,'#fff',r.drive||r.width);
+ if(typeof yuandaMask==='function')yuandaMask(wc);
+ if(typeof zhuSouthMask==='function')zhuSouthMask(wc);
+ let data=wc.getImageData(0,0,water.width,water.height).data;
+ for(let i=0;i<cityMask.length;i++)cityMask[i]=data[i*4]>125?2:0;
+ wc.fillStyle='#000';wc.fillRect(west,north,mapW,mapH);
+ for(let row of riverRows)cityStroke(wc,row.outline,'#fff',0,true);
+ data=wc.getImageData(0,0,water.width,water.height).data;
+ for(let i=0;i<cityMask.length;i++)if(data[4*i]>124)cityMask[i]=1;
+ uniforms.channelMask={value:inkTexture(water,true)};
+ for(const [j,r] of RoadReal.roads.entries())roadways.push({j,w:r.width/4.94,p:roadPoints[j],road:r});
+}
+const LaneTiles=(()=>{
+ const tileM=192,G=3,pad=G/tileM,stride=tileM+G*2;
+ const tiles=[];
+ let px=-1e5,pz=-1e5,needsWork=0,redraws=0;
+ for(let i=0;i<4;i++){
+   const c=document.createElement('canvas');c.width=c.height=isTouch?660:1056;
+   const g=c.getContext('2d',{alpha:false});
+   const tile={x:0,z:0,ready:false,g,u:new T.Vector4(0,0,1/stride,0),tex:inkTexture(c)};
+   uniforms['pave'+i]={value:tile.tex};uniforms['pavex'+i]={value:tile.u};tiles.push(tile)
+ }
+ function push(t,x,z) {
+   t.x=x;t.z=z;t.ready=true;
+   let a=x-G,b=z-G,g=t.g,f=g.canvas.width/stride;
+   g.setTransform(f,0,0,f,-a*f,-b*f);terrainBrush(g,a,b,a+stride,b+stride);
+   t.u.set(a,b,1/stride,1);t.tex.needsUpdate=true;redraws++
+ }
+ function follow(p){
+   const xx=floor((p.x-tileM/2)/tileM)*tileM,zz=floor((p.z-tileM/2)/tileM)*tileM;
+   if((px===xx&&pz===zz&&!needsWork)||p.y>310||p.x<west-277||p.x>east+277||p.z>coast+290)return;
+   let allowance=abs(px-xx)>tileM||abs(pz-zz)>tileM?4:1;px=xx;pz=zz;needsWork=0;
+   const need=[];
+   for(let i=0;i<4;i++){
+     const a=xx+(i&1)*tileM,b=zz+(i>>1)*tileM,index=(floor(a/tileM)&1)+2*(floor(b/tileM)&1),t=tiles[index];
+     if(!t.ready||a!==t.x||b!==t.z)need.push({a,b,t,dist:(a+96-p.x)**2+(b+96-p.z)**2})
+   }
+   need.sort((a,b)=>a.dist-b.dist);for(const n of need)if(allowance-->0)push(n.t,n.a,n.b);else needsWork++
+ }
+ return {follow,stats:()=>[px,pz,needsWork,redraws]}
+})();
+function watercourse(p){
+ const w=13,r=waterGrid(w,p.length);riverSheets.push(r);
+ for(let k=0;k<p.length;k++)for(let j=0;j<w;j++){
+   const lane=k*w+j,[x,z]=shoreCurve(p,k,(p[k][2]+3.1)*(j/(w-1)-.5));
+   r.pos.setXYZ(lane,x,.118+.023*sin(k*.47+j*.28),z);r.aux.setXYZ(lane,2.11,j===0||j===w-1?.05+.756*clamp(min(p.length-k-1,k)/12):.05,.25)
+ }
+ r.pos.needsUpdate=r.aux.needsUpdate=true
+}
+const bridgeFoot=spline(byMap(27,[1833,795],[1819,824],[1803,854],[1799,880],[1802,919],[1805,948],[1808,971],[1807,1014],[1812,1042],[1814,1056]),5);
+function initTerrain(){composeRegion();watercourse(stream);watercourse(fork);watercourse(marinaFork);watercourse(emeraldCut);parkWaterways.forEach(watercourse);if(typeof endOfRiver==='function')endOfRiver()}
+
+// Unchanged paving is a sparse surface. Splitting one tile allocates only the path to its damaged 2 m leaves.
+const slabRoot=new Map(),emptySlab=M().makeScale(0,0,0);
+function slabNode(x,z,s){
+ const i=street.add(trs(m1,x+s/2,-.555,z+s/2,s,1.11,s),0xffffff,61,s/4,s/4,1);
+ return {x,z,s,i,sub:null}
+}
+function discardSlab(n){
+ if(n.i<0)return;street.mesh.setMatrixAt(n.i,emptySlab);street.returned.push(n.i);street.dirty=true;n.i=-1
+}
+function paveBasin(){
+ street.returned=[];slabRoot.clear();
+ for(let x=west;x<east;x+=32)for(let z=north;z<coast;z+=32)
+   slabRoot.set(cellID(x,z),slabNode(x,z,32));
+ decor((worldLeft+east)/2,-16.3,coast+(south-coast)/2,east-worldLeft+816,.32,south-coast+720,0x17607e);
+}
+function paved(x,z){
+ return x>=west&&x<east&&z>=north&&z<coast&&!isRiver(x,z)&&!portalSlot(x,z)&&!paving.has(gkey(x,z))
+}
+function pavementAt(x,z){
+ if(!paved(x,z))return null;
+ return {type:'pave',virtual:true,partial:true,x:floor(x*.5)*2+1,y:-.555,z:floor(z*.5)*2+1,w:2,d:2,h:1.11,solid:true,dead:false,color:ranStep(x,z)===2?0x505665:0x998e77,draw:[],b:null,l:0}
+}
+function removePavement(o){
+ let {x,z}=o,id=gkey(x,z);if(paving.has(id))return false;
+ const ax=west+floor((x-west)/32)*32,az=north+floor((z-north)/32)*32;
+ let n=slabRoot.get(cellID(ax,az));if(!n)return false;
+ while(n.s>2){
+    const r=n.s/2;
+    if(!n.sub){
+      discardSlab(n);
+      n.sub=[slabNode(n.x,n.z,r),slabNode(n.x+r,n.z,r),slabNode(n.x,n.z+r,r),slabNode(n.x+r,n.z+r,r)]
+    }
+    n=n.sub[(x>=n.x+r?1:0)+(z>=n.z+r?2:0)]
+ }
+ discardSlab(n);paving.set(id,o);return true
+}
+function pavementHits(p,r,list){
+ if(p.x+r<west||p.x-r>east||p.y>r||p.y< -1.11-r||p.z-r>=coast||p.z+r<=north)return;
+ for(let x=floor((p.x-r)*.5)*2+1;x<=p.x+r+1;x+=2)for(let z=floor((p.z-r)*.5)*2+1;z<=p.z+r+1;z+=2){
+   const o=pavementAt(x,z);if(o&&pointGap(p,o)<=r&&removePavement(o))list.push(o)
+ }
+}
+function urbanFloor(x,z,limit=1e4){
+ if(z>=coast)return (typeof CoastLife!=='undefined'?CoastLife.surface(x,z,limit):null)??seabed(x,z);
+ if(x<west)return Peak.ground(x,z,limit);
+ const y=deckSurface(x,z,limit);
+ if(y!==null)return y;
+ if(limit<-.04||!paved(x,z))return Peak.ground(x,z,limit);
+ return 0
+}
+function terrainDeck(x,z,h=1e4){
+ let y=groundAt(x,z,h),top=bridgeTop(x,z,h);
+ if(top>0&&top<=h)y=max(y,top);
+ const w=currentAt(x,z).h;
+ return w>.022||overWater(x,z)?max(y,w):y
+}
+function riverPanel(c){return c.z<coast&&isRiver(c.x,c.z)&&c.y<1.56}
+function hullInWater(c){return c.z>=coast?overWater(c.x,c.z):riverPanel(c)}
+function floodLaunch(x,z){
+ let best=null,bestD=Infinity;
+ // Prefer flooded streets underfoot, then the nearest open river reach or the coast.
+ for(let r=0;r<=42;r+=1.3){
+   if(r>bestD+1.4)break;
+   for(let j=0,n=max(1,ceil(r*4));j<n;j++){
+     const a=TAU*j/n,X=x+sin(a)*r,Z=z-cos(a)*r;
+     if(X<worldLeft+2||X>east-2||Z<north+2)continue;
+     const h=currentAt(X,Z).h,canal=isRiver(X,Z);
+     if(Z>=coast&&!overWater(X,Z)||!(h>.34||canal||Z>=coast+1.3)||obAt(X,h,Z,1.1,1.64)||(canal&&bridgeTop(X,Z)>0))continue;
+     let span=0;
+     for(let k=0;k<8;k++){let X2=X+sin(k*PI/4)*1.65,Z2=Z+cos(k*PI/4)*1.65;if(overWater(X2,Z2)||currentAt(X2,Z2).h>.28)span++}
+     if(span<4)continue;
+     let score=r+1.49*(8-span);if(score<bestD){bestD=score;best=[X,Z,h]}
+   }
+ }
+ return best||[clamp(x,west+4,east-5),coast+11,.08]
+}
+
+
+

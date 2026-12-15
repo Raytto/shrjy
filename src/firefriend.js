@@ -1,0 +1,201 @@
+// Defeating the sky dragon earns a reusable summon for this run.
+const Firefriend=(()=>{
+ const name='烬羽 · 天龙',ruby=0xff7845;
+ const ready=(g=guard)=>!!(g&&(g.emberPact||g.rushMode));
+ function received(g){
+   const first=!g.emberPact;
+   g.emberPact=true;
+   if(!first)return;
+   g.lastSupport=touchUI?'解锁坐骑 · 在载具调度里召唤天龙':'坐骑解锁 · 按 G 召唤天龙，按 F 骑乘';g.tipLeft=6.6;
+   g.alarmDetail='达成契约 · 烬羽成为你的坐骑';
+   for(let k=0;k<3;k++)tone([392,587,784][k],[392,587,784][k]*1.003,.51,.074,'sine',.61+.13*k)
+ }
+ function card(g){
+    const has=ready(g),active=vehicle?.wyrm;
+    const can=has&&!active;
+    return '<button class="ride skyPact" data-go="ride4" '+(can?'':'disabled')+'><div class="rideIcon"><svg viewBox="0 0 32 32"><use href="#i-wave"/></svg></div><div><b>5　'+name+'</b><p>'+
+      (has?(touchUI?'召唤后靠近骑乘 · 按住攻击喷火':'召唤到身边 · F 骑乘 · 按住左键喷火'):'击败第五波的天龙后解锁')+
+      '</p></div><span>'+(active?'骑乘中':has?'召唤 →':'终局奖励')+'</span></button>'
+ }
+ function bestSpot(){
+    let best=null,cost=Infinity;
+    for(const r of [6.48,5.11,3.87,2.84])for(let j=0;j<20;j++){
+       const u=(j%2?1:-1)*ceil(j*.5)*.314159,a=player.a+u;
+       const x=player.x+r*sin(a),z=player.z-r*cos(a);
+       if(x<worldLeft+3||x>east-3||z<north+3||z>south-3)continue;
+       const y=RigRide.surfaceAt(x,z,player.y+1.66);
+       if(!isFinite(y)||abs(y-player.y)>2.52||obAt(x,y+.092,z,1.39,4.52))continue;
+       let dir=V(x-player.x,y-player.y,z-player.z),l=dir.length();
+       if(scanRay(V(player.x,player.y+1.44,player.z),dir.normalize(),l,false).d<l-.69)continue;
+       let p=abs(u)*2.3+abs(y-player.y)+abs(r-6.4)*.39;
+       if(cars.some(o=>!o.dead&&hypot(o.x-x,o.z-z)<3.08))p+=7;
+       if(obAt(x,y+.68,z,2.5,5.5))p+=1.3;
+       if(p>=cost)continue;
+       let launch=a,bestLine=1e4;
+       for(let angle of [0,.55,-.55,1.2,-1.2,1.57,-1.57,2.17,-2.17,PI]){
+         const heading=a+angle;
+         const len=scanRay(V(x,y+2.62,z),forward(heading,.14),83,false).d;
+         const penalty=abs(angle)*.72+max(0,78-len)*.44;
+         if(penalty<bestLine){launch=heading;bestLine=penalty}
+         if(penalty<.06)break
+       }
+       p+=bestLine;
+       if(p<cost){best={x,z,y,a,launch};cost=p}
+       if(p<.14)return best
+    }
+    return best
+ }
+ function summon(){
+   const g=guard;
+   if(!ready(g)||gate!=='fleet'||vehicle?.wyrm)return;
+   if(vehicle)returnRig();
+   standUp(true);
+   const drop=bestSpot();
+   if(!drop){closeSheet(true);toast('天龙需要一片空地 · 到开阔处再按 G 召唤',2.9);return}
+   for(let j=parkedRigs.length-1;j>=0;j--)if(parkedRigs[j].wyrm)parkedRigs.splice(j,1);
+   const {x,y,z,a}=drop;
+   const c={x,y:y+.64,z,a:a+PI-.27,rig:true,type:'rig',support:2,park:true,wyrm:true,hull:232,hullMax:232,
+     sp:0,turn:0,roll:0,pitch:0,vx:0,vy:0,vz:0,slip:0,door:0,bot:false,drive:0,step:0,trip:0,shot:0,dmg:0,light:0,locked:0,
+     drawIn:sim,airMix:0,initial:drop.launch,fireEnd:-1,roar:-1,side:0,heat:0,burst:0,flap:-1,pts:0,encounter:0,
+     invOrigin:g.rushMode?'cheat':'pact',body:{mount:true,ridden:false,height:3.75,phase:1}};
+   RigRide.mount(c);parkedRigs.push(c);g.newRide=c;g.rideHold=9;
+   player.a=a;player.p=.166;driveCam=a;g.tipLeft=0;
+   g.safe=max(g.safe,3.2);g.emberCalls=(g.emberCalls||0)+1;
+   closeSheet(true);cancelInput();closestActors();viewCamera(.031);
+   ring(V(x,y+.21,z),6.1,0xffb332,.82);glow(V(x,y+1.41,z),3.23,0xff7338,.73);
+   for(let j=0;j<19;j++){let q=TAU*j/19;spark(V(x+cos(q)*1.94,y+.27,z+sin(q)*1.94),3.54,ruby)}
+   tone(82,41,.88,.132,'triangle');hiss(712,155,.47,.28);
+   [330,494,659].forEach((v,i)=>tone(v,v*1.007,.43,.055,'sine',i*.139));
+   toast(touchUI?'烬羽已回应 · 点骑乘':'烬羽已回应 · 靠近按 F 骑乘',2.81);syncUI()
+ }
+ function mount(c){
+   c.a=c.initial??c.a;c.initial=null;c.airMix=0;c.riseStart=sim;until=0;guard.rideHold=0;guard.newRide=null;
+   driveCam=player.a=c.a;player.p=-.305;guard.reload=0;
+   tone(181,64,.63,.107,'triangle');hiss(170,830,.41,.18);
+   guard.lastSupport=touchUI?'上推起飞 · 按住攻击释放龙息':'W 起飞　空格上升　C 下降　按住左键喷火';
+   guard.tipLeft=4.55;guard.riddenSky=true
+ }
+ function pose(c){
+   const n=c.body,riding=vehicle===c,s=RigRide.read(c);
+   n.ridden=riding;n.airborne=riding?c.airMix:0;n.speed=clamp(abs(c.sp)/30);
+   n.age=sim;n.bank=s?.bank||0;
+   n.spawn=riding?0:clamp(1-(sim-c.drawIn)/.61);
+   n.height=mix(3.75,7.5,n.airborne)*(1-.43*n.spawn);
+   n.x=c.x;n.z=c.z;n.y=c.y-.59+1.38*n.spawn;n.a=PI-c.a;
+   n.breath=clamp((c.fireEnd-sim)/.164)*.72;
+   n.fireYaw=c.fireTurn||0;n.firePitch=c.fireTilt||0;
+   n.phase=n.breath>.014?2:1;
+   return n
+ }
+ function update(c,t){
+    const s=RigRide.read(c);
+    c.airMix=damp(c.airMix,clamp((s.agl-.22)/4.35),s.agl<2?6.2:3.18,t);
+    if(c.airMix>.2&&sim>c.flap){
+       c.flap=sim+1.676;
+       hiss(185,62,.39,.145);tone(81,34,.201,.038,'sine')
+    }
+    if(c.fireEnd<sim){c.fireTurn=damp(c.fireTurn||0,0,5,t);c.fireTilt=damp(c.fireTilt||0,0,6,t)}
+ }
+ function lens(c,t){
+   const n=pose(c),h=n.height,pitch=clamp(player.p,-1.29,.84),f=forward(driveCam,pitch);
+   viewChanged=false;
+   c.leanFire=damp(c.leanFire||0,c.fireEnd>sim?1:0,6,max(.001,t));
+   const off=forward(driveCam),p=V(c.x,n.y+h*(1.03+.17*c.leanFire),c.z);
+   p.addScaledVector(forward(driveCam+HPI),h*c.leanFire*(W<H?.42:.66));
+   p.addScaledVector(off,h*.45);
+   if(modeCam){
+     const eye=V(c.x,n.y+h*.95+.13,c.z).addScaledVector(forward(c.a),h*.31);
+     camera.position.copy(eye);camera.rotation.set(pitch,-driveCam,-c.roll*.22,'YXZ')
+   }else{
+     const d=h*clamp(3.11/max(.64,camera.aspect),3.26,4.79),test=scanRay(p,f.clone().negate(),d+.26,false);
+     let reach=max(.3,min(d,test.d-.28));
+     camera.position.copy(p).addScaledVector(f,-reach);
+     camera.position.y=max(camera.position.y,currentAt(camera.position.x,camera.position.z).h+.53,.56);
+     camera.lookAt(p.copy(camera.position).add(f));
+     camera.rotateZ(-c.roll*.08)
+   }
+   camera.fov=damp(camera.fov,aiming?51:65+min(11,abs(c.sp)*.36),9,max(.002,t));
+   camera.updateProjectionMatrix();camera.updateMatrixWorld()
+ }
+ function breathe(c,x,y){
+   const n=pose(c),g=guard;
+   const dir=V(x/W*2-1,1-y/H*2,.15).unproject(camera).sub(camera.position).normalize();
+   const ahead=scanRay(camera.position,dir,151,false);
+   const actors=hitRay(camera.position,dir,ahead.d,1.24);
+   const aim=actors[0]?.p||ahead.p||camera.position.clone().addScaledVector(dir,151);
+   c.fireEnd=sim+.224;c.burst++;
+   const head=V(n.x,n.y+n.height*.73,n.z);
+   const delta=aim.clone().sub(head);
+   c.fireTurn=clamp(ang(n.a,atan2(delta.x,delta.z)),-.92,.92);
+   c.fireTilt=clamp(atan2(delta.y,hypot(delta.x,delta.z)),-1.12,.67);
+   const src=DragonArt.muzzle(pose(c)),ray=aim.clone().sub(src);
+   const length=min(ray.length()+2.41,115);ray.normalize();
+   const block=scanRay(src,ray,length,true),front=hitRay(src,ray,block.d,1.68)[0];
+   c.end=(front?.p||block.p||src.clone().addScaledVector(ray,length)).clone();
+   const p=c.end;
+   g.shots++;cool=.108;
+   if(sim>=c.roar){
+      c.roar=sim+.267;hiss(1594,206,.401,.29);tone(98,42,.33,.106,'triangle');StreetRelations.report(g,true)
+   }
+   const struck=!!(front||block.o);
+   if(!struck)return;
+   const r=4.35+sin(sim*8.12)*.32;
+   let caught=0;
+   for(const m of monsters){
+     if(m.dead||m.spawn>.24)continue;
+     const q=enemyCenter(m),d=max(0,p.distanceTo(q)-m.radius);
+     if(d<r||m===front?.n){
+        wound(m,round((168+g.level*4.7)*(1-.38*clamp(d/r))),'dragonFire',false,p);caught++
+     }
+   }
+   if(caught)c.pts+=caught;
+   const obj=block.o;
+   if(!front&&obj){
+      if(obj.type==='car'&&obj!==c)hitCar(obj,35);
+      if(!overWater(p.x,p.z)&&obj.type!=='citizen'&&c.burst%2===1){
+         const count=strain(p,3.35,5.36,true);
+         if(count)award(count*11,'天龙吐焰');
+         if(c.burst%4===1&&p.y>.45)kindle(p,true)
+      }
+   }
+   if(c.burst%2===1)glow(p,4.1,ruby,.19);
+   for(let j=0;j<4;j++)spark(p,rr(3.18,8.21),j===0?0xfff6a1:0xff8627);
+   smoke(p.x,p.y+.22,p.z,rr(-1,1),rr(1.88,4.66),rr(-1,1),rr(1.14,3.7),rr(.36,.74),c.burst%3===1?0x584147:0xff8d2a,.68,3)
+ }
+ function stream(c,n){
+    const p=c.end;if(!p||c.fireEnd<=sim)return;
+    const start=DragonArt.muzzle(n),s=clamp((c.fireEnd-sim)/.093),length=p.distanceTo(start);
+    const N=clamp(ceil(length/.68),14,74);
+    for(let i=0;i<=N;i++){
+       const t=i/N,spin=i*.51-sim*23.36,d=(.35+t*1.68)*(.9+.16*sin(i*2.41-sim*12))*s;
+       const x=mix(start.x,p.x,t)+cos(spin)*d*.32,y=mix(start.y,p.y,t)+sin(PI*t)*.55+sin(spin)*d*.36,z=mix(start.z,p.z,t)+sin(spin*1.44)*.26*d;
+       const fade=clamp((hypot(x-camera.position.x,y-camera.position.y,z-camera.position.z)-.65)*.55);
+       const w=max(.011,d*fade);
+       const col=i%5===1?0xfff4b7:i%2===0?0xff9520:0xff4615;
+       ridges.add(trs(m1,x,y,z,1.14*w,w,1.34*w,spin,sim*3,t*8),col,7);
+       billboard(x,y,z,w*(i%3?4.13:3.6),i%3?0xff6721:0xffda52,.47*fade,3);
+       if(i%2===0)drops.add(trs(m1,x+w*sin(spin*2.4),y+.89*w,z+cos(spin)*w,.154*w,.31*w,.124*w,spin,i),0xffcb43,7)
+    }
+ }
+ function show(c){
+   const n=pose(c);
+   if(!n.ridden||!modeCam&&camera.position.distanceTo(V(n.x,n.y+n.height*.61,n.z))>n.height*.59)DragonArt.draw(n);
+   if(n.ridden)stream(c,n);
+   else if(sim-c.drawIn<1.06){
+      const v=clamp((sim-c.drawIn)/1.06);
+      for(let k=0;k<24;k++){
+        const a=k*2.399+sim*2.21,d=1.81+v*.48,b=.154*(1-v);
+        drops.add(trs(m1,c.x+d*sin(a),c.y+.53+v*(3.17+1.71*sin(k)),c.z+d*cos(a),b,b*1.46,b,a,a*2),k%2?0xffb033:0xff7044,7)
+      }
+   }
+ }
+ function mark(){
+   if(vehicle)return;
+   const c=parkedRigs.find(c=>c.wyrm&&!c.dead);
+   if(!c||blip(player,c)>71)return;
+   const p=projected(c.x,c.y+3.75,c.z),txt=c===nearCar?(touchUI?'骑乘 · 烬羽':'F 骑乘 · 烬羽'):'烬羽　'+round(blip(player,c))+' m';
+   if(p.in&&p.y>58)worldText(txt,clamp(p.x,85,W-85),p.y,'#ffdb72',15);
+   else offPin(c,player,'#ffb54a',.89,txt)
+ }
+ return {ready,received,card,summon,mount,pose,lens,update,breathe,show,mark,name}
+})();

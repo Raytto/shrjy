@@ -1,0 +1,9 @@
+* text=auto eol=lf
+# The original offline build embeds these files byte-for-byte.
+src/atlas.js -text
+src/metric.js -text
+src/parkreal.js -text
+src/pedestrians.js -text
+src/phototour.js -text
+src/stageMetro.js -text
+src/traffic.js -text

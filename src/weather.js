@@ -1,0 +1,101 @@
+// Five simulated minutes. The clock uses play time, so it also pauses in the pack.
+const skyTime={start:14,offset:0,frozen:false,hour:14,night:-1,minute:-1,paint:-1};
+const lampSurface=document.createElement('canvas');lampSurface.width=lampSurface.height=isTouch?288:448;
+const lampG=lampSurface.getContext('2d',{alpha:false}), lampTex=new T.CanvasTexture(lampSurface);
+lampTex.flipY=false;lampTex.generateMipmaps=false;lampTex.minFilter=T.LinearFilter;
+Object.assign(uniforms,{cycle:{value:new T.Vector4(1,0,0,0)},solar:{value:V()},lampOrigin:{value:V()},lampAtlas:{value:lampTex}});
+const shadowGaze=V(),sunAnchor=V(),solarFill=hands.children[0];
+function setHour(hour=Math.random()*24,frozen=false){
+ const s=skyTime;s.start=((hour%24)+24)%24;s.offset=sim;s.frozen=frozen;
+ s.minute=s.night=s.paint=-1;s.hour=s.start;
+ reflectDirty=shadowDirty=true
+}
+function inGameTime(){return (skyTime.start+24+(skyTime.frozen?0:sim-skyTime.offset)*.08)%24}
+function skyPart(hour=inGameTime()){return hour>=5.27&&hour<7.76?0:hour>=7.76&&hour<16.38?1:hour>=16.38&&hour<18.79?2:3}
+const sunHours=[6.42,12.1,17.61,22.13],hourNames=['晨曦','白昼','落日','夜幕'];
+function paintLampAtlas(n){
+ const a=uniforms.lampOrigin.value,p=camera.position;
+ if(n<.01)return;
+ if(skyTime.paint>=0&&sim-skyTime.paint<(vehicle?.063:.113)&&sim>=skyTime.paint&&abs(a.x-p.x)<4&&abs(a.z-p.z)<4)return;
+ skyTime.paint=sim;
+ const S=lampSurface.width,u=S/160,d=lampG,w=S*.5;
+ a.set(round(p.x),p.x<west+5&&vehicle?vehicle.y:p.x<west+5?p.y-2:0,round(p.z));
+ d.setTransform(1,0,0,1,0,0);d.globalCompositeOperation='source-over';d.fillStyle='#000';d.fillRect(0,0,S,S);
+ d.globalCompositeOperation='lighter';
+ function source(x,z,r,b,tone,angle=0){
+   d.setTransform(r*u*cos(angle),r*u*sin(angle),-b*u*sin(angle),b*u*cos(angle),w+(x-a.x)*u,w+(z-a.z)*u);
+   const g=d.createRadialGradient(0,0,.011,0,0,1);g.addColorStop(0,tone);g.addColorStop(1,'rgba(0,0,0,0)');d.fillStyle=g;d.fillRect(-1,-1,2,2);
+ }
+ for(const l of lamps){
+   if(l.o.dead||l.o.falling||abs(l.x-p.x)>86||abs(l.z-p.z)>86)continue;
+   const r=l.y>10?17.21:l.via?12.5:10.13;source(l.x,l.z,r,r,l.via?'#c8e8ffe4':l.walkLight?'#ffcf8f45':l.calyx?'#ffcf8f8d':'#ffcf8fed')
+ }
+ for(const c of cars){
+   if(c.dead||abs(c.x-a.x)>95||abs(c.z-a.z)>95||!c.bot&&vehicle!==c&&!c.response&&abs(c.sp)<.5&&!c.siren)continue;
+   const dx=sin(c.a),dz=-cos(c.a),f=c.def.d*.5,rad=vehicle===c?13:9.6;
+   const x=c.x+dx*f,z=c.z+dz*f;
+   for(const side of [-1,1]){
+     const k=(c.hull/c.hullMax<.33&&side>0);if(k)continue;
+     source(x+dx*rad*.61-dz*side*1.49,z+dz*rad*.61+dx*side*1.49,3.91,rad*.65,'#d7effac5',c.a+side*.127)
+   }
+   source(x+dx*2,z+dz*2,2.74,3.66,'#ffebc8cc',c.a);
+   source(c.x-dx*(f+.53),c.z-dz*(f+.53),1.94,1.7,c.brake?'#ff2d2196':'#ff3a2345',c.a);
+   if(c.siren)source(c.x,c.z,6.1,6.1,floor(sim*4.12)%2?'#3366ffd9':'#ff172dd9')
+ }
+ for(const f of fires)if(abs(f.p.x-a.x)<82&&abs(f.p.z-a.z)<82&&f.p.y<5)source(f.p.x,f.p.z,4.5,4.5,'#ff7a19d2');
+ d.setTransform(1,0,0,1,0,0);lampTex.needsUpdate=true
+}
+function skyShadows(){
+ const p=camera.position,d=camera.getWorldDirection(shadowGaze),h=clamp(p.y,0,419);
+ // Keep the street crisp when walking; in the air move the shadow tile towards the view.
+ const delta=clamp(26+h*1.38,20,378),r=round((isTouch?94:118)+h*.916);
+ sunAnchor.set(round((p.x+d.x*delta)/4)*4,round(max(3,h*.52+d.y*delta*.24)*.5)*2,round((p.z+d.z*delta)/4)*4);
+ if(r!==sunCam.right){sunCam.left=sunCam.bottom=-r;sunCam.right=sunCam.top=r;sunCam.updateProjectionMatrix()}
+ sunCam.position.copy(sunAnchor).addScaledVector(sunlight,510);
+ sunCam.lookAt(sunAnchor);sunCam.updateMatrixWorld();
+ lightM.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse)
+}
+function daylight(){
+ BasinRain.update();
+ const s=skyTime,h=s.hour=inGameTime(),angle=(h-6)*TAU/24;
+ const u=uniforms.solar.value.set(cos(angle),.921*sin(angle),.388*sin(angle)-.506*cos(angle)*cos(angle)).normalize();
+ const sc=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
+ const day=sc(-.188,.234,u.y),warm=sc(-.226,.006,u.y)*(1-sc(.054,.395,u.y)),night=1-sc(-.204,.161,u.y),twilight=1-sc(.029,.238,abs(u.y));
+ uniforms.cycle.value.set(day,warm,night,twilight);uniforms.dialTime.value=h;
+ sunlight.set(u.x*(1-2*night),.195+.789*abs(u.y),u.z*(1-2*night)+.16*twilight).normalize();
+ sunHand.position.set(sunlight.x*1.42,3*sunlight.y+1.,sunlight.z);
+ sunHand.intensity=.831+1.57*day;sunHand.color.setRGB(1.,.876-.259*warm,.892-.512*warm);
+ solarFill.intensity=1.15+day*.69;
+ const q=round(night*24);
+ if(s.night!==q){skylineDusk(night);s.night=q}
+ paintLampAtlas(night);AvenueLights.tick(night);
+ if(s.minute!==min(1439,floor(h*60+.00001))){
+    s.minute=min(1439,floor(h*60+.00001));
+    const part=skyPart(h),b=$('cityTime');
+    b.textContent=(s.weather===1?'☂ ':s.weather===2?'❄ ':part===3?'☾ ':'☀ ')+minute(s.minute);b.className='sky'+part
+ }
+}
+function lampHalos(){
+ BasinRain.spray();
+ const k=uniforms.cycle.value.z,p=camera.position;
+ if(k<.015)return;
+ for(const l of lamps){
+   if(l.noHalo||l.o.dead||l.o.falling||abs(l.x-p.x)>76||abs(l.z-p.z)>76)continue;
+   const d=hypot(l.x-p.x,l.y-p.y,l.z-p.z),scale=min(1,.146*d),a=k*min(1,.207*d);
+   if(a<.01)continue;
+   billboard(l.x,l.y,l.z,3.487*scale,0xffda86,.589*a,3);
+   billboard(l.x,l.y,l.z,1.055*scale,0xffefc9,.718*a,3)
+ }
+ for(const c of cars){
+   if(c.dead||abs(c.x-p.x)>62||abs(c.z-p.z)>62||!c.bot&&c!==vehicle&&!c.response&&abs(c.sp)<.4)continue;
+   if(typeof GaragePlus!=='undefined'&&GaragePlus.lights?.(c,k))continue;
+   const s=sin(c.a),z=-cos(c.a);
+   for(const j of [-1,1]){
+      if(c.hull/c.hullMax<.33&&j>0)continue;
+      if(c===vehicle&&(modeCam||c.nearLens)||c.style>=15&&j>0)continue;
+      const bike=c.style>=15,r=bike?0:c.def.w*j*.329,f=c.def.d*.503;
+      billboard(c.x+s*f-z*r,c.y+c.def.h*.422+sin(c.pitch)*f,c.z+z*f+s*r,1.32,0xfff6dc,.854*k,3);
+      billboard(c.x-s*f-z*r,c.y+c.def.h*.441-sin(c.pitch)*f,c.z-z*f+s*r,c.brake?1.32:.799,0xff2f19,.58*k,3)
+   }
+ }
+}
