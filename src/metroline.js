@@ -279,6 +279,7 @@ function cloudEntrance(b,W,h){
  if(typeof parkSpinDoor==='function')parkSpinDoor(b,...p(0,E),A,base);
  // Elliptical canopy on a radiating, ribbed underside. The lane below has 4.9 m clearance.
  const c=part('lintel',0,5.413,27.141,25.604,.411,20.719,0xa5b9bf,6,0,pillars);
+  c.ow=25.604;c.od=20.719;c.oc=cos(b.rot+A);c.os=sin(b.rot+A);
  for(let j=0;j<28;j++){
    const t=TAU*j/28,r=TAU*(j+1)/28,U=12.779*cos(t),V=27.141+10.34*sin(t),u=12.779*cos(r),v=27.141+10.34*sin(r);
    rail(c,U,V,5.366,u,v,5.366,.337,frost,5);
@@ -295,8 +296,14 @@ function cloudEntrance(b,W,h){
  // Marble returns and recessed public gallery. Roof crossing left clear above road.
  for(let j=0;j<10;j++){
     const e=-6.939+j*2.412;
-    const o=part('lintel',0,CEIL-.207,e,19.964,.421,.288,ivory,48.24);
-    gl(o,0,CEIL-.421,e,18.828,.062,.114,lit,7)
+   // Stop the diagonal luminaires on the two sides of the stair opening.
+   const end=max(1.38/s2-e,e-7.39/s2),start=min(5.86/s2-e,e-.61/s2);
+   const runs=end<start?[[-9.982,end],[start,9.982]]:[[-9.982,9.982]];
+   for(const [l,r] of runs){
+    const u=(l+r)*.5,o=part('lintel',u,CEIL-.207,e,r-l,.421,.288,ivory,48.24);
+    o.ow=r-l;o.od=.288;o.oc=cos(b.rot+A);o.os=sin(b.rot+A);
+    gl(o,u,CEIL-.421,e,max(.05,r-l-.452),.062,.114,lit,7)
+   }
  }
  for(let side of [-1,1]){
    for(let k=0;k<3;k++){

@@ -2,6 +2,8 @@
 // stable item IDs. Moving a key never changes its quantity, rank or cooldown.
 // Dedicated silhouettes keep similar vehicle keys distinguishable at 32 px.
 Object.assign(badges,{
+ d4:'<path d="M6 44V11l35-9 36 9v13L42 16l-10 3v12l10-3 35 7v10l-35-7-20 7Zm7-30v5l13-3v-5Zm0 10v5l13-3v-5Zm0 10v5l13-3v-5Z" fill-rule="evenodd"/><path d="M44 20l32 7v4l-32-7Z"/>',
+ mahjong:'<path d="M2 19 40 3l39 16v7L42 42 2 26ZM9 30l6 2v11H9Zm57 2 6-2v13h-6ZM37 41h8v7h-8Z"/><path class="cut" d="M14 20 40 9l27 11-26 11Z M28 20h4m6-4h5m-5 8h5m6-4h4"/>',
  pact:'<path d="M51 17 39 4l3 13L29 8l2 9C19 16 13 12 6 5l5 18-7 1 13 8L6 42l20-2 13-9-2 11 8 6 27-4 6-9-6-10-12-3-3-11Z"/><path class="cut" d="m48 24 7 3m14 6h2m-23 5 20 1"/>',
  coupe:'<path d="M3 31 16 26 30 14h20l13 10 14 4 2 10H7Zm20-6h31l-7-8H33Z" fill-rule="evenodd"/><circle cx="21" cy="39" r="8"/><circle cx="63" cy="39" r="8"/>',
  coach:'<path d="M4 8h74v31H4Z"/><path class="cut" d="M10 14h11v10H10Zm17 0h11v10H27Zm17 0h11v10H44Zm18 0h10v20H62Z"/><circle cx="18" cy="40" r="7"/><circle cx="51" cy="40" r="7"/>',
@@ -14,7 +16,7 @@ const Pack=(()=>{
  const baseKeys=Object.keys(arsenal);
  const prev=new WeakMap();
  const vehicleInfo=['越野 · 水面漂浮','低趴 · 后驱','极速 · 跑山','旅行 · 全地形','大型 · 城市客运','工程 · 开挖地形','重型 · 冲撞','重型 · 履带','警灯 · 城市巡游','应急 · 补血','消防 · 水柱灭火','江面 · 漂移','旋翼 · 悬停','飞行 · 高速'];
- const slotTips=['','可叠放、拆除，或修补大坝','拾取蛛后掉落的金箱，解锁无限子弹','聚拢周围碎片，再按一次抛出','再次选择，在拳头和练习刀之间切换','41 层地标，瞄准地面放置','使用后恢复 32 生命和 12 护盾'];
+ const slotTips=['','可叠放、拆除，或修补大坝','拾取蛛后掉落的金箱，解锁无限子弹','聚拢周围碎片，再按一次抛出','收服路人、小怪和载具 · 三格携带 · 再按切换拳头','41 层地标，瞄准地面放置','使用后恢复 32 生命和 12 护盾'];
  let drag=null,recentDrag=false,swap=-1,over=-1;
  function refresh(g){
     if(!g?.packCells)return;
@@ -29,9 +31,10 @@ const Pack=(()=>{
     };
     for(const path of baseKeys)if(g.unlocked[path])add('path-'+path);
     for(let i=5;i<18;i++)if(g.stock[i]||g.rideRanks?.[i])add('car-'+i);
-    if(g.fishMeals)add('meal-0')
+    if(g.fishMeals)add('meal-0');
+   if(g.mahjong)add('plan-2')
  }
- const selected=g=>g.slot===0?'path-'+g.path:g.slot===8?'car-'+g.stockPick:g.slot===7?'car-4':'slot-'+g.slot;
+ const selected=g=>g.slot===5&&g.planPick?'plan-'+g.planPick:g.slot===0?'path-'+g.path:g.slot===8?'car-'+g.stockPick:g.slot===7?'car-4':'slot-'+g.slot;
  function shortcut(g,id,verb){
     const i=g.packCells.indexOf(id);
     if(touchUI)return i>=0&&i<10?'点第 '+(i+1)+' 格'+verb:'背包中'+verb;
@@ -42,7 +45,7 @@ const Pack=(()=>{
     const [kind,id]=key.split('-'),i=Number(id);
     if(key==='pact'){
        const can=Firefriend.ready(g);
-       return ['pact','终极巨龙 · 烬羽',can?'∞':'锁','#ffc453',
+       return ['pact','烬羽 · 龙盘',can?'∞':'锁','#ffc453',
           can?(touchUI?'轻点召唤，走近后点骑乘':'点击召唤，走近后按 F 骑乘'):'完成第 5 关，击败巨龙后解锁',
           can?'坐骑':'未解锁',can]
     }
@@ -56,6 +59,10 @@ const Pack=(()=>{
        const detail=qty?vehicleInfo[i-4]+(rank>1?'　·　耐久 +'+((rank-1)*15)+'%':''):'钥匙已用完，探索街区或击退怪物可补充';
        return [rideGlyph(i),rideName(i),qty,i===4?'#c8f38f':i<10?'#91ecd4':i>=15?'#87d4ff':'#ffc676',detail,'Lv.'+rank,!!qty]
     }
+   if(key==='slot-4')return ['orb','精灵球',OrbTeam.count,'#62f8d1',slotTips[4],'收服',true];
+    if(key==='slot-5')return ['crown',plans[0][0],'∞','#ffdc8a',slotTips[5],'建造',true];
+   if(key==='plan-1')return ['d4',plans[1][0],'∞','#ffc263','五层双翼与 B1 车库 · 放下时清理范围内的物件','建造',true];
+   if(key==='plan-2')return ['mahjong','麻将桌',g.mahjong||0,'#67ecc7',g.mahjong?'选一块平面放下 · 靠近可收回':'已摆好，靠近按互动键可收回','家具',!!g.mahjong];
     if(kind==='meal')return ['food','随身鱼干',g.fishMeals||0,'#88ffcb','受伤时自动吃一份，恢复 9 生命','自动',false];
     const a=slotStatus(g,i);
     return [a[0],a[1],a[2],a[3],i===2&&hasNova(g)?'已解锁无限子弹':slotTips[i],i===2&&hasNova(g)?'Lv.'+novaRank(g):'',a[2]!==0]
@@ -64,8 +71,8 @@ const Pack=(()=>{
     refresh(g);
     const belt=$('belt'),keys=g.packCells;if(!keys)return;
     if(!belt.childElementCount)belt.innerHTML=Array.from({length:10},(_,i)=>'<button type="button" data-slot="'+i+'"><b>'+((i+1)%10)+'</b><i></i><em></em></button>').join('');
-    const key=[g.slot,g.blade,g.path,g.gear.name,g.gear.rank,g.trial,g.rushMode,g.crowns,g.firstAid,blockID,g.clip,!!vehicle,
-       g.packOrder,g.stockPick,g.emberPact,g.fishMeals,g.packNews,...g.stock,...g.rideRanks,...baseKeys.map(k=>g.unlocked[k])].join('-');
+    const key=[g.slot,g.orbMode,g.orbVersion,g.path,g.gear.name,g.gear.rank,g.trial,g.rushMode,g.crowns,g.firstAid,blockID,g.clip,!!vehicle,
+       g.packOrder,g.planPick,g.mahjong,g.stockPick,g.emberPact,g.fishMeals,g.packNews,...g.stock,...g.rideRanks,...baseKeys.map(k=>g.unlocked[k])].join('-');
     if(prev.get(g)===key&&belt.dataset.sig===key)return;
     prev.set(g,key);belt.dataset.sig=key;
     const active=selected(g);
@@ -93,7 +100,7 @@ const Pack=(()=>{
  function choose(g,id,fromBag=false){
     if(!id){if(!fromBag)openBag();return}
     const [kind,tail]=id.split('-'),n=Number(tail);
-    if(kind==='site'){if(!vehicle&&!playing(g)){closeSheet(true);beltPick(5,true);openAtlas(32)}return}
+    if(kind==='site'){if(!vehicle&&!playing(g)){if(g.planPick===2)g.planPick=0;closeSheet(true);beltPick(5,true);openAtlas(32)}return}
     const info=details(g,id);
     if(!info?.[6]){
        if(kind==='slot'&&n===2&&!fromBag){beltPick(2);return}
@@ -110,7 +117,8 @@ const Pack=(()=>{
        toast(touchUI?'请先离开载具':'请先按 F 离开载具');return
     }
     if(fromBag)closeSheet(true);
-    if(kind==='path'){
+    if(kind==='plan'||id==='slot-5'){g.planPick=kind==='plan'?n:0;beltPick(5)}
+   else if(kind==='path'){
        if(g.path!==tail){
           const ammo=g.clip,cap=g.gear.cap,cd=g.reload;
           equip(tail);g.clip=min(g.gear.cap,ceil(g.gear.cap*ammo/cap));g.reload=cd
@@ -264,8 +272,8 @@ const Pack=(()=>{
       '<div id="packDetail" aria-live="polite"></div>'+
       '<footer><span>'+title+'</span><button data-go="bag-site-32"'+(vehicle||playing(g)?' disabled':'')+'>滨河空地 ↗</button><button data-go="boost">'+(g.rushMode?'恢复常规进度':touchUI?'火力全开':'火力全开　F2')+'</button></footer></section>');
     bindGrid(g);
-    const idx=tab===1?bag.indexOf('slot-5'):tab===2?bag.indexOf('car-'+g.stockPick):bag.indexOf(selected(g));
-    showInfo(g,idx<0?0:idx);paint(g)
+    const idx=tab===1?bag.indexOf(g.planPick===1?'plan-1':'slot-5'):tab===2?bag.indexOf('car-'+g.stockPick):bag.indexOf(selected(g));
+    showInfo(g,idx<0?0:idx);paint(g);OrbView.paint()
  }
  function action(key){
     if(!guard||gate!=='pack')return;

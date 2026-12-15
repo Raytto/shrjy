@@ -27,7 +27,9 @@ const CabView=(()=>{
    [7,0xe05b42,0xffe8b7,0x3c4450,0xffedc7],   // scooter
    [8,0xf58b2f,0x62f8ff,0x233e55,0xd5e5ec],   // runabout
    [9,0xe5802a,0x85ffdb,0x294251,0xffda7d],   // rotorcraft
-   [10,0x2287bf,0x63f4ff,0x23374b,0xc5e2f0]   // flight
+   [10,0x2287bf,0x63f4ff,0x23374b,0xc5e2f0],  // flight
+   [7,0xdc2730,0x6de9ff,0x152433,0xffcb59],   // sport motorcycle
+   [7,0x333d4d,0xffbd62,0x2e2024,0xd5dfe2]    // touring twin
  ];
  const cab=new T.Scene(),eye=new T.PerspectiveCamera(64,1,14,3700);
  const trim=M(),tmp=M(),mat=M(),stand=M(),consoleM=M(),deck=M(),helm=M(),controls=M(),arm=M(),post=M(),glass=M(),pivot=M();
@@ -39,7 +41,8 @@ const CabView=(()=>{
  const cabF=500/Math.tan(33*PI/180);
  function pose(c){
     const level=c.rig?(c.support===1?-.142:-.33):eyeHeight[c.style]?-.068:-.086;
-    basis.setFromEuler(seatEuler.set(c.pitch||0,-c.a,c.roll||0,'YXZ'));
+    const roll=c.def?.motorbike?Motorbikes.motion(c).roll*.589:c.roll||0;
+    basis.setFromEuler(seatEuler.set(c.pitch||0,-c.a,roll,'YXZ'));
     mount.setFromEuler(seatEuler.set(level,0,0,'YXZ'));
     eye.quaternion.copy(basis).multiply(mount).invert().multiply(camera.quaternion);
     eye.position.set(0,0,cabF);
@@ -145,7 +148,7 @@ const CabView=(()=>{
  const rearLanes=[],rearTowers=[],rearPoly=new Float64Array(8);
  // A single depth on each two-pixel column masks actors and trees behind the facing buildings.
  const rearDepth=new Float32Array(256);
- const mirrorEye=()=>id===8||id===14?2.04:id===9||id===10||id===11||id===13?1.86:id===15||id===16?1.65:1.336;
+ const mirrorEye=()=>id===8||id===14?2.04:id===9||id===10||id===11||id===13?1.86:id===15||id===16?1.65:id===20||id===21?1.46:1.336;
  const obscured=(x,z,pad=.44)=>x>0&&x<512&&rearDepth[x>>1]+pad<z;
  let rearLegs=0;
  function mirrorStreets(c){
@@ -446,8 +449,8 @@ const CabView=(()=>{
     const co=cos(a),si=sin(a),k=abs(co),l=abs(si),f=o.def;
     const du=f?.w||1.92,dl=f?.d||4.64;
     const id=o.style,big=id===8||id===13||id===14,low=id===2||id===5||id===6;
-    if(id===15||id===16){
-       if(o.driver)mirrorPerson(g,o.driver,x,y-r*.104,r,night);
+    if(id===15||id===16||f?.motorbike){
+       if(o.driver||o.cupBot)mirrorPerson(g,o.driver||o,x,y-r*.104,r,night);
        g.fillStyle='#11202d';
        for(let j of sides)g.fillRect(x+r*(j*l*.498-.114),y-r*.564,r*.228,r*.56);
        g.fillStyle=tone(o.color||0xf6b43e);g.fillRect(x-r*.259,y-r*.842,r*.518,r*.347);
@@ -722,7 +725,7 @@ const CabView=(()=>{
     const flow=clamp(v/(c.def?.speed||[1,20,16,34][c.support])/1.34);
     const test=startBand(c);
     const gear=flow*6.91,phase=gear-floor(gear),driveLoad=clamp(c.engineLoad||0);
-    const revs=kind===5||two||air||marine?flow*.78:
+    const revs=kind===5||two&&!c.def?.motorbike||air||marine?flow*.78:
        mix(.076+flow*.46,.258+.632*phase,clamp(gear));
     const rpm=max(test,clamp(revs+driveLoad*.122+.006*cos(sim*14.39)));
     const speed=String(round(v*3.6));
@@ -733,7 +736,7 @@ const CabView=(()=>{
     const alert=hp<.24,drive=skating?'DRIFT':inReverse?'R':stopping?'BRAKE':'';
     const status=skating?'#ffc03f':inReverse?'#8eeaff':stopping?'#ff5838':cool;
     const tilt=abs(spin);
-    if(!air&&!marine&&id!==15&&(!busy||inReverse||id===8||id===14||id===16)&&
+    if(!air&&!marine&&id!==15&&(!busy||inReverse||id===8||id===14||two)&&
        (clock<0||sim<roadPulse||sim-roadPulse>.072))rear(c,g);
     g.save();g.translate(0,128);
     g.fillStyle='#09161f';g.fillRect(0,0,512,128);
@@ -1395,10 +1398,43 @@ const CabView=(()=>{
  }
 
  function bars(c){
-    const scooter=id===16,dist=Tall?180:scooter?214:221;
+    const scooter=id===16,bike=id===20||id===21,tour=id===21;
+    const dist=Tall?180:tour?284:bike?231:scooter?214:221;
     const angle=spin*.046;
     place(controls,deck,0,-27,39,1,-.096*spin,-.092,angle);
-    if(!scooter){
+    if(bike){
+       const trim=tour?silver:slate;
+       // Clip-on bars and a short sculpted fairing, or the raised chrome
+       // bars, polished tank consoles and round gauges of the cruiser.
+       for(const k of sides){
+          piece(controls,k*75,-217,-12,171,265,137,paint,0,0,-.133,k*.227);
+          piece(controls,k*113,-152,51,19,135,8,tour?gold:ivory,.198,0,-.11,k*.249);
+          piece(controls,k*102,-56,9,91,57,56,trim);
+          dot(controls,k*108,-54,47,37,17,tour?slate:gold);
+          dot(controls,k*108,-54,59,21,12,steel);
+          dot(controls,k*108,-54,68,11,9,carbon);
+          if(tour){
+             bar(controls,k*48,-122,k*146,-21,-29,35,32,silver);
+             dot(controls,k*148,42,3,69,23,silver);
+             dot(controls,k*148,42,19,58,17,ink);
+             for(let j=0;j<9;j++){
+                const a=(j-4)*.514;
+                piece(controls,k*148+sin(a)*23,42+cos(a)*23,34,3,6,3,cream,.8,0,0,-a)
+             }
+             const speed=clamp(v/41),rev=clamp(.127+speed*.49+(speed*6.91%1)*.303+.104*(c.engineLoad||0));
+             const a=(k>0?speed:rev)*4.1-2.04;
+             bar(controls,k*148,42,k*148+sin(a)*21,42+cos(a)*21,36,3.6,3.6,gold,.87)
+          }else{
+             bar(controls,k*98,-84,k*168,91,-75,62,14,paint);
+             bar(controls,k*115,-63,k*201,88,-71,13,12,ice);
+             bar(controls,k*138,-56,k*214,67,-78,29,23,ink)
+          }
+       }
+       piece(controls,0,-222,48,tour?121:58,296,38,trim);
+       dot(controls,0,-169,76,99,19,silver);
+       dot(controls,0,-169,91,76,12,ink);
+       piece(controls,0,-173,104,39,12,6,steel)
+    }else if(!scooter){
        place(post,deck,0,-47,-191,1.023,spin*.137,.252);
        piece(post,0,-65,0,439,21,298,slate);
        for(let n=-6;n<=6;n++)piece(post,n*32,4,-102,9,153,9,carbon);
@@ -1430,7 +1466,7 @@ const CabView=(()=>{
        piece(controls,0,-19,3,273,102,67,paint)
     }
     for(let k of sides){
-       const y=-9-spin*k*19;
+       const y=(tour?22:-9)-spin*k*19;
        bar(controls,0,-36,k*(dist-49),y,-3,28,31,alloy);
        bar(controls,k*(dist-75),y,k*(dist+47),y,0,44,43,ink);
        piece(controls,k*(dist+49),y,1,16,49,49,paint,.319);
@@ -1438,10 +1474,11 @@ const CabView=(()=>{
        piece(controls,k*(dist-62),y+8,29,22,10,9,k>0?red:teal,.811);
        piece(controls,k*(dist-62),y-12,29,18,11,7,steel);
        bar(controls,k*(dist-52),y+22,k*(dist+26),y+59-18*brake,-8,13,15,alloy);
-       if(scooter){
+       if(scooter||bike){
           const u=k*(dist+(Tall?73:compact&&W<865?106:153)),V=Tall?136:115;
-          bar(controls,k*(dist-61),y+12,u,V,-58,13,17,ink);
-          bar(controls,k*(dist-63),y+14,u,V,-49,4,6,alloy,.163);
+          const end=u-k*(bike?36:0),cap=V-(bike?26:0);
+          bar(controls,k*(dist-61),y+12,end,cap,bike?-77:-58,13,17,ink);
+          bar(controls,k*(dist-63),y+14,end,cap,bike?-68:-49,4,6,alloy,.163);
           viewMirror(controls,u,V,-60,111,71,k>0?293:0,219)
        }else if(k<0){
           dot(controls,-dist+84,y+28,12,52,39,alloy);
@@ -1697,7 +1734,7 @@ const CabView=(()=>{
     const spec=codes[id];if(!spec)return false;
     if(!solid)init();
     kind=spec[0];paint=spec[1];led=spec[2];body=spec[3];edge=spec[4];
-    two=kind===7;marine=kind===8;air=kind>=9;race=kind===2;
+    two=kind===7;marine=kind===8;air=kind>=9;race=kind===2||id===20||id===21;
     if(two||id===4||race)paint=c.color??paint;
     sky=uniforms.cycle.value.z;v=c.rig?abs(c.sp||0):hypot(c.sp||0,c.slip||0);
     hp=c.hullMax>0?clamp(c.hull/c.hullMax):clamp(1-(c.dmg||0)/26);
@@ -1722,7 +1759,7 @@ const CabView=(()=>{
     pose(c);
     s=clamp(ratio*1.06,.56,1.026);
     if(touchUI)s*=Tall?.933:.963;
-    B=(Tall?-158:compact?-194:-197)+(two?-17:air?-5:0);
+    B=(Tall?-158:compact?-194:-197)+(id===20?17:id===21?3:two?-17:air?-5:0);
     const pulse=kind===6&&c.siren?(floor(sim*4.12)%2?1:-1)*(.611+.239*cos(sim*21)):0;
     const cy=uniforms.cycle.value;sun.value.set(cy.x,cy.y,hit,pulse);
     // Mirrors normally tick at 12 Hz. Refresh the same atlas earlier if an
@@ -1756,6 +1793,7 @@ const CabView=(()=>{
  // normal game camera. The original view remains the fallback for large vehicles.
  const eyeHeight=[1.269,1.268,1.107,1.493,1.514,1.126,1.127,1.466,0,0,0,0,1.271];
  function roadEye(c,t,o){
+    if(c?.def?.motorbike&&!viewer&&!director)return Motorbikes.eye(c,o);
     if(!c||c.rig||c.dead||c!==vehicle||viewer||director||mutedUI||typeof GaragePlus==='undefined')return false;
     const h=eyeHeight[c.style];if(!h)return false;
     // The chase camera can lag a corner, but the dashboard moves with the

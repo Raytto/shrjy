@@ -51,6 +51,7 @@ function followSpace(start,axis,reach){
  return gap
 }
 function viewCamera(t){
+ if(gate==='angling')return Angling.eye();
  if(viewer)return lookAtPlace();if(gate==="home")return heroView(t);
  if(vehicle?.rig)return rigCamera(t);
  viewChanged=false;

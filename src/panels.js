@@ -9,7 +9,7 @@ const badges={
  heli:'<path d="M4 12L11 14L16 23L29 25L39 18H60Q73 21 75 34Q74 38 36 36L28 29L8 27Z M48 20V10H20V7H77V10H52V20Z M41 36H46V41H63V36H67V41H75L71 45H36V41H41Z"/><path class="cut" d="M57 23L64 24L68 30H57Z"/>',
  jet:'<path d="M5 11L28 21L39 20L24 4H34L58 20Q73 21 78 26Q74 30 58 32L34 48H24L39 32L28 31L5 41L10 27Z"/><path class="cut" d="M57 26H69M10 26H38"/>'
 };
-function glyph(k){return '<svg class="glyph" viewBox="0 0 82 52" aria-hidden="true">'+badges[k]+'</svg>'}
+function glyph(k){if(k==='orb')return OrbView.icon(k);return '<svg class="glyph" viewBox="0 0 82 52" aria-hidden="true">'+badges[k]+'</svg>'}
 let sheetWasReleased=false;
 function openSheet(name,markup){
  if(!gate&&name!=='home'){

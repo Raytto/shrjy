@@ -16,11 +16,11 @@ function challengeLabel(g){
  return name+'　'+(innerWidth<=760?left+' 秒后开战':left+' 秒后自动开启')
 }
 const captains=[
- ['web','绒夜蛛后',4.32,157,'蛛群母体 · 留意蓄力扑咬'],
- ['moth','金翅 · 短路',5.22,416,'抬头寻找金冠，电弧会沿街道扫过'],
- ['ram','铁蹄 · 路障',3.45,1038,'侧移躲开冲锋，远离碎墙'],
- ['shell','炽钳 · 岩炉',2.74,2180,'远离地面震荡，留条退路'],
- ['king','渊冠 · 沉钟',1.86,8890,'巨兽即将上岸 · 攻击胸前光核']
+ ['web','绒夜蛛后',GiantArt.size('web'),157,'蛛群母体 · 留意蓄力扑咬'],
+ ['moth','金翅 · 短路',GiantArt.size('moth'),416,'抬头寻找金冠，电弧会沿街道扫过'],
+ ['ram','铁蹄 · 路障',GiantArt.size('ram'),1038,'侧移躲开冲锋，远离碎墙'],
+ ['shell','炽钳 · 岩炉',GiantArt.size('shell'),2180,'远离地面震荡，留条退路'],
+ ['king','渊冠 · 沉钟',GiantArt.size('king'),8890,'巨兽即将上岸 · 攻击胸前光核']
 ];
 const playing=g=>!!g&&!g.free&&['swarm','alarm','duel','infinite'].includes(g.phase);
 const nextStage=g=>min(5,g.done+1);
@@ -28,7 +28,7 @@ function initQuest(g){
   Object.assign(g,{phase:'ready',done:0,crowns:0,revives:0,playTime:0,wave:1,stage:0,
     queue:[],quota:0,unlocked:{pulse:1},earned:[],front:-1,cleared:[],aid:-1,
     engaged:false,lastFight:-20,gem:false,story:0,killBoss:'',wonCycle:false,vehicleWins:0,packIndex:0});
-  g.rides[0]=true;startPack(g);scheduleChallenge(g);
+  g.rides[0]=true;startPack(g);OrbTeam.setup();scheduleChallenge(g);
   if(!g.free){g.shipAt=[0,10,33,62];g.nextRide=1}
 }
 function civilianStreet(){
@@ -86,7 +86,38 @@ function previewChampion(){
  for(let i=0;i<3;i++)tone(225-g.wave*5,78,.59,.083,'triangle',i*.48);
  syncGuard()
 }
+// Search in the announced direction first. Score both the footprint and
+// the actual sloped view to the creature, rather than a horizontal ray.
+function giantSpot(def,c,shape){
+ const a=vehicle?driveCam:player.a,king=def[0]==='king';
+ const margin=min(19,shape.radius*.83),eye=V(c.x,c.y+1.66,c.z);
+ // Compare the sightline to the real frontal target, not a point several
+ // storeys behind it. One sampled rest pose serves all candidate directions.
+ const aim=GiantArt.pose({id:0,kind:def[0],height:shape.height,walk:0,phase:1}).aim;
+ let best=Infinity,spot;
+ for(let j=0;j<36;j++){
+   const turn=ceil(j*.5)*(j%2?1:-1)*.172,d=shape.entry*(j===0?1:.889+(j%5)*.059);
+   const x=c.x+sin(a+turn)*d,z=c.z-cos(a+turn)*d;
+   if(x<worldLeft+margin||x>east-margin||z<north+margin||z>south-margin)continue;
+   const y=terrainDeck(x,z),high=shape.height;
+   const v=V(x-sin(a+turn)*aim.z,y+(shape.air||0)+aim.y,z+cos(a+turn)*aim.z).sub(eye),L=v.length();
+   const cover=scanRay(eye,v.normalize(),L,false);
+   const probe=obAt(x,y+1.12,z,margin,min(high*.77,52));
+   const cliff=abs(terrainDeck(x+margin,z)-terrainDeck(x-margin,z))+
+         abs(terrainDeck(x,z+margin)-terrainDeck(x,z-margin));
+   // A crown visible above a low rise is a viable approach for the king.
+   const stop=max(0,L-shape.radius*.24-cover.d)/L;
+   const cost=abs(turn)*3.26+(stop>.01?7:0)+stop*(king?21:29)+min(12,cliff*.67)+
+      (probe?(probe.type==='rock'||probe.b?.H>high*.57?23:probe.b?9:3):0)+
+      min(9,abs(y-c.y)*.133)+(king?0:overWater(x,z)?9:0);
+   if(cost<best){best=cost;spot=[x,z]}
+   if(cost<1.18)break
+ }
+ return spot||spawnLocation(def[0],c)
+}
 function championSpot(def,c){
+ const shape=GiantArt.profile(def[0],def[2]);
+ if(shape)return giantSpot(def,c,shape);
  const k=def[0],a=vehicle?driveCam:player.a,R=fauna[k][4]*def[2];
  let backup=null,best=1e10;
  for(let i=0;i<22;i++){
@@ -105,7 +136,8 @@ function releaseChampion(){
  const g=guard,def=g.activeChampion,c=vehicle||player;
  if(def===Emberwing.def)return Emberwing.spawn(g);
  const [k,name,sz,hp]=def;
- if(!g.bossPos||hypot(c.x-g.bossPos[0],c.z-g.bossPos[1])>67)g.bossPos=championSpot(def,c);
+ const giant=GiantArt.profile(k,sz),announced=g.bossPos&&hypot(c.x-g.bossPos[0],c.z-g.bossPos[1]);
+ if(!announced||announced>max(67,(giant?.entry||0)*1.48)||giant&&announced<giant.radius*1.48)g.bossPos=championSpot(def,c);
  let [x,z]=g.bossPos;
  const n=spawnMob(k,x,z,sz);n.captain=true;n.elite=true;
  n.name=name;n.hp=n.top=round(hp*g.setting.tough*(1+g.loop*.46)*(1+g.loop*.28));
@@ -115,7 +147,7 @@ function releaseChampion(){
  g.phase='duel';g.boss=n;g.adds=6.31;g.summons=0;g.wake=2.08;
  g.alarm=name;g.alarmDetail=def[4];g.alarmTime=2.05;g.rest=0;
  if(k!=='king'){
-    g.enemyBreak+=monsterStrike(V(n.x,n.y+1.06,n.z),min(3.6,n.radius+1.22),7);
+    if(!n.flying)g.enemyBreak+=monsterStrike(V(n.x,n.y+1.06,n.z),min(3.6,n.radius+1.22),7);
     ring(V(n.x,n.y+.5,n.z),n.radius*3.9,0xffaa50,.75);
     shaking=.075;sfx('fall')
  }

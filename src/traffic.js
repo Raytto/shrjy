@@ -230,7 +230,7 @@ function carMotion(dt){
 }
 function renderTown(){
  for(let n of crowd)if(!n.seated&&camera.position.distanceToSquared(vw.set(n.x,n.y,n.z))<(budget.walkRange+21)**2)personMesh(n);
- for(let c of cars)if(!c.dead&&(c===vehicle||(c.x-camera.position.x)**2+(c.z-camera.position.z)**2<(budget.carRange+55)**2||(typeof AutoFlow!=='undefined'&&AutoFlow.visible?.(c)))){carMesh(c);if(hullInWater(c)&&c.y<1.12)floats(c)}
+ for(let c of cars)if(!c.dead&&!c.cupDone&&(c===vehicle||(c.x-camera.position.x)**2+(c.z-camera.position.z)**2<(budget.carRange+55)**2||(typeof AutoFlow!=='undefined'&&AutoFlow.visible?.(c)))){carMesh(c);if(hullInWater(c)&&c.y<1.12)floats(c)}
  drawTreads();
  if(!vehicle&&modeCam===1&&camera.position.distanceToSquared(V(player.x,player.y+(player.stool?1.3:1.73),player.z))>4.24)personMesh(player,true);
 }

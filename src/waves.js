@@ -69,7 +69,7 @@ function battleTick(t,elapsed=t){
  const g=guard;if(!g||paused)return;
  if(g.ended){if(!gate)resultScreen();return}
  g.time+=t;if(playing(g)){g.playTime+=t;g.stage+=t}
- battleEffects(t);packTick(t);fleetTick(t);bystanders(t);
+ battleEffects(t);packTick(t);fleetTick(t);bystanders(t);OrbTeam.tick(t);
  if(typeof streetTick==='function')streetTick(t);
  if(g.free){ferryRun(t);return}
  countChallenge(g,elapsed);

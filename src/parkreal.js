@@ -262,7 +262,7 @@ const parkEstate=(()=>{
       if(b&&l<b.levels&&hitTypes[type]){b.counts[l]+=hitTypes[type];b.left[l]=b.counts[l]}
       panes.push({o,x,z,y,a:A,w,h,range});return o
     };
-    return {b,A,X,Z,uv,p:piece0,f:box,round:pow,stop,clear}
+    return {b,A,X,Z,lx:x,lz:z,turn:a,uv,p:piece0,f:box,round:pow,stop,clear}
  }
  function face(b,j,r,offX=0,offZ=0){
    const a=j*HPI;
@@ -428,7 +428,7 @@ const parkEstate=(()=>{
       const x=x0+w*(k+.5),z=z0+d*(j+.5);
       const t=blockAt(b,l,'floor',x,y-h*.5+(ground?.038:0),z,w+.007,h,d+.007,finish,48,0,max(1,w*.322),max(1,d*.322));
       if(at&&abs(x-at[0])<=w*.5+.003&&abs(z-at[1])<=d*.5+.003)owner=t;
-      if(b.name==='软件园 D4'&&l<=2)D4Office.finish(b,t,l,x,z,w,d,y);
+      if(b.name==='软件园 D4'&&l<=5)D4Office.finish(b,t,l,x,z,w,d,y);
       else if(!ground&&w>=3&&d>=3&&b.levels<=17&&(b.levels<7||j===0||k%2===0)){
         band(b,t,x,y-h-.031,z,min(w*.514,3.71),.065,.173,(l+k+j)%4?lit:ice,7)
       }
@@ -441,7 +441,7 @@ const parkEstate=(()=>{
    const s=h/7.1,len=text.length;
    for(let j=0;j<len;j++){
      const x=u+(j-(len-1)*.5)*6.6*s,c=text[j];
-     let row=c==='F'?'1000111':c==='R'?'1100111':lamps[c];
+     let row=c==='B'?'0011111':c==='F'?'1000111':c==='R'?'1100111':lamps[c];
      for(let k=0;k<7;k++)if(row[k]==='1'){
        const [a,b,w,z]=strips[k];d.f(o,x+a*s,y+b*s,v,w*s,z*s,.033,ink,7)
      }
@@ -450,7 +450,7 @@ const parkEstate=(()=>{
  }
  function lift(b,l,x,z,a,deck,label,h=b.step*l,roof=false,shaft=0){
    const d=local(b,x,z,a),{p,f,uv}=d,base=h+(l===0?.038:0);
-   const panel=p(l,'wallInner',0,base+1.139,0,1.477,2.277,.182,matte,5);
+   const panel=p(max(0,l),'wallInner',0,base+1.139,0,1.477,2.277,.182,matte,5);
    for(let s of [-1,1]){
      f(panel,s*.369,base+1.106,.129,.706,2.197,.074,s<0?0x879eab:0xa3b4b9,5);
      f(panel,s*.744,base+1.103,.154,.036,2.209,.053,s<0?amber:ice,7);
@@ -462,11 +462,11 @@ const parkEstate=(()=>{
    f(panel,.493,base+1.313,.229,.111,.059,.034,amber,7);
    f(panel,.493,base+1.211,.229,.111,.06,.034,ice,7);
    f(panel,-.268,base+1.564,.195,.866,.47,.074,dark);
-   flatNumber(d,panel,roof?'RF':String(l+1)+'F',-.268,base+1.564,.251,.273);
+   flatNumber(d,panel,l<0?'B1':roof?'RF':String(l+1)+'F',-.268,base+1.564,.251,.273);
    f(panel,0,base+.036,.149,1.636,.071,.379,metal,5);
    const [X,Z]=uv(0,.237),[px,pz]=uv(0,1.576);
    if(typeof parkLiftPoint==='function')parkLiftPoint(b,panel,{x:X,z:Z,y:base+1.42,px,pz,py:base,
-      a:shaft?PI-d.A:roof?-1.36:-d.A-.638,level:l+1,deck,label,reach:2.22,shaft,
+      a:shaft?PI-d.A:roof?-1.36:-d.A-.638,level:l<0?-1:l+1,deck,label,reach:2.22,shaft,
       title:shaft?b.name+(shaft===1?' · 北楼西梯':' · 南楼西梯'):b.name});
    doors.push({b,l,x:X,z:Z,px,pz,py:base});
    return panel
@@ -490,10 +490,11 @@ const parkEstate=(()=>{
      const n=ceil(span/(abs(sin(d.A*2))>.75?3.2:5.08)),a=span/n;
      for(let i=0;i<n;i++){
        const u=left+a*(i+.5);
-       const westD4=d.b===low[2]&&d.X<d.b.x-29.77;
-       const publicRoom=westD4&&abs(u)<9.69||d.b.kind==='campusCourt'&&(d.A===HPI&&d.X>d.b.x||d.A===PI&&d.Z>d.b.z||d.b===low[2]&&d.Z<d.b.z-30);
-       const tint=westD4?(i%2?0x537180:0x516c7a):d.b===low[2]?(i%2?0x334857:0x384e5b):(i%2?0x86abbe:0x7d9daf);
+       const westD4=d.b.name==='软件园 D4'&&d.lx<-29.77;
+       const publicRoom=westD4&&abs(u)<9.69||d.b.kind==='campusCourt'&&(d.turn===HPI&&d.lx>0||d.turn===PI&&d.lz>0||d.b.name==='软件园 D4'&&d.lz<-30);
+       const tint=westD4?(i%2?0x537180:0x516c7a):d.b.name==='软件园 D4'?(i%2?0x334857:0x384e5b):(i%2?0x86abbe:0x7d9daf);
        const o=publicRoom?d.clear(l,'wall',u,y+h/2,0,a+.003,h-.031,.174,142):p(l,'wall',u,y+h/2,0,a+.003,h-.031,.174,tint,6);
+    if(d.b.name==='软件园 D4')Object.assign(o,{ow:a+.003,od:publicRoom?.174:.32,oc:cos(d.A),os:sin(d.A)});
        if(westD4){
           const base=abs(u)<6?.881:1.193;
           f(o,u,y+base*.5,.071,a+.006,base,.233,0x555460,48);
@@ -519,7 +520,7 @@ const parkEstate=(()=>{
    if(door==null){bays(-width*.5,width*.5);return}
    const l0=door-w*.5,r0=door+w*.5;
    bays(-width*.5,l0);bays(r0,width*.5);
-   if(d.b===low[2]&&width>65&&d.X<d.b.x-29.77)
+   if(d.b.name==='软件园 D4'&&width>65&&d.lx<-29.77)
      return p(0,'wall',door,3.739,0,w+.012,.343,.236,0x292b2d,5);
    const ht=min(h-.714,3.09);
    let o=p(l,'wall',door,y+(ht+h)*.5,0,w+.012,h-ht,.236,dark);
@@ -601,16 +602,16 @@ const parkEstate=(()=>{
        for(let k of [-1,1])stem(u+dir*.289+k*.187,1.589,u+dir*.289,1.382,.097,c)
     }
  }
- function stairwell(b,no){
-    const H=b.step,turn=H*.5,lo=21.619,hi=25.81,south=-21.681,north=-24.079,z=-22.88;
-    const hue=Dcol[no-2];
-    b.stairStops=[];
+ function stairwell(b,no,z=-22.88){
+   const H=b.step,turn=H*.5,lo=21.619,hi=25.81,south=z+1.199,north=z-1.199;
+   const hue=Dcol[no-2];
+   const stops=z>0?(b.eastSouth=[]):(b.stairStops=[]);
     function flight(l,y,Z,west){
       const k=west?-1:1,base=west?hi:lo,count=10,d=(hi-lo)/count,r=turn/count;
       for(let j=0;j<count;j++){
         const x=base+k*d*(j+.5),t=y+(j+1)*r;
         const o=blockAt(b,l,'step',x,t-.106,Z,d+.008,.212,2.376,0xc6baaa,48);
-        b.stairStops[l].steps.push(o);
+        stops[l].steps.push(o);
         band(b,o,x-k*(d*.5-.047),t+.009,Z,.087,.019,2.352,j===9?amber:hue,j===9?7:4);
         if(j%3===0){
           const s=west?1:-1;
@@ -635,7 +636,7 @@ const parkEstate=(()=>{
             band(b,half,20.363+k*.156-d*.544,t+.037,z,.432,.021,.089,d>0?0x79f3cc:0xffd17b,7,-k*d*.783)
          }
          const back=blockAt(b,l,'wallInner',19.193,t+1.522,z,.174,3.056,5.101,0x436567,48);
-         b.stairStops.push({l,half,back,steps:[]});
+         stops.push({l,half,back,steps:[]});
          stairPanel(b,no,l,back,t,z);
          for(let side of [-1,1]){
            const curb=blockAt(b,l,'trim',20.416,t+.514,z+side*2.461,2.437,1.013,.113,glass,6);
@@ -648,7 +649,8 @@ const parkEstate=(()=>{
             const d=(hi-lo)*.1,middle=lo+d*(end+a)*.5;
             const base=t-turn*(end-1)*.1-.107,top=min(base+H+(l===3?.95:0),t+turn*(end-.5)*.1+.952);
             const [xx,zz]=worldPair(b,middle,z);
-            const rail=anchor(b,'trim',xx,(base+top)*.5,zz,(end-a)*d+.006,top-base,.096,matte,l);
+            const w=(end-a)*d+.006,S=abs(b.si),C=abs(b.co);
+         const rail=anchor(b,'trim',xx,(base+top)*.5,zz,C*w+S*.096,top-base,S*w+C*.096,matte,l);
             for(let m=a;m<end;m++){
                const x=lo+d*(m+.5),w=!m||m===9?.072:.043;
                const y0=t-turn*m*.1-.107,y1=min(y0+H+(l===3?.95:0),t+turn*(m+.5)*.1+.952);
@@ -668,7 +670,7 @@ const parkEstate=(()=>{
        }
        const gate=local(b,26.007,z,HPI);
        const sign=gate.p(l,'trim',0,y+2.929,0,4.636,.731,.194,dark);
-       const lobby=no===4&&!l;
+       const lobby=no===4&&!l&&z<0;
        gate.f(sign,lobby?-1.324:0,y+2.924,.135,lobby?1.792:1.927,lobby?.56:.617,.064,0xffffff,200);
        gate.f(sign,0,y+2.924,-.135,1.927,.617,.064,0xffffff,200,PI);
        flatNumber(gate,sign,(l+1)+'F',lobby?1.843:1.536,y+2.91,.139,.43);
@@ -686,16 +688,28 @@ const parkEstate=(()=>{
        gate.f(sign,0,y+2.565,.018,4.572,.044,.234,lit,7)
     }
  }
- function court(no,U,V){
+ function court(no,U,V,lot=null){
    const step=4.125,w=64.8,d=72.8,H=5*step,west=-11.6,cut=15.017,k=no-2;
-   const b=site('软件园 D'+no,...gp(27,U,V),w,d,H,5,0,'campusCourt');
-   low.push(b);b.tex=no===4?236:224;b.frame=no===4?0x93979c:stone;
+   const b=site('软件园 D'+no,...(lot?[lot.x,lot.z]:gp(27,U,V)),w,d,H,5,lot?.a||0,'campusCourt');
+   if(!lot)low.push(b);
+   b.tex=no===4?236:224;b.frame=no===4?0x93979c:stone;
    const nz=-25.765,depth=21.732;
    for(let l=0;l<=5;l++){
      const y=step*l,c=l===5?0x737a7b:l?0xb8b0a7:0xaaa398;
      if(no===4&&l&&l<5)D4Office.decks(b,l,plates,c);
-     else plates(b,l,-32.4,-36.4,west,36.4,11.1,y,c);
-     plates(b,l,west,cut,32.4,36.4,11.1,y,c);
+     else if(no===4&&!l){
+       plates(b,0,-32.4,-36.4,-30.007,36.4,11.1,0,c);
+       plates(b,0,-13.565,-36.4,west,36.4,11.1,0,c);
+       plates(b,0,-30.007,-4.19,-13.565,4.19,11.1,0,c);
+       for(const s of [-1,1])plates(b,0,-30.007,s<0?-36.4:34.005,-13.565,s<0?-34.005:36.4,11.1,0,c);
+       D4Office.decks(b,0,plates,c)
+     }else plates(b,l,-32.4,-36.4,west,36.4,11.1,y,c);
+     if(no===4&&l>0&&l<5){
+       plates(b,l,west,cut,19.11,36.4,11.1,y,c);
+       plates(b,l,19.11,cut,25.81,20.344,11.1,y,c);
+       plates(b,l,19.11,25.416,25.81,36.4,11.1,y,c);
+       plates(b,l,25.81,cut,32.4,36.4,11.1,y,c)
+     }else plates(b,l,west,cut,32.4,36.4,11.1,y,c);
      let landing=null;
      if(!l||l===5)landing=plates(b,l,west,-36.4,32.4,-cut,11.1,y,c,[15.6,-25.184]);
      else{
@@ -746,12 +760,12 @@ const parkEstate=(()=>{
          for(let j=0;j<n;j++){
            const u=span*(j+.5-n*.5);
            const name=tag===5&&j===(no===4&&side<0?0:1)||tag===3&&j===2;
-           const art=no===4?(tag===4&&j===5&&a.Z<b.z||tag===3&&j===6):tag===5&&j===1&&side<0||tag===3&&j===6||tag===4&&j===5;
+           const art=no===4?(tag===4&&j===5&&a.lz<0||tag===3&&j===6):tag===5&&j===1&&side<0||tag===3&&j===6||tag===4&&j===5;
            const windowed=tag===1&&(j===4||j===5)||tag===3&&(j===4||j===8)||tag===4&&(j===1||j===4)||tag===5&&j===2&&side>0;
            const notch=no===4&&tag===1&&j===2&&l>=3;
-           const pier=no===4&&(tag===1&&j===0||tag===3&&j===9&&a.Z<b.z-35);
-           const glazed=no===4&&(tag===4&&a.Z>b.z+14&&l===4||
-             tag===5&&side>0&&(j===0||l===4)||tag===3&&a.Z>b.z+35&&j>=8);
+           const pier=no===4&&(tag===1&&j===0||tag===3&&j===9&&a.lz<0-35);
+           const glazed=no===4&&(tag===4&&a.lz>0+14&&l===4||
+             tag===5&&side>0&&(j===0||l===4)||tag===3&&a.lz>0+35&&j>=8);
            const wall=glazed?EastCourt.ribbon(a,l,u,y,span,step,tag===3&&j===9):no===4&&tag===1?westWindows(a,l,u,y,span,step,j,windowed):pier?d4EndPier(a,l,u,y,span,step):name&&l===1?a.p(l,'wall',u,y+step*.5,0,span+.009,step-.024,.32,b.frame,48):
              notch?d4Recess(a,l,u,y,span,step):
              no===4&&windowed?d4View(a,l,u,y,span,step):
@@ -767,6 +781,7 @@ const parkEstate=(()=>{
    }
    stairwell(b,no);
    if(no===4){
+     stairwell(b,no,22.88);
       reception(b);
       D4Office.stairs(b,local,lift,flatNumber)
    }
@@ -966,14 +981,15 @@ const parkEstate=(()=>{
  }
  function draw(t){
    if(!spinners.length&&!panes.length)return;
-   if(!film)film=new Batch(cube,332,true,false,false,new T.MeshBasicMaterial({
+   if(!film)film=new Batch(cube,768,true,false,false,new T.MeshBasicMaterial({
      color:0x89bed2,transparent:true,opacity:.272,depthWrite:false,side:T.DoubleSide
    }));
-   if(!warmFilm)warmFilm=new Batch(cube,20,true,false,false,new T.MeshBasicMaterial({
+   if(!warmFilm)warmFilm=new Batch(cube,96,true,false,false,new T.MeshBasicMaterial({
      color:0xfadba5,transparent:true,opacity:.126,depthWrite:false,side:T.DoubleSide
    }));
    const view=camera.position;
    if(typeof detailOffices==='function')detailOffices(view);
+   D4Office.draw?.(view);
    for(const d of panes){
      const r=d.range||65;
      if(d.o.dead||d.o.falling||abs(d.y-view.y)>max(24,r*.479)||abs(d.x-view.x)>r||abs(d.z-view.z)>r)continue;
@@ -1060,7 +1076,7 @@ const parkEstate=(()=>{
    const {f}=d,a=d.clear(l,'wall',u,y+h*.5,0,w+.005,h-.017,.208,114);
    // Keep the two west viewing bays in line with the seats. The transom
    // sits above seated eye height and does not cut through the horizon.
-   const lounge=d.X<d.b.x-31.9;
+   const lounge=d.lx<-31.9;
    const pier=w*(lounge?.125:.213),space=w/3,base=(l&1)?.562:.272,hat=(l&1)?.305:.553;
    f(a,u,y+base*.5,0,w,base,.344,0xb7b8bb,48);
    f(a,u,y+h-hat*.5,0,w,hat,.344,0xb7b8bb,48);
@@ -1136,50 +1152,7 @@ const parkEstate=(()=>{
  }
  // The ramp, landing, fluted railings and round posts use the same metre grid
  // as the street. Keep the straight walk from the spawn clear without jump.
- function westApproach(d){
-   const {p,f,round}=d,span=5.836,high=.794,crest=3.221,end=11.335;
-   function pave(a,b,y0,y1,n){
-      const size=(b-a)/n,angle=Math.atan((y0-y1)/(b-a));
-      for(let j=0;j<n;j++){
-        const v=a+(j+.5)*size,y=y0+(y1-y0)*(j+.5)/n;
-        const top=max(.023,y-.027);
-        const o=p(0,'trim',0,top*.5,v,span,top,size+.005,0x808287,48);
-        f(o,0,y-.027,v,span+.018,.069,size/cos(angle)+.013,0x9c9d9d,48,0,angle,0,2,1);
-        if(j%4===3)f(o,0,y+.012-(size*.5-.013)*sin(angle),v+size*.5-.013,span,.009,.018,0x717477,5,0,angle)
-      }
-   }
-   pave(crest,end,high,.051,15);
-   pave(-.215,crest,high,high,3);
-   pave(-4.368,-.215,.063,high,10);
-   for(let side of [-1,1]){
-     const u=side*(span*.5+.019);
-     for(const [a,b,y0,y1,n] of [[crest,end,high,.051,6],[-.212,crest,high,high,3]]){
-       const v=.5*(a+b),len=hypot(b-a,y1-y0),yc=.5*(y0+y1);
-       const slope=Math.atan((y0-y1)/(b-a)),[x,z]=d.uv(u,v);
-       const o=anchor(d.b,'trim',x,.509+yc,z,b-a+.081,1.036+abs(y0-y1),.115,metal,0);
-       f(o,u,yc+.021,v,.144,.171,len+.014,0x7d7e7e,48,0,slope);
-       f(o,u,yc+.116,v,.191,.046,len+.033,0xccd1d3,5,0,slope);
-       for(let y of [.262,.426,.59,.754,.918])f(o,u,yc+y,v,.032,.035,len+.027,0xc8ced0,5,0,slope);
-       f(o,u,yc+1.068,v,.088,.089,len+.041,0xaaafb2,5,0,slope);
-       f(o,u,yc+1.102,v,.069,.026,len+.05,0xe0e4e3,5,0,slope);
-       for(let k=0;k<=n;k++){
-         const y=y0+(y1-y0)*k/n,t=a+(b-a)*k/n;
-         f(o,u,y+.56,t,.07,1.013,.089,0x94999b,5);
-         f(o,u-side*.038,y+.569,t+.025,.023,.946,.033,0xdfdfdb,5)
-       }
-     }
-   }
-   for(let u of [-2.475,-1.425,-.533,1.361,2.475]){
-     const v=end+.233,[x,z]=d.uv(u,v);
-     const o=anchor(d.b,'trim',x,.386,z,.193,.778,.193,0xb7babc,0);
-     round(o,u,.023,v,.327,.045,.327,alum,5);
-     round(o,u,.381,v,.191,.752,.191,0x96999c,5);
-     round(o,u,.633,v,.201,.073,.201,0xe5ed30,7);
-     round(o,u,.704,v,.204,.031,.204,0xc43932,4);
-     round(o,u,.763,v,.212,.041,.212,0xe7e8e2,5);
-     f(o,u-.052,.358,v+.079,.019,.518,.022,0xcdced1,5)
-   }
- }
+ function westApproach(d){D4Access.approach(d.b,local)}
  // A through-route connects the street to the courtyard. The enclosed
  // entrance is on the right, facing north into the covered arcade.
  function westGallery(b,d,header){
@@ -1281,7 +1254,7 @@ const parkEstate=(()=>{
       for(let j of [-1,1])f(o,x,y,v+j*.079,.139,.139,.021,0x785a31,5,0,0,a+.785)
    }
    // The glazed doors share the existing revolving-door collision driver.
-   const gate=local(b,-20.90,3.115,PI),q=gate.f;
+   const gate=local(b,-20.90,2.625,PI),q=gate.f;
    const axle=revolving(gate,0,.038,0,true);
    const beam=gate.p(0,'trim',0,3.562,0,9.151,.575,.264,0x704c2a,5);
    q(beam,0,3.518,.116,8.988,.483,.067,0xffe1a4,7);
@@ -1487,7 +1460,7 @@ const parkEstate=(()=>{
    }
    return o
  }
- function social(){
+ function social(extra=null){
  const iron=0x293b46,coal=0x192939,ice=0xb9cdd1,cream=0xffefcd,oak=0xc08757,teal=0x137e71,mint=0x49efcf,amber=0xffb634;
  // Object-local front is +Z. Artwork, interaction face and standing points share a frame.
  function frame(b,x,z,a=0,absolute=false){
@@ -1659,7 +1632,7 @@ const parkEstate=(()=>{
    blade.box(flag,0,2.26,-.052,.379,.041,.029,cream);
    for(let s of [-1,1])blade.box(flag,.072*s,2.605,-.052,.036,.127,.029,cream,7,.137)
  }
- 
+
  function shelf(b){
    const f=frame(b,-15.062,-7.166,-HPI),{part,box}=f;
    const o=part('wallInner',.901,1.298,1.798,.406,oak);
@@ -1753,13 +1726,19 @@ const parkEstate=(()=>{
    for(let s of [-1,1])f.box(plinth,s*1.019,.039,v,.069,.019,d-.122,0xffdf7d)
  }
 
+   function sharedD4(b){
+     badge(b,4);shelf(b);WestHall.install(b,frame,cup,succulent,seat);
+     if(typeof D4Access!=='undefined')D4Access.lobby(b,local,frame,cup,succulent);
+     if(typeof D4Club!=='undefined')D4Club.install(b,local,seat,plant,frame,cup,succulent)
+   }
+   if(extra){sharedD4(extra);D4Office.install(extra,local,workIsland,seat,plant,printer,teaWall);return}
    const [d2,d3,d4]=low,[d5,d6,d7]=high;
    // All legacy services keep their order. Each marker belongs to a destructible object.
    badge(d6,6);badge(d5,5);badge(d7,7);
    workstation(d3,3);coffee(d3);vending(d3,26.078,21.764,PI,'D3 · 冰饮机',0x2b9f94);
    workstation(d2,2);seat(d2,0,27.364,16.753,PI,'D2 · 廊下长椅');
    vending(d2,6.03,-26.824,0,'D2 · 冰饮机',0x247fa9);
-   workstation(d4,4);seat(d4,0,24.085,24.369,PI,'D4 · 取件长椅');
+
    vending(null,...gp(27,1152,464),PI,'C7 · 运动补给',0x268880);
    rack(...gp(27,1544,509),-HPI,'D6');
    rack(...gp(27,1543,314),-HPI,'D1',false);
@@ -1769,9 +1748,9 @@ const parkEstate=(()=>{
    seat(null,0,...gp(27,1039,382),0,'C2 · 林下长椅');
    seat(null,0,...gp(27,1153,605),-HPI,'C6 · 读书长椅');
    seat(null,0,...gp(27,1154,443),-HPI,'C7 · 银杏长椅');
-   locker(d4);badge(d4,4);if(typeof WestHall!=='undefined')WestHall.install(d4,frame,cup,succulent,seat);
-   vending(d4,6.03,-26.824,0,'D4 · 冰饮机',0x217982);
+   locker(d4);sharedD4(d4);
    for(let b of low){
+     if(b===d4)continue;
       shelf(b);
       plant(b,0,4.572,-26.712,.043,1.344);plant(b,0,9.887,-26.784,.043,1.319);
       if(b!==d4){
@@ -1828,17 +1807,14 @@ const parkEstate=(()=>{
       const piece=anchor(b,'wallInner',px,py+.627,pz,abs(cos(d.A))*width+abs(sin(d.A))*1.481,
           1.254,abs(cos(d.A))*1.481+abs(sin(d.A))*width,wood,l);
       owners.push(piece);
-      const d4=b===low[2];
+      const d4=b.name==='软件园 D4';
       f(piece,x0,py+.732,0,width+.004,.082,1.493,d4?0xf0d9bd:l%3?0xd7c5aa:0xe2dfd2,51);
       f(piece,x0,py+(d4?.905:1.031),0,width,d4?.281:.509,.088,hue);
       if(split)f(piece,x0+k*.565,py+.366,0,.462,.714,1.276,k?0x9cabb0:0x596979,5);
       else{
          for(let k of [-1,1]){
            f(piece,2.592*k,py+.366,0,.529,.714,1.276,d4?0xb98258:0x9cabb0,d4?51:5);
-           if(d4)for(let s of [-1,1])for(let j=0;j<3;j++){
-              f(piece,2.592*k,py+.154+j*.207,s*.637,.489,.193,.038,0xc59369,51);
-              f(piece,2.592*k,py+.196+j*.207,s*.662,.158,.022,.025,dark)
-           }
+    if(d4)for(let s of [-1,1])f(piece,2.592*k,py+.362,s*.643,.489,.608,.026,0xffffff,589,s<0?PI:0);
          }
          f(piece,0,py+.464,0,4.821,.323,.19,0x536370)
       }
@@ -1860,7 +1836,7 @@ const parkEstate=(()=>{
  }
  function detailOffices(view){
    if(!extras.length)return;
-   if(!smallOffice)smallOffice=new Batch(cube,4096,true,false,false);
+   if(!smallOffice)smallOffice=new Batch(cube,6144,true,false,false);
    for(let d of extras){
      if(!d.owners&&(d.o.dead||d.o.falling)||view.y<d.y-.93||view.y>d.y+4.882)continue;
      const dx=d.x-view.x,dz=d.z-view.z,dist=dx*dx+dz*dz;
@@ -1873,7 +1849,7 @@ const parkEstate=(()=>{
        if(i===0&&d.service&&s===1||d.owners&&(d.owners[i+1].dead||d.owners[i+1].falling))continue;
        const x=i*1.875,seed=(d.key*11+(i+1)*3+(s>0?0:4))%16;
        const z=s*(1.14+seed*.013),yaw=.081*(seed%5-2);
-       const d4=d.o.b===low[2],c=d4?0x2c3036:seed%4===3?dark:seed%4===2?0x404d58:0x455361;
+       const d4=d.o.b?.name==='软件园 D4',c=d4?0x2c3036:seed%4===3?dark:seed%4===2?0x404d58:0x455361;
        f(x,1.199,s*.237,.757,.458,.079,d4&&seed%4?0xc1c5c7:dark);
        f(x,1.205,s*.291,.707,.392,.041,0xffffff,seed===7?202:d4&&seed%3?555:190,s<0?PI:0);
        f(x,.464,z,.62,.172,.543,c,4,yaw);
@@ -2048,8 +2024,8 @@ const parkEstate=(()=>{
    for(let i=0;i<low.length;i++){
      const b=low[i],no=i+2;
      if(no===4)D4Office.install(b,local,workIsland,seat,plant,printer,teaWall);
-     // D2 and D3 retain their cross aisles. Keep the D4 west lift exits clear.
-     if(no!==4)for(let k=0;k<4;k++){
+     else{
+     for(let k=0;k<4;k++){
        const x=-25.817+7.37*k;
        workIsland(b,0,x,-29.867,0,'',Dcol[i]);
        workIsland(b,0,x,29.346,0,'',Dcol[i])
@@ -2061,7 +2037,7 @@ const parkEstate=(()=>{
        plant(b,0,no===4?-15.517:-18.572,s*6.103,.043,1.57);
        plant(b,0,18.541,s*16.778,.043,1.591)
      }
-     for(let l=no===4?2:1;l<=4;l++){
+     for(let l=1;l<=4;l++){
        const Y=l*b.step,accent=[0x468d89,0x547993,0x6b9668,0xb98454][(l+i)%4];
        const title='D'+no+' · '+(l+1)+'F ';
        workIsland(b,l,8.277,-22.682,0,title+'协作工位',accent);
@@ -2098,6 +2074,7 @@ const parkEstate=(()=>{
           }
           for(let s of [-1,1])seat(b,l,25.236+s*1.497,-29.609,PI)
        }else workIsland(b,l,25.346,-30.827,0,'',accent);
+     }
      }
      for(let l=0;l<=4;l++){
        const Y=l*b.step;
@@ -3314,12 +3291,14 @@ const parkEstate=(()=>{
  function stairHint(){
    const p=player;
    if(!p||gate||vehicle||p.fly||p.swim||p.stool||freeCursor||!low.length)return clearStairAdvice();
-   const west=D4Office.progress(low[2],p),x=west?.x??p.x-low[0].x;
-   if(x<19.278||x>24.538)return clearStairAdvice();
-   let b=west?low[2]:null;
+   const under=D4Access.at(p.x,p.z),west=under&&D4Office.progress(under,p);
+   let b=under;
    if(!b)for(let d of low)if(abs(p.z-d.z+22.88)<2.482){b=d;break}
    if(!b||b.fall)return clearStairAdvice();
-   const v=west?.v??p.z-b.z+22.88,l=floor(p.y/b.step),level=west?west.level:b.stairStops[l],vx=west?.vx??p.vx;
+   const X=p.x-b.x,Z=p.z-b.z,U=X*b.co-Z*b.si,V=Z*b.co+X*b.si,eastS=V>0&&!!b.eastSouth;
+   const x=west?.x??U,v=west?.v??(V+(eastS?-22.88:22.88));
+   if(x<19.278||x>24.538||abs(v)>2.482)return clearStairAdvice();
+   const l=floor(p.y/b.step),level=west?west.level:(eastS?b.eastSouth:b.stairStops)[l],vx=west?.vx??(p.vx*b.co-p.vz*b.si);
    const rise=p.y-(l+.5)*b.step;
    if(!level||b.active<=l+1||abs(rise)>1.429||level.back.dead||level.half.dead
      ||level.back.falling||level.half.falling||level.steps.some(o=>o.dead||o.falling))return clearStairAdvice();
@@ -3331,7 +3310,7 @@ const parkEstate=(()=>{
       stairAdvice={level,up,tip:'',phase:0}
    }
    const a=stairAdvice,up=a.up,dir=up!==Boolean(west?.left)?'右':'左',turn=(up?v:-v)<-.43;
-   if(turn&&(west?.ahead??sin(p.a))>.53){
+   if(turn&&(west?.ahead??sin(p.a+b.rot))>.53){
       if(a.tip&&notice===a.tip)until=min(until,now+.24);
       a.phase=3;return
    }
@@ -3340,11 +3319,13 @@ const parkEstate=(()=>{
    if(a.phase>=n)return;
    const from=l+(up?1:2),to=l+(up?2:1);
    a.phase=n;
-   a.tip=b.name.slice(-2)+' · '+from+'F → '+to+'F　'+(turn?'向'+dir+'转身，沿灯带'+(up?'上':'下')+'楼':'到平台向'+dir+'转两次');
+   const number=n=>n?n+'F':'B1';
+   a.tip=b.name.slice(-2)+' · '+number(from)+' → '+number(to)+'　'+(turn?'向'+dir+'转身，沿灯带'+(up?'上':'下')+'楼':'到平台向'+dir+'转两次');
    toast(a.tip,turn?2.841:2.716)
  }
  function build(){
    stairAdvice=null;
+    if(typeof D4Access!=='undefined')D4Access.reset();
    parkStops.length=0;
    low.length=high.length=wings.length=seats.length=doors.length=extras.length=panes.length=sliders.length=spinners.length=0;
    if(typeof dzone==='function')dzone();
@@ -3400,7 +3381,10 @@ const parkEstate=(()=>{
  function ground(g,x0,z0,x1,z1,radar=false){
    if(typeof groundPlan==='function')groundPlan(g,x0,z0,x1,z1,radar)
  }
- return {build,life,ground,metro,front,draw,spinners,sliders,spinDoor,glassPane,courtProps,stairHint}
+ function createD4(lot){
+   const b=court(4,0,0,lot);social(b);return b
+ }
+ return {createD4,build,life,ground,metro,front,draw,spinners,sliders,spinDoor,glassPane,courtProps,stairHint}
 })();
 function parkReal(){return parkEstate.build()}
 function parkLife(){return parkEstate.life()}

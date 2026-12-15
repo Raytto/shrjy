@@ -5,6 +5,7 @@ for(const q of RoadReal.tunnels)for(let pair of [[0,3],[4,7]]){
 }
 uniforms.portals={value:ventCuts};
 function portalSlot(x,z){
+ if(D4Access.open(x,z))return true;
  if(x< -740||x> -530||z>=-1850)return false;
  for(const s of ventCuts)if(z>s.y&&z<s.w&&abs(x-s.x-(z-s.y)*s.z)<17.15)return true;
  return false
@@ -246,6 +247,32 @@ function lotusBridge(){
     form(mast,mastX,y+height*.5+.273,z,height*1.482,height,height*1.316,0xfff6eb,48.44,-.187,0,0,1,1,1,lilyFabric);
     for(const [H,R,D,C,F] of [[.141,3.07,.292,0x7d8078,48],[.363,2.686,.214,0x9d7845,4],[.488,2.31,.073,0xfff0ce,7]]){
        form(mast,mastX,y+H,z,R,D,R,C,F,0,0,0,1,1,1,pillars)
+    }
+    // The two calla flowers share the membrane's own generator curve.
+    // Slender ribs meet a brass lip and a warm line light, even in side view.
+    const petalPoint=(angle,h)=>{
+      const rr=.5*height*(.101+.239*h+.226*h*h+.434*h**4);
+      const u=rr*1.482*cos(angle),v=rr*1.316*sin(angle);
+      return [mastX+u*cos(.187)-v*sin(.187),y+.273+height*h,z+v*cos(.187)+u*sin(.187)]
+    };
+    const seam=(a,b,e,d,c,t)=>{
+      const X=b[0]-a[0],Y=b[1]-a[1],Z=b[2]-a[2];
+      form(mast,(a[0]+b[0])*.5,(a[1]+b[1])*.5,(a[2]+b[2])*.5,e,d,hypot(X,Y,Z)+.018,c,t,atan2(X,Z),-atan2(Y,hypot(X,Z)))
+    };
+    for(let j=0;j<32;j++){
+      const q=TAU*j/32,t=q+TAU/32;
+      seam(petalPoint(q,1),petalPoint(t,1),.119,.122,0xb48c50,5);
+      seam(petalPoint(q,.996),petalPoint(t,.996),.161,.059,0xffecbe,7.419);
+      if(j%4===0)for(let k=0;k<9;k++)
+        seam(petalPoint(q,k/9),petalPoint(q,(k+1)/9),.072,.064,0xb8b5a5,5)
+    }
+    for(let j=0;j<48;j++){
+      const q=TAU*j/48,l=r-.99;
+      form(platform,x+cos(q)*l,y+.029,z+sin(q)*l,l*.133,.018,.068,0x936846,4,HPI-q);
+      if(j%3===0){
+         const a=q+.069;
+         form(platform,x+(l-.392)*cos(a),y+.029,z+(l-.392)*sin(a),.08,.022,.705,0xc8b48c,48,HPI-a)
+      }
     }
     lamps.push({o:mast,x:mastX,z,y:y+.655,noHalo:true,calyx:true});
     const passes=([xx,zz])=>pts.slice(max(0,i-4),i+5).some(([u,v])=>hypot(xx-u,zz-v)<3.512);

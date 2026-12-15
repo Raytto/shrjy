@@ -701,8 +701,8 @@ function fleetTick(t){
    }
  }
  for(let n of monsters){
-  if(n.dead||n.spawn>0||abs(n.y-c.y)>2.2||abs(c.sp)<4.1||n.rammed>0)continue;
-  if(blip(n,c)<n.radius+2.1){
+  if(n.dead||n.spawn>0||abs(c.sp)<4.1||n.rammed>0)continue;
+  if(n.giant?GiantArt.gap(n,c)<2.1:abs(n.y-c.y)<=2.2&&blip(n,c)<n.radius+2.1){
     wound(n,round(abs(c.sp)*(c.support===0?8.7:5.31)), 'ram',false);
     n.rammed=.83;c.sp*=.73;shaking=.118;c.hull-=n.kind==='king'?23:3;sfx('bonk')
   }

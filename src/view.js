@@ -83,6 +83,7 @@ function impactReadout(g){
 }
 function drawBattleHUD(){
  const g=guard;if(!g||mutedUI)return;
+ OrbView.paint();if(race?.cup){raceHud();return}
  $('battle').classList.toggle('tipoff',typeof courtHint==='function'&&!!shootout);
  const c=vehicle||player,sea=g.free;
  if(frame%4===1||frame<3){closestActors();syncUI()}
@@ -361,7 +362,7 @@ function drawMarkers(){
    if(p.in)worldText('▼ '+g.activeChampion[1]+' · 入侵点',p.x,p.y,'#ff8573',14);else offPin({x,z},c,'#ff8465',.86,g.activeChampion[1])
  }
  Firefriend.mark();serviceTags();
- gateMarks(c,g);if(!gatePreview&&lastArrival===18)harborMarks();
+ gateMarks(c,g);OrbWild.hud();if(!gatePreview&&lastArrival===18)harborMarks();
  let near=[];
  for(let n of monsters){
   if(n.dead||n.spawn>.73)continue;
@@ -390,9 +391,11 @@ function drawMarkers(){
   if(abs(c.y-n.y)>3.42&&n!==buddy)continue;
    let dist=hypot(c.x-n.x,c.z-n.z,c.y-n.y),aid=n.rescuedDown>0;
   if(dist>(n===buddy?31:aid?16:9.81))continue;
-  const p=projected(n.x,n.y+(aid?1.07:2.23),n.z);
+  const talking=n.partner?.ttl>0&&!aid&&n!==buddy;
+  if(talking&&n.vital>=n.life)continue;
+  const p=projected(n.x,n.y+(aid?1.07:talking?1.975:2.23),n.z);
   if(!p.in)continue;
-  const label=aid?(touchUI?'救援':'救援 · E'):n===buddy?'◆ '+n.name:dist<5.87&&!playing(g)?(bossAtWork(n)?'老板':n.work?professions[n.role]:n.courier?'骑手':'市民')+' '+n.name:'';
+  const label=aid?(touchUI?'救援':'救援 · E'):n===buddy?'◆ '+n.name:dist<5.87&&!playing(g)&&!talking?n.partner?n.name:(bossAtWork(n)?'老板':n.work?professions[n.role]:n.courier?'骑手':'市民')+' '+n.name:'';
   d.globalAlpha=n===buddy||aid?1:.86;
   healthMark(p.x,p.y,n===buddy?61:42,n.vital/n.life,aid?'#ffd964':n===buddy?'#76ffbb':'#91ccfa',label);
   d.globalAlpha=1

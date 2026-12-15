@@ -99,11 +99,14 @@ window.runRegression = (() => {
           'D4 walking route blocked at '+[x,z,level,player.x,player.y,player.z])
       };
       stand(b.x-20.9,.038,b.z-.18,side===1?PI:0);
-      go(-20.9,7.335,0);go(-20.9,14.576);go(-18.51,14.576);go(-18.51,7.644,1);
-      go(-16.57,7.644,1);go(-16.57,23.365,1);go(-12.41,23.365,1);
-      go(-16.57,23.365,1);go(-16.57,20.568,1);go(-19.7,20.568,1);
+      if(side>0){
+        go(-20.9,4.77,0);go(-24.06,4.77,0);go(-24.06,8.658,0);
+      }
+      go(-20.9,side>0?8.658:8.08,0);go(-20.9,14.576);go(-18.51,14.576);go(-18.51,8.079,1);
+      go(-15.765,8.079,1);go(-15.765,17.011,1);go(-19.7,17.011,1);
+      go(-19.7,20.568,1);
       player.a=side>0?PI:0;closestActors();tap('KeyE');
-      click($('sheet').querySelector('[data-elev="0"]'));
+      click([...$('sheet').querySelectorAll('[data-elev]')].find(e=>e.querySelector('b')?.textContent==='1F'));
       expect(!gate && player.y<.15 && abs(player.z-b.z)>19,'D4 lift did not return to the lobby');
     }
     beginGame();
@@ -403,7 +406,7 @@ window.runRegression = (() => {
     beginGame(false,0,true); closeSheet(false); leaveLook(false); draw();
     const g=guard, belt=$('belt'), start=['path-pulse','slot-2','slot-4','slot-1','slot-5',
       'car-4','car-6','car-16','car-17',null,'slot-3','slot-6'];
-    start[19]='pact';
+    start[12]='plan-1';start[19]='pact';
     expect(g.packCells?.length===40 && g.packCells.every((token,i)=>token===(start[i] ?? null)),
       'Initial inventory and shortcuts');
     const pick = (digit,slot,id) => {
@@ -419,8 +422,8 @@ window.runRegression = (() => {
     expect(cell(19).dataset.go==='bag-pact' && cell(19).textContent.includes('锁'), 'Locked dragon slot');
     click(point(cell(19)).el);
     expect(gate==='pack' && !g.emberPact && !parkedRigs.some(c=>c.wyrm), 'Early dragon summon');
-    dragCell(0,12,'mouse',true); // Cancelling a gesture must keep the item.
-    dragCell(0,12); dragCell(12,3); dragCell(12,0);
+    dragCell(0,13,'mouse',true); // Cancelling a gesture must keep the item.
+    dragCell(0,13); dragCell(13,3); dragCell(13,0);
     dragCell(1,9); // Make 0 a normal shortcut and leave a hole after 1.
     click(point($('packClose')).el);
     pick(1,1); pick(4,0); pick(0,2);
@@ -559,7 +562,11 @@ window.runRegression = (() => {
       if (g.phase==='alarm') alarms.add(g.alarm);
       for (const n of monsters.slice()) {
         if (n.dead || n.spawn>.24) continue;
-        if (n.captain) bosses.add(n.name);
+        if (n.captain && !bosses.has(n.name)) {
+          if(!n.dragon) expect(n.giant && n.height>10,'Undersized champion '+n.kind);
+          if(n.kind==='king'&&!n.dragon)expect(abs(n.height-96)<1,'City-scale champion');
+          bosses.add(n.name);
+        }
         if (n.kind==='king' && n.phase===1) { wound(n,n.top*.7); continue; }
         if (n.dragon) {
           if (!dragonTested) {
@@ -728,6 +735,14 @@ window.runRegression = (() => {
     draw();
     expect(touchUI && !mouseMode, 'Did not switch to touch');
     challengeHint();
+    warpDistrict(22); stepGame(.22,false); syncUI(); draw();
+    click(target('mobTalk').el);
+    expect(gate==='angling','Mobile fishing prompt');
+    for(let i=0;i<62;i++)Angling.step(1/60);
+    press('fishHold');
+    click(target('fishBack').el);
+    expect(!gate && !paused && guard.trial===20,'Touch casting closed');
+    warpDistrict(0); stepGame(.22,false); syncUI(); draw();
     click(target('packToggle').el);
     grid();
     dragCell(0,12,'touch'); dragCell(12,0,'touch');
@@ -881,7 +896,151 @@ window.runRegression = (() => {
     return result;
   }
 
-  const cases = {water, clock, pack, drops, courtyard, cockpit:()=>checkCockpit({draw,expect,stand,tap}), occlusion, controls, touch, startup, entrance, camera:cameraMode, metro, street, placement, structure, challenge};
+  function campus() {
+    beginGame(false,0,true); closeSheet(false); leaveLook(false);
+    const g=guard;
+    for (const i of [11,15,28,17,22,0]) {
+      tap('Escape');
+      click($('releaseNote').querySelector('[data-district="'+i+'"]'));
+      expect(!gate && !hudPause && lastArrival===i && Number.isFinite(player.y), 'Travel '+i);
+    }
+    tap('KeyI'); action('bag-plan-1');
+    expect(!gate && g.slot===5 && g.planPick===1, 'Select the campus plan');
+    warpDistrict(32);
+    const preview = () => {viewCamera(.016);return placeSpot(g,placementRay(g))};
+    const site=preview(), count=playerSites.length, total=stat.size;
+    expect(!site.err && site.id===1 && !site.remove.some(o=>o.dead), 'D4 preview');
+    const checkBuilding = b => {
+      const stops=parkLifts.filter(p=>p.b===b), parked=cars.filter(c=>c.homeGarage===b && !c.dead);
+      expect(b.placed && b.active===5 && parked.length===16 && parked.every(c=>c.y< -4),'Basement');
+      expect(stops.length===29 && stops.every(p=>!parkLiftFault(p)),'D4 lift service');
+      expect(parkStops.filter(p=>p.b===b && !p.o.dead).length>=65,'D4 amenities');
+      for(const [u,v,t] of [[-47.3,-27.45,0],[-24,-27.45,-4.125],[-34,0,.775],[-34,18,0],[-34,-18,0]]){
+        const [x,z]=worldPair(b,u,v);
+        expect(abs(D4Access.surface(x,z,u>=-32 && v< -24?-2:1)-t)<.07,'Ramp '+u+'/'+v);
+      }
+    };
+    expect(playerSites.length===count && stat.size===total && buildSite(site),'Commit campus');
+    const first=playerSites.at(-1);
+    checkBuilding(first);
+    const slots=stat.size, active=playerSites.length, cars0=cars.length;
+    const replacement=emptySlot(first.x,first.z,site,HPI);
+    expect(!replacement.err && replacement.whole.has(first) && first.active===5 &&
+      !first.all.some(o=>o.dead),'Rotation must not remove an occupied lot during preview');
+    expect(buildSite(replacement) && first.all.every(o=>o.dead),'Replace campus');
+    const second=playerSites.at(-1);
+    expect(second!==first && playerSites.length===active && abs(second.si-1)<.01 &&
+      cars.length===cars0 && stat.size<=slots+12,'Recycling on rebuild');
+    checkBuilding(second);
+    return {levels:second.levels,garage:second.parking.length,stops:parkLifts.filter(p=>p.b===second).length};
+  }
+
+  function angling() {
+    beginGame(false,0,true); closeSheet(false); leaveLook(false);
+    const g=guard;
+    stand(-242,.05,340,0);
+    expect(!Angling.near(),'Inland casts');
+    player.a=PI;
+    expect(Angling.near()?.kind==='fish','Unmarked shore cast');
+    tap('Escape'); click($('releaseNote').querySelector('[data-district="22"]'));
+    const p=Angling.near();
+    expect(p?.westView && p.x<player.x && abs(p.z-player.z)<.1,'Bridge sight line');
+    const button = pressed => window.dispatchEvent(new KeyboardEvent(pressed?'keydown':'keyup',{code:'Space',bubbles:true,cancelable:true}));
+    // Read only the public HUD. Simulate a real hold/release based on bar speed.
+    function reel() {
+      let held=false,prev=NaN;
+      for(let i=0;i<1930 && $('fishActions').hidden;i++){
+        if(!$('fishBand').hidden){
+          const bar=parseFloat($('fishZone').style.bottom), fish=parseFloat($('fishIcon').style.bottom);
+          const want=bar+8.4*(bar-(prev||bar))<fish+1;
+          if(want!==held)button(held=want);
+          prev=bar;
+        }
+        Angling.step(1/60);
+      }
+      if(held)button(false);
+      expect(!$('fishResult').hidden,'Successful reel using the HUD');
+    }
+    cool=0; draw(); tap('KeyE');
+    expect(gate==='angling' && $('fishHold'),'Start fishing');
+    reel();
+    expect($('fishTitle').textContent==='恭喜获得麻将桌' && g.mahjong===1 &&
+      g.packCells.includes('plan-2'),'Table award');
+    click($('fishLeave'));
+    expect(!gate && g.slot===5 && g.planPick===2 && !placeSpot(g,placementRay(g)).err,'Usable table preview');
+    cool=0; placeLatch=false; placeItem(placementRay(g));
+    expect(g.mahjong===0 && Angling.near()?.kind==='table','Place on bridge');
+    cool=0; tap('KeyE');
+    expect(g.mahjong===1,'Retrieve table');
+    stand(-242,.05,340,PI); g.hp=40; cool=0; draw(); tap('KeyE');
+    expect(gate==='angling','Bank after bridge');
+    reel();
+    expect(g.hp>40 && g.creel.size===2,'Distinct catch restores health');
+    click(point($('fishTag')).el);
+    expect(!$('fishPages').hidden && $('fishPins').children.length===14,'3D catch log');
+    click(point($('fishPages').querySelector('[data-page="-1"]')).el);
+    expect($('fishTitle').textContent==='麻将桌' && g.mahjong===1,'Browse without granting duplicate items');
+    tap('Escape');
+    expect(gate==='angling' && $('fishPages').hidden && $('fishLeave').textContent==='收竿','Return from catch log');
+    click($('fishAgain'));
+    for(let i=0;i<1910 && $('fishActions').hidden;i++)Angling.step(1/60);
+    expect($('fishResult').hidden && !$('fishActions').hidden && g.creel.size===2,'Escape without reward');
+    tap('Escape');
+    expect(!gate && !paused && !document.body.classList.contains('casting'),'Release controls');
+    return {species:g.creel.size,hp:g.hp,table:g.mahjong};
+  }
+
+  function cup() {
+    beginGame(false,0,true); closeSheet(false); leaveLook(false);
+    function advance(n) {
+      for(let i=0;i<n && !paused;i++)simulate(1/60);
+      draw();
+    }
+    const choose=what=>click(document.querySelector('[data-cup="'+what+'"]'));
+    expect(GrandPrix.pinId>42 && districts[GrandPrix.pinId]?.short==='环球飞环','Append map pin after earlier destinations');
+    warpDistrict(GrandPrix.pinId);advance(10);tap('KeyF');advance(10);
+    expect(vehicle && GrandPrix.near(),'Driver in pit lane');
+    tap('KeyE');expect(gate==='cup','Open race from car');
+    choose('ride20');choose('start');
+    expect(vehicle.style===20 && race.cup && race.riders.length===9 && cars.filter(c=>c.cupBot).length===8,'Start a full grid on a sports bike');
+    pressed.add('KeyW');pressed.add('ShiftLeft');advance(100);
+    expect(race.countdown>0 && race.riders.every(p=>p.speed===0),'Hold grid during countdown');
+    advance(330);
+    expect(race.riders.every(p=>p.progress>0) && race.lap===1,'Eight opponents cross the line');
+    advance(60*155);
+    pressed.clear();
+    expect(race.finished && race.lap===2 && race.lastLap>0 && race.me.progress>=GlobalTrack.length*2 && gate==='cup','Two complete laps to results');
+    const result={place:race.place,time:race.time,length:GlobalTrack.length};
+    expect(result.place>0 && result.place<=9 && result.time>race.lastLap,'Race classification');
+    choose('leave'); advance(10);
+    expect(!race && vehicle && !gate && !cars.some(c=>c.cupBot),'Resume free drive without duplicate cars');
+    return result;
+  }
+  function companions() {
+    beginGame(false,0,true); closeSheet(false); leaveLook(false);
+    function advance(n) {
+      for(let i=0;i<n && !paused;i++)simulate(1/60);
+      draw();
+    }
+    expect(OrbTeam.count===10 && OrbTeam.slots.length===3 && OrbTeam.slots.every(p=>!p),'Ten balls and three empty slots');
+    tap('Digit3');advance(20);
+    expect(OrbTeam.held(),'Select the capsule from the third belt slot');
+    const c=cars.find(c=>c.cupPit===1);
+    stand(c.x,c.y,c.z+5.5);player.p=-.161;modeCam=0;followBack=false;cool=0;viewCamera(.02);draw();
+    useAt(W/2,H/2);advance(60);
+    expect(OrbTeam.count===9 && OrbTeam.slots[0]?.id==='bike' && !cars.includes(c),'Pick up bike into a slot');
+    tap('KeyI');expect(gate==='pack','Backpack with passenger slot');tap('KeyI');
+    OrbTeam.select(0);advance(14);
+    expect(OrbTeam.selection===0 && OrbTeam.held(),'Select captured bike');
+    useAt(W/2,H/2);advance(60);
+    expect(OrbTeam.count===9 && !OrbTeam.slots[0] && cars.filter(k=>k===c).length===1,'Restore original vehicle without duplication');
+    const s=OrbTeam.supply.find(p=>!p.prize);
+    stand(s.x,s.y-.69,s.z);advance(20);
+    expect(OrbTeam.count===19,'Pick up ten on foot');
+    return {remaining:OrbTeam.count,slots:OrbTeam.slots.length};
+  }
+
+  const cases = {cup, companions, campus, angling, water, clock, pack, drops, courtyard, cockpit:()=>checkCockpit({draw,expect,stand,tap}), occlusion, controls, touch, startup, entrance, camera:cameraMode, metro, street, placement, structure, challenge};
   return name => {
     checks = 0;
     try {

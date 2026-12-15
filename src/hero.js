@@ -30,7 +30,7 @@ const HeroLook=(()=>{
  }
  function rig(o,q){
    if(!guard||o.swim||o.stool||o.wave>0||o.strike>0||punchTime>.05||shootout)return false;
-   if(tool===3&&!guard.blade)return false;
+   if(tool===3&&!guard.orbMode)return false;
    return q===-1||tool===0&&guard.slot===2
  }
  function arm(o,q,stride,baseLean){
@@ -87,10 +87,11 @@ const HeroLook=(()=>{
        box(0,y+.048,-.083,.125,.055,.132,ink)
      }
    }else if(tool===3){
-     box(0,.11,-.03,.053,.285,.058,ink);
-     box(0,.189,-.03,.069,.047,.198,gold);
-     box(0,.514,-.03,.035,.624,.086,0xb3eee7,7);
-     box(0,.51,-.078,.021,.616,.021,aqua,7)
+     const col=OrbTeam.selected()?.color||0x31e5c0;
+     box(0,.103,-.05,.172,.172,.172,col,7,.785);
+     box(0,.103,-.05,.193,.193,.193,0x168b94,0,0,.785,.785);
+     box(0,.103,-.05,.235,.055,.235,gold,7,.785);
+     box(0,.103,-.164,.067,.067,.027,0xffefb1,7,0,0,.785)
    }else{
      const phase=sim*3;
      box(0,.156,-.082,.136,.136,.136,aqua,7,phase,phase*.5);

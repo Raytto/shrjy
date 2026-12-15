@@ -25,6 +25,11 @@ test('the offline game is self-contained and both surfaces display the same rele
     }
     assert.doesNotMatch(source, /本站以匿名浏览器编号/);
   }
+  for (const body of [html,site.asset]) {
+    assert.match(body, /\(async function\(\)\{\s+"use strict";/);
+    const steps=[...body.matchAll(/window\.siegeBoot\((\d+),[^;]*\);await window\.siegePaint\(\);/g)];
+    assert.deepEqual(steps.map(m=>Number(m[1])),[73,82,90,96,100]);
+  }
   assert.ok(html.includes(site.poster.toString('base64')));
   assert.ok(!site.index.includes(site.poster.toString('base64')));
   assert.ok(site.index.includes('/' + site.vista));
@@ -44,7 +49,7 @@ test('website build has reproducible assets and content-based URLs', () => {
     assert.equal(hash(readFileSync(join(dir, 'web', 'index.html'))), result.shellHash);
     assert.equal(hash(readFileSync(join(dir, 'service', 'visits.py'))), result.serviceHash);
     assert.equal(site.digest, result.digest);
-    const changed = hosted(html.replace('(function(){\n\n"use strict";', '(function(){\n\n"use strict"; /* a change */'));
+    const changed = hosted(html.replace('(async function(){\n\n"use strict";', '(async function(){\n\n"use strict"; /* a change */'));
     assert.notEqual(changed.file, result.file);
     assert.notEqual(changed.fingerprint, result.fingerprint);
     assert.equal(changed.vista, result.vista);

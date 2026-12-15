@@ -27,7 +27,21 @@ public class Host:Form{
     await e.AddScriptToExecuteOnDocumentCreatedAsync("window.faults=[]; window.addEventListener('error',e=>window.faults.push('error '+e.message+' at '+e.lineno)); window.addEventListener('unhandledrejection',e=>window.faults.push('rejection '+String(e.reason)));");
     var ready=new TaskCompletionSource<bool>();e.NavigationCompleted+=(a,b)=>ready.TrySetResult(b.IsSuccess);e.Navigate(new Uri(game).AbsoluteUri);
     if(!await ready.Task)throw new Exception("load");
-    await Task.Delay(510);Log(await e.ExecuteScriptAsync("[document.title,document.getElementById('splash')?.hidden,innerWidth,innerHeight,window.faults]"));
+    // An asynchronous cover is visible before Defer/async work finishes.
+    // Wait for the ready screen itself and fail early on application errors.
+    var boot=System.Diagnostics.Stopwatch.StartNew();
+    bool coverCaptured=false;
+    while(true){
+      var loading=await e.ExecuteScriptAsync("Boolean(document.getElementById('splash') && !document.getElementById('splash').hidden && !window.faults.length && document.getElementById('loadRetry')?.hidden)");
+      if(loading!="true")break;
+      if(boot.ElapsedMilliseconds>90000)throw new Exception("Timed out waiting for the game to start");
+      if(!coverCaptured && args.Length>5){
+        using(var image=File.Create(args[5])) await e.CapturePreviewAsync(CoreWebView2CapturePreviewImageFormat.Png,image);
+        coverCaptured=true;
+      }
+      await Task.Delay(80);
+    }
+    await Task.Delay(160);Log(await e.ExecuteScriptAsync("[document.title,document.getElementById('splash')?.hidden,innerWidth,innerHeight,window.faults]"));
     foreach(var raw in steps){
      var s=raw.Trim();if(s.Length==0||s[0]=='#')continue;
      var a=s.Split(' ');

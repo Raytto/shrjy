@@ -1,11 +1,18 @@
-window.siegeBoot(73,'加载地标和材质');
+window.siegeBoot(73,'加载地标和材质');await window.siegePaint();
+// Compile both output variants while the CPU builds the districts.
+if(renderer.extensions.has('KHR_parallel_shader_compile')){
+ renderer.compile(scene,camera);
+ renderer.setRenderTarget(refl);renderer.compile(scene,mirror);
+ renderer.setRenderTarget(null);renderer.getContext().flush()
+}
 initDistrictTextures();
-window.siegeBoot(82,'铺设道路和河流');
+window.siegeBoot(82,'铺设道路和河流');await window.siegePaint();
 initTerrain();ridgeLine();
 function simulate(t,elapsed=t){
  if(Subway.active())return Subway.step(t);
  if(gate==="home"){sim+=t;now+=t;return}
  if(paused||hudPause)return;
+ if(race?.cup)return GrandPrix.tick(t);
  now+=t;
  if(director)direct(t);
  cool=max(0,cool-t);if(!director)tickInput(t);
@@ -28,7 +35,7 @@ function display(t){
  if(typeof expoRealDraw==="function")expoRealDraw(t);
  if(typeof fountainsDraw==="function")fountainsDraw();
  if(typeof northGateDraw==="function")northGateDraw();
- Interior.draw();render();drawHand();drawHUD();if(frame%6===1)updateSound();updateSites()
+ Interior.draw();Angling.draw();OrbTeam.draw();render();if(gate!=='angling'){drawHand();drawHUD()}if(frame%6===1)updateSound();updateSites()
 }
 function stepGame(t,paint=true,elapsed=t){
  const n=max(1,ceil(t*60));for(let k=0;k<n;k++)simulate(t/n,elapsed/n);
@@ -38,6 +45,7 @@ let lastHudPaint=-1e4;
 function loop(stamp){
  requestAnimationFrame(loop);
  const start=performance.now(),raw=stamp-prev,t=min(.0833,max(.00001,raw*.001));prev=stamp;
+ if(gate==='angling'&&!capturing){Angling.step(t);display(t);return}
  if(gate==='club'&&!capturing){Club.step(t);return}
  if(viewer&&!capturing){viewer.t+=t;sim+=t;display(t)}else if(!paused&&!capturing){
    if(!hudPause||Subway.active())stepGame(t,true,clamp(raw*.001,0,.5));
@@ -45,12 +53,12 @@ function loop(stamp){
  }
  budgetTick(raw,performance.now()-start);
 }
-window.siegeBoot(90,'生成建筑和街区');
+window.siegeBoot(90,'生成建筑和街区');await window.siegePaint();
 difficulty=1;beginGame(false,0,true);closeSheet(false);leaveLook(false);
 if(touchUI)toast("建议横屏游玩",4);
-window.siegeBoot(96,'准备光照和音效');
+window.siegeBoot(96,'准备光照和音效');await window.siegePaint();
 display(.015);TownSound.warm();
-window.siegeBoot(100,'街区就绪');
+window.siegeBoot(100,'街区就绪');await window.siegePaint();
 $('splash').hidden=true;
 requestAnimationFrame(loop);
 document.addEventListener('visibilitychange',()=>{

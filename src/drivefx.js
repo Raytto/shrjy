@@ -20,7 +20,9 @@ const DriveTone=(()=>{
      wave([0,.47,1,-.33,.24,-.41,.055,.2,.156,.14,-.1,-.076,.185,.018,.09,.08,.03,-.054]),
      wave([0,1,.28,.59,-.43,.21,.07,-.15,-.087,.127,0,.046,.018,-.016]),
      wave([0,1,-.046,.134,-.04,.036,0,.009]),
-     wave([0,1,.14,-.312,.21,.25,-.12,.075,-.08,.05,-.09])
+     wave([0,1,.14,-.312,.21,.25,-.12,.075,-.08,.05,-.09]),
+     wave([0,.51,.91,.214,.45,-.15,.28,.106,-.21,.085,.043,-.072,.049]),
+     wave([0,1,.47,.67,-.27,.34,.14,-.16,-.34,.06,.21,.07,-.119,.21,.034,-.019])
    ];
    roadCurve=wave([0,1,-.122,.183,-.038,.132,.091,-.034,.056,-.039,.019]);
    hum.s.setPeriodicWave(roadCurve);identity=null;stage=-1;loaded=0;revCode=-1
@@ -43,13 +45,24 @@ const DriveTone=(()=>{
     const gravel=c&&c.x<west&&typeof Peak!=='undefined'&&!Peak.roadAt(c.x,c.z);
     const slide=on&&!cycle?clamp((c.sliding||0)*3.35+max(0,abs(c.slip||0)-1.7)*.139+(c.brake>.04&&m>8?.12:0)):0;
     const revGain=(.066+load*.169+(sport?.027:0))*(cab?.88:1);
-    return {id,gear,curve:rig?4:ev?3:heavy?2:sport?1:0,load,rev,f,
+    const out={id,gear,curve:rig?4:ev?3:heavy?2:sport?1:0,load,rev,f,
       motor:live?revGain*(ev?.37:1):0,hz:ev?96+v*121:f*(sport?1.493:heavy?.731:1.012),
       hum:live?(ev?.028:heavy?.183:sport?.132:.121)*(.76+.48*load):0,
       cutoff:(heavy?169:sport?284:ev?570:211)+(heavy?367:ev?686:625)*load+(cab?0:76),
       tyres:speed*(cycle?.058:.103+water*.146+(gravel?.129:0))*(cab?.76:1),roadHz:gravel?391:546+water*1055+v*289,
       skid:slide*clamp(m/8)*(heavy?.09:.135)*(1-water*.39),skidHz:(sport?1160:heavy?754:991)+184*slide+164*sin(t*4.67)+64*sin(t*18.12),
-      draft:rig&&c.support>=2?.082*v:run**1.3*(cab?.121:.18),edge:319+v*423+(cab?0:252),speed:m}
+      draft:rig&&c.support>=2?.082*v:run**1.3*(cab?.121:.18),edge:319+v*423+(cab?0:252),speed:m};
+    if(c?.def?.motorbike){
+       const tour=id===21,beat=sin(18.7*t)+.41*sin(39.1*t);
+       out.curve=tour?6:5;
+       out.f=tour?29+67*rev+beat*1.61:68+202*rev+flex;
+       out.hz=out.f*(tour?.81:1.51);
+       out.motor=revGain*(tour?1.15+beat*.119:1.041);
+       out.hum=(tour?.164:.079)*(.78+.47*load);
+       out.cutoff=tour?314+476*load:536+1256*load;
+       out.draft=.182*run**1.29;out.tyres*=.67
+    }
+    return out
  }
  function bystander(c,t){
    const eye=c||player,angle=c?driveCam:eye.a;
@@ -105,6 +118,10 @@ const DriveTone=(()=>{
    bystander(c,t)
  }
  function horn(c){
+   if(c?.def?.motorbike){
+      const note=c.style===21?318:488;
+      tone(note,note*.989,.286,.169,'triangle');tone(note*1.3,note*1.27,.241,.086,'square');return
+   }
    if(c?.style===15){
       tone(1479,1475,.51,.168);tone(2226,2230,.368,.078);tone(1867,1864,.61,.156,'sine',.147);return
    }

@@ -14,7 +14,7 @@ function obAt(x,y,z,r=.32,h=1.72,step=.39){
    // Check corners too, so we cannot walk through a terraced hillside or an uncut tunnel roof.
    const blocked=(a,b)=>{
      if(Peak.occupied(a,y+step,b)||Peak.occupied(a,y+h-.052,b)||h>1.41&&Peak.occupied(a,y+h*.55,b))return true;
-     if(a>=west&&y+step<0&&y+h> -1.1){
+     if(a>=west&&y+step<0&&y+h> -1.1&&!D4Access.inside(a,b)){
        const q=paving.get(gkey(a,b));if(!q?.dead&&a<east&&b>=north&&b<coast&&!isRiver(a,b)&&!portalSlot(a,b))return true
      }
      return false
@@ -75,7 +75,7 @@ function cross(o,dx,dz,r=.319,h=1.7){
 // and input speed intact, ending the assist as soon as the hub is cleared.
 function parkDoorStride(o,dx,dz){
  const v=hypot(dx,dz);
- if(o.swim||v<.0002||abs(o.y)>.48||o.x< -151||o.x> -84||o.z< -100||o.z>196.12){
+ if(o.swim||v<.0002||abs(o.y)>.48||(o.x< -151||o.x> -84||o.z< -100||o.z>196.12)&&!D4Access.inside(o.x,o.z)){
     o.doorPass=null;return cross(o,dx,dz)
  }
  for(const d of parkEstate.spinners){
@@ -100,7 +100,7 @@ function parkDoorStride(o,dx,dz){
  o.doorPass=null;return cross(o,dx,dz)
 }
 function inBreak(o){
- return !vehicle&&!o.swim&&!o.fly&&o.y<-.73&&o.z<coast&&!overWater(o.x,o.z)&&o.y<(tunnelLevel(o.x,o.z)??0)-.73
+ return !vehicle&&!o.swim&&!o.fly&&o.y<-.73&&!D4Access.inside(o.x,o.z)&&o.z<coast&&!overWater(o.x,o.z)&&o.y<(tunnelLevel(o.x,o.z)??0)-.73
 }
 function jump(){
  if(vehicle||paused)return;
@@ -321,35 +321,13 @@ function greet(){
  let n=neighbor;n.angry=n.panic=0;n.wave=n.look=1.6;n.wait=.39;n.follow=true;buddy=n;say(n,pick(['走吧，我跟着你！','带我兜一圈？','去大坝那边看看吧。']));stats.greet++;
  toast(n.name+' 会跟着你，上车可以载他一程');award(320,'结伴同行');
 }
-function lightSwing(){
- const o=camera.position,v=camera.getWorldDirection(V()),d=modeCam?o.distanceTo(V(player.x,player.y+1.727,player.z)):0;
- const r=scanRay(o,v,2.69+d),front=hitRay(o,v,r.d,.23)[0],c=r.o;
- let p=front?front.p:r.p;
- if(front){wound(front.n,8,'bamboo',false,p);front.n.kx=sin(player.a)*1.4;front.n.kz=-cos(player.a)*1.4}
- else if(c){
-    if(c.type==='citizen'){
-       if(!c.rescuedDown){
-          c.vital=max(1,(c.vital||64)-3);StreetDamage.knock(c,v);
-          say(c,pick(['道具组的？','好了，算你赢。','我还没打卡！']),1.72);
-          floatLabel({x:c.x,y:c.y+1.28,z:c.z},'−3','#ffe3aa')
-       }
-    }else if(c.type==='car')StreetDamage.strike(c,p,4);
-    else if(c.terrain)cutStone(r.p,.31,2.1,true);
-    else if(c.draw?.length){
-       smallHit(c,p,.317);dustOnHit(p,c,1,guard.gear);
-       award(9,'小块拆除')
-    }
- }else return;
- for(let i=0;i<5;i++)spark(p,rr(1.45,3.61),i%2?0xe8ffe1:0x80ffcb);
- hitTick=now+.078;sfx('bonk',.27)
-}
 function bop(target=null){
+ if(OrbTeam.held())return OrbTeam.cast(W*.5,H*.5);
  if(guard&&tool!==3){pulseGuard();return}
 
  if(vehicle){greet();return}
  if(punchTime>.037)return;
  punchSide*=-1;player.strike=punchTime=.333;kick=.117;sfx('swing');
-  if(guard?.blade&&guard.slot===4)return lightSwing();
  if(guard){
    const o=camera.position,v=camera.getWorldDirection(V()),d=modeCam?o.distanceTo(V(player.x,player.y+1.727,player.z)):0;
    const r=scanRay(o,v,3.82+d,false),h=hitRay(o,v,r.d,.42)[0];

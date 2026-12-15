@@ -33,6 +33,7 @@ function raceSketch(row,i){
  return '<svg aria-hidden="true" viewBox="0 0 136 82"><path d="M13 21h111M13 41h111M13 61h111M22 9v64M46 9v64M70 9v64M94 9v64M118 9v64" stroke="#5a819640" stroke-width=".86"/><polyline points="'+d+'" fill="none" stroke="#040f1e" stroke-linejoin="round" stroke-width="7"/><polyline points="'+d+'" fill="none" stroke="'+raceColors[i]+'" stroke-width="3.6" stroke-linejoin="round"/><circle cx="'+a[0]+'" cy="'+a[1]+'" r="4.1" fill="#111c29" stroke="white" stroke-width="2"/><path d="M'+b[0]+' '+b[1]+' l0 -9 7 0 -1 3 1 3 -6 0" fill="#ffbd48" stroke="#ffc456" stroke-width="1.3"/></svg>'
 }
 function startRace(){
+ if(race?.cup||GrandPrix.near())return GrandPrix.menu();
  if(!guard){
     runRace(0);return
  }
@@ -42,7 +43,7 @@ function startRace(){
     const prev=rallyRecords.get(row.id);
     return '<button data-go="course'+i+'" class="course" style="--track:'+raceColors[i]+'"><span class="courseText"><small>0'+(i+1)+'　'+courseHints[i]+'</small><strong>'+row.name+'</strong><span class="km">'+round(row.length)+' 米  ·  '+row.points.length+' 门</span></span>'+raceSketch(row,i)+'<p>'+row.desc+'</p><div><span>'+rideName(row.ride)+'</span><b>'+(prev?medals[prev.medal]+' '+prev.time.toFixed(2)+'s':'金牌 '+row.gold+'s')+'</b></div></button>'
  }).join('');
- openSheet('race','<div class="window rallyWindow"><div class="eyebrow">天府街头赛　/　TIME TRIAL</div><h2>城市计时赛</h2><p class="trackIntro">'+(touchUI?'点选路线':'按 1 到 6 选路线')+'，起步计时。首通送同款车钥匙，西岭追雪送挖掘机。'+(rallyRecords.size?'重跑可对比最佳分段。':'')+'</p><div class="courses">'+cards+'</div><div class="otherModes">'+back+'<button data-go="resume">'+(race?'继续比赛':'返回街区')+'</button></div></div>')
+ openSheet('race','<div class="window rallyWindow"><div class="eyebrow">天府街头赛　/　TIME TRIAL</div><h2>城市计时赛</h2><p class="trackIntro">'+(touchUI?'点选路线':'按 1 到 6 选路线')+'，起步计时。首通送同款车钥匙，西岭追雪送挖掘机。'+(rallyRecords.size?'重跑可对比最佳分段。':'')+'</p><div class="courses">'+cards+'</div><div class="otherModes">'+back+(!race?'<button data-cup="trial">环球飞环 · 9 人赛</button>':'')+'<button data-go="resume">'+(race?'继续比赛':'返回街区')+'</button></div></div>')
 }
 function raceGate(goal,ref,tall=true){
  const [x,z]=goal;
@@ -66,6 +67,7 @@ function raceVehicle(row,here){
  return c
 }
 function runRace(index){
+ if(race?.cup)GrandPrix.quit(false);
  const row=rallyRoutes[index];if(!row||guard&&playing(guard))return;
  if(gate)closeSheet(true);
  handBackRace();
@@ -81,6 +83,7 @@ function runRace(index){
  sfx('chime',.73);syncUI();display(.016)
 }
 function recoverRace(initial=false){
+ if(race?.cup)return GrandPrix.recover();
  const r=race;if(!r)return;
  if(gate)closeSheet(true);
  const row=r.row,j=r.index-1,guide=row.guide;
@@ -137,6 +140,7 @@ function recoverRace(initial=false){
  viewCamera(.15);syncUI()
 }
 function endRace(say=true){
+ if(race?.cup)return GrandPrix.quit(say);
  if(race&&say)toast('已退出计时赛，车辆可继续驾驶');
  race=null;raceResult=null;
  if($('battle'))$('battle').classList.remove('racing')
@@ -159,6 +163,7 @@ function finishRace(){
  syncUI();toast((key?rideName(racePrize(row))+' 钥匙 +1　'+Pack.shortcut(guard,'car-'+racePrize(row),'放置'):touchUI?'点计时赛再来一场':'U 再来一场'),3.42)
 }
 function raceHud(){
+ if(GrandPrix.hud())return;
  const g=guard,r=race;
  $('battle').classList.toggle('racing',!!r);
  const stuck=rescuePrompt();
@@ -184,6 +189,7 @@ function raceHud(){
  if(raceResult)raceResult=null
 }
 function circuit(t){
+ if(race?.cup)return;
  const r=race;
  if(!r){
     if(raceResult&&raceResult.coast>0&&raceResult.car===vehicle){
@@ -238,7 +244,7 @@ function rallyArrow(x,y,z,a,w,c){
  }
 }
 function raceView(){
- if(!race)return;
+ if(!race||race.cup)return;
  const r=race,row=r.row,goal=r.index,c=vehicle||player;
  for(let i=goal;i<=min(route.length-1,goal+1);i++){
     const [x,z,range,y]=route[i],a=gateAzimuth(row,row.steps[i]),co=cos(a),si=sin(a);
@@ -309,6 +315,7 @@ function bendAhead(r){
   return ''
 }
 function mapRace(g,s,pin){
+ if(race?.cup)return;
  const r=race;let start=max(r.k-3,0),end=min(r.row.guide.length-1,start+132);
  g.save();g.lineCap='round';g.lineJoin='round';g.beginPath();
  for(let i=start;i<=end;i++){
@@ -320,6 +327,7 @@ function mapRace(g,s,pin){
  if(ghost&&vehicle&&hypot(ghost[0]-vehicle.x,ghost[1]-vehicle.z)>9)pin(ghost[0],ghost[1],'#b1a6ff')
 }
 function raceTags(){
+ if(race?.cup)return;
  if(!race){
     const r=raceResult;
     if(!r||r.showUntil<sim||!guard||playing(guard))return;

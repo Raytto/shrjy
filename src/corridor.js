@@ -23,6 +23,10 @@ const civicSigns={
  361:['高新创合中心','G A O X I N    /    CO-INNOVATION','#1e3540','#f5f0e3']
 };
 function localTexture(id,g){
+ if(id===584){D4Access.skin(g);return}
+ if(id>=585&&id<=589){d4OfficeSkin(id,g);return}
+ if(id>=572&&id<=583&&typeof D4Club!=='undefined'&&D4Club.skin(id,g))return;
+ if(id>=557&&id<=571&&Suites.skin(id,g))return;
   if(id>=543&&id<=551&&D4Identity.skin(id,g))return;
   if(id>=552&&id<=556&&typeof d4OfficeSkin==="function"){d4OfficeSkin(id,g);return}
   if(typeof CoastLife!=='undefined'&&CoastLife.skin(id,g))return;

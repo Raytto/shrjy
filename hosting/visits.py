@@ -6,7 +6,7 @@ from pathlib import Path
 from time import time
 from os import environ, urandom
 from urllib.parse import urlsplit, parse_qs
-import ipaddress, re, sqlite3, hmac, secrets, json
+import ipaddress, re, sqlite3, hmac, secrets, json, hashlib, unicodedata
 DOMAIN = "shrjy.pangruitao.com"
 STATE = Path(environ["STATE_DIRECTORY"])
 SECRET = STATE / "owner.key"
@@ -27,6 +27,12 @@ with closing(open_db()) as con:
       PRAGMA journal_mode=WAL;
       PRAGMA synchronous=NORMAL;
       PRAGMA secure_delete=ON;
+      CREATE TABLE IF NOT EXISTS feedback (
+        id INTEGER PRIMARY KEY, content TEXT NOT NULL,
+        signature TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL,
+        content_hash TEXT NOT NULL UNIQUE, device_hash TEXT NOT NULL,
+        version TEXT NOT NULL, qa INTEGER NOT NULL DEFAULT 0);
+      CREATE INDEX IF NOT EXISTS feedback_device_time ON feedback(device_hash, created_at);
       CREATE TABLE IF NOT EXISTS visits (
         id TEXT PRIMARY KEY, visitor_id TEXT NOT NULL, ip TEXT,
         device TEXT, os TEXT, browser TEXT, version TEXT NOT NULL,
@@ -129,11 +135,84 @@ class Web(BaseHTTPRequestHandler):
             print('Unable to store a visit. Sending game without metrics.',flush=True)
             return self.result(200,HTML.replace(b"__EARLIER_GAME__",previous).replace(b"__VISIT_PROOF__",b""))
         self.result(200,HTML.replace(b"__EARLIER_GAME__",previous).replace(b"__VISIT_PROOF__",proof.encode("ascii")),key)
+    def feedback(self):
+        # Only explicit submissions. No additional device fingerprint or IP field.
+        # The signed browser id is domain-separated from the analytics id.
+        def reply(code, status, retry=0):
+            blob=json.dumps(dict(status=status,retry=retry),separators=(',',':')).encode()
+            self.send_response(code)
+            self.send_header('Content-Type','application/json; charset=utf-8')
+            self.send_header('Cache-Control','private, no-store')
+            self.send_header('Content-Length',str(len(blob)))
+            if retry:
+                self.send_header('Retry-After',str(retry))
+            self.end_headers()
+            self.wfile.write(blob)
+        try:
+            size=int(self.headers.get('Content-Length','0'))
+            if not 0<size<=2048:
+                return reply(413,'size')
+            if self.headers.get('Content-Type','').split(';')[0].strip().lower()!='application/json':
+                return reply(415,'type')
+            data=json.loads(self.rfile.read(size).decode('utf-8'))
+            if not isinstance(data,dict) or not valid('page',data.get('visit')):
+                return reply(403,'session')
+            content=data.get('content')
+            signature=data.get('signature','')
+            if not isinstance(content,str) or not isinstance(signature,str):
+                return reply(400,'invalid')
+            content=content.replace('\r\n','\n').replace('\r','\n').strip()
+            signature=signature.strip()
+            if len(content)>500 or len(signature)>24:
+                return reply(413,'size')
+            if re.search(r'[\x00-\x08\x0b-\x1f\x7f]',content) or re.search(r'[\x00-\x1f\x7f]',signature):
+                return reply(400,'invalid')
+            clean=''.join(ch for ch in unicodedata.normalize('NFKC',content).casefold()
+                          if not ch.isspace() and unicodedata.category(ch)!='Cf')
+            if not clean:
+                return reply(400,'empty')
+            # Retain the original wording and line breaks. The display name is
+            # optional and changing it cannot cause a repeated idea to be stored.
+            normalized=hashlib.sha256(clean.encode('utf-8')).hexdigest()
+            jar=SimpleCookie()
+            jar.load(self.headers.get('Cookie',''))
+            cookie=jar['__Host-shrjy'].value if '__Host-shrjy' in jar else ''
+            if not valid('visitor',cookie):
+                return reply(403,'session')
+            visitor=sign('reader',cookie[:24])[:24]
+            device=sign('suggestion',cookie[:24])
+            now=int(time())
+            with closing(open_db()) as c:
+                # Serialize the check and the write across service instances.
+                c.execute('BEGIN IMMEDIATE')
+                page=c.execute('SELECT version,qa FROM visits WHERE id=? AND visitor_id=? AND opened>=?',
+                               (data['visit'][:24],visitor,now-172800)).fetchone()
+                if not page:
+                    status=(403,'session')
+                elif c.execute('SELECT 1 FROM feedback WHERE content_hash=?',(normalized,)).fetchone():
+                    status=(200,'duplicate')
+                else:
+                    times=c.execute('SELECT created_at FROM feedback WHERE device_hash=? AND created_at>? '
+                                    'ORDER BY created_at DESC LIMIT 10',(device,now-600)).fetchall()
+                    if len(times)>=10:
+                        status=(429,'limited',max(1,times[9][0]+600-now))
+                    else:
+                        c.execute('INSERT INTO feedback(content,signature,created_at,content_hash,device_hash,version,qa) '
+                                  'VALUES(?,?,?,?,?,?,?)',(content,signature,now,normalized,device,page[0],page[1]))
+                        status=(201,'saved')
+                c.commit()
+            return reply(*status)
+        except (ValueError,UnicodeError,TypeError,CookieError,OverflowError,RecursionError):
+            return reply(400,'invalid')
+        except sqlite3.Error:
+            return reply(503,'busy')
     def do_POST(self):
-        if self.path!='/api/visit':
+        if self.path not in ('/api/visit','/api/visit?feedback=1'):
             return self.result(404)
         if self.headers.get('Origin')!='https://'+DOMAIN or self.headers.get('Sec-Fetch-Site','same-origin')!='same-origin':
             return self.result(403)
+        if self.path=='/api/visit?feedback=1':
+            return self.feedback()
         try:
             n=int(self.headers.get('Content-Length','0'))
             if n<1 or n>1024:

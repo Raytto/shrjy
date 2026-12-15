@@ -1,5 +1,5 @@
 // Loadout, city blueprints and loose vehicle keys live only for the current play session.
-const plans=[['皇庭国际中心',43.2,39.6,208.15]];
+const plans=[['皇庭国际中心',43.2,39.6,208.15],['软件园 D4',64.8,72.8,20.625],['麻将桌',1.36,1.36,.84]];
 const parkedRigs=[],deliveries=[],playerSites=[];
 const stockSlots=[0,2,0,1,3,2,2,2,2,0],isPlacing=g=>!!g&&(g.slot===5||g.slot===7||g.slot===8);
 const rideName=i=>i>=15?rigs[i-14].name:carNames[i];
@@ -8,6 +8,7 @@ const nova={name:'裂隙重炮',tier:4,k:'nova',crowns:3,color:0xffb52f,reload:1
 let reserve=null,placeLatch=false;
 Object.assign(items,{firstAid:['随身急救包',0xff6e78,'✚'],planV:['载具钥匙',0x84caff,'♦']});
 function clearPack(){
+ OrbTeam.reset();
  Secrets.clear();
  parkedRigs.length=deliveries.length=playerSites.length=0;
  reserve=null;placeLatch=false;
@@ -16,13 +17,14 @@ function clearPack(){
 }
 function startPack(g){
  Object.assign(g,{stock:Array(18).fill(0),firstAid:2,stockPick:16,rot:0,trial:nova.cap,
-  novaTime:0,trialGuide:false,switchGuide:false,slot:0,blade:true,placeHint:'',newsTime:0,placements:0,bagTab:0,paid:[],fireCount:0});
+  novaTime:0,trialGuide:false,switchGuide:false,slot:0,orbMode:true,placeHint:'',newsTime:0,placements:0,bagTab:0,paid:[],fireCount:0});
  // The jeep is reusable. Supercar and aircraft keys are consumed on placement.
  g.rideRanks=Array(18).fill(0);g.rideRanks[4]=1;
  for(const id of [6,16,17])g.stock[id]=g.rideRanks[id]=1;
  g.packCells=Array(40).fill(null);
  g.packCells.splice(0,12,'path-pulse','slot-2','slot-4','slot-1','slot-5','car-4','car-6','car-16','car-17',null,'slot-3','slot-6');
  g.packCells[19]='pact';
+ g.packCells[12]='plan-1';g.planPick=0;g.mahjong=0;
  g.packOrder=0;g.packNoticed=new Set(g.packCells.filter(Boolean));
  Secrets.start(g);
  if(g.free)return;
@@ -79,6 +81,7 @@ function beltPick(k,quiet=false){
  const g=guard;if(!g||paused||gate||director)return;
  if(typeof courtHint==='function'&&shootout){shootout=null;cool=.166;handFire=fireKey=false}
  if(k===9){openBag();return}
+ if(k===5&&g.planPick===2&&!g.mahjong)g.planPick=0;
  if(freeCursor&&!touchUI)playMouse();
  if(k===6){portableAid(g);return}
  if(vehicle&&k!==0&&k!==2){toast(touchUI?'请先下车，再使用工具':'先按 F 下车，再使用工具');return}
@@ -91,7 +94,8 @@ function beltPick(k,quiet=false){
     let next=g.stock.findIndex(q=>q>0);
     if(next<0){openBag(2);return}g.stockPick=next
  }
- if(k===4&&g.slot===4&&!quiet)g.blade=!g.blade;
+ if(k===4)g.orbMode=!(g.slot===4&&!quiet&&OrbTeam.selection<0&&g.orbMode);
+ OrbTeam.base();
  if(!quiet&&k===0)g.switchGuide=false;
  g.slot=k;tool=stockSlots[k];g.placeHint='';lifting=.87;cool=min(cool,.21);tipTime=now+4;
  if(!quiet){sfx('click');g.newTool=.96}
@@ -151,7 +155,7 @@ function rideFoot(id){
  return [[2.82,5.71,1.91],[4.31,9.34,3.14],[8.11,8.42,2.37]][id-15]
 }
 function sizeOf(g){
- if(g.slot===5){let id=0;return {id,kind:'plan',w:plans[id][1],d:plans[id][2],h:plans[id][3],name:plans[id][0]}}
+ if(g.slot===5){let id=g.planPick||0;return {id,kind:id===2?'table':'plan',w:plans[id][1],d:plans[id][2],h:plans[id][3],name:plans[id][0]}}
  let id=g.slot===7?4:g.stockPick,[w,d,h]=rideFoot(id);return {id,kind:'ride',w,d,h,name:rideName(id)}
 }
 function foundationHeight(x,z){
@@ -201,7 +205,11 @@ function waterContact(origin,dir,limit,weight=0){
 }
 function placementRay(g){
  const origin=camera.position,dir=camera.getWorldDirection(V());
- const ray=scanRay(origin,dir,camera.far,false,true,g.slot===5?clearsForPlan:null);
+ if(g.slot===5&&g.planPick===1&&dir.y<-.0001&&origin.y>0){
+    const d=-origin.y/dir.y;
+    if(d<camera.far)return {d,o:{type:'pave'},p:origin.clone().addScaledVector(dir,d)}
+ }
+ const ray=scanRay(origin,dir,camera.far,false,true,g.slot===5&&!g.planPick?clearsForPlan:null);
  return waterContact(origin,dir,ray.d)||ray
 }
 function emptySlot(x,z,def,theta,loose=false){
@@ -209,6 +217,7 @@ function emptySlot(x,z,def,theta,loose=false){
  const sa=abs(sin(theta)),ca=abs(cos(theta)),hw=.5*(ca*w+sa*d)+(build?.39:.08),hd=.5*(sa*w+ca*d)+(build?.39:.08);
  const y=build?foundationHeight(x,z):terrainDeck(x,z);
  const res={...def,x,y,z,theta,hw,hd,err:''};
+ if(build&&id===1)return NewLots.reserve(res);
  // The lobby extends beyond the clock tower's east face. Reserve the stepped forecourt as well.
  if(build){
     const cx=x+cos(theta)*5.29,cz=z-sin(theta)*5.29;
@@ -286,6 +295,7 @@ function emptySlot(x,z,def,theta,loose=false){
 }
 function placeSpot(g,r){
  const def=sizeOf(g),build=def.kind==='plan';
+ if(def.kind==='table')return Angling.placement(g,r,def);
  const theta=build?g.rot*HPI:player.a+g.rot*HPI;
  const {x,y,z}=r.p,o=r.o;
  // Never drop a distant or obstructed target onto the ground at the player's feet.
@@ -297,14 +307,17 @@ function previewBuild(r){
  const g=guard,a=placeSpot(g,r);
  const {x,y,z,w,d,h,theta,err}=a;
  if(a.hidden){previewGhost.scale.setScalar(.00001);g.placeHint=err;return}
- previewGhost.position.set(x,y+h/2+.06,z);previewGhost.rotation.y=a.kind==='plan'?theta:-theta;previewGhost.scale.set(w/1.52,h/1.52,d/1.52);
+ previewGhost.position.set(x,y+h/2+.06,z);previewGhost.rotation.y=a.kind!=='ride'?theta:-theta;previewGhost.scale.set(w/1.52,h/1.52,d/1.52);
  previewGhost.material.color.setHex(err?0xff5c42:0x4bffd7);
+ const d4=a.kind==='plan'&&a.id===1;
  const label=a.remove?.length?'移除 '+a.remove.length+' 处街景':r.d>90?round(r.d)+' 米':a.name;
- g.placeHint=err?err+(a.kind==='plan'?' · 背包有滨河空地':' · 换块空地'):label+' · '+(touchUI?'点准星放置':'左键放置　R 旋转');
+ g.placeHint=err?err+(a.kind==='plan'?' · 背包有滨河空地':' · 换块空地'):(d4?'D4 · 含 B1'+(a.remove?.length?' · 将清场':''):label)+' · '+(touchUI?'点准星放置':'左键放置　R 旋转');
  if(a.kind==='plan'){
     const color=err?0xff6e5c:0x54ffda,c=cos(theta),s=sin(theta);
     const bar=(u,t,v,W,H,D)=>dyn.add(trs(m1,x+u*c+v*s,y+t,z-u*s+v*c,W,H,D,theta),color,7);
-    for(let i of [-1,1]){
+    if(d4)NewLots.ghost(bar);
+   else{
+   for(let i of [-1,1]){
        bar(0,.154,i*21.12,46.6,.152,.23);bar(i*23.2,.14,0,.21,.158,42.33);
        bar(28.48,.152,i*9.37,10.64,.103,.236);
        bar(0,6.35,i*20.11,43.87,.179,.197);bar(i*21.87,6.35,0,.176,.194,40.28);
@@ -316,7 +329,10 @@ function previewBuild(r){
     }
     bar(33.8,.146,0,.21,.173,18.84);
     for(let i=-1;i<=1;i++)bar(31.9-i*1.5,.52,i*1.05,1.9,.187,.37);
-    bar(0,201.06,0,.46,14.62,.46);
+   bar(0,201.06,0,.46,14.62,.46);
+   }
+ }else if(a.kind==='table'){
+   Angling.ghost(a)
  }else{
     // Give a square or distant vehicle preview an unambiguous nose direction.
     const c=cos(theta),s=sin(theta),col=err?0xff6244:0x49efcf;
@@ -332,19 +348,19 @@ function previewBuild(r){
  }
 }
 // Allocate city storage only when a player actually runs out of reusable slots.
-function roomForBuild(n){
-  const need=stat.size+n-(stat.returned?.length||0);
-  if(need<=stat.cap)return true;
-  const ceiling=budget.limit<=1||budget.tier===0?650000:budget.tier<=2?756000:967000;
+function roomForBuild(n,batch=stat){
+  const need=batch.size+n-(batch.returned?.length||0);
+  if(need<=batch.cap)return true;
+  const ceiling=batch!==stat?128000:budget.limit<=1||budget.tier===0?650000:budget.tier<=2?756000:967000;
   if(need>ceiling)return false;
   const next=min(ceiling,ceil((need+7200)/32000)*32000);
   function grow(src,n,fill=0){
     let dest=new src.constructor(n*next);if(fill)dest.fill(fill);dest.set(src);return dest
   }
   // Never replace indirect render buffers. They remain paged by distance.
-  const storage=grow(stat.storage,16),paint=grow(stat.paint,3);
-  const a=new T.InstancedBufferAttribute(grow(stat.a.array,4),4);
-  Object.assign(stat,{storage,paint,a,map:grow(stat.map,1,-1),plot:grow(stat.plot,1),culled:grow(stat.culled,1),epoch:grow(stat.epoch,1),gids:grow(stat.gids,1),cap:next,changed:true});return true
+  const storage=grow(batch.storage,16),paint=grow(batch.paint,3);
+  const a=new T.InstancedBufferAttribute(grow(batch.a.array,4),4);
+  Object.assign(batch,{storage,paint,a,map:grow(batch.map,1,-1),plot:grow(batch.plot,1),culled:grow(batch.culled,1),epoch:grow(batch.epoch,1),gids:grow(batch.gids,1),cap:next,changed:true});return true
 }
 // Return only fully collapsed player lots. The dam and intact partial floors retain their exact instance IDs.
 function freeParkSpace(){
@@ -354,9 +370,12 @@ function freeParkSpace(){
     let j=0;for(let i=0;i<a.length;i++)if(!match(a[i]))a[j++]=a[i];a.length=j
  };
  const own=o=>o.b&&gone.has(o.b);
- const bin=stat.returned||(stat.returned=[]);
+ if(typeof D4Access!=='undefined'){
+   prune(D4Access.lots,b=>gone.has(b));D4Access.sync();
+   for(const a of [parkStops,parkEstate.spinners,parkEstate.sliders])prune(a,o=>gone.has(o.b||o.o?.b))
+ }
  for(const b of gone){
-   for(const p of b.all)for(const r of p.draw)if(r.B===stat&&r.k>=0){stat.epoch[r.k]++;bin.push(r.k);r.k=-1}
+   for(const p of b.all)for(const r of p.draw)if((r.B===stat||r.B===pillars||r.B===greens)&&r.k>=0){r.B.epoch[r.k]++;(r.B.returned??=[]).push(r.k);r.k=-1}
  }
  for(const a of [playerSites,houses,parcels,indoorList])prune(a,b=>gone.has(b));
  prune(parts,own);prune(placards,q=>own(q[0]));prune(waterSteps,q=>own(q.o));
@@ -371,6 +390,7 @@ function freeParkSpace(){
 function buildSite(a){
  const {x,z,w,d,h,theta}=a,needed=25400;
  if(playerSites.some(b=>!b.active&&!b.fall))freeParkSpace();
+ if(a.id===1)return NewLots.create(a);
  const lo=stat.mesh.count,first=parts.length;
  if(!roomForBuild(needed)){toast('本区建筑过多 · 拆除旧楼可继续建造');return false}
  const b=royalTower(x,z,w,d,h,theta);
@@ -419,6 +439,7 @@ function placeItem(r,alt=false){
  if(alt){magKey();return}
  const a=placeSpot(g,r),k=g.slot;
  if(a.err){toast(a.hidden?a.err:a.err+' · 换一块空地',1.1);cool=.14;return}
+ if(a.kind==='table'){Angling.place(g,a);return}
  const counts=k===8?g.stock:null;
  if(counts&&!g.rushMode&&!counts[a.id]){openBag(2);return}
  if(a.kind==='plan'){if(!buildSite(a))return}

@@ -42,10 +42,10 @@ function yard(g,x,z,w,d,col,rot=0){
  if(!rot){g.fillStyle=col;g.fillRect(x-w*.5,z-d*.5,w,d);return}
  g.save();g.translate(x,z);g.rotate(-rot);g.fillStyle=col;g.fillRect(-w*.5,-d*.5,w,d);g.restore()
 }
-function terrainBrush(g,x0,z0,x1,z1,radar=false){
+function terrainBrush(g,x0,z0,x1,z1,radar=false,pxPerMetre=0){
  g.save();g.lineCap='round';g.lineJoin='round';g.fillStyle=radar?'#273e44':'#98ac75';g.fillRect(x0-3,z0-3,x1-x0+6,z1-z0+6);
- if(!radar){
-    // Variation belongs to parcels and groves, so markings and curbs stay legible.
+ if(!radar&&!pxPerMetre){
+    // Only the outer backdrop needs baked parcel variation. The detailed layers use continuous grass in world space.
     for(let iz=floor(z0/78);iz<=z1/78;iz++)for(let ix=floor(x0/78);ix<=x1/78;ix++){
       let a=sin(ix*42.645+iz*92.401)*38184.12;
       if(a-floor(a)>.53)yard(g,ix*78+39,iz*78+39,78,78,a-floor(a)<.8?'#9aa975':'#97a676')
@@ -60,7 +60,7 @@ function terrainBrush(g,x0,z0,x1,z1,radar=false){
  }
  if(typeof districtGrass==='function')districtGrass(g,x0,z0,x1,z1,radar);
  if(typeof CoastLife!=='undefined')CoastLife.paint(g,x0,z0,x1,z1,radar);
- RoadReal.paint(g,x0,z0,x1,z1,radar);
+ RoadReal.paint(g,x0,z0,x1,z1,radar,pxPerMetre?min(.5,.766/pxPerMetre):0);
  if(typeof parkGround==='function'&&x1>-670&&x0<196&&z1>-404&&z0<531)parkGround(g,x0,z0,x1,z1,radar);
  if(typeof promenade==='function')promenade(g,x0,z0,x1,z1,radar);
  if(!radar&&Understory.loaded())Understory.paint(g,x0,z0,x1,z1,false);
@@ -108,33 +108,49 @@ function composeRegion(){
  for(const [j,r] of RoadReal.roads.entries())roadways.push({j,w:r.width/4.94,p:roadPoints[j],road:r});
 }
 const LaneTiles=(()=>{
- const tileM=192,G=3,pad=G/tileM,stride=tileM+G*2;
- const tiles=[];
- let px=-1e5,pz=-1e5,needsWork=0,redraws=0;
- for(let i=0;i<4;i++){
-   const c=document.createElement('canvas');c.width=c.height=isTouch?660:1056;
-   const g=c.getContext('2d',{alpha:false});
-   const tile={x:0,z:0,ready:false,g,u:new T.Vector4(0,0,1/stride,0),tex:inkTexture(c)};
-   uniforms['pave'+i]={value:tile.tex};uniforms['pavex'+i]={value:tile.u};tiles.push(tile)
+ // A resident painting covers the entire software park, China–Europe Center
+ // and Tianfu Avenue up to both sides of Jincheng Plaza. Never bake labels,
+ // distant tree impostors or the coarse outer-city road texture into it.
+ const limit=renderer.capabilities.maxTextureSize;
+ const compact=isTouch||(navigator.deviceMemory>0&&navigator.deviceMemory<=4);
+ function panel(name,w,h=w){
+   const c=document.createElement('canvas');
+   c.width=min(w,limit);c.height=min(h,limit);
+   const g=c.getContext('2d',{alpha:false}),tex=inkTexture(c),u=new T.Vector4();
+   uniforms[name]={value:tex};uniforms[name+'Rect']={value:u};
+   return {g,tex,u}
  }
- function push(t,x,z) {
-   t.x=x;t.z=z;t.ready=true;
-   let a=x-G,b=z-G,g=t.g,f=g.canvas.width/stride;
-   g.setTransform(f,0,0,f,-a*f,-b*f);terrainBrush(g,a,b,a+stride,b+stride);
-   t.u.set(a,b,1/stride,1);t.tex.needsUpdate=true;redraws++
+ const district=panel('districtInk',compact?1344:2048,compact?2816:4096);
+ // Each entry gives world width in metres and the desktop / compact pixel counts.
+ // All clipmap levels share the same drawing commands and world grid.
+ // The central 68% is sampled. Snapping by a quarter sheet leaves a guard
+ // strip on every side, so changing a sheet does not expose an outer seam.
+ const tiles=[[32,1152,736],[128,1344,896],[352,1760,1056],[832,2080,1248]].map(
+    ([m,desktop,mobile],i)=>{
+       const t=panel('pave'+i,compact?mobile:desktop);
+       t.m=m;t.u.w=m*.34;return t
+    }
+ );
+ let redraws=0;
+ function paint(t,x,z,w,h){
+    const {g,tex,u}=t,sx=g.canvas.width/w,sz=g.canvas.height/h;
+    g.setTransform(sx,0,0,sz,-x*sx,-z*sz);
+    terrainBrush(g,x,z,x+w,z+h,false,min(sx,sz));
+    // A square sheet uses W for its blend radius. The district needs the inverse height.
+    u.set(x+w*.5,z+h*.5,1/w,t===district?1/h:u.w);tex.needsUpdate=true;redraws++
  }
  function follow(p){
-   const xx=floor((p.x-tileM/2)/tileM)*tileM,zz=floor((p.z-tileM/2)/tileM)*tileM;
-   if((px===xx&&pz===zz&&!needsWork)||p.y>310||p.x<west-277||p.x>east+277||p.z>coast+290)return;
-   let allowance=abs(px-xx)>tileM||abs(pz-zz)>tileM?4:1;px=xx;pz=zz;needsWork=0;
-   const need=[];
-   for(let i=0;i<4;i++){
-     const a=xx+(i&1)*tileM,b=zz+(i>>1)*tileM,index=(floor(a/tileM)&1)+2*(floor(b/tileM)&1),t=tiles[index];
-     if(!t.ready||a!==t.x||b!==t.z)need.push({a,b,t,dist:(a+96-p.x)**2+(b+96-p.z)**2})
-   }
-   need.sort((a,b)=>a.dist-b.dist);for(const n of need)if(allowance-->0)push(n.t,n.a,n.b);else needsWork++
+    if(!district.u.z)paint(district,-1664,-3584,2048,4224);
+    if(p.x<west-334||p.x>east+334||p.z<north-334||p.z>coast+334)return;
+    for(const t of tiles){
+       const {m,u}=t;
+       if(abs(p.y)*.4>=u.w)continue;
+       if(u.z&&max(abs(p.x-u.x),abs(p.z-u.y))<m*.15)continue;
+       const step=m*.25;
+       paint(t,(round(p.x/step)-2)*step,(round(p.z/step)-2)*step,m,m)
+    }
  }
- return {follow,stats:()=>[px,pz,needsWork,redraws]}
+ return {follow,stats:()=>[tiles[1].u.x,tiles[1].u.y,0,redraws]}
 })();
 // Visible banks and the solver share the exact snapped edge of the terrain mask.
 // Only the thin side faces are additional geometry. Opening a paving column
@@ -281,6 +297,7 @@ function pavementHits(p,r,list){
  }
 }
 function urbanFloor(x,z,limit=1e4){
+ const slab=D4Access.surface(x,z,limit);if(slab!==null)return slab;
  if(z>=coast)return (typeof CoastLife!=='undefined'?CoastLife.surface(x,z,limit):null)??seabed(x,z);
  if(x<west)return Peak.ground(x,z,limit);
  const y=deckSurface(x,z,limit);

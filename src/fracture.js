@@ -232,8 +232,8 @@ function testSupport(b,p,secondary=false){
   for(let o of b.all)if(!o.dead&&!o.falling&&o.l>=l){
     o.falling=true;o.init=V(o.x,o.y,o.z);mode.list.push(o)
   }
-  if(!mode.list.length){b.active=l;settleConnections(b,p);return}
-  buckle(mode,p);b.fall=mode;b.active=l;cascades.push(mode);stats.toppled++;
+  if(!mode.list.length){b.active=l;if(b.parking)D4Access.sync();settleConnections(b,p);return}
+  buckle(mode,p);b.fall=mode;b.active=l;if(b.parking)D4Access.sync();cascades.push(mode);stats.toppled++;
   settleConnections(b,p);
   award((b.levels-l)*920,b.name+' · 结构失稳');sfx('fall',.93);shaking=max(shaking,.12);break;
  }

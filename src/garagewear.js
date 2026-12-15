@@ -539,7 +539,7 @@ const GarageWear=(()=>{
     else if(id===3)toss(c,'skin',0,1.141,2.118,1.91,.398,.162,color,2.67);
     else if(id>=12&&id<=14)toss(c,'light',.749,c.def.h*.858,-.47,.42,.157,.258,0x2269bf,3.91);
     else if(id===8)toss(c,'skin',1.21,1.59,1.371,.179,.583,1.145,color,2.97);
-    else if(id===15||id===16)toss(c,'skin',.191,.768,.594,.208,.061,.223,color,2.27);
+    else if(id===15||id===16||c.def?.motorbike)toss(c,'skin',.191,.768,.594,.208,.061,.223,color,2.27);
     else if(id>16)toss(c,'skin',id===19?2.81:.873,1.26,1.147,.911,.157,.625,color,3.18);
     else toss(c,'skin',.71,.544,c.def.d*.461,.883,.151,.182,color,3.39)
  }
@@ -660,7 +660,7 @@ const GarageWear=(()=>{
     }
     if(!A&&!B&&!C&&!D&&(loss<(fitted&&c===vehicle?.024:.094)||sim-(st.chips??-10)<.137))return;
     wake(c);st.chips=sim;
-    const two=id===15||id===16,side=st.side||1,x=side*f.w*.383,y=f.h*.711,z=f.d*.378;
+    const two=id===15||id===16||f.motorbike,side=st.side||1,x=side*f.w*.383,y=f.h*.711,z=f.d*.378;
     if(A||B||D)splinter(c,two?1:B?6:A?3:4,x,y,z*(st.end||-1)*.677);
     if(B){
        if(!two)toss(c,'mirror',side*f.w*.496,y*.837,-z*.517,.282,.158,.207,c.color??steel,3.04);
@@ -802,7 +802,7 @@ const GarageWear=(()=>{
        splinter(c,8,0,h*.69,-d*.16);
        return
     }
-    const bike=k===15||k===16,air=k>=18;
+    const bike=k===15||k===16||!!f.motorbike,air=k===18||k===19;
     const floor=terrainDeck(c.x,c.z,c.y+1.169);
     const wet=wetAt(c.x,c.y,c.z);
     const atSea=floor<=wet+.049&&c.y<wet+1.49;
@@ -929,6 +929,10 @@ const GarageWear=(()=>{
        part(root,0,.514,-.39,.085,.69,.078,ash,4,.022,.171,-.164);
        part(root,0,.834,-.347,.496,.057,.059,dark,4,.381);
        if(id===16)part(root,0,.441,.369,.456,.384,.767,trim,4,.193,.34,.11)
+       if(f.motorbike){
+          part(root,0,.45,.046,.417,.391,.611,ash,4,.068,.162,.11);
+          part(root,0,.692,-.212,.411,.219,.673,trim,4,.231,.17,.258)
+       }
     }else if(id>=17){
        const K=id===19;
        part(root,0,.414,0,K?1.19:1.971,.637,f.d*.829,ash,4,.17,.078,-.017);

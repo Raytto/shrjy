@@ -3,6 +3,12 @@
  const track=document.getElementById('loadTrack'),tip=document.getElementById('mobileTip'),label=document.getElementById('loading');
  const small=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||navigator.maxTouchPoints>1&&innerWidth<1200;
  tip.hidden=!small;
+ // Allow the compositor to present each real stage, including on a file URL.
+ window.siegePaint=()=>new Promise(done=>{
+   if(document.hidden){done();return}
+   const id=setTimeout(done,120);
+   requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(id);done()}))
+ });
  let fail=false;
  window.siegeBoot=function(n,t){
    if(fail)return;

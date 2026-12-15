@@ -28,10 +28,9 @@ export function hosted(html = build()) {
     .replace('data:image/webp;base64,' + poster.toString('base64'), '/' + vista);
   const stages = [];
   const asset = html.slice(start + 8, end)
-    .replace(/^\(function\(\)\{/, '(async function(){')
     .replace(/window\.siegeBoot\((73|82|90|96|100),[^;]*\);/g, (call, stage) => {
       stages.push(stage);
-      return (stage === '100' ? presence : '') + call + 'await window.siegePaint();';
+      return (stage === '100' ? presence : '') + call;
     });
   if (start === -1 || end <= start || stages.join() !== '73,82,90,96,100' || !shell.includes(icons) || !shell.includes('/' + vista)) {
     throw new Error('Unrecognized offline build, update startup integration');

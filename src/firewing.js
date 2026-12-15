@@ -36,7 +36,8 @@ const Emberwing=(()=>{
    const n=spawnMob('king',x,z,1,false,true);
    const hp=round((endless?6100+g.siegePressure*965:def[3])*g.setting.tough);
    Object.assign(n,{dragon:true,captain:true,elite:true,name:def[1],height:DragonArt.adult,radius:DragonArt.adult*.28,hp,top:hp,flying:true,air:10.45,salt:0,
-    y:max(terrainDeck(x,z),c.y)+36.14,age:0,a:atan2(c.x-x,c.z-z),spawn:1.09,breath:0,timer:2.41,dir:1,glide:0,sight:.48,veil:0});
+    y:max(terrainDeck(x,z),c.y)+36.14,age:0,a:atan2(c.x-x,c.z-z),spawn:1.09,breath:0,timer:2.41,dir:1,glide:0,sight:.48,veil:0,
+    flyby:null,swoop:0,nextPass:4.88,afterVolley:Infinity});
    if(!endless)g.phase='duel';
    g.boss=n;g.bossPos=null;g.alarm=n.name;g.alarmDetail=def[4];g.alarmTime=2.15;g.rest=0;
    TownSound.wind(n,true);tone(76,22,2.25,.149,'sawtooth');hiss(155,990,1.47,.56);
@@ -58,6 +59,7 @@ const Emberwing=(()=>{
    n.a=f;
    const p=mouth(n),delay=charged?1.31:1.58;
    windUp(n,delay+interval*(count-1));n.timer=n.wind+(charged?1.81:2.56);n.dir*=-1;
+   n.afterVolley=n.age+n.wind;
    for(let j=0;j<count;j++){
      const along=across?0:(j-(count-1)*.5)*-4.27,offset=across?(j-(count-1)*.5)*4.19*side:0;
      let x=c.x+cos(f)*offset+sin(f)*along,z=c.z-sin(f)*offset+cos(f)*along;
@@ -71,10 +73,68 @@ const Emberwing=(()=>{
    g.alarm=across?'龙息横扫':'俯冲灼痕';g.alarmDetail=across?'沿火线前后移动，离开落点':'向两侧让开火线';g.alarmTime=1.13;
    tone(127,396,1.18,.102,'triangle');hiss(186,1876,1.3,.33)
  }
+ // Between breath attacks cross the street once, then bank back to face
+ // the player. The line is fixed at takeoff so running aside still works.
+ function beginRun(n,c,d){
+   const u=(c.x-n.x)/d,v=(c.z-n.z)/d;
+   let chosen=null;
+   for(const side of [n.dir,-n.dir]){
+     let cost=0,high=0,inside=true;
+     for(const [along,across] of [[-32,7],[0,10],[34,8],[54,-13],[53,-36]]){
+       const x=c.x+u*along+v*side*across,z=c.z+v*along-u*side*across;
+       if(x<worldLeft+7||z<north+7||x>east-7||z>south-7){inside=false;break}
+       const ground=max(terrainDeck(x,z),c.y);
+       const obstruction=obAt(x,ground+13,z,8,26);
+       if(obstruction){
+         cost+=along<42?3:1;
+         high=max(high,min(35,max(7,(obstruction.b?.H||ground+19)-ground-8)))
+       }
+     }
+     if(inside&&(!chosen||cost<chosen.cost))chosen={t:0,side,u,v,d,cost,high,x:c.x,z:c.z,a:atan2(u,v),duration:n.phase===2?4.56:5.07}
+   }
+   n.nextPass=n.age+(chosen?15.3:3.48);
+   if(!chosen)return;
+   n.flyby=chosen;n.veil=0;
+   guard.alarm='烬羽低空掠过';guard.alarmDetail='留意头顶 · 回身追踪胸口光核';guard.alarmTime=1.51;
+   hiss(187,632,.81,.15);tone(79,46,.87,.079,'triangle')
+ }
+ function run(n,t,c){
+   const p=n.flyby;
+   const u=clamp((p.t+=t)/p.duration),v=clamp((u-.74)/.26),w=clamp((u-.535)/.435);
+   const ease=k=>k*k*(3-2*k);
+   const lead=-p.d+(p.d+77)*ease(u)-24*ease(v);
+   const side=p.side*(10.66*sin(PI*u)**2-36*ease(w));
+   const x=p.x+p.u*lead+p.v*side,z=p.z+p.v*lead-p.u*side;
+   const dz=(p.d+77)*6*u*(1-u)-24*6*v*(1-v)/.26;
+   const dx=p.side*(10.66*PI*sin(TAU*u)-36*6*w*(1-w)/.435);
+   const tangent=p.a+atan2(dx,dz),toward=atan2(c.x-x,c.z-z);
+   const goal=u>.959?toward:tangent+ang(tangent,toward)*ease(clamp((u-.726)/.231));
+   n.a+=ang(n.a,goal)*min(1,6.12*t);
+   n.swoop=ease(clamp(u/.283))*(1-ease(clamp((u-.636)/.31)));
+   const bank=p.side*sin(PI*clamp((u-.558)/.428)),land=max(c.y,terrainDeck(x,z));
+   const oldY=n.y,altitude=land+11.4-5.03*n.swoop+21.35*abs(bank)+p.high*sin(PI*u);
+   n.y=damp(n.y,altitude,3.17,t);n.clearance=max(0,n.y-land);n.x=x;n.z=z;
+   n.d=hypot(x-c.x,z-c.z);
+   const speed=clamp(hypot(dx,dz)/(p.duration*34));
+   DragonArt.advance(n,t,speed,(n.y-oldY)/max(t,.0001),-bank*.96);
+   if(!p.gust&&lead> -13){
+     p.gust=true;
+     const near=clamp(1-hypot(n.d,n.y-c.y)/79);
+     if(near>.02){
+       hiss(867,108,1.27,.38*near);tone(94,29,.94,.136*near,'sine');
+       shaking=max(shaking,.092*near)
+     }
+   }
+   if(u>=1){
+     n.flyby=null;n.swoop=0;n.timer=max(n.timer,.47);n.sight=.23;n.veil=0
+   }
+ }
  function fly(n,t,c){
    n.age+=t;n.hurt=max(0,n.hurt-t);n.rammed=max(0,n.rammed-t);n.timer-=t;n.smash-=t;
    n.walk+=2.96*t;n.spawn=max(0,n.spawn-t);n.breath=max(0,n.breath-t);n.wind=max(0,n.wind-t);n.molting=max(0,(n.molting||0)-t);
    const dx=c.x-n.x,dz=c.z-n.z,d=n.d=hypot(dx,dz),a=atan2(dx,dz),hot=n.phase===2;
+   if(!n.flyby&&!n.wind&&!n.spawn&&!n.molting&&n.age>=n.nextPass&&n.age>=n.afterVolley&&n.timer>.43&&d>38&&d<91)beginRun(n,c,d);
+   if(n.flyby)return run(n,t,c);
    const aim=hot?58:65,ease=n.wind>0?.075:1;
    const drift=n.dir*(hot?5.6:3.86)*sin(min(1,n.age*.65)*1.57);
    const pull=clamp((d-aim)*.71,-10,16);
@@ -82,7 +142,7 @@ const Emberwing=(()=>{
    const z=clamp(n.z+(cos(a)*pull-sin(a)*drift)*t*ease,north+2,south-2);
    if(n.wind>0&&n.wind<1.68)n.breath=.72;
    const land=max(terrainDeck(x,z),c.y);
-   const altitude=land+10.76+2.23*cos(n.age*1.43)+(n.spawn>0?n.spawn*21:0)+(n.molting>0?12:0)-(n.wind>0?4.22:0);
+   const altitude=land+11.49+2.23*cos(n.age*1.43)+(n.spawn>0?n.spawn*21:0)+(n.molting>0?12:0)-(n.wind>0?4.22:0);
    const oldY=n.y;
    n.y=damp(n.y,altitude,n.age<2?2.88:1.78,t);n.clearance=max(0,n.y-land);
    DragonArt.advance(n,t,abs(pull)*ease/17,(n.y-oldY)/max(.0001,t),-.12*drift*ease);
@@ -102,7 +162,7 @@ const Emberwing=(()=>{
      }
      if(n.veil>4.16&&!n.wind){
        [n.x,n.z]=perch(c);n.y=max(c.y,terrainDeck(n.x,n.z))+27;n.a=atan2(c.x-n.x,c.z-n.z);
-       n.veil=0;n.spawn=.72;n.timer=1.86;n.age=0;
+       n.veil=0;n.spawn=.72;n.timer=1.86;n.age=0;n.nextPass=4.88;n.afterVolley=Infinity;
        guard.alarm='天龙回旋';guard.alarmDetail='当心头顶';guard.alarmTime=1.56
      }
    }

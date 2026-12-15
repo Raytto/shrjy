@@ -180,7 +180,9 @@ const DragonArt=(()=>{
  // The simulation owns the stroke clock. Ray queries, planar reflections and
  // the two cameras may sample the same pose without advancing the animation.
  const mountRoll=M(),instanceSlots=[];
- const adult=44.8,groundSize=5.24,flightSize=10.8;
+ // The last finger and its horn reach ~2.22 body units from the center
+ // when the membranes are fully taut. Dimensions are in world meters.
+ const adult=47.6,groundSize=5.24,flightSize=11.29,wingspan=50;
  function ease(a,b,v){const x=clamp((v-a)/(b-a));return x*x*(3-2*x)}
  function advance(n,dt,speed,vy,bank,air=1){
     const v=n.flight||(n.flight={at:1.23,rise:0,glide:0,bank:0,trail:0,cruise:0});
@@ -201,7 +203,7 @@ const DragonArt=(()=>{
  function shape(n){
     const mount=!!n.mount,ride=mount&&n.ridden,t=Number.isFinite(n.age)?n.age:sim;
     const scale=n.height||(mount?groundSize:adult),intro=clamp(n.spawn||0),hurt=clamp((n.hurt||0)*7.3);
-    const flow=n.flight,air=mount?clamp(n.airborne||0):1,glide=flow?.glide||0;
+    const flow=n.flight,air=mount?clamp(n.airborne||0):1,glide=flow?.glide||0,pass=mount?0:clamp(n.swoop||0);
     const rise=(flow?.rise||0)*air,bank=(flow?.bank??n.bank??0)*air,trail=(flow?.trail??bank)*air;
     const speed=mount?clamp(n.speed||0):flow?.cruise||0;
     const channel=n.wind>0?clamp(((n.windTotal||1.3)-n.wind)/.89):0;
@@ -210,7 +212,7 @@ const DragonArt=(()=>{
     const beat=flow?.at??(t*3.2),power=air*(1-glide)*(1-.31*speed+.36*max(0,rise));
     const turn=(mount?.49:.198)*bank+.017*sin(1.69*t)*air,cs=cos(turn),sn=sin(turn);
     const lift=-.044*sin(beat-.78)*power+.012*air*sin(1.78*t)+.052*flare-.028*intro+.009*cos(2.73*t);
-    const slope=mount?(.215*rise-.065*speed-.047*glide)*air:.172+.109*rise-.103*release;
+    const slope=mount?(.215*rise-.065*speed-.047*glide)*air:.172+.109*rise-.103*release-.2*pass;
     const mid=(mount?.491:.51)+lift;
     let a,p;
     if(mount){
@@ -226,6 +228,10 @@ const DragonArt=(()=>{
        p=clamp(atan2(n.y+scale*.83-target.y-1.5,max(8,d-scale*.54))+.19,-.43,1.255);
        p+=.028*cos(t*2.67)-alarm*.257+.069*hurt+.083*release-.223*flare;
        a=(.194*sin(t*.91+.42)-.093*bank)*(1-max(alarm,release))+.21*ang(n.a,atan2(dx,dz));
+       // Look through the turn while overtaking the player. The jaw
+       // remains free for the next volley.
+       p=mix(p,.147-.128*rise+.057*cos(t*2.13),pass);
+       a=mix(a,-.274*bank,pass);
        if(hot>.001){
           let x=0,y=0,z=0,total=0;
           for(const h of hazards){
@@ -243,10 +249,10 @@ const DragonArt=(()=>{
     const cx=mount?.029*sin(t*1.51)*(1-air)+.294*sin(a)-.098*bank+.067*air*sin(t*1.05)*(1-release):
         .113*sin(t*.91+.42)*(1-release)+.154*sin(a)-.106*bank;
     const cy=mid+(mount?.224-.043*air+.575*slope-.053*intro-.085*release:
-        .331+.146*slope+.062*alarm-.049*release-.043*hurt)+.012*sin(t*2.13)-.011*power*sin(beat);
-    const cz=mount?.379+.371*air+.044*release-.071*abs(a):.594+.072*release-.085*alarm;
+        .331+.146*slope+.062*alarm-.049*release-.043*hurt-.22*pass)+.012*sin(t*2.13)-.011*power*sin(beat);
+    const cz=mount?.379+.371*air+.044*release-.071*abs(a):.594+.072*release-.085*alarm+.175*pass;
     const open=.043+.022*(1+cos(t*2.27))+.278*alarm+.408*release+.243*intro+.239*flare+.041*hurt;
-    return {scale,t,mount,ride,air,glide,bank,trail,speed,rise,beat,power,turn,cs,sn,mid,slope,room:(n.clearance||0)/scale,
+    return {scale,t,mount,ride,first:ride&&n.first,air,glide,pass,bank,trail,speed,rise,beat,power,turn,cs,sn,mid,slope,room:(n.clearance||0)/scale,
        pivot:mid,lift,flare,alarm,release,hurt,intro,cx,cy,cz,open,cp:cos(p),sp:sin(p),ca:cos(a),sa:sin(a)}
  }
  function skull(q,x,y,z){
@@ -427,12 +433,12 @@ const DragonArt=(()=>{
  function throat(q,u){
     // Cubic S bend from the shoulder into the base of the skull.
     const v=1-u,A=v*v*v,B=3*v*v*u,C=3*v*u*u,D=u*u*u;
-    const arch=q.mount?.788-.04*q.air:.934;
+    const arch=q.mount?.788-.04*q.air:.934-.231*q.pass;
     return P(q.cx*(C*1.34+D)-.012*sin(q.t*1.93)*B,
        q.mid*A+(q.mid+.155+.132*q.slope)*B+(arch+q.lift+.53*q.slope+.054*q.alarm)*C+q.cy*D,
        .104*A+.336*B+(q.cz-(q.mount?.214:.239))*C+q.cz*D)
  }
- function core(q){return P(0,q.mid-.077,.345)}
+ function core(q){return P(0,q.mid-.077,q.mount?.345:.362)}
  function body(curl){
     const q=pose,t=q.t,speed=q.speed,air=q.air,h=q.mid,s=q.slope;
     const armored=pelt(slate),edge=pelt(blueIron),hide=pelt(0x202430),shade=0x11121a;
@@ -445,13 +451,16 @@ const DragonArt=(()=>{
     for(let i=19;i>=1;i--){
        const u=i/19,v=u*u,whip=t*2.04-u*5.51,hang=air*(1-speed*.52);
        const sweep=q.mount?.29*sin(whip)*air-.83*sin(PI*u*.77)*(1-air):
-          -1.18*sin(u*2.68-.33)+.213*sin(whip);
+          -1.18*sin(u*2.68-.33)*(1-.77*q.pass)+.213*sin(whip);
        const x=u*(sweep+.547*q.trail*u-.274*q.bank*u);
        const y=hip-(q.mount?.261:.432)*sin(PI*u*.83)*(1-.56*air*speed)
            +u*(.128*sin(t*2.26-u*5.33)*air+.052*powerTail(q,u))+(q.mount?.214:.244)*v-.172*s*u;
-       const z=-.446-u*(q.mount?1.517:1.39)*bend+v*((q.mount?.23:.67)*hang+.56*(1-air)+curl*.34);
+       const z=-.446-u*(q.mount?1.517:1.39+.244*q.pass)*bend+v*((q.mount?.23:.67-.41*q.pass)*hang+.56*(1-air)+curl*.34);
        const r=.145*pow(1-u,.9)+.003;
-       knot(P(x,max(y,-.081*air+.049),z),r,r*1.054)
+       // Sweep the tip clear of the street even when the tail is still
+       // on the low side of a bank after the shoulders have turned.
+       const low=q.mount?.049-.081*air:max(-.032,h+(1.29*r+.029-q.room-h-x*q.sn)/q.cs);
+       knot(P(x,max(y,low),z),r,r*1.054)
     }
     knot(P(0,hip,-.446),.15,.156);
     knot(P(0,h-.34*s-.021,-.349),.191,.191);
@@ -467,7 +476,8 @@ const DragonArt=(()=>{
     for(let i=0;i<path.length;i++){
        const p=path[i],dir=i<19?unit(path[i+1][2]-path[max(0,i-1)][2],0,path[max(0,i-1)][0]-path[i+1][0]):uX;
        const [X,Y,Z]=section(path,i,dir);
-       const w=widths[i],d=depths[i],last=ring[i-1];
+       const bulk=q.mount?0:ease(12,21,i)*(1-ease(24,32,i));
+       const w=widths[i]*(1+.103*bulk),d=depths[i]*(1+.067*bulk),last=ring[i-1];
        const F=(a,k=1,l=0)=>xyz(p,sin(a)*w*k,X,cos(a)*d*k,Y,l,Z);
        const next=ring[i]=[];
        for(let j=0;j<n;j++)next.push(F(TAU*j/n));
@@ -480,7 +490,7 @@ const DragonArt=(()=>{
        const saddle=q.mount&&i>=21&&i<=24;
        if(i>=2&&i<path.length-1&&!saddle){
           const crest=i<19?.043+.049*i/18:i<24?.125:.144+.068*sin((i-24)*.39);
-          const r=min(w*.381,.054),height=crest*(i%2?.78:1);
+          const r=min(w*.381,.054),height=crest*(i%2?.78:1)*(1+.117*bulk);
           const ember=phase?0xe44d21:0x77392c;
           const root=F(0,.93,.008),peak=xyz(root,height,Y,-height*.85,Z,.008*sin(i*1.93),X);
           const A=F(.396,1.026,.036),B=F(-.396,1.026,.036),D=F(0,1.12,-.072);
@@ -518,14 +528,23 @@ const DragonArt=(()=>{
              const A=F(PI,1.015,len*.58),B=F(PI+o*a,1.016,len),C=F(PI+o*a*.82,1.043,-len*.17);
              const D=F(PI,1.107,-len*1.13),E=F(PI+o*a*.67,1.086,-len*.01);
              quad(A,B,E,center,0x422c28,.032,tint,.072);
-             quad(center,E,C,D,tint,.06,0x30222a,.026)
+             quad(center,E,C,D,tint,.06,0x30222a,.026);
+             // A low pass exposes the seams between the overlapping
+             // breastplates. Light travels out from the throat to the tail.
+             if(!q.mount&&i>=13&&i<26){
+                const ember=(.23+.38*q.pass+.3*charge+.27*burst)*ease(12,20,i);
+                const glow=ember*(.74+.26*sin(4.7*t+i*.72));
+                const rim=F(PI+o*a*.57,1.096,-len*.236);
+                tri(F(PI+o*a*.089,1.116,-len*.979),rim,F(PI+o*a*.49,1.106,-len*.49),
+                    0x702b21,.14,0xff6922,0xe84419,glow+.21,glow)
+             }
           }
        }
     }
     const heat=max(burst,charge,molt),ember=phase?0xf24218:0xd55424;
     for(const side of [-1,1]){
        const A=(x,y,z)=>P(side*x,h+y,z);
-       ell(A(.151,.002,.103),.151,.214,.173,armored,basalt,-.235*side,9);
+       ell(A(.151,.002,.103),q.mount?.151:.177,q.mount?.214:.235,.173,armored,basalt,-.235*side,9);
        for(let i=0;i<3;i++){
           const y=.121-i*.077;
           blade(A(.076,y,.292),A(.212,y+.068,.194),A(.298,y+.049,.067),A(.175,y-.068,.231),A(.209,y,.26),basalt,edge);
@@ -550,7 +569,7 @@ const DragonArt=(()=>{
  function colForSpur(i){return i>24?0x45373c:slate}
  function claws(side,front,wall){
     const q=pose,air=q.air,h=q.mid,s=q.slope,fly=q.mount?air:.94;
-    const tuck=q.mount?air*(.65+.28*q.speed):.211+.44*q.glide+.12*q.alarm+.058*side*sin(q.t*1.72);
+    const tuck=q.mount?air*(.65+.28*q.speed):.211+.44*q.glide+.12*q.alarm+.058*side*sin(q.t*1.72)+q.pass*(.68-.39*q.glide);
     const lag=.031*sin(q.t*2.17+(front?0:1.81)+side*.41)+.038*q.power*sin(q.beat-1.2);
     const reach=front?.23:-.32;
     function K(x,y,z){return P(side*x,y,z)}
@@ -565,7 +584,11 @@ const DragonArt=(()=>{
         :move(.242,.138,-.517,.286,-.404+.218*tuck,-.512-.264*tuck);
     const pad=front?move(.255,.051,.389,.353,-.403+.149*tuck,.429-.658*tuck)
         :move(.227,.053,-.403,.233,-.484+.191*tuck,-.332-.525*tuck);
-    const k=front?.087:.112,c=pelt(slate),j=pelt(blueIron);
+    // Fold the low leg into a bank, then put the toes down on landing.
+    const toe=.043+.103*fly,foot=h+(pad[1]-h)*q.cs+pad[0]*q.sn+q.room;
+    const lift=max(0,(toe*q.cs+.084*abs(q.sn)+(q.mount?.001:.019)-foot)/q.cs);
+    pad[1]+=lift;wrist[1]+=lift*.68;joint[1]+=lift*.22;
+    const k=(front?.087:.112)*(q.mount?1:1.083),c=pelt(slate),j=pelt(blueIron);
     const bicep=add(lerp(root,joint,.46),side*k*.18,.014,front?-.03:.038);
     ridge([root,bicep,joint],[k*1.19,k*1.23,k*.757],c,c,basalt,1.1,uX,8);
     ell(root,k*1.21,k*1.35,k*1.28,j,basalt,side*.25,8);
@@ -589,7 +612,7 @@ const DragonArt=(()=>{
        const B=add(pad,side*off,-.007-.036*fly,.57*ext);
        const C=add(pad,side*off*1.18,-.01-.065*fly,.768*ext);
        const D=add(pad,side*off*1.17,-.019-.095*fly,.981*ext);
-       const E=add(pad,side*off*1.14,-.043-.103*fly,ext+.011-.044*fly);
+       const E=add(pad,side*off*1.14,-toe,ext+.011-.044*fly);
        ridge([A,B,C],[.03,.026,.021],basalt,c,hornRoot,1,uX,6);
        ridge([C,D,E],[.021,.012,0],chert,tip,bone,1.25,uX,6,.07)
     }
@@ -674,8 +697,8 @@ const DragonArt=(()=>{
     gem(add(key,0,0,-.028),.039,.058,.03,blue,.93);
     gem(add(key,0,0,-.046),.018,.038,.026,white,1.09);
     disc(key,.096,.109,blue,.16,.022);
-    if(!q.ride)return;
-    const k=clamp(7.45/q.scale,.836,1.183),lean=.143+.332*v+.144*burst;
+    if(!q.ride||q.first)return;
+    const k=clamp(7.45/q.scale,.968,1.183),lean=.143+.332*v+.144*burst;
     const bob=.005*sin(t*5.1)*a;
     const seat=R(0,.044,0);
     const at=(x,u,w)=>add(seat,x*k-.109*q.bank*u,u*k+bob,w*k+u*.31*lean);
@@ -789,7 +812,7 @@ const DragonArt=(()=>{
        const [x,y,z,fy,fz]=raysAt[i],frac=i/6,u=ease(.113,1.81,x),outer=1-frac;
        const angle=.618*flex*tipBeat-.24*reset-.19*tuck;
        const dist=x-1.01;
-       const reach=((dist>0?1.01+dist*cos(angle):x)*(1-.127*reset*u-.35*tuck)-.082*glide*u);
+       const reach=((dist>0?1.01+dist*cos(angle):x)*(1-.127*reset*u-.35*tuck)-(q.mount?0:.082*glide*u));
        const yy=y*(1-.57*fast-.65*glide)+.325*flex*wristBeat*u+
           (.764*flex*tipBeat-.123*glide+.162*tuck+.103*lean+arch*(.55+.29*glide))*u+
           .122*flex*sin(at-1.3-.147*i)*(1-u)*sin(PI*frac);
@@ -818,7 +841,11 @@ const DragonArt=(()=>{
        else tube(hinge,end,.032,.021,basalt,soot,0,0,7);
        if(i<6){
           const R=joint[m-1],T=lerp(R,end,1.302);
-          spike(lerp(R,end,.766),add(T,.008*s,.012,-.024),i?.012:.022,[0,.001,-.008],soot,chert,tip);
+          const point=add(T,.008*s,.012,-.024);
+          // Limit the last centimetres of the spur, not the skin. The
+          // tip-to-tip measurement includes both horns in a level glide.
+          if(!i&&q.mount)point[0]=s*min(wingspan/(2*flightSize),abs(point[0]));
+          spike(lerp(R,end,.766),point,i?.012:.022,[0,.001,-.008],soot,chert,tip);
           if(!i)for(let j=2;j<=5;j+=3){
              const a=joint[j];
              spike(a,add(a,.092*s,.073,.009),.022,[.01*s,.004,-.013],spar,hornRoot,chert)
@@ -892,7 +919,7 @@ const DragonArt=(()=>{
     skin.n=fire.n=colCount=0;stream=skin;
     const q=pose=shape(n),d=hypot(camera.position.x-n.x,camera.position.y-n.y-h*.56,camera.position.z-n.z);
     phase=n.phase>1;clock=q.t;molt=q.flare;charge=q.alarm;burst=q.release;
-    fold=clamp(1.58-d/h*Math.tan(camera.fov*PI/360)*camera.aspect);
+    fold=q.first?0:clamp(1.58-d/h*Math.tan(camera.fov*PI/360)*camera.aspect);
     mat.makeRotationY(n.a).multiply(mountRoll.makeRotationZ(q.turn));
     mat.scale(look.set(h,h,h));
     const offset=h*q.pivot*q.sn;
@@ -914,5 +941,5 @@ const DragonArt=(()=>{
     if(q.mount)tack(q);
     submit(skin);submit(fire)
  }
- return {draw,muzzle,features,advance,adult,groundSize,flightSize}
+ return {draw,muzzle,features,advance,adult,groundSize,flightSize,wingspan}
 })();

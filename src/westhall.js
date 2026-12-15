@@ -13,7 +13,7 @@ const WestHall=(()=>{
    [541,'拿铁    0.00','美式    0.00','#2a302a','#f1dfc8']
  ])civicSigns[id]=[a,b,bg,fg];
  function install(b,frame,cup,succulent,seat){
-   const setup=(x,z,a=HPI)=>frame(b,x,z,a,true);
+   const setup=(x,z,a=HPI)=>frame(b,x+117.6,z-191.2,a);
    // Put the service signs inside the two rooms, away from the open arcade.
    for(let s of [-1,1]){
       const f=setup(-143.595,191.2+s*5.45,s<0?0:PI),o=f.part('trim',2.976,3.138,.718,.154,ink);

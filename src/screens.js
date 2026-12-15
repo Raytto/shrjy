@@ -1,8 +1,27 @@
+// The shortcuts share destinations, cooldowns and arrival handling with the atlas.
+const quickStops=[[0,'软件园 D4'],[11,'皇庭国际'],[15,'环球中心'],[28,'西岭雪山'],[17,'都江堰大坝'],[22,'马蹄莲桥']];
+function travelButtons(){
+ return '<nav class="fastTravel" aria-label="快速传送">'+quickStops.map(([id,text])=>'<button type="button" data-district="'+id+'">'+text+'</button>').join('')+'</nav><button type="button" data-idea>提出建议和脑洞</button>'
+}
+function fastTravel(e){
+ const button=e.target.closest('[data-district]'),g=guard;
+ if(!button||!g||g.ended||!hudPause&&gate!=='pause')return;
+ const i=Number(button.dataset.district);
+ if(!quickStops.some(([id])=>i===id))return;
+ e.stopPropagation();
+ if(playing(g)&&!g.rushMode&&g.tripCD>0){toast('移动冷却 · '+ceil(g.tripCD)+' 秒');return}
+ if(gate)resumeGame();
+ else if(hudPause)playMouse(true);
+ warpDistrict(i)
+}
+$('releaseNote').addEventListener('click',fastTravel);
+$('sheet').addEventListener('click',fastTravel);
 function openMenu(){
+ if(race?.cup)return GrandPrix.menu();
  if(!guard)return;
  const g=guard;
  const rows=touchUI?[['移动与瞄准','向上推过摇杆边缘加速，拖动转向，按住准星攻击'],['快捷栏','点背包展开四行，拖动道具可换位'],['建造','选木块后点拆除，选楼或车可旋转，点准星放置'],['支援站','点调度选择载具，右侧按钮离开'],['飞行','用摇杆前进转向，↑ / 降 控制高度']]:[
-  ['M / J','城市地图、提前开启挑战（首轮 30 秒，第二轮 60 秒，之后每轮 180 秒）'],['WASD / Shift','移动、驾驶与加速'],['X','切换第一、第三人称，上下车沿用所选视角'],['Esc / L','Esc 暂停并释放鼠标，L 只释放鼠标'],['鼠标 / 左键 / 右键','移动转向、攻击、聚焦'],['1 – 0 / I','按格切换，I 展开背包，可拖动换位'],['F / E / G / Y','上下车、互动、调度、接人或鸣笛'],['Q / R / Z','震退、装填或旋转、漫游飞行'],['空格 / C / X','跳跃或上升、下降、切视角'],['B / T / N','D 区、大坝、外港'],['Esc 或 L / H','释放鼠标、暂停或继续'],['U / F3','城市计时赛、性能面板']
+  ['M / J','城市地图、提前开启挑战（首轮 30 秒，第二轮 60 秒，之后每轮 180 秒）'],['WASD / Shift','移动、驾驶与加速'],['X','切换第一、第三人称，上下车沿用所选视角'],['Esc / L','Esc 暂停和快速传送，L 释放鼠标'],['鼠标 / 左键 / 右键','移动转向、攻击、聚焦'],['1 – 0 / I','按格切换，I 展开背包，可拖动换位'],['F / E / G / Y','上下车、互动、调度、接人或鸣笛'],['Q / R / Z','震退、装填或旋转、漫游飞行'],['空格 / C / X','跳跃或上升、下降、切视角'],['B / T / N','D 区、大坝、外港'],['Esc 或 L / H','释放鼠标、暂停或继续'],['U / F3','城市计时赛、性能面板']
  ];
  const key=(c)=>touchUI?'':'<kbd>'+c+'</kbd>';
  const shortcut=(action,name,k)=>'<button data-go="'+action+'">'+name+(k?key(k):'')+'</button>';
@@ -10,13 +29,13 @@ function openMenu(){
  const statsLine='LV '+String(g.level).padStart(2,'0')+'　·　击退 '+g.kills+'　·　守住 '+g.done+'/'+captains.length+' 轮';
  const showRace=!playing(g)&&g.phase!=='loot';
  const see=placeName(vehicle||player);
- const foot=[...rows];if(!touchUI)foot.splice(9,0,['空格 / R','驾驶时手刹、脱困或赛道复位']);
- const nav=['软件园 D 区','都江堰大坝','南湾外海','调度载具'];
+ const foot=[...rows,[touchUI?'钓鱼':'水边按 E','面向开阔水面抛竿，按住上提，松开下沉。钓起后可看图鉴。']];if(!touchUI)foot.splice(9,0,['空格 / R','驾驶时手刹、脱困或赛道复位']);
+ const nav=['南湾外海','调度载具'];
  openSheet('pause','<section class="window guideBox">'+
   '<header><div><strong><svg viewBox="0 0 24 24"><use href="#i-pin"/></svg>'+see+'<i></i>'+rowName()+'</strong><h2>已暂停 <em>'+statsLine+'</em></h2></div><button class="launch" data-go="resume"><svg><use href="#i-play"/></svg>继续游玩 '+key('H')+'</button></header>'+
   '<div class="pColumns"><div class="pQuick"><div class="pBar"><span>街区</span><i></i></div>'+
    '<div class="pSet">'+shortcut('street-map','城市地图','M')+shortcut('bag','装备背包','I')+(typeof StreetTrophy!=='undefined'?shortcut('trophy','街区成就','F4'):'')+(showRace?shortcut('race-menu','计时赛','U'):g.phase==='infinite'?shortcut('retire','结束无尽'):shortcut('resume',g.phase==='loot'?'继续拾取':'回到挑战'))+'</div>'+
-   '<div class="places goList">'+nav.map((a,i)=>shortcut('move'+i,a)).join('')+'</div>'+
+   '<div class="pBar"><span>快速传送</span><i></i></div>'+travelButtons()+'<div class="places goList">'+nav.map((a,i)=>shortcut('move'+(i+2),a)).join('')+'</div>'+
    '<div class="pBar"><span>画面与操控</span><i></i></div><div class="places">'+shortcut('quality','性能 '+budgetTitle())+shortcut('sound','声音 · '+(soundOn?'开':'关'))+shortcut('cam','切换视角')+shortcut('rain',BasinRain.title())+'</div>'+
    '<div class="places solarBtns">'+hourNames.map((v,i)=>'<button data-go="sun'+i+'" class="'+(i===skyPart()?'goldenHour':'')+'">'+v+'</button>').join('')+'<button data-go="sun4">'+(skyTime.frozen?'恢复昼夜':'固定时间')+'</button></div>'+
    ParkRadio.panel()+'<label class="sensitivity"><span>转向灵敏度　<b id="sValue">'+sensitivity.toFixed(1)+' ×</b></span><input id="ssRange" type="range" min=".4" max="2.1" step=".1" value="'+sensitivity+'"></label>'+
@@ -59,6 +78,8 @@ function setMode(type){
 }
 function getMapPin(){return districts[pin]}
 function exploreKeys(e,k){
+ if(Ideas.key(e,k)||GrandPrix.key(e,k)||OrbTeam.key(e,k))return true;
+ if(gate==='angling')return Angling.key(e,k);
  if(gate==='club')return Club.key(e,k);
  if(typeof StreetTrophy!=='undefined'&&StreetTrophy.key(e,k))return true;
  if(e.repeat&&(gate==='photo'||gate==='map'||['Tab','KeyM','KeyY'].includes(k))){e.preventDefault();return true}

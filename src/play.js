@@ -192,12 +192,15 @@ function makeBlock(hit,remove=false){
  stats.placed++;award(51,'搭建');sfx('place');ring(p,1.39,0xffcd83,.24);lifting=.46;
 }
 function useAt(x,y,alt=false){
+ if(race?.cup)return;
  if(Subway.active())return;
  if(typeof courtKey==='function'&&shootout&&!alt)return releaseBall();
  if(guard&&!paused&&!director&&!gate&&cool<=0){
    if(vehicle?.wyrm)return Firefriend.breathe(vehicle,x,y);
    if(vehicle&&typeof specialAction==='function'&&specialAction(x,y))return;
    if(!vehicle&&isPlacing(guard))return placeItem(placementRay(guard),alt);
+   if(OrbTeam.held())return OrbTeam.cast(x,y);
+   if(!vehicle&&!alt&&Angling.click(x,y))return;
    if(guard.slot===2)return novaFire(x,y);
    if(tool===0||vehicle)return fireGuard(x,y)
  }
@@ -285,6 +288,7 @@ function drawPulses(){
 }
 function travel(key,quiet=false){
  if(director)endDemo();if(vehicle)board();cancelInput();
+ if(race?.cup)GrandPrix.quit(false);
  if(race){race=null;toast('离开赛道 · 环城挑战已结束')}
  if(buddy){buddy.follow=false;buddy=null}
  const spots={town:[courtStart.x,.06,courtStart.z,courtStart.a,courtStart.p],dam:[-11.25,5.02,DZ-35.71,.441,.081],tower:[gx(35,878),0,gz(35,354),-1.116,.484]};
@@ -305,7 +309,7 @@ let initialTownSeed=null;
 function restart(silent=false,fromLobby=false){
  pin=-1;atlasTime=-1;lastArrival=0;RouteLine.reset();libre.ready.fill(0);
 
- PlazaFlocks.reset();Shatter.reset();BrokenRim.reset();resetDiving();cancelInput();director=null;race=null;mutedUI=false;now=max(0,now);sim=0;frame=0;slow=false;cool=0;shaking=kick=0;blockID=0;tool=0;
+ PlazaFlocks.reset();Shatter.reset();BrokenRim.reset();resetDiving();cancelInput();director=null;GrandPrix.reset();race=null;mutedUI=false;now=max(0,now);sim=0;frame=0;slow=false;cool=0;shaking=kick=0;blockID=0;tool=0;
  combo=1;score=0;comboUntil=until=plusUntil=hitTick=-1;zone='town';startTime=now;
  fires.length=0;sayWho=null;talkEnd=-1;badgeDone.clear();for(let a of allEffects)a.length=0;clearPiles();
  stats={fixed:0,broken:0,holes:0,toppled:0,swirls:0,jacked:0,entered:0,punch:0,greet:0,placed:0,meters:0,races:0,rides:0,crash:0,maxSpeed:0};
@@ -317,7 +321,7 @@ function restart(silent=false,fromLobby=false){
  }else{
   resetWorld();initialTownSeed=seed
  }
- clearFlow();initPlayer();initActors();closestActors();
+ clearFlow();initPlayer();initActors();GrandPrix.park();closestActors();
  $('slow').classList.remove('active');put('gear','P');put('speed','000');$('gauge').hidden=true;put('weirText','');put('surgeText','');viewCamera(.076);syncUI();checkGoals();
  if(!silent){toast('街区已重建',1.47);sfx('click')}
 }

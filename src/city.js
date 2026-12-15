@@ -70,12 +70,12 @@ function sealCustomPanels(){
  }
 }
 function resetWorld(){
- streetSeats.clear();
+ streetSeats.clear();Angling.reset();
  if(typeof GarageWear!=='undefined')GarageWear.clear();
  seed=585892;stat.returned=[];
  for(const b of groups){b.mesh.count=0;b.dirty=true}
  grid.clear();paving.clear();lamps.length=0;for(const a of [parts,houses,piers,marks,sectors,track,solids])a.length=0;
- buildMetro();sealCustomPanels();AvenueLights.reset();Understory.place();Skyline.reset();Peak.reset();Interior.reset();shadowDirty=reflectDirty=true;
+ buildMetro();sealCustomPanels();AvenueLights.reset();Understory.place();GlobalTrack.build();Skyline.reset();Peak.reset();Interior.reset();shadowDirty=reflectDirty=true;
 }
 function roadDist(x){return abs(x-round(x/36)*36)}
 const storey=3.56;

@@ -743,3 +743,108 @@ body:has(#sheet:not([hidden])) #battle:not(.racing) #promptBar.actionHint{animat
  #battle.handheld.cab #rest #learn{box-sizing:border-box;min-width:0;max-width:calc(100vw - 324px);font-size:10px;line-height:1.26;padding:4px 6px;gap:4px}
 }
 
+
+.fastTravel{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:7px 0}
+.fastTravel button{padding:10px 3px;font-size:13px;font-weight:800;color:#fff;background:#214054;border:1px solid #91cfdd55;border-radius:7px;min-height:36px;pointer-events:auto;white-space:normal;line-height:1.22}
+.fastTravel button:hover,.fastTravel button:focus-visible{background:#f9bd39;border-color:#ffeec5;color:#172131;outline:0}
+#hud #releaseNote[data-stopped=true]{top:48%;z-index:15;display:block;width:min(600px,94vw);padding:15px 17px 14px;background:linear-gradient(118deg,#102336f7,#0b1726eb);border-radius:14px;border:1px solid #96c0d850;box-shadow:0 12px 35px #08131f55;white-space:normal;text-align:left;pointer-events:auto}
+#releaseNote .jumpHead{display:flex;align-items:center;justify-content:space-between;margin:0 1px 11px;line-height:1.3;font-size:12px;color:#c2d5e1;gap:5px}
+#releaseNote .jumpHead b{font-size:16px}
+#releaseNote .fastTravel{margin:0}
+#releaseNote .fastTravel button{font-size:clamp(12px,1.12vw,15px);min-height:41px}
+@media(max-width:530px){.fastTravel{grid-template-columns:repeat(3,minmax(0,1fr))}#releaseNote .jumpHead b{font-size:14px}#releaseNote .fastTravel button{min-height:32px}#hud #releaseNote[data-stopped=true]{padding:10px}}
+
+/* 沿江垂钓 */
+body.casting>:not(#world):not(#sheet){visibility:hidden!important}
+#sheet.angling,#sheet.angling *{touch-action:none;user-select:none}
+#sheet.angling{padding:0;display:block;overflow:hidden;background:linear-gradient(180deg,#03152262 0%,transparent 19%,transparent 68%,#08172080 100%);backdrop-filter:none}
+#sheet.angling[hidden],#sheet.angling [hidden]{display:none!important}
+.fishHud{position:absolute;inset:max(env(safe-area-inset-top),4vh) max(env(safe-area-inset-right),4vw) max(env(safe-area-inset-bottom),4vh) max(env(safe-area-inset-left),4vw);color:#fff;font:700 clamp(13px,1.17vw,21px)/1.4 "Microsoft YaHei UI",sans-serif}
+.fishTop{display:flex;align-items:center;justify-content:space-between}
+.fishName,#sheet.angling button,.fishResult{border:1px solid #c5f9ff4f;border-radius:12px;background:#082738ef;box-shadow:0 5px 24px #03182338}
+.fishName,#sheet.angling button{padding:.61em 1.15em;min-height:2.6em;display:flex;align-items:center;gap:.67em}
+.fishName i{display:inline-block;width:.68em;height:.68em;border-radius:99px;background:#64efc3;box-shadow:0 0 .8em #45edc9}
+#sheet.angling button{font:inherit;color:#fff;cursor:pointer}
+.fishBand{position:absolute;right:3vw;top:50%;height:52vh;transform:translateY(-50%);padding:1em .73em .86em;display:flex;gap:.45em;background:#092b3aed;border:2px solid #88c7bc;border-radius:3em;box-shadow:0 9px 34px #00101e66}
+.fishRail,.fishMeter{position:relative;background:#061b2d;border-radius:3em;width:clamp(30px,3.2vw,65px);box-shadow:inset 0 0 0 1px #9ae2d431}
+.fishMeter{width:.715em;overflow:hidden}
+#fishScore{position:absolute;left:0;bottom:0;width:100%;background:linear-gradient(#f6ea9b,#35ddad);border-radius:1em}
+.fishHead{position:absolute;left:50%;transform:translateX(-50%);bottom:102%;background:#102b3ceb;color:#fff0b7;border-radius:2em;padding:.23em .69em;font-size:1em}
+#fishZone,#fishIcon{position:absolute;bottom:50%;transform:translateY(50%);left:0;width:100%}
+#fishZone{border-radius:2em;background:#2c986e;box-shadow:0 0 0 2px #81efaa;opacity:.89}
+#fishZone.hooked{background:#43e89d;box-shadow:0 0 20px #43e89d;color:white}
+#fishIcon svg{display:block;width:105%;filter:drop-shadow(0 2px 2px #30303380)}
+.fishBottom{position:absolute;bottom:0;width:100%;display:grid;place-items:center;gap:.63em}
+#fishHow{font-size:1.06em;text-shadow:0 1px 3px #00182d,0 1px 13px #001021,0 0 3px #021623}
+#sheet.angling #fishHold,#sheet.angling #fishLeave{background:#ffd47a;color:#182837;border-color:#ffecba;padding:.64em 2em}
+#sheet.angling #fishHold.lifting{background:#68efc8;transform:translateY(-3px)}
+#fishActions{display:flex;gap:.83em}
+#sheet.angling button:hover{filter:brightness(1.115)}
+.fishResult{position:absolute;left:3vw;top:51%;transform:translateY(-50%);max-width:39vw;padding:1.42em 1.8em;border-radius:20px;background:linear-gradient(115deg,#082436fc,#0e3648ed);text-align:left}
+#fishTag{color:#8bead4;font-size:.86em;letter-spacing:.08em}
+#fishTitle{font-size:clamp(23px,3.13vw,70px);font-weight:900;color:#ffdc8c;letter-spacing:.02em;line-height:1.32;margin:.18em 0}
+#fishStory{font-weight:500;font-size:.94em;color:#c4e0eb}
+#fishReward{font-weight:800;color:white;margin-top:1.04em}
+@media(max-aspect-ratio:23/20){.fishResult{top:13%;left:50%;transform:translateX(-50%);max-width:94vw;width:max-content;text-align:center;padding:.71em 1.05em}#fishReward{margin-top:.41em}.fishBand{right:0}.fishName,#sheet.angling button{padding:.57em .77em}#fishHow{font-size:.94em}}
+@media(max-height:480px){.fishBand{top:53%;height:48vh}.fishResult{padding:.87em 1.04em}.fishBottom{gap:.27em}.fishHud{font-size:12px}.fishName,#sheet.angling button{min-height:31px}.fishHead{font-size:11px}}
+
+#sheet.angling #fishTag{min-height:2em;background:transparent;color:#8bead4;border:0;border-radius:5px;letter-spacing:.06em;font-size:.88em;padding:0;box-shadow:none}
+#sheet.angling #fishTag:hover,#sheet.angling #fishTag:focus-visible{color:#fff;text-decoration:underline}
+#fishPages{display:flex;align-items:center;justify-content:center;gap:.8em}
+#fishPages>div{display:grid;justify-items:center;gap:.39em;background:#081e2ded;border-radius:14px;padding:.62em 1.3em}
+#fishPins{display:flex;gap:.38em;align-items:center;height:.9em}
+#fishPins i{display:block;border-radius:50%;width:.57em;height:.57em;background:#466071}
+#fishPins .seen,#fishPins .pick{background:var(--catch)}
+#fishPins .pick{width:.83em;height:.83em;outline:1px solid #fff;outline-offset:2px}
+#fishPageNo{font-variant-numeric:tabular-nums;letter-spacing:.08em;color:#f5deb0}
+#sheet.angling #fishPages button{padding:.4em 1em;min-height:2.8em}
+#sheet.angling #fishPages button:disabled{opacity:.65;cursor:default}
+#sheet.angling #fishReturn{background:#ffd47a;color:#182837}
+@media(max-aspect-ratio:23/20){#fishTag{margin:auto}#fishPages{display:grid;grid-template-columns:auto auto auto;gap:.55em}#fishPages>div{padding:.42em .62em}#sheet.angling #fishReturn{grid-column:1/-1;justify-self:center;min-height:2.3em}}
+@media(max-width:430px){#fishPins{gap:.28em}#sheet.angling #fishPages button{padding:.35em .58em}}
+
+/* Two-lap invitational, separate from street time trials */
+#cupInvite{position:fixed;top:calc(env(safe-area-inset-top,0px) + 19%);left:50%;transform:translateX(-50%) skew(-6deg);border:2px solid #eafd8d;color:#132022;background:#d3ff49;z-index:23;border-radius:7px;padding:10px 18px;font-size:clamp(12px,1.25vw,19px);font-weight:950;box-shadow:0 5px 24px #03172588;white-space:nowrap;cursor:pointer}
+#cupInvite[hidden],body:has(#sheet:not([hidden])) #cupInvite,body:has(#releaseNote[data-stopped=true]:not([hidden])) #cupInvite{display:none!important}
+#sheet.cup,#sheet.cup *{touch-action:pan-y}
+#sheet .cupPage{box-sizing:border-box;background:linear-gradient(120deg,#06172afa,#112c3bf5);text-align:left;border:1px solid #9ecce343;border-top:4px solid #d5fc57;padding:clamp(16px,4vw,38px);width:min(660px,95vw);box-shadow:0 20px 82px #061421bd;max-height:95dvh;overflow:auto;color:#f4f7ff}
+#sheet .cupPage h2{margin:6px 0 14px;line-height:1.04;font-size:clamp(26px,5vw,44px);font-style:italic}
+.cupKicker{font:900 12px/1.6 system-ui;letter-spacing:.15em;color:#d5fc57}
+#sheet .cupSub{margin:0;color:#d8eaf4;font-weight:700;font-size:clamp(13px,1.6vw,16px)}
+.cupCars{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));margin:20px 0 10px;gap:7px}
+#sheet .cupPage button{border:1px solid #81c6fb44;border-radius:8px;padding:12px 9px;background:#233949;color:white;transition:background .13s,border-color .13s;font-weight:850;min-width:0}
+#sheet .cupCars button{min-height:88px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;line-height:1.35;gap:9px;font-size:14px}
+.cupCars small{font-weight:800;font-size:11px;color:#b2ccdc}
+#sheet .cupPage button.picked{background:#344931;border-color:#d5fc57;color:#e8ff9a}
+#sheet .cupPage button:hover,#sheet .cupPage button:focus-visible{border-color:#ecffa6;box-shadow:inset 0 0 0 2px #ecffa6}
+.cupHint{font-size:clamp(12px,1.24vw,14px);line-height:1.85;padding:10px 0 0;color:#a5c5da}
+.cupButtons{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+#sheet .cupButtons button{font-size:clamp(13px,1.5vw,16px);flex:1;padding:12px 7px}
+#sheet .cupButtons .cupGo,#sheet .otherModes [data-cup]{background:#d4ff52;color:#102933}
+.cupTime{font:900 24px/1.5 system-ui;color:#dcff6a;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.cupTime small{font-size:13px;color:#bad2de}
+.cupRows{margin:12px auto 0;font-size:clamp(12px,1.1vw,14px);font-variant-numeric:tabular-nums}
+.cupRows div{display:grid;grid-template-columns:10% 22% 43% 25%;padding:6px 9px;align-items:center;background:#7dabc011;border-bottom:1px solid #aacde11a}
+.cupRows div.mine{background:#d4ff52;color:#0e2027}
+.cupRows em{text-align:right;font-style:normal}.cupRows span{opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-height:510px){#sheet .cupPage{padding:12px 16px}#sheet .cupPage h2{font-size:24px;display:inline-block;margin:2px 16px 6px 0}.cupKicker{float:right;font-size:10px}.cupCars,.cupButtons{margin:7px 0 0}#sheet .cupCars button{min-height:52px;padding:6px;font-size:12px;gap:4px}.cupHint,.cupRows{font-size:11px;line-height:1.36}.cupRows div{padding:3px 6px}.cupButtons{position:sticky;bottom:0;background:#102531}.cupTime{font-size:16px}}
+
+#hud #releaseNote button[data-idea],#sheet .guideBox button[data-idea]{margin-top:8px;width:100%;min-height:34px;font-size:13px;font-weight:850;background:#103339;color:#93ffe4;border-radius:7px;border:1px solid #78e3c84d;pointer-events:auto;cursor:pointer}
+#hud #releaseNote button[data-idea]:hover,#sheet .guideBox button[data-idea]:hover{background:#155259}
+#sheet.ideas,#sheet.ideas *{touch-action:pan-y}
+#sheet #ideaForm{width:min(510px,95vw);box-sizing:border-box;max-height:94dvh;overflow:auto;padding:clamp(15px,3.3vw,28px);color:#f3f7ff;background:linear-gradient(127deg,#122c40,#0e1f32);text-align:left;border:1px solid #8cceef55;box-shadow:0 18px 72px #06101de0;border-radius:18px}
+#ideaForm header,#ideaForm .ideaControls{display:flex;align-items:center;justify-content:space-between;gap:14px}
+#sheet #ideaForm h2{font-weight:900;font-size:clamp(19px,3vw,26px);margin:0}
+#sheet #ideaBack{background:#32475b;border:none;border-radius:50%;color:#e6f4ff;font-size:23px;line-height:1;padding:0;width:32px;height:32px;min-height:32px}
+#ideaForm label{display:block;margin:18px 0 7px;color:#e4eef5;font-size:14px;font-weight:800}
+#ideaForm small,#ideaMeter{font-size:12px;color:#9cbaca;font-weight:500}#ideaMeter{float:right}
+#sheet #ideaForm :is(input,textarea){width:100%;display:block;user-select:text;-webkit-user-select:text;touch-action:auto;cursor:text;resize:vertical;box-sizing:border-box;border-radius:8px;border:1px solid #63839988;background:#081926;color:#f0fbff;outline:0;font:400 16px/1.55 system-ui;padding:10px 12px;letter-spacing:0}
+#sheet #ideaForm input{height:42px}#sheet #ideaForm textarea{min-height:110px;height:clamp(126px,25dvh,234px)}
+#sheet #ideaForm :is(input,textarea):focus{border-color:#7ee5cd;box-shadow:0 0 0 2px #8eead421}
+#sheet #ideaForm :is(input,textarea)::placeholder{color:#7893a6}
+#sheet #ideaNote{font-size:12px;line-height:1.65;color:#a9c0d1;margin:11px 0 18px}
+#sheet #ideaReply{color:#ffcf83;font-weight:750;font-size:13px;line-height:1.6}
+#sheet #ideaReply[data-ok]{color:#85f3cb}
+#sheet #ideaSend{flex-shrink:0;min-width:118px;min-height:44px;padding:9px 16px;border:0;color:#16222c;background:#ffca51;border-radius:8px;font-size:15px;font-weight:900}
+#sheet #ideaForm button:disabled{opacity:.52;cursor:default}
+@media(max-height:520px){#sheet #ideaForm{padding:12px 15px}#ideaForm label{margin:5px 0}#sheet #ideaForm textarea{height:76px;min-height:72px}#sheet #ideaNote{margin:6px auto}#sheet #ideaForm input{height:34px}#sheet #ideaSend{min-height:35px;padding:7px 11px}}

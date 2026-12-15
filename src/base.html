@@ -2,9 +2,11 @@
 <html lang="zh-CN"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="pp-agent-view" content="web"><meta name="theme-color" content="#142032">
-<title>守护软件园</title><link rel="icon" type="image/svg+xml" href="__PARK_ICON__"><style>/*styles*/</style></head><body>/*layout*/<script>/*boot*/</script><script>(function(){
+<title>守护软件园</title><link rel="icon" type="image/svg+xml" href="__PARK_ICON__"><style>/*styles*/</style></head><body>/*layout*/<script>/*boot*/</script><script>(async function(){
 
 "use strict";
+// Yield once so the offline cover is visible before parsing the city and creating WebGL.
+await window.siegePaint();
 /*
 __THREE_LICENSE__*/
 /*three*/

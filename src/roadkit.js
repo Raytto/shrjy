@@ -7,6 +7,7 @@ const drivingProfiles=[
  ...Motor.spec.slice(4,15),cycleSpec,scooterSpec
 ];
 for(let id=4;id<drivingProfiles.length;id++)carNames[id]=drivingProfiles[id].name;
+Motorbikes.register(drivingProfiles,carNames);
 const roadTreads=[],roadProbes=new Float32Array(4);
 function prepareCar(c){
  const f=c.def=drivingProfiles[c.style];

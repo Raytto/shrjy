@@ -4,6 +4,21 @@
 (function(){
  const visit='__VISIT_PROOF__';
  if(visit.length!==57 || !/^([a-f0-9]{24})\.([a-f0-9]{32})$/.test(visit))return;
+ // A suggestion is sent only by the form's Submit button. The downloadable
+ // build has no transport and never attempts to post to a different origin.
+ window.submitParkIdea=async(content,signature)=>{
+   const body=JSON.stringify({visit,content,signature});
+   if(new TextEncoder().encode(body).length>2048)return {status:'size'};
+   const controller=new AbortController(),id=setTimeout(()=>controller.abort(),10000);
+   try{
+    const r=await fetch('/api/visit?feedback=1',{method:'POST',mode:'same-origin',credentials:'same-origin',
+      referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json'},body,signal:controller.signal});
+    if(!r.headers.get('Content-Type')?.includes('application/json'))return {status:r.status===413?'size':'busy'};
+    const result=await r.json();
+    if(result.status==='saved'&&r.status!==201)return {status:'busy'};
+    return result
+   }finally{clearTimeout(id)}
+ };
  let before=performance.now(),live=0,shown=0,played=false,touched=-1e9,ready=false,seq=0,lastSend=before;
  let frozen=false,front=!document.hidden&&document.hasFocus();
  function sample(){

@@ -29,6 +29,7 @@ const StreetTrophy=(()=>{
    ],[
     ['brick','从零搭起','放置 5 个木方块',5,'块'],
     ['home','平地起高楼','在空地上建造皇庭国际中心'],
+    ['builtD4','办公楼落成','自己建造一栋带地库的 D4'],
     ['wind','打个旋儿','在街区引发一次漩涡'],
     ['fall','楼层重排','让街区出现一次楼层坍塌'],
     ['flow','水到渠成','大坝出现缺口，洪水涌出'],
@@ -39,7 +40,11 @@ const StreetTrophy=(()=>{
     ['goal','球进了','在足球场打进一球'],
     ['serve','江滩发球手','在江滩沙排场让球落入目标区'],
     ['aid','搭把手','扶起一名伤者，或用救护车完成急救'],
-    ['post','今日出勤','完成一次载具出勤任务']
+    ['post','今日出勤','完成一次载具出勤任务'],
+    ['angler','愿者上钩','在水边成功钓起一件东西'],
+    ['species','锦江见闻录','收集 6 种不同渔获',6,'种'],
+    ['tableFind','三缺一','从水里钓起一张麻将桌'],
+    ['tableSet','开桌了','选一块平地摆好麻将桌']
    ],[
     ['pedal','最后一公里','从路边借一辆共享单车，累计骑行 50 米',50,'米'],
     ['ride','顺路捎你','完成一次顺风车或客运接送'],
@@ -93,6 +98,7 @@ const StreetTrophy=(()=>{
    if(!guard||director||viewer)return;
    if(kind==='air')record('air',floor(n*100+.0001));
    else if(kind==='rescue'&&n>0)record('aid');
+   else if(['angler','species','tableFind','tableSet'].includes(kind))record(kind,n);
    else if(kind==='rally5'||kind==='pot'||kind==='clockout'||kind==='cookie')record(kind);
     else if(kind==='desk')record('ship');
    else if(kind==='service'){
@@ -175,7 +181,8 @@ const StreetTrophy=(()=>{
    if(g.hotelWake)record('hotel');
    if(stats.greet)record('mate');
    if(blocks.length)record('brick',blocks.length);
-   if(playerSites.length)record('home');
+   if(playerSites.some(b=>b.kind==='royal'))record('home');
+   if(playerSites.some(b=>b.parking))record('builtD4');
    if(stats.swirls)record('wind');
    if(stats.toppled)record('fall');
    if(stats.holes&&(out>.001||flowPeak>0))record('flow');
@@ -224,7 +231,12 @@ const StreetTrophy=(()=>{
    floor:'M2 20h5v-5h5v-5h5V5h5M3 10V3h7M3 10l7-7',
    parks:'M2 6h5l2 10 3-6 3 6 2-10h5M3 20h18M6 3h12',
    twin:'M3 20V6l7-3v17M14 20V3l7 3v14M2 20h20M7 9v5M17 9v5',
-   lily:'M2 17h20M4 12q8-10 16 0M4 5v16M20 5v16M9 8v9M15 8v9',
+   angler:'M3 12q6-10 14-2l5-4v12l-5-4q-8 8-14-2M8 11h1',
+    species:'M3 7q4-7 11-2l4-2v9l-4-3q-7 5-11-2M6 17q5-7 11-2l4-2v9l-4-3q-6 5-11-2',
+    tableFind:'M2 20Q5 17 8 20T14 20T21 20M3 12l9-6 9 6-9 5zM12 6V2',
+    tableSet:'M3 8h18v5H3zM5 13v7M19 13v7M6 8V5h5v3M14 8V4h4v4',
+    builtD4:'M4 20V5h16v15h-5V9H9v11zM2 21h20M3 16h18',
+    lily:'M2 17h20M4 12q8-10 16 0M4 5v16M20 5v16M9 8v9M15 8v9',
    cloud:'M4 11Q0 8 6 6q3-8 10-1 6-1 6 4l-1 2M8 21V11l4-2 4 2v10M4 21h16M11 15h2M11 18h2',
    peak:'M2 19l9-16 5 8 2-3 4 11zM7 11l3 2 2-3 4 3',
    brick:'M2 11h20v8H2zM5 11V5h14v6M12 5v6M9 11v8M16 11v8',

@@ -4,9 +4,9 @@ const Firefriend=(()=>{
  const ready=(g=guard)=>!!(g&&(g.emberPact||g.rushMode));
  function received(g){
    const first=!g.emberPact;
-   g.emberPact=true;g.packNews=true;
+   g.emberPact=true;g.packNews=true;OrbTeam.dragon(g);
    if(!first)return;
-   g.lastSupport=touchUI?'巨龙已入背包，点击召唤后走近骑乘':'巨龙已入背包 · 按 I 召唤，按 F 骑乘';g.tipLeft=6.6;
+   g.lastSupport=touchUI?'获得龙盘 · 选择后投出，靠近骑乘':'获得龙盘 · 投出召唤烬羽，按 F 骑乘';g.tipLeft=6.6;
    g.alarmDetail='达成契约 · 烬羽成为你的坐骑';
    for(let k=0;k<3;k++)tone([392,587,784][k],[392,587,784][k]*1.003,.51,.074,'sine',.61+.13*k)
  }
@@ -30,12 +30,22 @@ const Firefriend=(()=>{
        let p=abs(u)*2.3+abs(y-player.y)+abs(r-7.02)*.39;
        if(cars.some(o=>!o.dead&&hypot(o.x-x,o.z-z)<3.08))p+=7;
        if(obAt(x,y+.68,z,2.5,5.5))p+=1.3;
+       // A folded wing still has a tall wrist. Prefer a clear patch to a
+       // spot under a tree or awning without forbidding tight summons.
+       if(obAt(x,y+.19,z,3.32,7.39))p+=3.24;
+       if(p>=cost)continue;
+       region(x,z,5.28,o=>{
+         if(o.type==='tree'&&o.y+o.h>y+2.8&&o.y<y+8)p+=max(0,5.28-hypot(x-o.x,z-o.z))*1.86
+       });
        if(p>=cost)continue;
        let launch=a,bestLine=1e4;
        for(let angle of [0,.55,-.55,1.2,-1.2,1.57,-1.57,2.17,-2.17,PI]){
          const heading=a+angle;
          const len=scanRay(V(x,y+2.62,z),forward(heading,.14),83,false).d;
-         const penalty=abs(angle)*.72+max(0,78-len)*.44;
+         let penalty=abs(angle)*.72+max(0,78-len)*.44;
+         if(penalty>=bestLine)continue;
+         const clear=scanRay(V(x,y+5.68,z),forward(heading,-.08),11,false).d;
+         penalty+=max(0,10-clear)*1.12;
          if(penalty<bestLine){launch=heading;bestLine=penalty}
          if(penalty<.06)break
        }
@@ -70,14 +80,14 @@ const Firefriend=(()=>{
  }
  function mount(c){
    c.a=c.initial??c.a;c.initial=null;c.airMix=0;c.body.flight=null;c.riseStart=sim;until=0;guard.rideHold=0;guard.newRide=null;
-   driveCam=player.a=c.a;player.p=-.305;guard.reload=0;
+   driveCam=player.a=c.a;player.p=modeCam?-.199:-.305;guard.reload=0;
    tone(181,64,.63,.107,'triangle');hiss(170,830,.41,.18);
    guard.lastSupport=touchUI?'上推起飞 · 按住攻击释放龙息':'W 起飞　空格振翅　W+C 滑翔　C 下降　按住左键喷火';
    guard.tipLeft=4.55;guard.riddenSky=true
  }
  function pose(c){
    const n=c.body,riding=vehicle===c,s=RigRide.read(c);
-   n.ridden=riding;n.airborne=riding?c.airMix:0;n.speed=clamp(abs(c.sp)/30);
+   n.ridden=riding;n.first=riding&&!!modeCam;n.airborne=riding?c.airMix:0;n.speed=clamp(abs(c.sp)/30);
    n.age=sim;n.bank=s?.bank||0;n.clearance=riding?max(0,(s?.agl||0)-.2):0;
    n.spawn=riding?0:clamp(1-(sim-c.drawIn)/.61);
    n.height=mix(DragonArt.groundSize,DragonArt.flightSize,n.airborne)*(1-.43*n.spawn);
@@ -100,22 +110,54 @@ const Firefriend=(()=>{
    const n=pose(c),h=n.height,pitch=clamp(player.p,-1.29,.84),f=forward(driveCam,pitch);
    viewChanged=false;
    c.leanFire=damp(c.leanFire||0,c.fireEnd>sim?1:0,6,max(.001,t));
-   const off=forward(driveCam),p=V(c.x,n.y+h*(.898+.191*c.leanFire),c.z);
+   const rise=max(0,n.flight?.rise||0);
+   const off=forward(driveCam),p=V(c.x,n.y+h*(.806+.158*c.leanFire-.265*rise),c.z);
    p.addScaledVector(forward(driveCam+HPI),h*c.leanFire*(W<H?.42:.66));
-   p.addScaledVector(off,h*.45);
+   p.addScaledVector(off,h*.291);
+   // Start at the support volume the flight controller actually checked.
+   // The rider and the camera can otherwise continue into an office when
+   // the dragon stops at the facade, particularly while looking down.
+   const root=V(c.x,c.y+.832,c.z);
+   function clear(point){
+     const v=point.clone().sub(root),len=v.length();
+     if(len<.01)return point;
+     const hit=scanRay(root,v.multiplyScalar(1/len),len+.31,false);
+     if(hit.d<len+.29)point.copy(root).addScaledVector(v,max(.03,hit.d-.302));
+     return point
+   }
    if(modeCam){
-     const eye=V(c.x,n.y+h*.95+.13,c.z).addScaledVector(forward(c.a),h*.31);
+     const dive=clamp((-pitch-.239)/.816),lean=dive*dive*(3-2*dive);
+     const lift=1.105+.056*n.airborne+.111*rise+.14*dive+.034*c.leanFire;
+     const eye=clear(V(c.x,n.y+h*lift,c.z).addScaledVector(forward(c.a),h*(-.134+.13*n.airborne+1.164*lean)));
+     const front=scanRay(eye,f,h*.58,false);
+     if(front.o?.b&&pitch>-.84){
+       const back=eye.clone().addScaledVector(f,front.d-h*.58);
+       if(clear(back).y>=eye.y-.45)eye.copy(back)
+     }
      camera.position.copy(eye);camera.rotation.set(pitch,-driveCam,-c.roll*.22,'YXZ')
    }else{
-     const d=h*clamp(3.71/max(.565,camera.aspect),3.81,6.57),test=scanRay(p,f.clone().negate(),d+.26,false);
-     let reach=max(.3,min(d,test.d-.28));
+     clear(p);
+     const stroke=.337*n.airborne*(1-(n.flight?.glide||0));
+     const d=h*(clamp(4.63/max(.565,camera.aspect),3.264,7.68)+stroke),test=scanRay(p,f.clone().negate(),d+.26,false);
+     const reach=max(.03,min(d,test.d-.28));
      camera.position.copy(p).addScaledVector(f,-reach);
+     // After a window breaks the saddle may be under the next slab.
+     // Check the direct path out through the opening as well.
+     if(reach<h*1.38){
+       const back=clear(root.clone().addScaledVector(f,-d));
+       if(back.distanceTo(root)>max(h,reach+.46))camera.position.copy(back)
+     }
      camera.position.y=max(camera.position.y,currentAt(camera.position.x,camera.position.z).h+.53,.56);
      camera.lookAt(p.copy(camera.position).add(f));
      camera.rotateZ(-c.roll*.08)
    }
    camera.fov=damp(camera.fov,aiming?51:65+min(11,abs(c.sp)*.36),9,max(.002,t));
    camera.updateProjectionMatrix();camera.updateMatrixWorld()
+ }
+ function mouthBlock(c,n){
+   const p=DragonArt.muzzle(n),root=V(c.x,c.y+.832,c.z);
+   const dir=p.clone().sub(root),len=dir.length(),hit=scanRay(root,dir.normalize(),len,false);
+   return hit.o?{p:hit.p,hit}:{p,hit:null}
  }
  function breathe(c,x,y){
    const n=pose(c),g=guard;
@@ -128,9 +170,11 @@ const Firefriend=(()=>{
    const delta=aim.clone().sub(head);
    c.fireTurn=clamp(ang(n.a,atan2(delta.x,delta.z)),-.92,.92);
    c.fireTilt=clamp(atan2(delta.y,hypot(delta.x,delta.z)),-1.12,.67);
-   const src=DragonArt.muzzle(pose(c)),ray=aim.clone().sub(src);
+   // Keep a long muzzle from emitting fire on the far side of a facade.
+   const {p:src,hit}=mouthBlock(c,pose(c)),ray=aim.clone().sub(src);
+   c.fireBlocked=!!hit;
    const length=min(ray.length()+2.41,115);ray.normalize();
-   const block=scanRay(src,ray,length,true),front=hitRay(src,ray,block.d,1.68)[0];
+   const block=hit||scanRay(src,ray,length,true),front=!hit&&hitRay(src,ray,block.d,1.68)[0];
    c.end=(front?.p||block.p||src.clone().addScaledVector(ray,length)).clone();
    const p=c.end;
    g.shots++;cool=.108;
@@ -164,8 +208,9 @@ const Firefriend=(()=>{
    smoke(p.x,p.y+.22,p.z,rr(-1,1),rr(1.88,4.66),rr(-1,1),rr(1.14,3.7),rr(.36,.74),c.burst%3===1?0x584147:0xff8d2a,.68,3)
  }
  function stream(c,n){
-    const p=c.end;if(!p||c.fireEnd<=sim)return;
-    const start=DragonArt.muzzle(n),s=clamp((c.fireEnd-sim)/.093),length=p.distanceTo(start);
+    const p=c.end;if(!p||c.fireEnd<=sim||c.fireBlocked)return;
+    const start=mouthBlock(c,n).p,s=clamp((c.fireEnd-sim)/.093),length=p.distanceTo(start);
+    if(length<.21)return;
     const N=clamp(ceil(length/.68),14,74);
     for(let i=0;i<=N;i++){
        const t=i/N,spin=i*.51-sim*23.36,d=(.35+t*1.68)*(.9+.16*sin(i*2.41-sim*12))*s;
@@ -180,7 +225,9 @@ const Firefriend=(()=>{
  }
  function show(c){
    const n=pose(c);
-   if(!n.ridden||!modeCam&&camera.position.distanceTo(V(n.x,n.y+n.height*.61,n.z))>n.height*.59)DragonArt.draw(n);
+   const outside=n.first?camera.position.y>n.y+n.height*1.012:
+      camera.position.distanceTo(V(n.x,n.y+n.height*.61,n.z))>n.height*.59;
+   if(!n.ridden||outside)DragonArt.draw(n);
    if(n.ridden)stream(c,n);
    else if(sim-c.drawIn<1.06){
       const v=clamp((sim-c.drawIn)/1.06);

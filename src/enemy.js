@@ -9,7 +9,7 @@ function beginAttack(n,c){
  const g=guard,k=n.kind,boss=k==='king',harm=fauna[k][6]*(n.elite?1.36:1);
  const high=c.y-n.y>3.15,range=n.d;
  const wide=vehicle?1:0;
- if(k==='web'&&(abs(c.y-n.y)>max(1.41,n.height*.93)||range>fauna.web[5]+(vehicle&&c===vehicle?1.5:0)+(n.captain?n.radius*.88:0)))return;
+ if(k==='web'&&(abs(c.y-n.y)>max(1.41,n.height*.93)||range>(n.giant?.reach??fauna.web[5])+(vehicle&&c===vehicle?1.5:0)))return;
  if(boss){
   const a=n.atk%3,enraged=n.phase===2;
   windUp(n,1.18);n.timer=enraged?2.09:2.92;
@@ -31,7 +31,7 @@ function beginAttack(n,c){
  if(k==='ram'&&!high&&range>2.9){
   windUp(n,.83);n.act='dash';n.tx=c.x;n.tz=c.z;n.timer=3.62;return
  }
- if(k!=='web'&&(k==='moth'||k==='seer'||high||range>fauna[k][5]+1)){
+ if(k!=='web'&&(k==='moth'||k==='seer'||high||range>(n.giant?.reach??fauna[k][5])+1)){
    const time=high?1.75:k==='seer'?1.49:1.28;
    windUp(n,.67);n.timer=high?4.7:k==='seer'?3.61:3.46;
    warnAt(n,c.x,c.y,c.z,(k==='seer'?3.21:1.99)+wide,time,harm,'spore');
@@ -80,7 +80,7 @@ function clearPursuit(n,c){
 // Re-enter only when left far behind, or out of sight behind rubble for a
 // sustained interval. HP, status, summons and rewards belong to the same actor.
 function closePursuit(n,c){
- if(n.captain)return championSpot(guard.activeChampion||captains[4],c);
+ if(n.captain)return championSpot(n.giant?captains.find(def=>def[0]===n.kind):guard.activeChampion||captains[4],c);
  const a=vehicle?driveCam:player.a;
  for(let j=0;j<18;j++){
    const r=rr(6.71,15.22),b=a+(j<8?rr(-1.07,1.07):rr(-PI,PI));
@@ -117,8 +117,8 @@ function creatureMotion(n,t,c){
  // An aircraft can pass the arena several times. Keep the captain in the scene
  // on those long arcs. Resume ground recovery on landing or leaving the craft.
  const onPass=(n.captain||boss)&&vehicle?.rig&&vehicle.support>=2&&!RigRide.read(vehicle)?.ground;
- const roaming=n.roamer&&n.age<n.leaveAfter||onPass;
- n.far=!roaming&&range>(boss?87:last?36:62)?n.far+t:0;
+ const giant=n.giant,roaming=n.roamer&&n.age<n.leaveAfter||onPass;
+ n.far=!roaming&&range>(giant?max(72,giant.entry*1.69):boss?87:last?36:62)?n.far+t:0;
  if(!roaming&&(last||n.captain||n.age>16&&n.timer< -5)&&n.age>5.4){
    n.visionWait=(n.visionWait||0)-t;
    if(n.visionWait<=0){
@@ -126,17 +126,21 @@ function creatureMotion(n,t,c){
      n.wedged=n.provoke>g.time||clearPursuit(n,hero)?0:n.wedged+.51
    }
  }else n.wedged=0;
- if(!roaming&&(n.far>(boss?5.1:last?2.48:3.6)||n.wedged>(boss?9.5:n.captain?6.6:4.16)||!boss&&n.age>31&&range>23&&n.atk===0&&n.wedged>0)&&!(n.provoke>g.time)){
+ if(!roaming&&(n.far>(boss?5.1:last?2.48:3.6)||n.wedged>(giant?boss?18.3:10.7:boss?9.5:n.captain?6.6:4.16)||!boss&&n.age>31&&range>23&&n.atk===0&&n.wedged>0)&&!(n.provoke>g.time)){
     const [x,z]=last||n.captain?closePursuit(n,hero):spawnLocation(k,hero);
     n.x=x;n.z=z;n.y=terrainDeck(x,z)+n.air;n.a=atan2(hero.x-x,hero.z-z);n.heading=n.a;
-    n.spawn=.85;n.far=n.wedged=n.stick=n.kx=n.kz=0;n.age=1;n.timer=1.17;n.wind=n.turn=n.think=0;n.quarry=null;n.chaseUntil=0;n.roamer=false;
+    n.spawn=.85;n.far=n.wedged=n.stick=n.kx=n.kz=0;n.steps=null;n.age=1;n.timer=1.17;n.wind=n.turn=n.think=0;n.quarry=null;n.chaseUntil=0;n.roamer=false;
     ring(V(x,n.y+.23,z),n.radius*2.85,0xff8b4d,.67);
     if(n.captain||boss){nibble(n,boss?9:2.58);g.alarm=(n.name||'巨兽')+' · 追击';g.alarmTime=1.72;g.alarmDetail='注意身边的动静'}return
  }
  if(n.wind>0){
    n.wind=max(0,n.wind-t);
    if(n.act==='bite'&&n.wind<n.windTotal*.49){
-    const hold=n.captain?min(1,(n.radius*.86+.46)/max(.01,hypot(n.x-n.tx,n.z-n.tz))):0;n.x=damp(n.x,n.tx+(n.x-n.tx)*hold,4*tank+2,t);n.z=damp(n.z,n.tz+(n.z-n.tz)*hold,4*tank+2,t);n.y+=t*.64;
+    const space=n.giant?n.giant.stop*.954:n.radius*.86+.46;
+    const hold=n.captain?min(1,space/max(.01,hypot(n.x-n.tx,n.z-n.tz))):0;
+    n.x=damp(n.x,n.tx+(n.x-n.tx)*hold,4*tank+2,t);
+    n.z=damp(n.z,n.tz+(n.z-n.tz)*hold,4*tank+2,t);
+    if(!n.giant)n.y+=t*.64;
    }
    if(n.wind===0&&n.act==='dash'){
      n.turn=.81;n.a=atan2(n.tx-n.x,n.tz-n.z);n.hitDash=false
@@ -146,18 +150,19 @@ function creatureMotion(n,t,c){
  const rushing=n.turn>0;
  n.turn=max(0,n.turn-t);
  const airTarget=c.y-n.y>3.12;
- const reach=boss?max(29,n.height*1.43):airTarget&&k!=='web'?19:fauna[k][5]+(vehicle&&c===vehicle?1.5:0)+(n.captain?n.radius*.88:0);
- let stop=boss?max(13,n.height*(n.phase===2?.78:1.02)):high?(k==='moth'?n.captain?13:7:11):tank?max(3.41,n.radius+1.45):k==='ram'?max(2.18,n.radius+.73):n.radius+.67;
- const away=high&&dist<stop*.53;
- if(!rushing&&dist<reach&&n.timer<=0&&n.frozen<.42&&(k!=='web'||abs(c.y-n.y)<=max(1.41,n.height*.93))){
+ const reach=(giant?giant.reach:boss?max(29,n.height*1.43):airTarget&&k!=='web'?19:fauna[k][5])+(vehicle&&c===vehicle?1.5:0);
+ let stop=giant?giant.stop*(boss&&n.phase===2?.88:1):boss?max(13,n.height*(n.phase===2?.78:1.02)):high?(k==='moth'?n.captain?13:7:11):tank?max(3.41,n.radius+1.45):k==='ram'?max(2.18,n.radius+.73):n.radius+.67;
+ const away=(high||giant)&&dist<stop*(giant?.744:.53);
+ if(!rushing&&(!giant||abs(ang(n.a,heading))<.104)&&dist<reach&&n.timer<=0&&n.frozen<.42&&(k!=='web'||abs(c.y-n.y)<=max(1.41,n.height*.93))){
    n.a=heading;beginAttack(n,c);return
  }
  if(!rushing){
     n.think-=t;
     if(n.think<=0){n.heading=c===(vehicle||player)?pathHeading(n,c,heading):heading;n.think=rr(.18,.32)}
-    n.a+=ang(n.a,n.heading??heading)*clamp(t*(boss?2.7:14))
+    const angle=ang(n.a,giant?heading:n.heading??heading),limit=t*(boss?.825:3.17);
+    n.a+=giant?clamp(angle,-limit,limit):angle*clamp(t*(boss?2.7:14))
  }
- let move=rushing?18.4:dist>stop||away?n.speed*(away?-.69:1)*(n.frozen>0?.36:1)*(wet>.38&&!high&&n.z<coast?.51:1)*(boss&&n.phase===2?1.56:last&&dist>10?1.34:1):0;
+ let move=rushing?(giant?23.6:18.4):dist>stop||away?n.speed*(away?-.69:1)*(n.frozen>0?.36:1)*(wet>.38&&!high&&n.z<coast?.51:1)*(boss&&n.phase===2?1.56:last&&dist>10?1.34:1):0;
  if(high)move+=.34*sin(sim*2.24+n.id);
  let ax=sin(n.a)*move+n.kx,az=cos(n.a)*move+n.kz;
  n.kx*=exp(-t*6);n.kz*=exp(-t*6);
@@ -166,16 +171,21 @@ function creatureMotion(n,t,c){
   const xx=n.x-b.x,zz=n.z-b.z,D=hypot(xx,zz),gap=(n.radius+b.radius)*.96-D;
   if(gap>0&&D>.001){ax+=xx/D*min(3,gap*3);az+=zz/D*min(3,gap*3)}
  }
- n.walk+=t*(1.04+min(abs(move),7)*2.5);
+ n.walk+=giant?t*move*TAU/giant.stride:t*(1.04+min(abs(move),7)*2.5);
  let x=n.x+ax*t,z=n.z+az*t;
  
  z=clamp(z,north+.61,south-.28);x=clamp(x,worldLeft+.5,east-.5);
  if(rushing){
-    if(c===(vehicle||player)&&!n.hitDash&&dist<2.28+(vehicle?1:0)&&!airTarget){n.hitDash=true;hurtHero(16,n.x,n.z,k)}
+    const reach=giant?n.height*.989:2.28;
+    if(c===(vehicle||player)&&!n.hitDash&&dist<reach+(vehicle?1:0)&&!airTarget&&(!giant||abs(dx*cos(n.a)-dz*sin(n.a))<4.64)){
+       n.hitDash=true;hurtHero(16,n.x,n.z,k)
+    }
+    if(giant&&dist<giant.stop*.774)n.turn=0;
     hurtPeople(x,z,1.6,1);
  }
- if((rushing||boss)&&move&&n.z<coast)nibble(n,boss?5.51:2.516);
- if(!boss&&!rushing&&z<coast){
+ if(giant)giantFootfall(n,abs(move)>.051);
+ else if((rushing||boss)&&move&&n.z<coast)nibble(n,boss?5.51:2.516);
+ if(!giant&&!boss&&!rushing&&z<coast){
    let r=clamp(n.radius*.57,.34,1.04);
    // Give a player-cut hole a wide berth. Bridges and shorelines use their own surfaces.
   if(!high&&move>0&&n.stick<.4&&n.spawn<=0&&n.age>1.2&&!overWater(n.x,n.z)){
@@ -221,7 +231,8 @@ function drawDanger(){
  for(let n of monsters){
    if(n.wind>0&&n.act==='dash'){
      const a=atan2(n.tx-n.x,n.tz-n.z);
-     for(let i=0;i<10;i++)for(let s of [-1,1])drops.add(trs(m1,n.x+1.5*i*sin(a)+s*1.04*cos(a),n.y+.19,n.z+1.5*i*cos(a)-s*1.04*sin(a),.116,.06,1,a),0xff6433,7)
+     const width=n.giant?4.64:1.04;
+     for(let i=0;i<(n.giant?23:10);i++)for(let s of [-1,1])drops.add(trs(m1,n.x+1.5*i*sin(a)+s*width*cos(a),n.y+.19,n.z+1.5*i*cos(a)-s*width*sin(a),.116,.06,1,a),0xff6433,7)
    }
  }
 }

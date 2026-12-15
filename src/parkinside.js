@@ -15,7 +15,7 @@ function parkLiftPoint(b,o,q){
 function parkLiftFault(p){
  if(!p||!p.o||p.o.dead||p.o.falling)return '面板受损';
  const b=p.b;
- if(b.fall||b.active<b.levels&&p.level>b.active)return '楼层受损';
+ if(b.fall||b.active<b.levels&&(p.generated?p.o.interior.a.l>=b.active:p.level>b.active))return '楼层受损';
  if(p.deck&&(p.deck.dead||p.deck.falling))return '楼板缺失';
  let y=floorAt(p.px,p.py,p.pz,.29);
  if(!Number.isFinite(y)||abs(y-p.py)>.16)return '楼板缺失';
@@ -31,25 +31,29 @@ function parkLiftNear(extend=0){
  if(!parkLifts.length||!guard||vehicle||player.swim||player.fly||player.stool)return null;
  const r=parkLiftRadius+extend,x=player.x,z=player.z,dx=sin(player.a),dz=-cos(player.a);
  let best=null,high=-99;
+ const candidates=cell=>{
+  for(const p of cell){
+   if(p.o.dead||p.o.falling||p.b.fall||p.deck&&(p.deck.dead||p.deck.falling)||abs(p.py-player.y)>.76)continue;
+   const X=p.x-x,Z=p.z-z,d=hypot(X,Z);if(d>p.reach+extend)continue;
+   const dot=(dx*X+dz*Z)/max(.16,d),score=dot*2.41-d;
+   if(dot<(d<.783?-.14:.308)||score<high||!stationClear(p))continue;
+   best=p;high=score
+  }
+ };
+ candidates(Interior.cabs);
  for(let i=floor((x-r)/8);i<=floor((x+r)/8);i++)for(let j=floor((z-r)/8);j<=floor((z+r)/8);j++){
    const cell=parkLiftCells.get(i+8192*j);if(!cell)continue;
-   for(const p of cell){
-     if(p.o.dead||p.o.falling||p.b.fall||p.deck&&(p.deck.dead||p.deck.falling)||abs(p.py-player.y)>.76)continue;
-     const X=p.x-x,Z=p.z-z,d=hypot(X,Z);if(d>p.reach+extend)continue;
-     const dot=(dx*X+dz*Z)/max(.16,d),score=dot*2.41-d;
-     if(dot<(d<.783?-.14:.308)||score<high||!stationClear(p))continue;
-     best=p;high=score
-   }
+  candidates(cell)
  }
  return best
 }
 function parkLiftMenu(p){
  if(!p||p.o.dead||p.o.falling||!guard||vehicle||player.fly||player.swim)return;
- const list=parkLifts.filter(q=>q.b===p.b&&q.shaft===p.shaft).sort((a,b)=>a.level-b.level);
- const name=q=>q.level>q.b.levels?'RF':q.level+'F';
+ const list=p.generated?Interior.stops(p):parkLifts.filter(q=>q.b===p.b&&q.shaft===p.shaft).sort((a,b)=>a.level-b.level);
+ const name=q=>q.level<0?'B'+(-q.level):!q.generated&&q.level>q.b.levels?'RF':q.level+'F';
  const esc=v=>String(v??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
  let buttons=list.map((q,i)=>{
-  let why=parkLiftFault(q),here=q===p,label=here?'当前楼层':why||q.label||'前往';
+  let why=q.deferred?(q.locked?'楼层受损':''):parkLiftFault(q),here=q===p,label=here?'当前楼层':why||q.label||'前往';
   let state=here?' now':why?' shut':'';
   return '<button data-elev="'+i+'" class="cab'+state+'" '+(here||why?'disabled':'')+'><b>'+name(q)+'</b><span>'+esc(label)+'</span></button>'
  }).join('');
@@ -60,7 +64,7 @@ function parkLiftMenu(p){
  '<div class="window liftBox" role="dialog" aria-label="电梯选层"><div class="cap"><div class="hint">电梯选层　 /　'+name(p)+'</div><button class="x" aria-label="关闭" data-go="resume">×</button></div><h2>'+esc(p.title)+'</h2><div class="grid">'+buttons+'</div><div class="notice" role="status"></div><button class="exit" data-go="resume">退出电梯　Esc</button></div>');
  $('sheet').querySelector('.liftBox .grid').addEventListener('click',e=>{
    const row=e.target.closest('[data-elev]');if(!row||row.disabled||gate!=='parkLift')return;
-   const q=list[Number(row.dataset.elev)],warning=p.o.dead||p.o.falling||p.b.fall||p.deck&&(p.deck.dead||p.deck.falling)?'出发层已受损':parkLiftFault(q);
+   const q=Interior.resolveStop(list[Number(row.dataset.elev)]),warning=p.o.dead||p.o.falling||p.b.fall||p.deck&&(p.deck.dead||p.deck.falling)?'出发层已受损':parkLiftFault(q);
    if(warning){$('sheet').querySelector('.notice').textContent=warning+'，请换一层。';return}
    let y=floorAt(q.px,q.py,q.pz,.29);
    Object.assign(player,{x:q.px,y:y+.008,z:q.pz,a:q.a,p:-.087,vy:0,vx:0,vz:0,speed:0,ground:true,swim:false,depth:null});

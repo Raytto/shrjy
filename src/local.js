@@ -17,7 +17,7 @@ const deskActions=[
  ['水产养殖','把桌面的鱼，带上回家的地铁。','背包补满 3 份鱼干 · 受伤自动食用'],
  ['回滚一版','只恢复车况，工时不在备份里。','修好附近 35 米内的车辆和停放的飞机']
 ];
-const useVerb={food:'来一份',inn:'入住',lift:'乘梯',checkin:'打卡',coffee:'喝咖啡',desk:'开工',vending:'取饮料',bench:'坐下',bike:'骑行',ping:'乒乓球',billiard:'打台球',arcade:'玩街机',snack:'拿零食'};
+const useVerb={fish:'钓鱼',table:'收回',food:'来一份',inn:'入住',lift:'乘梯',checkin:'打卡',coffee:'喝咖啡',desk:'开工',vending:'取饮料',bench:'坐下',bike:'骑行',ping:'乒乓球',billiard:'打台球',arcade:'玩街机',snack:'拿零食'};
 let localPause=null,openOffice=null;
 function liveStop(p){return p&&p.o&&!p.o.dead&&!p.o.falling}
 function streetClear(){openOffice=localPause=null;if(player)player.stool=null;if(typeof resetLocals==='function')resetLocals()}
@@ -34,12 +34,13 @@ function streetStart(g){
 function stationClear(p){
  const o=V(player.x,player.y+1.67,player.z),d=V(p.x,p.y,p.z).sub(o),range=d.length();
  const r=scanRay(o,d.normalize(),range+.24,false,true);
- return r.o===p.o||r.d>=range-.09
+ return r.o===p.o||r.d>=range-.09||p.generated&&r.o?.type==='tree'&&range<1.65
 }
 function nearestStop(extend=0){
+ const fish=Angling.near(extend);if(fish)return fish;
  const lift=typeof parkLiftNear==='function'?parkLiftNear(extend):null;
  if(!guard||vehicle||guard.free||player.swim||player.fly||player.y<-.8&&!EastCourt.inside(player.x,player.z))return lift;
- const campus=player.x>=-560&&player.x<=30&&player.z>=-225&&player.z<=285;
+ const campus=D4Access.inside(player.x,player.z)||player.x>=-560&&player.x<=30&&player.z>=-225&&player.z<=285;
  const interior=occupiedRoom(player)?.b?.indoorStops||(typeof guiStops!=='undefined'?guiStops:null);
  let best=lift,high=-99,X=sin(player.a),Z=-cos(player.a);
  if(lift){
@@ -165,6 +166,8 @@ function resting(x,z){
  return true
 }
 function useStation(p){
+ if(p?.kind==='fish')return Angling.start();
+ if(p?.kind==='table')return Angling.retrieve(p);
  if(!liveStop(p)||!guard)return;
  if(p.kind==='lift')return parkLiftMenu(p);
  let g=guard,k=p.kind,time=stationCD(p);if(time>0){toast((k==='desk'?'正在编译':k==='inn'?'稍候再入住':k==='checkin'?'请勿重复打卡':'正在补货')+'　'+ceil(time)+' 秒');sfx('click');return}

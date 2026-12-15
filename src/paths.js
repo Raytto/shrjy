@@ -31,7 +31,9 @@ function rebuildRoutes(t,c){
  }
 }
 function pathHeading(n,c,heading){
- if(n.kind==='king'||n.flying||n.z>=coast||n.d<4.6)return heading;
+ // The footfalls clear the giants' path. A heading snapped to the street
+ // grid may leave a large creature standing across, rather than facing, its target.
+ if(n.giant||n.kind==='king'||n.flying||n.z>=coast||n.d<4.6)return heading;
  let best=Infinity,target=heading;
  const k=navIndex(n.x,n.z),r=min(.84,n.radius*.57);
  if(!n.stick&&n.d<12){
@@ -68,19 +70,70 @@ function spawnMob(k,x,z,scale=1,small=false,dragon=false){
  if(x==null)[x,z]=spawnLocation(k);
  const c=vehicle||player,w=k==='king'?1:(1+max(0,g.wave-2)*.135);
  const hp=ceil(d[1]*g.setting.tough*w*(small?.61:elite?1.91:1)*(1+g.loop*.31));
- const high=k==='moth'?2.43:k==='seer'?3.12:0;
+ const giant=!dragon&&GiantArt.profile(k,scale);
+ const high=giant?giant.air||0:k==='moth'?2.43:k==='seer'?3.12:0;
  const n={id:++g.id,kind:k,x,y:terrainDeck(x,z)+high,z,a:atan2(c.x-x,c.z-z),walk:0,
    speed:d[2]*g.setting.pace*rr(.93,1.09)*(1+.043*max(0,g.wave-2)),size:scale,height:d[3]*scale,radius:d[4]*scale,
    hp,top:hp,phase:1,air:high,flying:!!high,hurt:0,wind:0,windTotal:1,spawn:small?.32:.794,small,elite,
    act:'',timer:rr(.74,1.41),kx:0,kz:0,stick:0,away:0,turn:0,think:0,smash:0,age:0,frozen:0,rammed:0,dead:false,far:0,atk:0,wedged:0,salt:0
  };
+ if(giant){
+   n.giant=giant;n.radius=giant.radius;n.height=giant.height;n.speed=giant.pace*g.setting.pace;
+ }
  monsters.push(n);
- if(!dragon&&(k==='king'||k==='shell')){
+ if(!dragon&&(k==='king'||k==='shell'&&!giant)){
   const r=k==='king'?9.8:2.79;
   g.enemyBreak+=monsterStrike(V(x,n.y+r*.49,z),r,12);ring(V(x,n.y+1,z),r*2.6,0xff8740,.73)
  }
  if(k==='king'&&!dragon){g.boss=n;g.alarm='渊冠 · 沉钟';g.alarmDetail='击中发光的核心可造成双倍伤害';g.alarmTime=2.86;shaking=.17;sfx('fall')}
  return n
+}
+// One contact at a time, regardless of frame rate. Contacts follow the
+// animated tarsi or hooves. The heavy bell also presses down the central
+// lane, so a low roof cannot pass through its body between two strides.
+function giantFootfall(n,moving){
+ if(n.smash>0||!moving||n.flying||n.z>coast+4)return;
+ const king=n.kind==='king',pose=GiantArt.pose(n),pads=pose.pads;
+ const last=n.steps||(n.steps=[]),k=n.contact||0;
+ const press=king&&k%3===1;
+ let foot=null;
+ if(press){
+   foot=GiantArt.toWorld(n,V(k%2?-.047*n.height:.047*n.height,0,.231*n.height))
+ }else{
+   for(let i=0;i<pose.feet;i++){
+     const j=(i+(n.nextPad||0))%pose.feet;
+     if(pads[j].y>n.height*.038)continue;
+     const p=GiantArt.toWorld(n,pads[j]);
+     if(last[j]&&blip(p,last[j])<n.giant.stride*.195)continue;
+     n.nextPad=(j+1)%pose.feet;
+     last[j]=foot=p;break
+   }
+ }
+ if(!foot){n.smash=.071;return}
+ n.smash=king?.209:.291;n.contact=k+1;
+ const r=king?press?9.77:8.45:clamp(n.height*.193,1.82,4.61);
+ const ground=terrainDeck(foot.x,foot.z);
+ foot.y=ground+r*.389;
+ if(overWater(foot.x,foot.z)){
+   if(king)smoke(foot.x,ground+.49,foot.z,0,2.56,0,8.4,.93,0xc0eeff,.57);
+   return
+ }
+ // The shared creature impact respects terrain, street decks and cavities.
+ const broken=monsterStrike(foot,r,king?15:7.72);
+ guard.enemyBreak+=broken;
+ if(!king&&!broken)return;
+ const force=king?1:.392;
+ const distance=blip(foot,vehicle||player);
+ if(distance<126){
+   shaking=max(shaking,force*(broken?.103:.041)*(1-distance/137));
+   if(broken||k%4===0)sfx('impact',.27*force)
+ }
+ const count=broken?6:2;
+ for(let i=0;i<count;i++){
+   const a=i*TAU/count+k*.877,dx=sin(a),dz=cos(a);
+   smoke(foot.x+dx*r*.66,ground+.893,foot.z+dz*r*.66,dx*3.18,1.913,dz*3.18,
+     r*(broken?1.396:.721),broken?1.61:1.14,0xcac1b1,broken?.47:.22,8)
+ }
 }
 function nibble(n,r=2.16){
  if(n.smash>0)return;

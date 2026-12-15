@@ -12,6 +12,7 @@ const hard=handBatch(cube),bright=handBatch(cube,true),jewel=handBatch(orb,true)
 let palm=M(),finger=M(),lifting=0;
 function drawHand(){
  if(typeof handBall==='function')basketModel.held.visible=false;
+ if(OrbTeam.held())return OrbView.hand();
  if(!viewer&&gate!=='home'&&!mutedUI&&!director&&vehicle&&!vehicle.wyrm&&modeCam===1&&typeof drawCab==='function')return drawCab(vehicle);
  if(viewer||gate==='home'||vehicle||modeCam!==0||mutedUI||director?.cinema||director?.t>3.68||player.fly&&player.p<-.87)return;
  if(typeof handBall==='function'&&shootout)return handBall();
@@ -76,18 +77,6 @@ function drawHand(){
      piece(box,i*.51,4,0,.067,.59,.59,0xffffb8,bright,0,.785);
    }
    piece(box,0,4.82,0,.54,.37,.51,0x915537);piece(box,0,5.16,0,.05,.65,.05,0xffe291,bright)
- }else if(guard?.slot===4&&guard.blade){
-   const handle=M().multiplyMatrices(palm,trs(localFrame,-.018,.048,-.109,.85,.85,.85,.16,-.48-punch*.94,.032+punch*punchSide*.68));
-   piece(handle,0,.012,0,.05,.278,.052,0x153c47);
-   for(let i=0;i<6;i++)piece(handle,0,-.09+i*.037,.003,.059,.019,.055,i%2?0x62e6c4:0xffd169,hard,0,0,.22);
-   piece(handle,0,.167,0,.11,.025,.167,0xeba741);
-   for(let i=0;i<9;i++){
-      const y=.207+i*.065,z=.004-.00124*i*i;
-      piece(handle,0,y,z,.021,.071,.056-.00174*i,0xacc7c7,hard,0,-i*.038);
-      piece(handle,0,y,z-.031+i*.0011,.015,.071,.014,0xefedd5,bright,0,-i*.038);
-      piece(handle,.011,y,z+.009,.008,.072,.009,0x3da9ae,bright,0,-i*.038)
-   }
-   glowHand.intensity=0;
  }else if(!fist&&!raised){
    const h=.14+sin(sim*3)*.006,z=-.075;
    const B=tool===2?bright:jewel;

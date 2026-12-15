@@ -18,15 +18,18 @@ function addCar(x,z,a,color,style=0,bot=false,driver=true){
  brake:0,light:0,door:0,soak:0,dmg:0,dead:false,spin:0,drag:0,trip:0,stop:0,locked:0,slip:0,steer:0};
  prepareCar(c);cars.push(c);return c;
 }
-function initActors(){populateMetro();specialFleet();if(typeof AutoFlow!=='undefined')AutoFlow.reset()}
+function initActors(){populateMetro();specialFleet();D4Access.spawn();if(typeof AutoFlow!=='undefined')AutoFlow.reset();Motorbikes.park()}
 function personMesh(o,hero=false){
  if(!hero&&o.down)StreetDamage.dizzy(o);
  const sitting=hero?!!o.stool:!!o.courtSit,a=hero?PI-(sitting?o.stool.yaw:o.a):o.a,skin=o.skin,color=o.palette,n=o.variant,t=o.step;
- const props=!hero&&o.role!=null&&abs(o.x-camera.position.x)+abs(o.z-camera.position.z)<(budget.tier>2?44:21);
+ const companion=!hero&&o.partner;
+ const props=!hero&&!companion&&o.role!=null&&abs(o.x-camera.position.x)+abs(o.z-camera.position.z)<(budget.tier>2?44:21);
  const texting=props&&wantsPhone(o),carry=props&&!o.down&&!o.panic&&!o.swim&&!o.angry&&!o.follow&&o.carry>0&&o.strike<=0;
- let lean=o.tilt,run=clamp(o.speed/4),wave=o.wave>0,sw=o.swim;
+ const pace=companion?.jog||o.speed;
+ let lean=o.tilt,run=clamp(pace/4),wave=o.wave>0,sw=o.swim;
  const flying=hero&&o.fly&&!sw,bend=-1.42*lean+run*(flying?.42:.19)+sw*.59;
  let M0=trs(baseMat,o.x,o.y+(sitting?.998:.84)-(sitting?.41:0)-lean*.56+abs(sin(t))*.064*min(1,o.speed),o.z,1,1,1,a,bend,.14*lean);
+ if(companion&&companion.scale<1)M0.scale(sc.setScalar(companion.scale));
  let head=headMat.multiplyMatrices(M0,trs(localFrame,0,.695,0,1,1,1,hero?0:wave?sin(sim*4)*.19:sin(sim*.97+o.id)*.15,hero?clamp(-o.p*.56-bend,-.76,.55):o.down>0?.34:texting?.314:sitting?-.07:0));
  model(M0,0,.186,0,.53,.576,.325,color);
  model(M0,0,-.104,0,.49,.157,.344,o.pants);
@@ -56,7 +59,8 @@ function personMesh(o,hero=false){
    model(head,q*.221,-.007,-.02,.047,.119,.103,skin);
  }
  if(!rel)model(head,0,-.104,.214,o.panic?.086:.112,o.panic?.072:.027,.021,0x763621);
- const swing=clamp(o.speed*.72)*(.48+.36*run);
+ const handsBusy=companion&&Partners.accessories(o,M0,head);
+ const swing=clamp(pace*.72)*(.48+.36*run);
  for(let q of [-1,1]){
    let A=flying?.28+q*(.13+sin(sim*2.8)*.056):sin(t)*q*swing;
    let arm=sw?sim*6+q*HPI:-A+.102,sz=q*.084;
@@ -76,7 +80,7 @@ function personMesh(o,hero=false){
       arm=HeroLook.arm(o,q,swing,bend);
       sz=q===1?-.53:-.155
    }else if(flying&&!wave)arm=.25;
-   if(rel!==2&&!(umbrella&&q===1)){
+   if(!handsBusy&&rel!==2&&!(umbrella&&q===1)){
      joint.multiplyMatrices(M0,trs(localFrame,q*.354,.358,0,1,1,1,0,arm,sz));
      model(joint,0,-.117,0,.176,.294,.235,color);
      limb.multiplyMatrices(joint,trs(localFrame,0,-.263,0,1,1,1,0,held?-.67-clamp(o.p,-1,1)*.35:q===-1&&texting?-1.47:q===-1&&carry&&o.carry===4?-1.284:o.strike>0?-.13:-(.13+run*1.05)));
@@ -90,7 +94,7 @@ function personMesh(o,hero=false){
    model(limb,0,-.142,0,.19,.317,.217,o.pants);model(limb,0,-.32,.043,.209,.128,.326,0x242736);model(limb,0,-.368,.062,.216,.054,.34,0xd3cbb9);
  }
 }
-function carMesh(c){if(typeof GaragePlus!=='undefined'&&c&&c.style<15)return GaragePlus.draw(c,carMeshStock);return carMeshStock(c)}
+function carMesh(c){if(c?.def?.motorbike)return Motorbikes.draw(c);if(typeof GaragePlus!=='undefined'&&c&&c.style<15)return GaragePlus.draw(c,carMeshStock);return carMeshStock(c)}
 function carMeshStock(c){if(typeof GarageWear!=='undefined'&&!c.dead&&c.hullMax&&c.hull<c.hullMax)return GarageWear.car(c,carMeshBase);return carMeshBase(c)}
 function carMeshBase(c){
  if(c===vehicle&&(modeCam===1&&typeof drawCab==='function'||c.nearLens&&modeCam===0&&!viewer&&!director))return;

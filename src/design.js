@@ -2,7 +2,6 @@
 Object.assign(badges,{
  blueprint:'<path d="m10 14 20-8 22 8 20-8v33l-20 8-22-8-20 8Z"/><path class="cut" d="M30 7v31m22-24v30M17 25l7-3m13-3 9 4m-9 4 9 4m13 1 6-3"/>',
  food:'<path d="M6 26q18-27 47-8l6 3 15-11v32L59 31q-28 20-53-5"/><circle class="cut" cx="23" cy="24" r="3"/>',
- blade:'<path d="M17 37 6 43l4 6 12-7 4 5 3-3-10-16-4 3Zm7-8L76 3Q72 15 53 24L29 37Z"/><path class="cut" d="M31 29l26-13"/>',
  rapid:'<path d="m7 17 14 2 6-5h36v6h12v6H55v6l-13 1v12H31V30h-9l-9 10-6-4Z"/><path class="cut" d="M24 22h19M48 22h9"/>',
  storm:'<path d="M3 23 15 16h22v-6h8v6h15v4h19v6H59v5H43l4 11-11 3-3-14H23l-6 11H8l4-14Z"/><path class="cut" d="M18 21h14m14 1h10m-20-3v10"/>',
  arc:'<path d="M7 18h18L19 31l-9-1Zm7 15h10v11H10Zm28-26h12L42 22h13L30 48l6-17H24ZM58 19l10-8v8h8L59 34l4-10h-8Z"/>',
@@ -28,8 +27,8 @@ function slotStatus(g,k){
   case 1:return ['block',blockSet[blockID][0],inf,'#f4ba70','搭建'];
   case 2:return ['nova','裂隙重炮',hasNova(g)?inf:g.trial,'#ffc047',hasNova(g)?'已解锁':g.trial?'试用':'待解锁'];
   case 3:return ['swirl','引力漩涡',inf,'#75eaff','牵引'];
-  case 4:return g.blade?['blade','竹影武士刀',inf,'#adf8df','低伤']:['fist','拳头',inf,'#ff9a7b','近身'];
-  case 5:return ['crown',plans[0][0],inf,'#ffdc8a','建造'];
+  case 4:return g.orbMode?OrbTeam.status():['fist','拳头',inf,'#ff9a7b','近身'];
+  case 5:return g.planPick===2?['mahjong',plans[2][0],g.mahjong,'#87ffca','摆放']:g.planPick===1?['d4',plans[1][0],inf,'#ffcb69','建造']:['crown',plans[0][0],inf,'#ffdc8a','建造'];
   case 6:return ['firstAid','随身急救包',g.rushMode?inf:g.firstAid,'#ff858c','立即使用'];
   case 7:return ['jeep',rideName(4),inf,'#c8f38f','放置'];
   case 8:return [rideGlyph(i),rideName(i),g.rushMode?inf:g.stock[i],'#8bceff','钥匙'];
@@ -110,7 +109,7 @@ function promptText(g,def){
  if(isPlacing(g))return g.placeHint||(touchUI?'对准落点，可点旋转':'准星选择落点　R 旋转');
  if(g.slot===1)return touchUI?'点按叠放木块，或对准大坝缺口补坝':'木方块　左键搭建或补坝　右键拆除';
  if(g.slot===3)return touchUI?'点准星制造漩涡，再次点击抛出碎片':'左键制造漩涡　聚拢并抛开周围碎块';
- if(g.slot===4)return (g.blade?'点击挥刀　':'点击出拳　')+Pack.shortcut(g,'slot-4',g.blade?'切换拳头':'切换武士刀');
+ if(g.slot===4)return g.orbMode?OrbTeam.hint():'点击出拳　'+Pack.shortcut(g,'slot-4','切换精灵球');
  if(g.slot===2&&g.trial===nova.cap&&!hasNova(g)&&!playing(g)&&g.time<12&&hypot(player.x-courtStart.x,player.z-courtStart.z)<4.6){
     if(touchUI)return '点准星试射重炮 · 左摇杆走进 D4';
     return nearCar?'左键试射重炮　W 进楼　F 上车':'左键试射重炮　'+Pack.shortcut(g,'path-pulse','切换手枪')

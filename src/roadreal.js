@@ -827,7 +827,7 @@ const RoadReal=(()=>{
     for(let n of localNodes)walkPaint(n)
  }
  let fillToken=0;
- function paint(g,x0=-2200,z0=-4000,x1=1160,z1=1960,radar=false){
+ function paint(g,x0=-2200,z0=-4000,x1=1160,z1=1960,radar=false,minMark=0){
    setup();
    let ops=[],amount=0;
    if((x1-x0)*(z1-z0)>1100000)ops=plain;
@@ -858,7 +858,9 @@ const RoadReal=(()=>{
      if(!q.w){g.fillStyle=color;g.closePath();g.fill()}
      else{
         if(q.dash!==lastDash){g.setLineDash(q.dash||empty);lastDash=q.dash}
-        g.lineDashOffset=q.off;g.lineWidth=q.w;g.strokeStyle=color;g.stroke()
+        // Keep thin paint visible when a metre covers only one or two texels.
+        // No change to the surveyed kerbs, paved width, collision mask or chart.
+        g.lineDashOffset=q.off;g.lineWidth=q.w<.25?Math.max(q.w,minMark):q.w;g.strokeStyle=color;g.stroke()
      }
      amount++
    }

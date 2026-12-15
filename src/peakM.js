@@ -59,10 +59,14 @@ const Peak=(()=>{
   x-=offX;z-=offZ;
    const d=-360-x,k=sstep(10,102,d)*sstep(0,96,80-z)*sstep(-584,-528,z);
   const bump=(a,b,w,h)=>exp(-(((x-a)/w)**2+((z-b)/h)**2));
-  const high=12+81*bump(-613,-421,84,79)+58*bump(-510,-484,54,68)
-    +50*bump(-584,-332,84,75)+69*bump(-622,-152,73,97)+49*bump(-513,-66,56,72)
-    +30*bump(-455,-351,42,44)+18*bump(-473,-232,65,65)+33*bump(-529,-245,43,72);
-  let y=k*(high+hill(x,z,66)*22+hill(x,z,27)*12+hill(x,z,11)*5+hill(x,z,5)*1.55);
+  // Only the summit belt needs these eight Gaussian peaks and four octaves.
+  let y=0;
+  if(k>0){
+    const high=12+81*bump(-613,-421,84,79)+58*bump(-510,-484,54,68)
+      +50*bump(-584,-332,84,75)+69*bump(-622,-152,73,97)+49*bump(-513,-66,56,72)
+      +30*bump(-455,-351,42,44)+18*bump(-473,-232,65,65)+33*bump(-529,-245,43,72);
+    y=k*(high+hill(x,z,66)*22+hill(x,z,27)*12+hill(x,z,11)*5+hill(x,z,5)*1.55);
+  }
   if(z>60)y+=.8*sstep(60,79,z)*(1-sstep(107,137,z));
   if(z>80&&z<259){
     const roll=sstep(12,84,d)*sstep(80,133,z)*(1-sstep(211,258,z));
@@ -159,25 +163,26 @@ const Peak=(()=>{
       if(EastCourt.inside(x,z)){h=minimum=-4.676;kind=EARTH;shores[chunkID(i,j)]=1}
     }
     if(i<mx){
-      const id=i+j*row,v=[id,id+row,id+row+1,id+1],near=sqrt(min(...v.map(q=>dr[q]))),rs=hypot(x-summit.x,z-summit.z);
-      const lot=max(abs(x-start.x)-16,abs(z-start.z)-11);
+      const id=i+j*row,near=sqrt(min(dr[id],dr[id+row],dr[id+row+1],dr[id+1]));
+      const rs=hypot(x-summit.x,z-summit.z),lot=max(abs(x-start.x)-16,abs(z-start.z)-11);
       const base=terrain(x,z);
-      const S=(arc[v[0]]+arc[v[1]]+arc[v[2]]+arc[v[3]])*.25;
-      const bench=grade(S);
       let rough=base;
-      if(near<42)rough=mix(bench,clamp(base,bench-max(2,near-6)*1.4,bench+max(3,near-6)*1.8),sstep(7,36,near));
+      if(near<42){
+        const bench=grade((arc[id]+arc[id+row]+arc[id+row+1]+arc[id+1])*.25);
+        rough=mix(bench,clamp(base,bench-max(2,near-6)*1.4,bench+max(3,near-6)*1.8),sstep(7,36,near))
+      }
       if(rs<50)rough=mix(summit.y,rough,sstep(23,50,rs));
       if(lot<25)rough*=sstep(0,25,lot);
       h=minimum=round(clamp(rough,0,222));kind=0;
       if(near<=7.65){
-        const y=v.map(q=>yy[q]),s=v.map(q=>arc[q]),d=v.map(q=>off[q]);
+        const v=[id,id+row,id+row+1,id+1],y=v.map(q=>yy[q]),s=v.map(q=>arc[q]),d=v.map(q=>off[q]);
         h=(y[0]+y[1]+y[2]+y[3])*.25;minimum=min(...y);
         ramp[k]={y,s,d};kind=ROAD
       }
       if(kind===0||kind===ROAD&&near>=1.51){
         const b=bayAt(x,z);
         if(b){
-          const y=v.map(q=>mix(yy[q],b.y,sstep(10.5,18.1,abs(off[q]))));
+          const v=[id,id+row,id+row+1,id+1],y=v.map(q=>mix(yy[q],b.y,sstep(10.5,18.1,abs(off[q]))));
           const s=[],d=[];
           for(let q=0;q<4;q++){
             const a=x0(i)+(q>1?2:0)-b.u,c=z0(j)+(q===1||q===2?2:0)-b.v;
@@ -216,6 +221,7 @@ const Peak=(()=>{
   return floorY
  }
  function occupied(x,y,z){
+   if(y>=-4.19&&y<0&&D4Access.inside(x,z))return false;
   if(!inWorld(x,z))return false;
   if(y<floorY)return true;
   const k=ix(x)+iz(z)*NX;
@@ -301,7 +307,7 @@ const Peak=(()=>{
        if(stop===end)break;t=stop
      }
     }
-    if(d>.045&&d<=hi+1e-7&&isFinite(d)){
+    if(d>.045&&d<=hi+1e-7&&isFinite(d)&&!(oy+dy*d> -4.19&&D4Access.inside(ox+dx*d,oz+dz*d))){
       const x=ox+dx*d,y=oy+dy*d,z=oz+dz*d;
       let n;
       if(kind===2&&rs){

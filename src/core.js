@@ -67,8 +67,40 @@ vec3 hazeColor(vec3 rd){
    vec3 storm=mix(vec3(.086,.122,.214),vec3(.607,.702,.771),cycle.x);
    return mix(shade+vec3(.032,.061,.128)*cycle.z*pow(max(dot(rd,-solar),.0),6.),storm,shower.x*.873);
  }`;
+const groundBackdrop=`
+uniform sampler2D roadMap,districtInk;
+uniform vec4 districtInkRect;
+vec3 groundBase(vec2 at,vec2 city,vec2 dx,vec2 dy,bool detail){
+ vec2 delta=at-districtInkRect.xy;
+ vec2 edge=.5/districtInkRect.zw-abs(delta);
+ float inset=min(edge.x,edge.y);
+ vec3 ink=vec3(0.);
+ if(inset<48.){
+   vec2 s=vec2(1./3200.,-1./6760.);
+   ink=textureGrad(roadMap,clamp(city,0.,1.),dx*s,dy*s).rgb;
+ }
+ if(inset>0.){
+   vec2 s=districtInkRect.zw*vec2(1.,-1.),uv=.5+delta*s;
+   vec3 paint=textureGrad(districtInk,uv,dx*s*.91,dy*s*.91).rgb;
+   // Recover the contrast of sub-metre markings when a narrow field of view
+   // magnifies the distant painting. Leave the sky and minification untouched.
+   if(detail){
+      vec2 pixel=1./vec2(textureSize(districtInk,0));
+      float gain=1.-smoothstep(.64,1.68,length((abs(dx)+abs(dy))*s/pixel));
+      if(gain>0.){
+        vec3 around=textureLod(districtInk,uv+vec2(pixel.x,0.),0.).rgb
+                   +textureLod(districtInk,uv-vec2(pixel.x,0.),0.).rgb
+                   +textureLod(districtInk,uv+vec2(0.,pixel.y),0.).rgb
+                   +textureLod(districtInk,uv-vec2(0.,pixel.y),0.).rgb;
+        paint+=gain*clamp((4.*paint-around)*.32,-.038,.136);
+      }
+   }
+   ink=mix(ink,paint,smoothstep(0.,48.,inset));
+ }
+ return ink;
+}`;
 const sky=new T.Mesh(new T.SphereGeometry(3100,42,22),new T.ShaderMaterial({uniforms,side:T.BackSide,depthWrite:false,vertexShader:`varying vec3 v;void main(){v=position;gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position,1.);}`,
-fragmentShader:glnoise+`varying vec3 v;uniform sampler2D roadMap;uniform vec3 solar;uniform vec4 cycle;uniform float clock;uniform vec4 immersion;
+fragmentShader:glnoise+groundBackdrop+`varying vec3 v;uniform vec3 solar;uniform vec4 cycle;uniform float clock;uniform vec4 immersion;
 ${cityHaze}
 void main(){
  vec3 d=normalize(v);float h=max(.0,d.y),sh=max(.0,solar.y);
@@ -132,7 +164,7 @@ void main(){
      float ray=-cameraPosition.y/min(-.0001,d.y);
      vec2 hit=cameraPosition.xz+ray*d.xz;
      vec2 xy=vec2((hit.x+2120.)/3200.,1.-(hit.y+4880.)/6760.);
-     vec3 terrain=textureLod(roadMap,clamp(xy,0.,1.),2.7).rgb*mix(vec3(.31,.39,.56),vec3(.99,1.,1.08),day);
+     vec3 terrain=groundBase(hit,xy,dFdx(hit),dFdy(hit),false)*mix(vec3(.31,.39,.56),vec3(.99,1.,1.08),day);
      vec3 surface=mix(terrain,atmosphere,1.-exp(-ray*.00028-pow(ray*.0006,2.)));
      vec3 sea=mix(vec3(.031,.306,.397)*(.35+.65*day),atmosphere,1.-.57*exp(-ray*.00148));
      if(hit.y>1880.)surface=sea;
@@ -243,12 +275,89 @@ void main(){
    }
  }
  gl_Position=projectionMatrix*(viewMatrix*vec4(pos,1.));
+ // Give the shared top of neighbouring terrain slabs depth priority over
+ // their buried walls. Exposed cut faces still render inside a missing slab.
+ if(detail.x==61.&&normal.y==0.)gl_Position.z+=gl_Position.w*.00000054;
 }`;
-const solidMat=new T.ShaderMaterial({uniforms,vertexShader:sharedVS,fragmentShader:sampleShadow+glnoise+`
-uniform sampler2D pave0,pave1,pave2,pave3;uniform vec4 pavex0,pavex1,pavex2,pavex3;uniform vec4 portals[4];
-uniform sampler2D channelMask,imageMap,reflMap,roadMap,facadeMap,extraMap;uniform float mirrorOn,clock,dialTime;
+const solidMat=new T.ShaderMaterial({uniforms,vertexShader:sharedVS,fragmentShader:sampleShadow+glnoise+groundBackdrop+`
+uniform sampler2D pave0,pave1,pave2,pave3;uniform vec4 pave0Rect,pave1Rect,pave2Rect,pave3Rect;uniform vec4 portals[4];
+uniform vec4 d4Lots[16];uniform int d4Count;
+uniform sampler2D channelMask,imageMap,reflMap,facadeMap,extraMap;uniform float mirrorOn,clock,dialTime;
 uniform vec4 fire,blue;uniform mat4 mirrorM;
 varying vec3 pos,N,tint; varying vec2 st;flat varying vec4 meta;
+// The outer quarter of each painting fades into the next without a hard
+// boundary. The altitude floor avoids wasting work on invisible fine detail.
+vec3 brushSample(sampler2D sheet,vec4 rect,vec2 at,vec2 dx,vec2 dy){
+ vec2 s=rect.z*vec2(1.,-1.),uv=.5+(at-rect.xy)*s;
+ // Tighten magnified edges near the centre of each texel. Leave minified
+ // strokes on the anisotropic mip chain, especially at grazing angles.
+ vec2 size=vec2(textureSize(sheet,0));
+ vec2 f=fract(uv*size-.5);
+ vec2 w=1.-smoothstep(vec2(.2),vec2(.95),(abs(dx)+abs(dy))*rect.z*size);
+ uv+=.71*w*(f*f*(3.-2.*f)-f)/size;
+ return textureGrad(sheet,uv,dx*s*.91,dy*s*.91).rgb;
+}
+vec3 groundInk(vec2 at,vec2 city,vec2 dx,vec2 dy){
+ float d=max(length(at-cameraPosition.xz),abs(cameraPosition.y)*.4);
+ vec4 end=vec4(pave0Rect.w,pave1Rect.w,pave2Rect.w,pave3Rect.w);
+ vec4 start=end*.75;
+ vec4 t=smoothstep(start,end,vec4(d));
+ vec3 ink=vec3(0.);
+ if(d>start.w)ink=groundBase(at,city,dx,dy,true);
+ if(d<end.w&&d>start.z)ink=mix(brushSample(pave3,pave3Rect,at,dx,dy),ink,t.w);
+ if(d<end.z&&d>start.y)ink=mix(brushSample(pave2,pave2Rect,at,dx,dy),ink,t.z);
+ if(d<end.y&&d>start.x)ink=mix(brushSample(pave1,pave1Rect,at,dx,dy),ink,t.y);
+ if(d<end.x)ink=mix(brushSample(pave0,pave0Rect,at,dx,dy),ink,t.x);
+ return ink;
+}
+// A path is paved with alternating stone courses. Scale fine aggregate and
+// lawn blades by the projected pixel footprint to prevent sparkle in motion.
+vec3 finishGround(vec3 ink,vec2 at,vec2 footprint){
+ float span=max(footprint.x,footprint.y);
+ float grass=smoothstep(.018,.061,min(ink.g-ink.r,(ink.g-ink.b)*.62));
+ float walk=smoothstep(.485,.605,ink.g)*(1.-grass)*(1.-smoothstep(.79,.88,ink.r));
+ walk*=1.-smoothstep(.012,.062,fwidth(ink.g));
+ float grain=1.-smoothstep(.005,.027,span);
+ float rough=1.-smoothstep(.07,.37,span);
+ float tone=1.+(.055+.064*grass)*(noise(at*.71)-.5)*(1.-smoothstep(.34,1.42,span));
+ if(grass>.01){
+    float swath=abs(fract(dot(at,vec2(.171,.057)))-.5);
+    tone+=grass*((noise(at*.073)-.5)*.074+.047*(smoothstep(.19,.32,swath)-.5)*(1.-smoothstep(.34,1.74,span)));
+ }
+ if(rough>0.){
+    if(span<.084){
+       tone+=grain*(noise(at*83.37)-.5)*mix(.193,.125,walk);
+       tone+=(1.-smoothstep(.024,.084,span))*(noise(at*21.31)-.5)*.104;
+    }
+    tone+=rough*(noise(at*6.11)-.5)*(.078+.104*grass);
+    if(grass>.01){
+       vec2 fleck=at*vec2(26.,14.);
+       fleck.x+=fleck.y*.49;
+       float blade=hash(floor(fleck));
+       float tip=abs(fract(fleck.x)-.5)*2.+fract(fleck.y)*.45;
+       tone+=grass*(1.-smoothstep(.014,.055,span))*(blade-.5)*(.31-.23*smoothstep(.24,1.,tip));
+       ink+=vec3(.056,.042,-.022)*grass*rough*(noise(at*2.77)-.46);
+    }
+    if(walk>.01){
+       // Raised guiding studs only on the ochre pedestrian strips.
+       float studs=smoothstep(.183,.315,ink.r-ink.b)*(1.-smoothstep(.836,.906,ink.r));
+       if(studs>.01&&span<.036){
+          vec2 point=fract(at*14.2)-.5;
+          float emboss=smoothstep(.086,.299,length(point+vec2(.07,.08)))-smoothstep(.086,.299,length(point-vec2(.07,.08)));
+          tone+=studs*walk*emboss*.246*(1.-smoothstep(.012,.036,span));
+       }
+       vec2 dim=vec2(.82,.41),grid=at/dim;
+       grid.x+=.5*mod(floor(grid.y),2.);
+       vec2 uv=fract(grid),gap=min(uv,1.-uv)*dim;
+       vec2 aa=max(footprint*.59,vec2(.001));
+       vec2 line=1.-smoothstep(vec2(.006)-aa,vec2(.006)+aa,gap);
+       line*=min(vec2(1.),.013/aa);
+       float slab=hash(floor(grid));
+       tone+=walk*rough*((slab-.5)*.094-.287*max(line.x,line.y));
+    }
+ }
+ return ink*tone;
+}
 void main(){
  vec3 n=normalize(N);vec3 rd=pos-cameraPosition;float dist=length(rd);rd/=max(.001,dist);
  vec3 ref=reflect(rd,n);float nv=max(0.,dot(-rd,n));float id=floor(meta.x+.5);
@@ -269,26 +378,24 @@ void main(){
     al=vec4(mix(trim,fill,smoothstep(.053,.087,edge)),1.);
     id=0.;
   }else if(id==61.){
+    vec2 dx=dFdx(pos.xz),dy=dFdy(pos.xz);
     vec2 p=vec2((pos.x+2120.)/3200.,1.-(pos.z+4880.)/6760.);
      if(pos.z>1880.)discard;
      if(pos.x>-740.&&pos.x< -530.&&pos.z< -1850.){
        for(int j=0;j<4;j++){vec4 r=portals[j];if(pos.z>r.y&&pos.z<r.w&&abs(pos.x-r.x-(pos.z-r.y)*r.z)<17.15)discard;}
      }
+    for(int j=0;j<16;j++){
+       if(j>=d4Count)break;
+       vec4 b=d4Lots[j];vec2 X=pos.xz-b.xy;
+       if(abs(X.x)>50.||abs(X.y)>50.)continue;
+       vec2 q=vec2(X.x*b.z-X.y*b.w,X.y*b.z+X.x*b.w);
+       if(pos.y<-.011&&abs(q.x)<32.61&&abs(q.y)<36.47)discard;
+       if((q.x< -32.365&&q.x> -47.53&&abs(q.y+27.45)<3.34)||
+         (abs(q.x+19.7)<2.56&&abs(q.y)>9.14&&abs(q.y)<15.86))discard;
+    }
     if(texture2D(channelMask,p).r>.501)discard;
-    vec3 asphalt=textureGrad(roadMap,p,dFdx(p),dFdy(p)).rgb;
-    vec2 gx=dFdx(pos.xz)*vec2(.005050505,-.005050505),gz=dFdy(pos.xz)*vec2(.005050505,-.005050505);
-     float detailing=1.-smoothstep(83.,145.,length(cameraPosition.xz-pos.xz));
-     if(detailing>.001){
-    if(abs(pos.x-pavex0.x-99.)<96.0001&&abs(pos.z-pavex0.y-99.)<96.0001){
-       asphalt=mix(asphalt,textureGrad(pave0,(pos.xz-pavex0.xy)*vec2(.005050505,-.005050505)+vec2(0.,1.),gx,gz).rgb,detailing*pavex0.w);}
-    else if(abs(pos.x-pavex1.x-99.)<96.0001&&abs(pos.z-pavex1.y-99.)<96.0001){
-       asphalt=mix(asphalt,textureGrad(pave1,(pos.xz-pavex1.xy)*vec2(.005050505,-.005050505)+vec2(0.,1.),gx,gz).rgb,detailing*pavex1.w);}
-    else if(abs(pos.x-pavex2.x-99.)<96.0001&&abs(pos.z-pavex2.y-99.)<96.0001){
-       asphalt=mix(asphalt,textureGrad(pave2,(pos.xz-pavex2.xy)*vec2(.005050505,-.005050505)+vec2(0.,1.),gx,gz).rgb,detailing*pavex2.w);}
-    else if(abs(pos.x-pavex3.x-99.)<96.0001&&abs(pos.z-pavex3.y-99.)<96.0001){
-       asphalt=mix(asphalt,textureGrad(pave3,(pos.xz-pavex3.xy)*vec2(.005050505,-.005050505)+vec2(0.,1.),gx,gz).rgb,detailing*pavex3.w);}
-     }
-     al.rgb=abs(n.y)>.1?asphalt*(.87+.21*al.g):vec3(.42,.35,.29);
+    vec3 paint=groundInk(pos.xz,p,dx,dy);
+    al.rgb=abs(n.y)>.1?finishGround(paint,pos.xz,abs(dx)+abs(dy)):vec3(.42,.35,.29);
  }else if(id>=260.&&id<=278.){
     float width0=meta.y, laneCount=id-260.;
     float side=abs((meta.z+1.-st.y)*width0/ceil(width0/8.64)-width0*.5);
@@ -304,14 +411,15 @@ void main(){
     if(laneCount<2.)line=1.-smoothstep(.054,.123+aa,abs(side-width0*.393));
     if(laneCount>=2.&&abs(side-inner)<.116)road=vec3(.997,.736,.226);
     road=mix(road,vec3(.978,.981,.947),line);
-    al.rgb=n.y>.74?road*(.94+.098*hash(floor(pos.xz*13.))):vec3(.723,.764,.74);
+    float aggregate=1.-smoothstep(.035,.13,max(fwidth(pos.x),fwidth(pos.z)));
+    al.rgb=n.y>.74?road*(.988+.098*(hash(floor(pos.xz*13.))-.5)*aggregate):vec3(.723,.764,.74);
  }else if(id>=64.){
     if(id==487.||id==488.)id=184.;
     if(id==468.||id==469.){
       bool broadcast=id==469.;id=broadcast?185.:184.;
       uv=vec2((abs(n.x)>abs(n.z)?pos.z:pos.x)/(broadcast?11.976:12.735), pos.y/(broadcast?17.4193548:18.142857));
     }
-    float num=id-(id<128.?64.:id>=300.?172.:128.),rows=id<128.?8.:20.;
+    float num=id-(id<128.?64.:id>=300.?172.:128.),rows=id<128.?8.:21.;
     vec2 off=vec2(mod(num,rows),(rows-1.)-floor(num/rows));
     vec2 inv=vec2(1./rows),p=(off+fract(uv)*.987+.0065)*inv,dx=dFdx(uv)*inv*.985,dy=dFdy(uv)*inv*.985;
     al=id<128.?textureGrad(facadeMap,p,dx,dy):textureGrad(extraMap,p,dx,dy);
@@ -331,7 +439,7 @@ void main(){
  if((id>0.5&&id<2.5||id==61.)&&n.y>.8){
    float mott=al.r;
    c+=(id==61.?.065:.121)*ao*sunlit*(.32+.68*cycle.x);
-   c*=.927+.074*noise(pos.xz*1.14)+.043*noise(pos.xz*6.2);
+   if(id!=61.)c*=.927+.074*noise(pos.xz*1.14)+.043*noise(pos.xz*6.2);
    float wet=smoothstep(.33,.66,noise(pos.xz*.48)*.67+.33*noise(pos.xz*1.8));
    float f=(.043+.458*pow(1.-nv,3.))*mix(1.,.48,cycle.x);
    float ripple=0.;
@@ -346,6 +454,7 @@ void main(){
     uv2+=vec2(mott-al.b,al.g-.44)*(.029+.04*(1.-wet)+ripple*.113);
     reflection=texture2D(reflMap,uv2).rgb;
    }
+   if(id==61.)f*=mix(.38,1.,shower.y);
    c=mix(c,reflection*(.69+.31*sh),f*(.34+.66*wet)*(id==61.?1.-.977*smoothstep(.015,.087,al.g-min(al.b,al.r)):id<1.5?1.:.43));
    c+=ripple*vec3(.18,.201,.221)*(.43+.57*cycle.x);
    c+=mix(vec3(.465,.64,.997),vec3(1.,.78,.42),cycle.x)*glint*sh*(.24+wet*.45)*(id==61.?1.-.996*smoothstep(.008,.064,al.g-min(al.b,al.r)):1.)+lam*(.6*wet*wet+.08)*pow(1.-nv,2.);
@@ -673,7 +782,7 @@ class DistrictBatch {
    this.activeLo=1e9;this.activeHi=-1;this.dirty=false
  }
 }
-const stat=new DistrictBatch(cube,585000,115000),pillars=new DistrictBatch(barrel,28600,7200),greens=new DistrictBatch(orb,69300,14500,false,true,2),hills=new DistrictBatch(boulder,4500,3800,false,false,3),farfield=new DistrictBatch(cube,45000,16600,false,false,3),street=new DistrictBatch(cube,214000,47600,false,false,false,1);
+const stat=new DistrictBatch(cube,585000,214000),pillars=new DistrictBatch(barrel,28600,14000),greens=new DistrictBatch(orb,69300,22000,false,true,2),hills=new DistrictBatch(boulder,4500,3800,false,false,3),farfield=new DistrictBatch(cube,45000,16600,false,false,3),street=new DistrictBatch(cube,214000,47600,false,false,false,1);
 
 const dyn=new Batch(cube,23000,true),wheel=new Batch(barrel,1200,true),frag=new Batch(orb,2600,true),loose=new Batch(boulder,2400,true),drops=new Batch(cube,6200,true,false,false);
 const fxLayers=[];

@@ -1,6 +1,6 @@
 let guard=null,gate='',difficulty=1,hasControl=false;
 const hexColor=c=>'#'+c.toString(16).padStart(6,'0');
-function enemyCenter(n){return V(n.x,n.y+n.height*(n.kind==='seer'?.71:n.kind==='king'?.52:.55),n.z)}
+function enemyCenter(n){return n.giant?GiantArt.center(n):V(n.x,n.y+n.height*(n.kind==='seer'?.71:n.kind==='king'?.52:.55),n.z)}
 function floatLabel(o,s,c,life=.68,em=false){
  if(labels.length>=56)labels.shift();
  labels.push({x:o.x,y:o.y+.33,z:o.z,text:s,c,age:0,life,drift:rr(-.58,.58),em})
@@ -40,9 +40,10 @@ function dragonHit(n,origin,v,limit,expand){
 }
 function hitRay(origin,v,limit,expand=0){
  const hits=[];
- for(let n of monsters){
-   if(n.dead||n.spawn>.24)continue;
+ for(let n of monsters.concat(OrbWild.list)){
+   if(n.dead||n.captured||n.spawn>.24)continue;
    if(n.dragon){const hit=dragonHit(n,origin,v,limit,expand);if(hit)hits.push(hit);continue}
+   if(n.giant){const hit=GiantArt.hit(n,origin,v,limit,expand);if(hit)hits.push(hit);continue}
    let q=enemyCenter(n),dx=q.x-origin.x,dy=q.y-origin.y,dz=q.z-origin.z;
    let w=n.radius+expand+.14,h=n.height*(n.kind==='king'?.408:.547)+expand+.125;
    const ix=1/(w*w),iy=1/(h*h),a=(v.x*v.x+v.z*v.z)*ix+v.y*v.y*iy;
@@ -58,7 +59,8 @@ function hitRay(origin,v,limit,expand=0){
  return hits.sort((a,b)=>a.d-b.d);
 }
 function wound(n,amount,source='direct',crit=false,pt){
- if(!n||n.dead||n.spawn>.24)return;
+ if(!n||n.dead||n.captured||n.spawn>.24)return;
+ if(n.wild)return OrbWild.hurt(n,amount);
  const g=guard;
  if(n.kind==='king'){
   if(n.molting>0)amount*=.16;
@@ -86,7 +88,7 @@ function wound(n,amount,source='direct',crit=false,pt){
   }
   return;
  }
- n.dead=true;g.kills++;g.waveKills++;g.streak=now<g.chainEnd?g.streak+1:1;g.best=max(g.best,g.streak);g.chainEnd=now+3.21;
+ n.dead=true;OrbTeam.reward(n);g.kills++;g.waveKills++;g.streak=now<g.chainEnd?g.streak+1:1;g.best=max(g.best,g.streak);g.chainEnd=now+3.21;
  plusLife(g,g.drain);const family=n.dragon?'dragon':n.kind;g.kinds[family]=(g.kinds[family]||0)+1;
  if(n.dragon)Emberwing.slain(n);
  award(n.dragon?16200:n.kind==='king'?12500:fauna[n.kind][7]*13,'驱散 '+(n.name||fauna[n.kind][0]));
@@ -106,9 +108,9 @@ function wound(n,amount,source='direct',crit=false,pt){
 function blastAt(p,dmg,r,color,source,primary=null){
  if(source!=='nova')splashCatch(p,r);
  ring(p,r*2.07,color,.37);
- for(let n of monsters){
-  if(n.dead)continue;
-  let v=enemyCenter(n),d=max(0,v.distanceTo(p)-n.radius);
+ for(let n of monsters.concat(OrbWild.list)){
+  if(n.dead||n.captured)continue;
+  let v=enemyCenter(n),d=n.giant?GiantArt.gap(n,p):max(0,v.distanceTo(p)-n.radius);
   if(n.dragon)dragonVolumes(n,(q,size)=>{const gap=max(0,q.distanceTo(p)-size);if(gap<d){v=q;d=gap}});
   if(d<r||n===primary)wound(n,dmg*(1-.43*clamp(d/r)),source,n===primary,v);
  }

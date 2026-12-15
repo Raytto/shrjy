@@ -686,7 +686,7 @@ const NorthGates=(()=>{
     }
     for(let z of [652,735,820,873,1005,1074,1167,1231])bollard(843,z,5.72);
     // Covered portal, transparent side walls and colour band at Jincheng Square.
-    for(let [x,z,d] of [[974,1007,2],[913,1095,1],[1264,1131,3]]){
+    for(let [x,z,d] of [[974,1007,2],[963,1095,1],[1264,1131,3]]){
       const [xx,zz]=coord(x,z);
       if(!free(xx,zz,6.34))continue;
       const b=site('锦城广场 · 地铁口',xx,zz,7.93,11.348,4.811,1,HPI*d,'portal');
@@ -973,12 +973,14 @@ const NorthGates=(()=>{
   }
   function pond(id,x,z,r,ratio,n,m){
     const [u,v]=coord(x,z),half=r*1.036,w=half*2/n,d=half*ratio*2/m;
+    const waterTiles=Angling.pond(id,u,v,r,ratio,n,m);
     for(let i=0;i<n;i++)for(let j=0;j<m;j++){
       const px=(i+.5)/n*2-1,pz=(j+.5)/m*2-1;
       if(px*px+pz*pz>1.21)continue;
       const xx=u+px*half,zz=v+pz*half*ratio,y=.072;
       const o=anchor(null,'floor',xx,y*.48,zz,w,y,d,0x497b8d,0,false);
       const mat=trs(m1,xx,y,zz,w+.005,d+.005,1,0,-HPI);
+      waterTiles[i*m+j]=o;
       const k=pools.add(mat,W,id,u,v,r,3);
       if(k>=0)o.draw.push({B:pools,k,m:mat.clone(),c:0x487a8e,t:6})
     }

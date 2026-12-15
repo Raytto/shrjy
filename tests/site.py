@@ -78,6 +78,45 @@ def main():
             assert db.execute("SELECT count(*) FROM audience").fetchone()[0] == 1
             assert db.execute("SELECT count(DISTINCT visitor_id) FROM visits").fetchone()[0] == 1
             assert token != probe
+        def suggest(content, who='', proof=probe, **options):
+            raw=json.dumps({'visit':proof,'content':content,'signature':who},ensure_ascii=False).encode()
+            fields={'Cookie':cookie,'Content-Length':str(len(raw)), 'Content-Type':'application/json',
+                    'Origin':'https://'+env['DOMAIN']}
+            fields.update(options)
+            return Request('/api/visit?feedback=1',fields,raw)
+        def check(r,status,kind):
+            assert r.status==status and json.loads(r.wfile.getvalue())['status']==kind
+        check(suggest('  \u200b\n '),400,'empty')
+        check(suggest('A'*501),413,'size')
+        check(suggest('ok','0'*25),413,'size')
+        check(suggest('空','',Cookie=''),403,'session')
+        assert suggest('空',Origin='https://example.invalid').status==403
+        check(suggest('建议在桥下\n放一艘小船。'),201,'saved')
+        check(suggest('\n建议在桥下 放一艘小船。 ','重名'),200,'duplicate')
+        check(suggest('  Ｄ４增加花园  ','  玩家  '),201,'saved')
+        check(suggest('d4 增加花园'),200,'duplicate')
+        for i in range(8):
+            check(suggest('场景'+str(i)),201,'saved')
+        check(suggest('桥上摆摊'),429,'limited')
+        _,next_page=get('/')
+        check(suggest('桥上摆摊',proof=next_page),429,'limited')
+        with closing(sqlite3.connect(env["DB"])) as db:
+            rows=db.execute('SELECT content,signature,qa FROM feedback ORDER BY id').fetchall()
+            assert len(rows)==10 and rows[0]==('建议在桥下\n放一艘小船。','',1)
+            assert rows[1]==('Ｄ４增加花园','玩家',1)
+            before=cookie
+            cookie=''
+            _,other=get('/')
+            check(suggest('Ｄ４增加花园',proof=other),200,'duplicate')
+            check(suggest('桥上摆摊',proof=other),201,'saved')
+            check(suggest('测试',proof=next_page),403,'session')
+            cookie=before
+            db.execute('UPDATE feedback SET created_at=created_at-600 WHERE id=1')
+            db.commit()
+            check(suggest('十分钟后再来',proof=next_page),201,'saved')
+            check(suggest('继续提交',proof=next_page),429,'limited')
+            assert db.execute("SELECT count(*) FROM feedback").fetchone()[0]==12
+        print("PASS: required feedback, optional name, Unicode deduplication, persisted rolling device limit")
         print("PASS: entry, last build, visit duration, stale update, isolated QA, returning browser")
 
 

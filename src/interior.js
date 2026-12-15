@@ -10,6 +10,7 @@ const Interior=(()=>{
       /车库|停车|公寓|住宅|小区|酒店|饭店|购物|商场|商业|商铺|商店|街区|剧场|学校|小学|运动|场馆|展厅|演艺|花园|大堂|水榭|店街|餐厅/.test(b.name))return false;
    return /软件园 [ABEG]|办公|写字楼|大厦|金融|科技|研发|创新|科研|信息技术|通讯|国际中心|时代中心|希顿国际|抖音集团|商务楼|商务中心|孵化园|设计空间|创意园|东方希望中心|新希望国际|芯云中心/.test(b.name)
  }
+ const kit={box,host,project,covering};
  const plans=[],live=new Map(),byZone=new Map(),fresh=new Set();
  const v=V(),out=new Batch(cube,34000,true,true,false);
  const record={mesh:{setMatrixAt(k,m){k.copy(m)}},dirty:false};
@@ -51,7 +52,7 @@ const Interior=(()=>{
    const groups=new Map(),seat=[],original=[];
    let highest=0;
    for(const o of b.all){
-     if(o.type==='wall'||o.type==='trim'||o.type==='wallInner'||o.type==='core')fitSolid(o);
+     if(o.type==='lintel'||o.type==='wall'||o.type==='trim'||o.type==='wallInner'||o.type==='core')fitSolid(o);
      if(o.type==='floor'){
        const r=dims(o,b);if(!r)continue;
        if(abs(sin(r.a*2))<.015&&abs(o.x-o.draw[0].m.elements[12])+abs(o.z-o.draw[0].m.elements[14])<.03){
@@ -78,11 +79,15 @@ const Interior=(()=>{
    if(!highest&&open&&b.H<6)return;
    if(/江滩公园 · (创意树屋|树梢观景台)/.test(b.name))return;
    let roofs=[...groups.values()].filter(r=>r.sum>=min(195,b.w*b.d*.19)).sort((a,b)=>a.height-b.height);
-   const base=roofs.find(q=>abs(q.height)<.38);
+   if(b.kind==='expoHotel')roofs=roofs.filter((q,i)=>!roofs[i+1]||roofs[i+1].height-q.height>2.68||q.sum>roofs[i+1].sum*.8);
+  const slopes=b.kind==='splitArc'?[...groups.values()].flatMap(r=>r.tiles.filter(t=>t.y>33)):null;
+  if(slopes)roofs=roofs.filter(q=>q.height<33);
+  const base=roofs.find(q=>abs(q.height)<.38);
    const storyH=manual?b.step:b.kind==='expoGarden'?b.step/4:clamp(b.H/(b.storeys||round(b.H/(b.kind==='suburb'?3.45:4.06))),3.14,4.68);
    let top=center?98.8:manual?b.step*b.levels:b.H;
    if(!center&&!manual&&roofs.length&&highest>5&&highest<b.H-3.5)top=max(highest,min(top,roofs.at(-1).height));
-   const floors=[{y:base?.height||0,real:base?.tiles}];
+   if(slopes?.length)top=max(...slopes.map(t=>t.y));
+  const floors=[{y:base?.height||0,real:base?.tiles}];
    function reach(y,real){
      const p=floors.at(-1),h=y-p.y;
      if(h<2.68)return;
@@ -102,7 +107,7 @@ const Interior=(()=>{
    const w=b.w-.94+u0*2,d=b.d-.94+v0*2,step=center?10.85:manual?9.5:9.15;
    const nx=max(1,round(w/step)),nz=max(1,round(d/step)),dx=w/nx,dz=d/nz;
    const r=ceil(hypot(w*.5+u0,d*.5+v0))+7;
-   const doc={b,id,u0,v0,wings,w,d,nx,nz,dx,dz,r,center,manual,open,floors,stairs:[],original,
+   const doc={b,id,u0,v0,wings,slopes,w,d,nx,nz,dx,dz,r,center,manual,open,floors,stairs:[],original,
       items:seat,failed:new Set(),cut:new Set(),byFloor:[],removed:new Map(),fresh:[],drop:new Set(),vacancies:new Set(),lastHit:-100};
    let below=null;
    for(let n=0;n<floors.length-1;n++){
@@ -117,6 +122,7 @@ const Interior=(()=>{
       const n=rank(doc,o.y);doc.byFloor[n].native++;
    }
    doc.office=isOffice(b);
+  Suites.assign(doc);
    b.framePlan=doc;plans.push(doc);
    for(let i=floor((b.x-r)/stride);i<=floor((b.x+r)/stride);i++)
    for(let j=floor((b.z-r)/stride);j<=floor((b.z+r)/stride);j++){
@@ -131,7 +137,7 @@ const Interior=(()=>{
    return a
  }
  function reset(){
-   plans.length=0;byZone.clear();live.clear();fresh.clear();tick=0;cost=0;sweep=0;
+   plans.length=0;cabs.clear();byZone.clear();live.clear();fresh.clear();tick=0;cost=0;sweep=0;
    lastX=lastY=lastZ=-1e6;
    for(let i=0;i<houses.length;i++)design(houses[i],i)
  }
@@ -151,6 +157,10 @@ const Interior=(()=>{
      return (x>W&&abs(z)<W&&x+doc.dx*.47<E)||(z>W&&abs(x)<W&&z+doc.dz*.47<S)
    }
    if(doc.b.kind==='amphi')return hypot(x/doc.w,z/doc.d)>.34&&hypot(x/doc.w,z/doc.d)<.453;
+   if(doc.slopes?.length&&a.y>24){
+    const t=covering(doc.slopes,x,z,.81);
+    if(!t||a.y+2.58>t.y)return false
+   }
    if(a.mask){
      if(!covering(a.mask,x,z,.4))return false;
      const u=doc.dx*.425,v=doc.dz*.425;
@@ -175,8 +185,13 @@ const Interior=(()=>{
    const hx=vertical?1.33:3.54,hz=vertical?3.54:1.33;
    let penalty=0;
    region(X,Z,4.4,o=>{
-      if(!o.solid||o.interior||o.type==='pave'||o.type==='floor'||o.deck||
-         o.y+o.h*.5<=level.y+.14||o.y-o.h*.5>=level.y+level.h+1.73)return;
+      if(!o.solid||o.interior||o.type==='pave'||o.deck||o.y+o.h*.5<=level.y+.14)return;
+   if(o.type==='floor'){
+    if(o.b===b){
+     const top=o.y+o.h*.5,k=rank(doc,top);
+     if(abs(top-doc.floors[k].y)<.26||top>b.H-1.2)return
+    }
+   }else if(o.y-o.h*.5>=level.y+level.h+1.73)return;
       const [u,v]=project(b,o.x,o.z);
       const C=o.ow?o.oc:1,S=o.ow?o.os:0,w=(o.ow||o.w)*.5,d=(o.od||o.d)*.5;
       const a=b.co*C+b.si*S,f=b.co*S-b.si*C;
@@ -210,7 +225,7 @@ const Interior=(()=>{
      let best,merit=0,bad=Infinity;
      for(const p of candidates){
        const {x,z}=p;
-       const first=doc.wings?rank(doc,16.75):0;
+       const first=0;
        if(!inside(doc,floors[first],x,z))continue;
        let v=vertical,W=v?3.82:6.13,D=v?6.13:3.82;
        const blocked=conflicts(doc,x,z,W+.54,D+.54,floors[first].y,b.H);
@@ -230,9 +245,96 @@ const Interior=(()=>{
        }
        if(good===floors.length-1&&!penalty)break;
      }
-     if(merit>1)doc.stairs.push(best)
+     if(merit>1){best.cab=cabSpace(doc,best);doc.stairs.push(best)}
    }
  }
+  // A procedural lift shares its stair bay, outside the slab opening. Only
+ // visible stops own geometry. Resolve a remote landing when it is chosen.
+ const cabs=new Set();
+ function cabSpace(doc,s){
+  const {b,dx,dz}=doc,side=(s.vertical?dx:dz)*.5;
+  if(side<3.08||b.kind==='campusTower'||b.kind==='spawn')return;
+  const reach=min(3.39,side-.33);
+  const pos=(u,r)=>s.vertical?[s.x+r,s.z-u]:[s.x+u,s.z+r];
+  let best,score=Infinity;
+  for(const face of [-1,1])for(const u of [-.85,.66,-1.77,1.77]){
+   const v=reach*face,[x,z]=pos(u,v),[X,Z]=worldPair(b,x,z);
+   const [px,pz]=pos(u,v-face*min(1.23,(reach-1.81)*.6));
+   const [WX,WZ]=worldPair(b,px,pz);
+   const [ox,oz]=pos(u,v-face*.43),[OX,OZ]=worldPair(b,ox,oz);
+   let penalty=0;
+   for(let n=s.first;n<s.end;n++){
+    const a=doc.floors[n];
+    if(a.real&&a.y>0){
+     if(!covering(a.real,x,z,.05))penalty+=6;
+     if(!covering(a.real,px,pz,.05))penalty+=14
+    }
+   }
+   region(OX,OZ,2.65,o=>{
+    if(o.interior||o.type==='pave'||o.deck||o.y+o.h*.5<=doc.floors[s.first].y+.15||o.y-o.h*.5>=b.H-.5)return;
+    if(o.type==='floor'){
+     const top=o.y+o.h*.5,k=rank(doc,top);
+     if(abs(top-doc.floors[k].y)<.15||k>=s.end)return
+    }
+    const [ux,uz]=project(b,o.x,o.z),C=o.ow?o.oc:1,S=o.ow?o.os:0;
+    const h=abs(b.co*C+b.si*S),k=abs(b.co*S-b.si*C);
+    const w=(h*(o.ow||o.w)+k*(o.od||o.d))*.5,d=(h*(o.od||o.d)+k*(o.ow||o.w))*.5;
+    if(abs(ux-px)<w+.4&&abs(uz-pz)<d+.4)penalty+=30;
+    if(o.type==='tree'&&abs(o.x-OX)<2.31&&abs(o.z-OZ)<2.31)penalty+=75;
+    if(abs(ux-ox)<w+(s.vertical?.68:1.2)&&abs(uz-oz)<d+(s.vertical?1.2:.68))penalty++
+   });
+   if(score>penalty)best={x,z,X,Z,px:WX,pz:WZ,face,v,u,pos,angle:(s.vertical?HPI:0)+(face<0?0:PI)},score=penalty;
+   if(!penalty)return best
+  }
+  return best
+ }
+ function cab(c,s){
+  const {b}=c.doc,{x,z,X,Z,px,pz,angle,face,u,v,pos}=s.cab,y=c.a.y,H=min(2.87,c.a.h-.31);
+  c.uid=80;
+  const o=part(c,'lift',x,y+H*.5,z,2.34,H,.27,0x203443,5,true,angle);
+  if(!o)return;
+  const pane=(a,h,d,w,t,D,col,id=5,detail=0)=>{
+   const [x,z]=pos(u-a*face,v-d*face);
+   box(o,x,h+y,z,w,t,D,col,id,angle,0,detail)
+  };
+  const h=min(2.12,H-.227);
+  // Wall returns, lit lintel, and a shallow shaft behind the sliding panels.
+  const depth=min(.82,(s.vertical?c.doc.dx:c.doc.dz)*.5-abs(v)-.02);
+  part(c,'lift',x-sin(angle)*(depth*.5+.061),y+(c.a.h-.27)*.5,z-cos(angle)*(depth*.5+.061),2.34,c.a.h-.27,depth,0x4c5d66,48,true,angle);
+  pane(0,(H+c.a.h-.22)*.5,0,2.34,max(.04,c.a.h-H-.22),.275,0x445560,48);
+  for(const k of [-1,1])pane(k*1.094,H*.5,.145,.133,H,.044,0xd2ad72,5);
+  for(const k of [-1,1]){
+   pane(k*.381,h/2,.146,.743,h,.056,k<0?0xa9b8c4:0x95a8b3);
+   pane(k*.82,h/2,.153,.086,h,.084,0xd2ddd7);
+   pane(k*.6,h*.69,.183,.153,.04,.02,0xf8e2ad,7,1)
+  }
+  pane(0,h+.036,.174,1.724,.073,.084,0xcbdde1);
+  pane(0,h+.146,.162,.49,.095,.068,0x83ffd2,7);
+  if(H>2.65)pane(0,H-.204,.166,1.1,.316,.072,0xffffff,570);
+  pane(.965,1.24,.165,.19,.444,.085,0x59687a);
+  pane(.965,1.272,.215,.082,.085,.021,0xffcc6c,7);
+  pane(0,.022,.191,1.71,.044,.196,0xeee8cf);
+  const [tx,tz]=pos(u,v-.157*face),[ax,az]=worldPair(b,tx,tz);
+  c.cab={b,o,kind:'lift',x:ax,z:az,y:y+1.29,px,pz,py:y,a:atan2(px-X,Z-pz),
+   shaft:s,level:c.n+1,title:b.name,reach:2.43,label:c.n?'':'大堂',generated:true};
+  cabs.add(c.cab)
+ }
+ function stops(p){
+  const {b,shaft:s}=p,doc=b.framePlan,list=[];
+  for(let n=s.first;n<s.end;n++){
+   const key=(n*doc.nz+s.j)*doc.nx+s.i;
+   const q=live.get(doc.id*1048576+key)?.cab;
+   list.push(q||{b,shaft:s,level:n+1,generated:true,deferred:true,
+    locked:!doc||doc.failed.has(key)||doc.removed.get(key)?.has(80)||doc.floors[n].l>=b.active})
+  }
+  return list
+ }
+ function resolveStop(q){
+  if(!q?.generated)return q;
+  const s=q.shaft;
+  return occupy(q.b.framePlan,q.level-1,s.i,s.j,true)?.cab
+ }
+
  // Instanced geometry is drawn only for resident bays. Destruction uses the same
  // collision grid, transformations, and debris solver as a hand-built landmark.
  function host(c,kind,x,y,z,w,h,d,tint,solid=true,rot=0){
@@ -279,7 +381,7 @@ const Interior=(()=>{
    const w=x1-x0,d=z1-z0;
    if(w<.14||d<.14)return;
    const x=(x0+x1)*.5,z=(z0+z1)*.5,y=c.a.y;
-   const t=part(c,'floor',x,y-.129,z,w+.005,.258,d+.005,paint(c,[0xb9bfbe,0xb2b5b1,0xadb6bc],2),48);
+   const t=part(c,'floor',x,y-.129,z,w+.005,.258,d+.005,paint(c,c.doc.store?[0xe8e1d4,0xe4dccf]:[0xb9bfbe,0xb2b5b1,0xadb6bc],2),48);
    if(!t)return;
    const edge=0x747e82;
    box(t,x,y-.304,z+d*.5-.18,w,.145,.28,edge,48);
@@ -298,30 +400,44 @@ const Interior=(()=>{
  // Cut a real opening through plain legacy slabs at the stairwell only. The
  // children remain ordinary game parts when this page goes out of range.
  function openFlight(c,s){
-   const {doc,a}=c,b=doc.b;
-   if(!a.real||!a.i||doc.cut.has(c.key)||stat.mesh.count>stat.cap-17000)return;
-   doc.cut.add(c.key);
-   for(const t of a.real){
-     if(t.o.dead||t.o.falling||abs(sin(t.a*2))>.013||t.o.draw[0].B!==stat)continue;
-      // A second paint layer or a ceiling panel can be trimmed with its slab.
-      if(t.o.draw.length>1&&!t.o.draw.slice(1).every(q=>{
-         const m=q.m.elements;
-         return abs(m[1])+abs(m[9])<.01&&abs(m[5])<.24&&abs(m[13]-t.o.y)<.4
-      }))continue;
-     const w=abs(t.c)>.7?t.w:t.d,d=abs(t.c)>.7?t.d:t.w;
-     const x0=t.x-w*.5,z0=t.z-d*.5,x1=x0+w,z1=z0+d;
-     const pool=[];
-     if(!splitRect(x0,z0,x1,z1,s.x,s.z,s.W,s.D,(l,h,r,f)=>{
-       if(r-l>.05&&f-h>.05)pool.push([l,h,r,f])
-     }))continue;
-     const o=t.o;setHidden(o);
-     for(const [l,h,r,f] of pool){
-       const [u,v]=worldPair(b,(l+r)*.5,(h+f)*.5);
-       const p=piece(b,'floor',u,o.y,v,r-l,o.h,f-h,o.color,o.draw[0].t,o.l,b.rot);
-       p.oc=b.co;p.os=b.si;p.ow=r-l;p.od=f-h;
-       if(b.kind==='campusWing'&&a.i===1)wingLights(b,p,(l+r)*.5,(h+f)*.5,r-l,f-h)
-     }
+  const {doc,a}=c,b=doc.b;
+  if(!a.real||!a.i||doc.cut.has(c.key)||stat.mesh.count>stat.cap-17000)return;
+  doc.cut.add(c.key);
+  for(const t of a.real){
+   if(t.o.dead||t.o.falling||t.o.draw[0].B!==stat)continue;
+   // Keep the slab in its own coordinate frame. Diagonal slabs in a curved
+   // building need a stepped opening, not a cut through their full AABB.
+   if(t.o.draw.length>1&&!t.o.draw.slice(1).every(q=>{
+    const m=q.m.elements;
+    return abs(m[5])<.24&&abs(m[13]-t.o.y)<.41
+   }))continue;
+   const u=(s.x-t.x)*t.c-(s.z-t.z)*t.s,v=(s.z-t.z)*t.c+(s.x-t.x)*t.s;
+   const W=abs(t.c)*s.W+abs(t.s)*s.D,D=abs(t.s)*s.W+abs(t.c)*s.D;
+   if(abs(u)>=(t.w+W)*.5||abs(v)>=(t.d+D)*.5)continue;
+   const pool=[],add=(l,h,r,f)=>{if(r-l>.05&&f-h>.05)pool.push([l,h,r,f])};
+   if(abs(sin(t.a*2))<.013){
+    splitRect(-t.w*.5,-t.d*.5,t.w*.5,t.d*.5,u,v,W,D,add)
+   }else{
+    const l=-t.w*.5,r=t.w*.5,h=max(-t.d*.5,v-D*.5),f=min(t.d*.5,v+D*.5);
+    add(l,-t.d*.5,r,h);add(l,f,r,t.d*.5);
+    const N=ceil((f-h)/.42);
+    for(let i=0;i<N;i++){
+     const y=mix(h,f,i/N),z=mix(h,f,(i+1)/N),q=(y+z)*.5-v,k=(z-y)*.5;
+     const R=(s.W*.5+abs(t.s)*k)/abs(t.c),S=(s.D*.5+abs(t.c)*k)/abs(t.s);
+     const g=u-q*t.s/t.c,m=u+q*t.c/t.s;
+     add(l,y,min(r,max(g-R,m-S)),z);
+     add(max(l,min(g+R,m+S)),y,r,z)
+    }
    }
+   const o=t.o;setHidden(o);
+   for(const [l,h,r,f] of pool){
+    const dx=(l+r)*.5,dz=(h+f)*.5,X=t.x+t.c*dx+t.s*dz,Z=t.z-t.s*dx+t.c*dz;
+    const [x,z]=worldPair(b,X,Z);
+    const p=piece(b,'floor',x,o.y,z,r-l,o.h,f-h,o.color,o.draw[0].t,o.l,b.rot+t.a);
+    p.oc=cos(b.rot+t.a);p.os=sin(b.rot+t.a);p.ow=r-l;p.od=f-h;
+    if(b.kind==='campusWing'&&a.i===1)wingLights(b,p,X,Z,r-l,f-h)
+   }
+  }
  }
  function steps(c,s,roof){
    const {doc,a,n,x,z}=c,rotate=s.vertical?HPI:0,
@@ -547,16 +663,16 @@ const Interior=(()=>{
  // to the next, even on the short edge of a narrow or rotated building.
  function officeBay(c){
    const {doc,a,x,z,i,j}=c,{b,dx,dz,nx,nz}=doc;
-   const wing=b.kind==='campusWing',lobby=b.kind==='campusTower'||b.kind==='spawn';
+   const upper=c.n>0,wing=b.kind==='campusWing',lobby=!upper&&(b.kind==='campusTower'||b.kind==='spawn');
    if(min(dx,dz)<5.8||a.h<2.93||wing&&!a.mask)return;
    // D5–D7 keep their reception, gates, lift, benches and staffed islands.
    if(lobby&&(i<2||i>3))return;
-   const key=doc.id*17+i*5+j*3,side=j*2<nz?1:-1,sx=i*2<nx?-1:1;
+   const key=doc.id*17+i*5+j*3+c.n*7,side=j*2<nz?1:-1,sx=i*2<nx?-1:1;
    // C10–C12 have a recessed facade, set back from the column line.
    const recess=b.kind==='campusTowerC';
-   const u=abs(x)<.1?sx*3.51:lobby?x+sx*.89:recess?clamp(x,-11.86,11.86):x;
-   const v=abs(z)<.1?-side*3.51:recess?clamp(z,-11.86,11.86):z;
-   if(abs(u)<3.05||abs(v)<2.95||abs(u-x)>dx*.5-2.43||abs(v-z)>dz*.5-2.38)return;
+   const u=upper?x:abs(x)<.1?sx*3.51:lobby?x+sx*.89:recess?clamp(x,-11.86,11.86):x;
+   const v=upper?z:abs(z)<.1?-side*3.51:recess?clamp(z,-11.86,11.86):z;
+   if(!upper&&(abs(u)<3.05||abs(v)<2.95)||abs(u-x)>dx*.5-2.43||abs(v-z)>dz*.5-2.38)return;
    const obs=[],deck=a.real||a.mask;
    region(c.X,c.Z,5.9,o=>{
      if(!o.solid||o.type==='pave'||o.y+o.h*.5<=a.y+.083||o.y-o.h*.5>=a.y+2.62)return;
@@ -567,8 +683,8 @@ const Interior=(()=>{
    const clear=(X,Z,w,d)=>{
      const r=w*.5,t=d*.5;
      if(abs(X-x)+r>dx*.5-.72||abs(Z-z)+t>dz*.5-.72||
-        abs(X)-r<(lobby?2.92:1.17)||abs(Z)-t<(lobby?2.14:1.24))return false;
-     if(wing&&abs(X-doc.portal)<r+2.06)return false;
+        !upper&&(abs(X)-r<(lobby?2.92:1.17)||abs(Z)-t<(lobby?2.14:1.24)))return false;
+     if(!upper&&wing&&abs(X-doc.portal)<r+2.06)return false;
      for(const p of obs)if(abs(X-p.x)<r+p.w+.17&&abs(Z-p.z)<t+p.d+.17)return false;
      if(deck)for(let s of [-1,1])for(let k of [-1,1])if(!covering(deck,X+r*s,Z+t*k,.025))return false;
      return true
@@ -621,7 +737,8 @@ const Interior=(()=>{
    if(c.furnished||c.stair)return;c.furnished=true;
    if(c.failed)return;
    const {b,dx,dz}=doc;
-   if(!n&&doc.office)return officeBay(c);
+   if(doc.store||doc.home)return Suites.decor(c,kit);
+  if(doc.office&&(!doc.manual||n&&c.base)&&(!doc.wings||a.y>12.5))return officeBay(c);
    if(c.keepOpen)return;
    // Original club, shopfronts, lifts, stairs and landmark lobbies have priority.
    if(b.name==='软件园 D4'||(b.kind==='campusCourt'||b.kind==='campusTower'||b.kind==='spawn')&&n===0||
@@ -700,6 +817,12 @@ const Interior=(()=>{
    const id=doc.id*1048576+key,old=live.get(id);
    if(old){old.age=tick;if(rich)furnishCell(old);return old}
    const [x,z]=at(doc,i,j);
+   if(doc.cuts){
+     const [X,Z]=worldPair(b,x,z);
+     if(doc.cuts.some(c=>NewLots.overlaps(c,X,Z,(dx*abs(b.co)+dz*abs(b.si))/2,(dx*abs(b.si)+dz*abs(b.co))/2))){
+       doc.vacancies.add(key);return
+     }
+   }
    if(!inside(doc,a,x,z)){doc.vacancies.add(key);return}
    makeSteps(doc);
    const c={doc,i,j,n,a,x,z,id,key,age:tick,keys:new Set(),objects:[],uid:0,lost:doc.removed.get(key),furnished:false};
@@ -709,7 +832,7 @@ const Interior=(()=>{
    const l=x-dx*.5,h=z-dz*.5,r=l+dx,f=h+dz;
    const original=covering(a.real,x,z);
    c.base=original?.o;
-   const atrium=doc.wings&&abs(x)<18.94&&abs(z)<18.94&&a.y<12.5;
+   const atrium=doc.wings&&!s&&abs(x)<18.94&&abs(z)<18.94&&a.y<12.5;
    if(n&&!original&&!doc.manual&&!atrium){
      if(s&&n>s.first)splitRect(l,h,r,f,x,z,s.W,s.D,(...v)=>slab(c,...v));
      else{
@@ -724,8 +847,10 @@ const Interior=(()=>{
      if(n+1<s.end)steps(c,s,false);
      else part(c,'step',x-(s.vertical?0:2.806),a.y-.09,z+(s.vertical?2.806:0),.56,.18,3.822,0xc2c5c6,48,true,s.vertical?HPI:0);
    }
-   const U=x+(i*2<nx-1?-1:1)*dx*.289,T=z+(j*2<nz-1?-1:1)*dz*.293;
-   if(!doc.manual&&!c.keepOpen&&!atrium&&!(n===0&&['campusTower','spawn','arch','campusTowerC'].includes(b.kind))){
+   if(s?.cab)cab(c,s);
+  const U=x+(i*2<nx-1?-1:1)*dx*(doc.store||doc.home||n&&doc.office?.418:.289),
+        T=z+(j*2<nz-1?-1:1)*dz*(doc.store||doc.home||n&&doc.office?.398:.293);
+   if(!s?.cab&&!doc.manual&&!c.keepOpen&&!atrium&&!(n===0&&['campusTower','spawn','arch','campusTowerC'].includes(b.kind))){
      let place=true;
      if(s){if(s.vertical?abs(U-x)<2.23:abs(T-z)<2.23)place=false}
      if(place&&(!a.mask||covering(a.mask,U,T,.026))&&!conflicts(doc,U,T,1.007,1.007,a.y,a.h-.38))column(c,U,T)
@@ -780,7 +905,8 @@ const Interior=(()=>{
       if(c.objects.some(o=>o.falling&&!o.dead))continue;
       for(const o of c.objects){release.add(o);cost-=o.draw.length}
       for(const g of c.keys)keys.add(g);
-      bs.add(c.doc.b);live.delete(k);
+      if(c.cab)cabs.delete(c.cab);
+   bs.add(c.doc.b);live.delete(k);
    }
    const purge=list=>{
       let h=0;for(let i=0;i<list.length;i++)if(!release.has(list[i]))list[h++]=list[i];
@@ -964,6 +1090,6 @@ const Interior=(()=>{
    return {buildings:plans.length,levels:plans.reduce((n,d)=>n+d.floors.length-1,0),kinds,
       resident:live.size,liveTypes,cost,drawn:out.mesh.count}
  }
- return {reset,draw,prime,lost,check,flush,onFall,stats}
+ return {reset,draw,prime,lost,check,flush,onFall,stats,cabs,stops,resolveStop}
 })();
 

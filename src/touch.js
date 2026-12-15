@@ -79,7 +79,7 @@ function syncLook(){
  label.hidden=!freeCursor||paused||!!director||!mouseMode;
  if(!label.hidden&&label.dataset.stopped!==String(hudPause)){
     label.dataset.stopped=String(hudPause);
-    label.innerHTML=hudPause?'<b>已暂停</b> 可操作界面，点击场景继续':'<b>鼠标已释放</b> 点击场景继续'
+    label.innerHTML=hudPause?'<div class="jumpHead"><b>已暂停　·　快速传送</b><span>点击场景或按 Esc 继续</span></div>'+travelButtons():'<b>鼠标已释放</b> 点击场景继续'
  }
 }
 function leaveLook(showCursor=true){
@@ -90,6 +90,7 @@ function leaveLook(showCursor=true){
 }
 function pauseOnHud(){
  if(gate||paused||director)return;
+ if(race?.cup)return GrandPrix.menu();
  hudPause=true;cancelInput();leaveLook();syncUI();updateSound()
 }
 function lockDenied(seq=captureSeq){
@@ -145,6 +146,7 @@ function cancelInput(){
  resetMouseDelta();
 }
 function suspendInput(){
+ Angling.release();
  cancelInput();
  if(mouseMode&&armed&&!paused&&!director)pauseOnHud();
 }
@@ -167,7 +169,7 @@ addEventListener('keydown',e=>{
  }
  pressed.add(k);quickKey(k);
 });
-addEventListener('keyup',e=>{pressed.delete(e.code);if(e.code==='KeyK')fireKey=placeLatch=false});
+addEventListener('keyup',e=>{Angling.up(e.code);pressed.delete(e.code);if(e.code==='KeyK')fireKey=placeLatch=false});
 function pan(dx,dy,swipe=false){
  if(paused||director||(!dx&&!dy))return;
  const k=(swipe?.00465:.0028)*sensitivity*(aiming?.61:1);
