@@ -18,10 +18,10 @@ function populateMetro(){
    const n=civilian(route[0][0],route[0][1],route);
    n.wave=i===4?1.1:0
  }
- addCar(-163.82,197.78,-.152,0xf97532,5,false,false).pullout=true;
+ addCar(...gp(27,2*d4Apron.axis-1414.225,678.389),d4Apron.gtYaw,0xf97532,5,false,false).pullout=true;
  addCar(-78.48,159.78,PI,0xf3cb42,1,false,true);
  const {left,right,start,step,slope}=d4Apron,u=(left+right)*.5;
- const bay=(i,style,colour)=>addCar(...gp(27,u,start+(u-left)*slope+(i+.5)*step),-atan2(1,slope),colour,style,false,false);
+ const bay=(i,style,colour)=>addCar(...gp(27,2*d4Apron.axis-u,start+(u-left)*slope+(i+.5)*step),atan2(1,slope),colour,style,false,false);
  bay(3,7,0x397d99);
  addCar(-78.54,76.4,PI,0xe4e9ec,0,false,true);
  addCar(-13.08,DZ-33.71,PI,0xcf6f3a,3,false,false);

@@ -167,7 +167,7 @@ function monsterShadows(blob){
    let w=n.radius;blob(n.x,groundAt(n.x,n.z),n.z,w*2.77,w*2.26,-n.a)
  }
 }
-function drawGear(piece,root){
+function drawGear(piece,root,inWorld=false){
  const g=guard,info=g.slot===2?nova:g.gear,c=info.color,k=info.k,lv=info.tier+1;
  const dark=0x192335,silver=0xe7eeef,black=0x0d1622;
  const body=M().multiplyMatrices(root,trs(localFrame,-.012,.081,-.104,.753,.753,.753,-.052,-.045+(g.reload>0&&g.slot===0?.65*sin(g.reload/info.reload*PI):0),-.056));
@@ -197,7 +197,7 @@ function drawGear(piece,root){
       b(dx*(h-.02),.12+dy*(h-.02),-.42,.092,.078,.064,black,false,0,0,v)
    }
    b(0,.114,-.398,.132,.129,.19,0xffd974,true,0,0,a);
-   for(let j=0;j<5;j++)b(-.067+.033*j,.188,.075,.023,.013,.052,hasNova(g)||g.trial>j*2?c:0x3a4a52,true)
+   for(let j=0;j<5;j++)b(-.067+.033*j,.188,.075,.023,.013,.052,hasNova(g)||g.trial>j*nova.cap/5?c:0x3a4a52,true)
  }else if(k==='shell'){
    for(let j=0;j<9;j++){
     const a=j*TAU/9;
@@ -246,6 +246,7 @@ function drawGear(piece,root){
    }
  }
  if(g.flash>0)b(0,.125,-len-.111,.139,.122,.202,0xffffbf,true,0,0,sim*21);
+ if(inWorld)return;
  glowHand.position.set(0,.16,-.05).applyMatrix4(body);glowHand.intensity=.018+g.flash*2;glowHand.color.setHex(c)
 }
 

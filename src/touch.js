@@ -24,7 +24,18 @@ function quickKey(k){
   case 'KeyK':if(!freeCursor){fireKey=true;useCenter()}break;
  }
 }
-function cycleCamera(){modeCam=1-modeCam;reflectDirty=true;}
+// The legacy renderer numbers street and vehicle cameras in opposite order.
+// Keep a single player preference across entering, exiting and recovery.
+let followBack=false;
+function restorePerspective(c=vehicle){
+ modeCam=c?Number(!followBack):Number(followBack);
+ reflectDirty=true
+}
+function cycleCamera(){
+ followBack=!followBack;restorePerspective();
+ if(guard)syncGuard();
+ toast(followBack?(vehicle?'已切换到跟车视角':'已切换到第三人称'):'已切换到第一人称',1.45)
+}
 function timeMode(){slow=!slow;sfx('click');$('slow').classList.toggle('active',slow);toast(slow?'慢动作 ×0.26':'正常速度')}
 function toggleFlight(){
  if(playing(guard)&&!guard.rushMode){toast('挑战中按 G 调度飞行载具');return}
@@ -32,7 +43,7 @@ function toggleFlight(){
  if(vehicle)return toast('下车后可以飞行');
  player.fly=!player.fly;player.vy=0;
  if(player.fly)player.y+=.61;
- toast(player.fly?(touchUI?'飞行 · 按住 ↑ 升高，按降下落':'飞行 · 空格上升，C 下降'):'返回地面');
+ flightNotice();
 }
 function audioToggle(){
  soundOn=!soundOn;bootSound();
@@ -41,7 +52,12 @@ function audioToggle(){
 }
 // Desktop look begins on hover. Pointer Lock, when permitted, removes screen edges.
 // UI navigation is deliberately separate; no cursor coordinates enter desktop actions.
+function flightNotice(){
+ toast(!player.fly?'已退出飞行':touchUI?'按住 ↑ 上升，按住「降」下降':'飞行中 · 空格上升，C 下降')
+}
 let freeCursor=false,mouseMode=!isTouch,armed=false,requesting=false,denied=false;
+let hudPause=false;
+let captureSeq=0,captureTimer=0,captureHint=-100;
 let lastMouse=null,edgeX=0,edgeY=0,edgeAge=0,blockEscape=-1;
 let viewChanged=false,touchPinned=false;
 function resetMouseDelta(){lastMouse=null;edgeX=edgeY=edgeAge=0}
@@ -49,32 +65,61 @@ function clearButtons(){handFire=false;aiming=false;placeLatch=false}
 function syncLook(){
  const menu=freeCursor||paused||!!director;
  canvas.classList.toggle('looking',!menu);
- $('hud').classList.toggle('playing',!menu&&mouseMode&&armed&&!touchUI);
+ const held=document.pointerLockElement===canvas;
+ $('hud').classList.toggle('playing',!menu&&mouseMode&&held&&!touchUI);
+ const guide=$('releaseGuide');
+ if(guide.dataset.captured!==String(held)){
+   guide.dataset.captured=String(held);
+   $('escapeText').textContent=held?'Esc 暂停　L 释放鼠标':'点击画面锁定鼠标';
+   guide.innerHTML=held?'<kbd>Esc</kbd> / <kbd>L</kbd> 释放鼠标':'点击画面锁定鼠标'
+ }
+ $('hud').classList.toggle('aimReady',!menu&&mouseMode&&!held&&!touchUI);
  $('cross').hidden=menu||(!guard&&!mouseMode&&!!vehicle);
- $('releaseNote').hidden=!freeCursor||paused||!!director||!mouseMode;
+ const label=$('releaseNote');
+ label.hidden=!freeCursor||paused||!!director||!mouseMode;
+ if(!label.hidden&&label.dataset.stopped!==String(hudPause)){
+    label.dataset.stopped=String(hudPause);
+    label.innerHTML=hudPause?'<b>已暂停</b> 可操作界面，点击场景继续':'<b>鼠标已释放</b> 点击场景继续'
+ }
 }
 function leaveLook(showCursor=true){
+ ++captureSeq;clearTimeout(captureTimer);requesting=false;
  freeCursor=showCursor;armed=false;resetMouseDelta();clearButtons();fireKey=false;
  if(document.pointerLockElement===canvas)document.exitPointerLock?.();
  syncLook();
 }
-function lockDenied(){
- if(!requesting||locked)return;
- requesting=false;denied=true;
+function pauseOnHud(){
+ if(gate||paused||director)return;
+ hudPause=true;cancelInput();leaveLook();syncUI();updateSound()
+}
+function lockDenied(seq=captureSeq){
+ if(seq!==captureSeq||!requesting||document.pointerLockElement===canvas)return;
+ clearTimeout(captureTimer);requesting=false;denied=true;
  if(armed&&!freeCursor&&!paused&&!director){
-   toast('移到边缘可持续转向 · L 显示鼠标',2.6);
+   syncLook();
+   if(performance.now()-captureHint>4800||captureHint<0){
+      captureHint=performance.now();
+      toast('鼠标还没锁定。再点一次画面，或按 L 释放鼠标。',3.4)
+   }
  }
 }
 function playMouse(force=false){
- if(paused||director)return;
+ if(paused||director||hudPause&&!force)return;
+ if(hudPause){hudPause=false;prev=performance.now();cancelInput();updateSound()}
  useMouseLayout();freeCursor=false;armed=true;
  resetMouseDelta();syncLook();
- if(locked||requesting||denied&&!force)return;
- requesting=true;
+ if(document.pointerLockElement===canvas||requesting)return;
+ // Closing a startup panel must never consume or permanently block the first click.
+ if(!force&&navigator.userActivation&&!navigator.userActivation.isActive)return;
+ const seq=++captureSeq;
+ requesting=true;denied=false;
+ clearTimeout(captureTimer);
+ captureTimer=setTimeout(()=>lockDenied(seq),1800);
  try{
-  if(!canvas.requestPointerLock){lockDenied();return}
-  const p=canvas.requestPointerLock();p?.catch?.(lockDenied);
- }catch{lockDenied()}
+   if(!canvas.requestPointerLock)return lockDenied(seq);
+   const p=canvas.requestPointerLock();
+   p?.catch?.(()=>lockDenied(seq))
+ }catch{lockDenied(seq)}
 }
 function lockView(){
  if(freeCursor)playMouse(true);else leaveLook();
@@ -82,7 +127,7 @@ function lockView(){
 document.addEventListener('pointerlockchange',()=>{
  const had=locked;
  locked=document.pointerLockElement===canvas;
- requesting=false;resetMouseDelta();
+ clearTimeout(captureTimer);requesting=false;resetMouseDelta();
  if(locked){
   denied=false;
   if(freeCursor||!armed||paused||director){document.exitPointerLock?.();return}
@@ -90,23 +135,24 @@ document.addEventListener('pointerlockchange',()=>{
   syncLook();
  }else if(had){
   blockEscape=performance.now()+180;
-  if(armed&&!paused&&!director)leaveLook();
+  if(armed&&!paused&&!director)pauseOnHud();
   else{clearButtons();syncLook()}
  }
 });
-document.addEventListener('pointerlockerror',lockDenied);
+document.addEventListener('pointerlockerror',()=>lockDenied(captureSeq));
 function cancelInput(){
  pressing=null;clearButtons();fireKey=false;pressed.clear();pad.x=pad.y=0;stickID=null;$('stick').classList.remove('sprinting');$('stick').firstElementChild.style.transform='';
  resetMouseDelta();
 }
 function suspendInput(){
  cancelInput();
- if(mouseMode&&armed&&!paused&&!director)leaveLook();
+ if(mouseMode&&armed&&!paused&&!director)pauseOnHud();
 }
 addEventListener('blur',suspendInput);
 addEventListener('keydown',e=>{
  if(e.altKey||e.metaKey||e.ctrlKey)return;
  const k=e.code;
+ if(hudPause&&!gate&&!['Escape','KeyL','KeyH','KeyP','KeyM','KeyI','KeyX','KeyG','KeyJ','KeyO','Tab'].includes(k)&&!/^Digit/.test(k))return;
  if(exploreKeys(e,k)||modeKey(e,k))return;
  if(paused&&!['Escape','KeyH','KeyP'].includes(k))return;
  if(paused&&e.target?.tagName==='INPUT'&&k!=='Escape')return;
@@ -116,7 +162,7 @@ addEventListener('keydown',e=>{
  if(director){endDemo();if(k==='KeyV'||k==='Escape')return}
  if(k==='Escape'&&!paused&&mouseMode){
    if(performance.now()<blockEscape)return;
-   if(freeCursor)playMouse(true);else leaveLook();
+   if(hudPause)playMouse(true);else pauseOnHud();
    return;
  }
  pressed.add(k);quickKey(k);
@@ -142,7 +188,7 @@ canvas.addEventListener('mouseenter',e=>{
  }
 });
 canvas.addEventListener('mouseleave',()=>{
- if(!locked){resetMouseDelta();if(mouseMode&&!requesting)clearButtons()}
+ if(document.pointerLockElement!==canvas&&!locked&&!requesting){resetMouseDelta();if(mouseMode)clearButtons()}
 });
 document.addEventListener('mousemove',e=>{
  if(paused||director||freeCursor||fromTouch(e)||pressing||stickID!==null)return;
@@ -183,16 +229,18 @@ function useCenter(remove=false){
 canvas.addEventListener('contextmenu',e=>e.preventDefault());
 canvas.addEventListener('mousedown',e=>{
  if(fromTouch(e)||(e.button!==0&&e.button!==2))return;
- e.preventDefault();bootSound();
+ e.preventDefault();
  if(director){endDemo();return}
  if(paused||pressing)return;
  canvas.focus({preventScroll:true});
  const resume=freeCursor;
- if(resume||!armed){
-  playMouse();
+ // A trusted mouse press can retry a previous denial or a lost lock.
+ if(resume||!armed||document.pointerLockElement!==canvas){
+  playMouse(true);
   if(!locked)lastMouse={x:e.clientX,y:e.clientY};
-  if(resume)return;
+  if(resume){bootSound();return}
  }
+ bootSound();
  if(e.button===2){
    if(tool===2&&!vehicle)useCenter(true);
    else if(vehicle&&!guard&&!vehicle.rig)greet();
@@ -296,12 +344,12 @@ function panel(view=null){
  const info=touchUI?[
  ['移动 / 转向','摇杆向上推到底加速，拖动画面转向'],['释放能力','点目标，或按右侧准星键'],['乘车 / 下车','靠近车辆按右侧上车键'],['驾驶','摇杆控制方向和前后，冲刺键加速'],['跳跃 / 飞行','轻点向上键，双击切换飞行'],['互动','招呼行人、邀请同行或按喇叭'],['修复大坝','选择木方块，点缺口补坝']
  ]:[
- ['城市地图','M 或 Tab  ·  36 处地标可前往'],['移动 / 冲刺','W A S D  ·  按住 Shift'],['转动镜头','移动鼠标即可转向  ·  方向键转向'],['显示鼠标','Esc 或 L  ·  点击场景恢复瞄准'],['瞄准与使用','左键或 K 朝准星使用  ·  右键聚焦'],['跳跃 / 飞行','空格跳跃，双击或按 Z 飞行，C 下降'],['切换能力','1 – 4 或滚轮  ·  搭建点缺口能修坝'],['拳击 / 拆除方块','F 出拳  ·  搭建时右键拆除'],['抢车 / 上下车','靠近按 E  ·  在车内按 X 切视角'],['交朋友 / 接送','G 邀请同行，车上按 G 接人或鸣笛'],['驾驶 / 手刹','W 加速，S 倒车，空格手刹，Shift 冲刺'],['环城挑战 / 实机演示','J 挑战  ·  V 演示  ·  按任意移动键接手'],['D 区 / 大坝 / 希顿','B  ·  T  ·  N'],['地图 / 载具调度','M 打开地图  ·  Y 调度载具'],['慢动作 / 视角 / 隐藏界面','Q  ·  X  ·  I'],['暂停 / 声音 / 重建','H  ·  O  ·  R']
+ ['城市地图','M 或 Tab  ·  选择要去的地标'],['移动 / 冲刺','W A S D  ·  按住 Shift'],['转动镜头','点画面锁定鼠标，移动可连续转向'],['暂停 / 释放鼠标','Esc 暂停，L 释放  ·  点击场景恢复瞄准'],['瞄准与使用','左键或 K 朝准星使用  ·  右键聚焦'],['跳跃 / 飞行','空格跳跃，双击或按 Z 飞行，C 下降'],['切换能力','1 – 4 或滚轮  ·  搭建点缺口能修坝'],['拳击 / 拆除方块','F 出拳  ·  搭建时右键拆除'],['抢车 / 上下车','靠近按 E  ·  在车内按 X 切视角'],['交朋友 / 接送','G 邀请同行，车上按 G 接人或鸣笛'],['驾驶 / 手刹','W 加速，S 倒车，空格手刹，Shift 冲刺'],['环城挑战 / 实机演示','J 挑战  ·  V 演示  ·  按任意移动键接手'],['D 区 / 大坝 / 希顿','B  ·  T  ·  N'],['地图 / 载具调度','M 打开地图  ·  Y 调度载具'],['慢动作 / 视角 / 隐藏界面','Q  ·  X  ·  I'],['暂停 / 声音 / 重建','H  ·  O  ·  R']
  ];
  $('keys').innerHTML=info.map(([a,b])=>'<div class="keyRow"><span>'+a+'</span><span>'+b+'</span></div>').join('');
  $('quests').innerHTML=tasks.map(([a,b,f],i)=>'<div class="quest '+(f()?'done':'')+'"><span><i>0'+(i+1)+'</i>'+a+'</span><b>'+(f()?'已完成':'待挑战')+'</b></div>').join('');
  $('race').innerHTML='<svg><use href="#i-car"/></svg>'+(race?'结束环城挑战':bestTime?'重跑环城挑战 · 最快 '+bestTime.toFixed(1)+' 秒':'开始环城挑战');
- $('quality').textContent=budgetTitle();$('perspective').textContent=(vehicle?['跟车','车头']:['第一人称','第三人称'])[modeCam];
+ $('quality').textContent=budgetTitle();$('perspective').textContent=(vehicle?['跟车','车内']:['第一人称','第三人称'])[modeCam];
  for(const [k,v] of [['toggleAudio',soundOn],['toggleSlow',slow],['toggleFly',player.fly],['toggleTouch',touchUI]])$(k).textContent=v?'已开启':'已关闭';
 }
 

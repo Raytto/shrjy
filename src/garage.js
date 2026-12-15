@@ -915,7 +915,7 @@ const Motor=(()=>{
     const d=(eye.x-c.x)**2+(eye.y-c.y)**2+(eye.z-c.z)**2;
     const level=lod>=0?min(2,floor(lod)):c===vehicle||d<30*30?0:d<81*81?1:2;
     pose(c);
-    const hp=(c.hullMax||c.dmg!=null)?hullRatio(c):1;
+    const hp=StreetDamage.mask(c)?1:(c.hullMax||c.dmg!=null)?hullRatio(c):1;
     const k=hp<.29?.59:hp<.53?.78:hp<.77?.915:1;
     const paint=tint(c.color??s.color,k),accent=tint(s.accent,k);
     const pieces=cache[id][level];

@@ -1,0 +1,77 @@
+// No test code is written to the shipped HTML or to src/order.txt.
+import { strict as assert } from 'node:assert';
+import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
+import { Script } from 'node:vm';
+import { build, version } from '../build.mjs';
+
+const names = ['startup', 'entrance', 'camera', 'occlusion', 'controls', 'metro', 'placement', 'street', 'structure', 'challenge', 'touch'];
+const { values, positionals } = parseArgs({
+  options: { host: {type: 'string'}, 'build-only': {type: 'boolean'} },
+  allowPositionals: true,
+});
+for (const name of positionals) assert.ok(names.includes(name), 'Unknown scenario: ' + name);
+const selected = names.filter(n => !positionals.length || positionals.includes(n));
+const local = name => fileURLToPath(new URL(name, import.meta.url));
+const host = values.host ? resolve(values.host) : local('../tools/film/previewHost.exe');
+const html = build();
+const end = /\n\}\)\(\);<\/script>/g;
+assert.equal(html.match(end)?.length, 1, 'Expected a single game closure');
+const harness = readFileSync(local('scenarios.js'), 'utf8');
+const subject = html.replace(end, suffix => '\n' + harness + suffix);
+const game = [...subject.matchAll(/<script>([\s\S]*?)<\/script>/gi)].at(-1)[1];
+new Script(game, {filename: 'regression.js'});
+console.log('Build', version(), createHash('sha256').update(html).digest('hex'));
+if (values['build-only']) {
+  console.log('Compiled test page only. No live scenarios ran.');
+} else {
+  assert.ok(existsSync(host), 'Missing previewHost.exe. See tests/README.md or use --host.');
+  const dir = mkdtempSync(join(tmpdir(), 'shrjy-test-'));
+  try {
+    writeFileSync(join(dir, 'game.html'), subject);
+    const desktop = selected.filter(name => name !== 'touch');
+    const batches = desktop.length ? [[1152,648,desktop]] : [];
+    if (selected.includes('touch')) {
+      // The film host accepts a viewport at launch. Keep each touch run isolated.
+      for (const [w,h] of [[320,520],[480,800],[540,720],[740,360]]) batches.push([w,h,['touch']]);
+    }
+    let total = 0;
+    const failures = [];
+    for (const [w,h,batch] of batches) {
+      const steps = batch.map(name => 'window.runRegression(' + JSON.stringify(name) + ')');
+      writeFileSync(join(dir, 'cases.txt'), steps.join('\n') + '\n');
+      const child = spawnSync(host, [join(dir,'game.html'), join(dir,'cases.txt'), String(w), String(h), join(dir,'profile-'+w+'-'+h)],
+        { encoding: 'utf8', windowsHide: true, timeout: 360000});
+      if (child.error) throw child.error;
+      const rows = child.stdout.trim().split(/\r?\n/).filter(Boolean);
+      if (child.status !== 0) throw Error(child.stderr || rows.slice(-3).join('\n') || 'Preview host failed');
+      const [title, ready, width, height, errors] = JSON.parse(rows.shift());
+      assert.ok(title && ready && width === w && height === h && !errors.length, 'Startup failed or wrong viewport: ' + width + 'x' + height);
+      assert.equal(rows.pop(), 'Check [[],0]', 'Page errors or unexpected resource requests');
+      // The host can exit 0 even if a JS expression threw or returned null.
+      assert.equal(rows.length, batch.length, 'Missing or extra case results');
+      for (const [i, row] of rows.entries()) {
+        const result = JSON.parse(row);
+        assert.equal(result?.name, batch[i], 'Unexpected result: ' + row.slice(0, 500));
+        if (result.failure) { failures.push(result.name + ' ' + w + 'x' + h + ': ' + result.failure); continue; }
+        assert.ok(Number.isInteger(result.checks) && result.checks > 0, result.name + ' ran no assertions');
+        total += result.checks;
+        console.log('PASS', result.name, result.checks, JSON.stringify(result.summary));
+      }
+    }
+    if (failures.length) throw Error(failures.join('\n'));
+    console.log('PASS', selected.length, 'scenarios,', total, 'checks');
+  } finally {
+    // The WebView2 GPU process may release its profile just after the host exits.
+    await rm(dir, {recursive:true, force:true, maxRetries:12, retryDelay:140}).catch(e => {
+      console.error('Profile cleanup failed:',e.code,dir);
+      process.exitCode = 1;
+    });
+  }
+}

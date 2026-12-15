@@ -12,6 +12,7 @@ function buildMetro(){
  if(typeof parkLife==='function')parkLife();MetroMap.build();Subway.index();RoadReal.dress();if(typeof LaneArt!=='undefined')LaneArt.init();
  indoorList.length=0;for(const b of parcels)if(b.kind==='royal'||b.hosts||/^软件园 D[2-7]$/.test(b.name))indoorList.push(b);
  if(typeof Streetscape!=='undefined')Streetscape.reset();if(typeof FlightPark!=='undefined')FlightPark.reset();CityAddress.reset();cityPlan=null;
+ StreetGarden.build();
 }
 function drawCityRadar(g,x,z,scale){
  for(let b of parcels){

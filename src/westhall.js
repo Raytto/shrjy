@@ -15,9 +15,9 @@ const WestHall=(()=>{
  ])civicSigns[id]=[a,b,bg,fg];
  function install(b,frame,cup,succulent,seat){
    const setup=(x,z,a=HPI)=>frame(b,x,z,a,true);
-   // Sign blades seen immediately by anyone coming through the west door.
+   // Put the service signs inside the two rooms, away from the open arcade.
    for(let s of [-1,1]){
-      const f=setup(-141.6,191.2+s*1.65,-HPI),o=f.part('trim',2.976,3.138,.718,.154,ink);
+      const f=setup(-143.595,191.2+s*5.45,s<0?0:PI),o=f.part('trim',2.976,3.138,.718,.154,ink);
       for(const a of [-1,1])f.box(o,a*1.194,3.62,0,.045,.69,.044,ink);
       f.box(o,0,2.976,0,3.13,.72,.148,ink);
       f.box(o,0,2.976,.081,3.092,.673,.042,0xffffff,s<0?538:539);

@@ -137,12 +137,18 @@ function fireGuard(x,y){
  if(!energy)hiss(k==='shell'?1400:2750,187,k==='shell'?.231:.098,.125);
  if(k==='shell')tone(141,37,.246,.21,'sine');
  const hitOne=(dir,lead,idx)=>{
-  let wall=scanRay(origin,dir,220,true);
-  if(wall.o?.type==='citizen')wall=scanRay(origin,dir,220,false);
+  const wall=scanRay(origin,dir,220,true);
   let hits=hitRay(origin,dir,wall.d,k==='shell'?.374:energy?.088:0);
   if(!hits.length&&lead&&touchUI&&!mouseMode)hits=hitRay(origin,dir,wall.d,.28);
   const front=hits[0],spot=front?front.p:wall.p;
    if(lead&&typeof catchOnRay==='function'&&catchOnRay(origin,dir,front?.d||wall.d,a,emit))return;
+   if(!front&&wall.o?.type==='citizen'){
+     if(lead)StreetDamage.knock(wall.o,dir);
+     trace(emit,spot,a.color,.095,.04);
+     return
+   }
+   const streetCar=!front&&lead&&wall.o?.type==='car'?wall.o:null;
+   if(streetCar&&(k==='rift'||k==='glaze'))StreetDamage.strike(streetCar,spot,a.hit*.733);
    if(k==='rift'){
      let pos=front?enemyCenter(front.n):spot;
      if(pos.y>127||pos.x<worldLeft||pos.x>east||pos.z<north||pos.z>south)return;
@@ -156,7 +162,7 @@ function fireGuard(x,y){
      for(let i of [-1,1]){
        const time=i>0?.64:.412;
        const P=V(p.x+i*5,p.y+19.4,p.z-i*3.31);
-       podShots.push({start:P,end:p.clone(),p:P.clone(),time,life:time,h:4.7,dmg:a.hit*bonus*.5,r:2.5+a.rank*.27,c:a.color,tgt:front?.n,lock:true})
+       podShots.push({start:P,end:p.clone(),p:P.clone(),time,life:time,h:4.7,dmg:a.hit*bonus*.5,r:2.5+a.rank*.27,c:a.color,tgt:front?.n,lock:true,streetCar})
      }
      trace(emit,p,a.color,.105,.028);ring(p,5.92,0xffac36,.54);tone(1478,656,.41,.069);return
    }
@@ -173,7 +179,7 @@ function fireGuard(x,y){
   if(k==='shell'){
     if(!front&&!wall.o&&dir.y<-.006&&origin.y>0)spot.copy(origin).addScaledVector(dir,min(195,-origin.y/dir.y));
     const time=clamp(origin.distanceTo(spot)/82,.17,.87);
-    podShots.push({start:emit,end:spot.clone(),p:emit.clone(),time,life:time,h:min(12,2.5+time*7),dmg:a.hit*bonus,r:3.85+a.tier*.644+(g.rushMode?2.25:0),c:a.color,tgt:front?.n});
+    podShots.push({start:emit,end:spot.clone(),p:emit.clone(),time,life:time,h:min(12,2.5+time*7),dmg:a.hit*bonus,r:3.85+a.tier*.644+(g.rushMode?2.25:0),c:a.color,tgt:front?.n,streetCar});
     return
   }
   let end=spot;
@@ -204,7 +210,7 @@ function fireGuard(x,y){
   }else if(wall.o&&lead){
     const c=wall.o;
     if(c.type==='car'){
-      hitCar(c,a.hit*.733)
+      StreetDamage.strike(c,spot,a.hit*.733)
     }else{
      const tierForce=.17*a.crowns*(1+.17*a.crowns),r=(k==='bolt'?1.38:energy?.482:k==='fan'?1.43:.54)+tierForce+(g.rushMode?.83:0);
      const count=(r<1.06&&k!=='storm'||k==='pulse'&&!g.rushMode)?smallHit(c,spot,r):strain(spot,k==='storm'&&g.shots%5===0?r+1.49:r,3.6,true);
@@ -242,6 +248,8 @@ function battleEffects(t){
    const m=podShots[j];m.life-=t;
    if(m.lock&&m.tgt&&!m.tgt.dead)m.end.lerp(enemyCenter(m.tgt),min(1,t*16));
    if(m.life<=0){
+     if(m.streetCar&&!m.streetCar.dead&&blip(m.end,m.streetCar)<m.streetCar.def.d*.5+.41)
+       StreetDamage.strike(m.streetCar,m.end,m.dmg,true);
      if(m.heavy){detonate(m.end,m.r*.938,13.1);ring(m.end,m.r*2.21,0x52deff,.47)}
      blastAt(m.end,m.dmg,m.r,m.c,m.heavy?'pulse':'shell',m.tgt&&!m.tgt.dead&&blip(m.end,m.tgt)<m.r+m.tgt.radius?m.tgt:null);
      podShots.splice(j,1);continue
@@ -282,7 +290,7 @@ function hurtPeople(x,z,r,amount){
   else {n.panic=2.45;n.wave=0}
  }
  for(const c of cars)if(c!==vehicle&&!c.dead&&hypot(c.x-x,c.z-z)<r+1.43){
-  hitCar(c,amount*1.22)
+  StreetDamage.strike(c,V(x,c.y+c.def.h*.49,z),amount*1.22)
  }
 }
 function bystanders(t){

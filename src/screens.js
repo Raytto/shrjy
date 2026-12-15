@@ -2,7 +2,7 @@ function openMenu(){
  if(!guard)return;
  const g=guard;
  const rows=touchUI?[['移动与瞄准','向上推过摇杆边缘加速，拖动转向，按住准星攻击'],['快捷栏','点击切换，最右侧背包可装备道具'],['建造','选木块后点拆除，选楼或车可旋转，点准星放置'],['支援站','点调度选择载具，右侧按钮离开'],['飞行','用摇杆前进转向，↑ / 降 控制高度']]:[
-  ['M / J','城市地图、主动挑战下一轮'],['WASD / Shift','移动、驾驶与加速'],['鼠标 / 左键 / 右键','移动转向、攻击、聚焦'],['1 – 0 / I','切换快捷栏工具、打开背包'],['F / E / G / Y','上下车、互动、调度、接人或鸣笛'],['Q / R / Z','震退、装填或旋转、漫游飞行'],['空格 / C / X','跳跃或上升、下降、切视角'],['B / T / N','D 区、大坝、外港'],['Esc 或 L / H','释放鼠标、暂停或继续'],['U / F3','城市计时赛、性能面板']
+  ['M / J','城市地图、主动挑战下一轮'],['WASD / Shift','移动、驾驶与加速'],['X','切换第一、第三人称，上下车沿用所选视角'],['Esc / L','Esc 暂停并释放鼠标，L 只释放鼠标'],['鼠标 / 左键 / 右键','移动转向、攻击、聚焦'],['1 – 0 / I','切换快捷栏工具、打开背包'],['F / E / G / Y','上下车、互动、调度、接人或鸣笛'],['Q / R / Z','震退、装填或旋转、漫游飞行'],['空格 / C / X','跳跃或上升、下降、切视角'],['B / T / N','D 区、大坝、外港'],['Esc 或 L / H','释放鼠标、暂停或继续'],['U / F3','城市计时赛、性能面板']
  ];
  const key=(c)=>touchUI?'':'<kbd>'+c+'</kbd>';
  const shortcut=(action,name,k)=>'<button data-go="'+action+'">'+name+(k?key(k):'')+'</button>';
@@ -41,7 +41,7 @@ function movePoint(i){
    for(let c of cars)if(!c.dead&&blip(c,player)<2.21)c.stop=.75
  }
  if(g.phase==='alarm')g.bossPos=championSpot(g.activeChampion,vehicle||player);
- g.tripCD=playing(g)&&!g.rushMode?8:0;g.safe=max(1.64,g.safe);cool=.14;if(g.slot!==2)g.slot=0;tool=modeCam=0;lastArrival=i===0?0:i===1?17:18;RouteLine.reset();atlasTime=-9;syncUI();viewCamera(.05);
+ g.tripCD=playing(g)&&!g.rushMode?8:0;g.safe=max(1.64,g.safe);cool=.14;if(g.slot!==2)g.slot=0;tool=0;restorePerspective(null);lastArrival=i===0?0:i===1?17:18;RouteLine.reset();atlasTime=-9;syncUI();viewCamera(.05);
  toast(i===0?'软件园 D 区':i===2?portAdvice(g,port):touchUI?'都江堰 · 点木方块补坝':'都江堰 · 按 2 选木方块补坝')
 }
 function advanceGuard(){
@@ -106,6 +106,7 @@ function modeKey(e,k){
    else if(gate==='fleet'&&k==='Digit5')deploy(4);
    else if(gate==='fleet'&&num)deploy(num-1);
    else if(gate==='result'&&enter){if(guard.ended==='won')again();else rescuePlayer()}
+   else if(gate==='pause'&&(k==='KeyH'||k==='KeyP'))resumeGame();
    else if((k==='Escape'||k==='KeyH'||k==='KeyP'||k==='KeyG'&&gate==='fleet')&&['pause','fleet','ask','pack','race','desk','parkLift'].includes(gate))closeSheet()
   }
   if(!e.metaKey&&!e.ctrlKey)e.preventDefault();return true
@@ -136,7 +137,7 @@ $('sheet').addEventListener('click',e=>{
  else if(action==='race-menu')startRace();
  else if(action==='race-retry')recoverRace();
  else if(action==='race-out'){endRace();closeSheet()}
- else if(action==='resume')closeSheet();
+ else if(action==='resume'){if(gate==='pause'||gate==='ask'||gate==='race'&&race)resumeGame();else closeSheet()}
  else if(action==='again')again();
  else if(action==='endless'){again();acceptChallenge()}
  else if(action==='bag')openBag();
@@ -163,4 +164,6 @@ bind('summon',openFleet);bind('swapBuild',()=>{
  if(touchUI&&isPlacing(guard)){magKey();return}
  beltPick(guard.slot===1?0:1)
 });bind('equipment',()=>isPlacing(guard)||guard.slot===0?magKey():beltPick(0));
+bind('learn',acceptChallenge);
+bind('switchGuide',()=>beltPick(0));
 bind('push',pulseGuard);bind('nextWave',()=>{if(freeCursor)playMouse();acceptChallenge()});bind('respond',toNextSite);

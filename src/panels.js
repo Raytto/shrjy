@@ -10,8 +10,12 @@ const badges={
  jet:'<path d="M5 11L28 21L39 20L24 4H34L58 20Q73 21 78 26Q74 30 58 32L34 48H24L39 32L28 31L5 41L10 27Z"/><path class="cut" d="M57 26H69M10 26H38"/>'
 };
 function glyph(k){return '<svg class="glyph" viewBox="0 0 82 52" aria-hidden="true">'+badges[k]+'</svg>'}
+let sheetWasReleased=false;
 function openSheet(name,markup){
- if(!gate&&name!=='home')hasControl=armed&&!freeCursor;
+ if(!gate&&name!=='home'){
+   hasControl=armed&&!freeCursor;
+   sheetWasReleased=freeCursor
+ }
  gate=name;paused=name!=='home';
  cancelInput();leaveLook(false);$('sheet').className=name;$('sheet').hidden=false;
  $('sheet').innerHTML=markup;$('sheet').scrollTop=0;
@@ -22,8 +26,14 @@ function closeSheet(force=false){
 
  gate='';paused=false;$('sheet').hidden=true;$('sheet').innerHTML='';
  cancelInput();canvas.focus({preventScroll:true});syncUI();
- if((force||hasControl)&&!touchUI&&mouseMode)playMouse();
- hasControl=false;prev=performance.now();updateSound()
+ if(hudPause||sheetWasReleased&&!force)leaveLook();
+ else if((force||hasControl)&&!touchUI&&mouseMode)playMouse();
+ hasControl=sheetWasReleased=false;prev=performance.now();updateSound()
+}
+function resumeGame(){
+ // Only the explicit Continue action resumes a HUD pause. Returning from a
+ // nested inventory, map or lift keeps the cursor available for UI controls.
+ hudPause=false;closeSheet(true)
 }
 function homeScreen(){
  openSheet('home','<div class="brandHome"><svg><use href="#i-wave"/></svg>PARK GUARDIANS <small>成都</small></div>'+
@@ -32,7 +42,7 @@ function homeScreen(){
  '<div class="chooseDifficulty">'+levels.map((a,i)=>'<button data-go="diff'+i+'" class="'+(difficulty===i?'picked':'')+'" aria-pressed="'+(difficulty===i)+'">'+a.title+'</button>').join('')+'</div>'+
  '<button class="launch" data-go="start"><svg><use href="#i-play"/></svg>进入街区 <small>ENTER</small></button>'+
  '<div class="otherModes"><button data-go="sea">'+glyph('boat')+'海上漫游</button><button data-go="boost"><svg><use href="#i-cube"/></svg>火力全开</button></div></div>'+
- '<div class="issueFoot">D 区出发　 /　 初始 10 发重炮　 ·　 拾取首领箱解锁无限版</div>'+
+ '<div class="issueFoot">D 区出发　 /　 初始 '+nova.cap+' 发重炮　 ·　 拾取首领箱解锁无限版</div>'+
  '<div class="monsterTag"><i></i> 终局之战 <strong>烬羽 · 天龙</strong></div>')
 }
 function upgradeScreen(){

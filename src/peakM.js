@@ -156,6 +156,7 @@ const Peak=(()=>{
     if(i>=mx&&typeof riverBed==='function'){
       h=minimum=riverBed(x,z);
       if(h< -1.3){kind=10;shores[chunkID(i,j)]=1}
+      if(EastCourt.inside(x,z)){h=minimum=-4.676;kind=EARTH;shores[chunkID(i,j)]=1}
     }
     if(i<mx){
       const id=i+j*row,v=[id,id+row,id+row+1,id+1],near=sqrt(min(...v.map(q=>dr[q]))),rs=hypot(x-summit.x,z-summit.z);

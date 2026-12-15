@@ -101,7 +101,7 @@ function windowLoad(fps,p90,cost,stalls,dt,cap){
 }
 function budgetTick(raw,ms){
  const q=budget;
- if(document.hidden||paused||capturing||gate||viewer||director||raw<=0||raw>850){
+ if(document.hidden||paused||hudPause||capturing||gate||viewer||director||raw<=0||raw>850){
    q.n=q.total=0;q.skip=max(q.skip,.439);return
  }
  if(q.skip>0){q.skip-=raw*.001;return}

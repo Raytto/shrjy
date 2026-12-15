@@ -57,9 +57,13 @@ function syncBelt(g){
  const guide=!race&&g.trialGuide&&!hasNova(g)&&g.phase==='ready'&&!g.free;
  $('learn').hidden=!guide;
  $('battle').classList.toggle('calm',g.phase==='ready');
- if(guide){
-   $('rest').hidden=false;
-   if(!$('learn').innerHTML)$('learn').innerHTML='<i>↑</i><span>重炮试用已结束<br>击败蛛后，解锁无限版</span>'
+ if(guide)$('rest').hidden=false;
+ const needSwitch=!!g.switchGuide&&!hasNova(g)&&!g.free&&!vehicle&&!isPlacing(g);
+ $('switchGuide').hidden=!needSwitch;
+ if(needSwitch){
+   $('switchKey').hidden=touchUI;
+   const name=g.path==='pulse'?'普通手枪':g.gear.name;
+   put('switchTip',(touchUI?'点这里换成':'点击或按 1，换成')+'无限子弹的'+name);
  }
 }
 $('belt').onclick=e=>{
@@ -73,7 +77,7 @@ function toolReadout(g){
  put('kitName',(g.slot===0?'Lv.'+g.gear.rank+'  ':g.slot===2&&hasNova(g)?'Lv.'+novaRank(g)+'  ':'')+name);
  put('ammo',primary&&g.reload>0?g.reload.toFixed(1)+'s':n);
  put('clipMax',' '+label);
- fillID('roundFill',primary?(g.reload>0?1-g.reload/g.gear.reload:g.clip/g.gear.cap):g.slot===2?(g.novaTime>0?1-g.novaTime/.79:hasNova(g)?1:g.trial/10):1);
+ fillID('roundFill',primary?(g.reload>0?1-g.reload/g.gear.reload:g.clip/g.gear.cap):g.slot===2?(g.novaTime>0?1-g.novaTime/.79:hasNova(g)?1:g.trial/nova.cap):1);
  const tag=$('toolTag');
  tag.hidden=!(g.newTool>0)||touchUI&&now<until;if(g.newTool>0){put('toolTag',name);tag.style.color=color}
  $('equipment').title=isPlacing(g)?'旋转放置角度':g.slot===0?'装填 R':'切回常规武器';
@@ -89,7 +93,7 @@ function airReturnLine(c,g){
   return (touchUI?'首领':'飞回战区')+'  '+km+'　'+side+(touchUI||deg<10?'':right?'  D':'  A')
 }
 function promptText(g,def){
- if(freeCursor)return '鼠标已释放　点击画面继续';
+ if(freeCursor)return hudPause?'游戏已暂停　点击画面继续':'鼠标已释放　点击画面继续';
  if(!vehicle&&nearCar?.wyrm)return touchUI?'点骑乘 · 烬羽':'F 骑乘天龙 · 烬羽';
  if(vehicle?.wyrm)return airReturnLine(vehicle,g)||(touchUI?' ↑ 上升　降 俯冲　按住攻击喷火':'WASD 飞行　空格 / C 升降　左键喷火　F 落地');
  if(inBreak(player))return touchUI?'按住 ↑ 蹬墙出坑　摇杆选择方向':'按住空格蹬墙出坑　WASD 选择落点';
@@ -109,7 +113,7 @@ function promptText(g,def){
        if(hypot(player.x+2300,player.z+1383)<21&&g.slot===2)return touchUI?'转身远眺城市':'转身远眺城市　Z 自由飞行'
     }
  }
- if(g.slot===2&&g.trialGuide&&!hasNova(g))return touchUI?'点击上方挑战按钮':'按 J 挑战蛛后　或按 1 切回手枪';
+ if(g.switchGuide&&!hasNova(g)&&!vehicle&&!isPlacing(g))return '';
  if(vehicle){
     const rejoin=airReturnLine(vehicle,g);if(rejoin)return rejoin;
     if(!vehicle.rig&&vehicle.passenger)return vehicle.passenger.name+(vehicle.trip>=12?' · 到站　F 下车送达':' · 再开 '+ceil(12-vehicle.trip)+' 米');
@@ -119,11 +123,11 @@ function promptText(g,def){
  }
  if(g.phase==='loot'&&!g.gem)return '靠近金箱挑选新装备　稍后会自动拾取';
  if(player.swim&&!isPlacing(g))return touchUI?'按降潜水　↑ 上浮　鲜鱼可回血':tide.value.x>.1?'空格上浮　C 下潜　命中鱼群可回血':'按 C 潜水　空格跃出水面　鲜鱼可回血';
- if(isPlacing(g))return g.placeHint||(touchUI?'对准空地放置，可点旋转':'对准空地放置　R 旋转');
+ if(isPlacing(g))return g.placeHint||(touchUI?'对准落点，可点旋转':'准星选择落点　R 旋转');
  if(g.slot===1)return touchUI?'点按叠放木块，或对准大坝缺口补坝':'木方块　左键搭建或补坝　右键拆除';
  if(g.slot===3)return touchUI?'点准星制造漩涡，再次点击抛出碎片':'左键制造漩涡　聚拢并抛开周围碎块';
  if(g.slot===4)return touchUI?'点击攻击 · 再点第五格切换拳头和练习刀':g.blade?'点击挥刀　再按 5 切换拳头':'点击出拳　再按 5 切换练习刀';
- if(g.slot===2&&g.trial===10&&!hasNova(g)&&!playing(g)&&g.time<12&&hypot(player.x-courtStart.x,player.z-courtStart.z)<4.6){
+ if(g.slot===2&&g.trial===nova.cap&&!hasNova(g)&&!playing(g)&&g.time<12&&hypot(player.x-courtStart.x,player.z-courtStart.z)<4.6){
     if(touchUI)return '点准星试射重炮 · 左摇杆走进 D4';
     return nearCar?'左键试射重炮　W 进楼　F 上车':'左键试射重炮　1 切换手枪'
  }
@@ -164,7 +168,7 @@ function openBag(tab=guard?.bagTab||0){
  }else if(tab===1){
    row('木方块','block','边长 1 米 · 可叠放、拆除、补坝','∞','#efb56c','slot-1',g.slot===1);
    row('皇庭国际中心','crown','41 层 · 高 208 米 · 可进楼与拆除','∞','#ffca6e','slot-5',g.slot===5);
-   row('去滨河空地','blueprint','到达后已选皇庭，点击即可放置','→','#84ead4','site-32',false,!!vehicle||playing(g));
+   row('去滨河空地','blueprint','到达后已对准空地，可旋转放置','→','#84ead4','site-32',false,!!vehicle||playing(g));
  }else{
    for(let i=4;i<18;i++){
      const n=g.rushMode||i===4?'∞':g.stock[i];

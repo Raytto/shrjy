@@ -496,3 +496,124 @@
 @media(max-width:1120px),(orientation:portrait){#gameVersion{left:auto;right:2px;top:calc(100% + 2px);font-size:9px}}
 #battle.handheld #gameVersion{top:100%;right:1px;left:auto;font-size:9px}
 
+
+/* The two notices remain independently actionable. The reticle stays clear. */
+#hud.combat.aimReady~#battle #escapeText{display:block;color:#e9eff5}
+#hud.aimReady #releaseGuide{display:flex;font-size:11px;color:#e9eff5}
+@media(max-width:840px),(max-height:500px){#hud.aimReady #releaseGuide{display:none}}
+#battle #rest #learn,#battle #switchGuide{
+ position:fixed;z-index:24;display:flex;align-items:center;justify-content:center;
+ gap:14px;width:max-content;max-width:94vw;min-height:0;padding:10px 18px;
+ color:#fff6df;background:linear-gradient(115deg,#201a14f7,#142132f5);
+ border:1px solid #ffa63b;border-radius:10px;box-shadow:0 5px 16px #08112266;
+ cursor:pointer;pointer-events:auto;white-space:normal;text-align:left;
+ font:700 clamp(13px,1.12vw,16px)/1.45 "Microsoft YaHei",sans-serif;letter-spacing:0
+}
+#battle #rest #learn{left:50%;top:calc(clamp(10px,1.85vh,20px) + 47px);transform:translateX(-50%)}
+#battle #switchGuide{left:50%;bottom:calc(var(--beltBase) + var(--beltSize) + 25px);transform:translateX(-50%);
+ background:linear-gradient(115deg,#092938f7,#102239f5);border-color:#70ecdb;color:#defbff}
+#battle #rest #learn strong,#battle #switchGuide strong{display:block;font-size:1.18em;color:#ffc956}
+#battle #switchGuide strong{color:#83f3da}
+#battle #switchGuide kbd{background:#79efd6;color:#082b37;font:900 21px/31px var(--num);min-width:32px;text-align:center;border-radius:6px;box-shadow:0 3px #319681}
+#battle #rest #learn i{font-size:31px}
+#battle #rest #learn:hover,#battle #switchGuide:hover{filter:brightness(1.18)}
+#battle #rest:has(#learn:not([hidden])) #nextWave{background:#ff9d34;line-height:37px;box-shadow:0 0 0 3px #ffae3b66,0 3px 10px #14233088;font-size:17px}
+#battle:has(#rest:not([hidden]) #learn:not([hidden])) #impactStrip{top:calc(clamp(10px,1.85vh,20px) + 132px)}
+#battle:has(#switchGuide:not([hidden])) :is(#promptBar,#toolTag,#centerTip,#legendHint){visibility:hidden}
+#battle:has(#switchGuide:not([hidden])) #belt [data-slot="0"]{box-shadow:0 0 0 2px #6df7dc,0 0 14px #6df7dca8}
+@media(max-width:900px),(max-height:560px){
+ #battle #rest #learn,#battle #switchGuide{padding:6px 12px;gap:8px;font-size:12px;line-height:1.35}
+ #battle #rest:has(#learn:not([hidden])) #nextWave{font-size:14px;line-height:28px}
+ #battle #rest #learn{top:46px}
+ #battle #switchGuide{bottom:calc(var(--beltBase) + var(--beltSize) + 16px)}
+ #battle:has(#rest:not([hidden]) #learn:not([hidden])) #impactStrip{display:none}
+}
+@media(max-width:640px){#battle #rest #learn{top:94px}}
+@media(max-height:430px){#battle #rest #learn,#battle #switchGuide{font-size:11px;padding:5px 9px}}
+@media(max-width:540px) and (orientation:portrait) and (max-height:569px){
+ #hud.combat.touch #mobile #mobTalk{right:calc(var(--s) + 73px);bottom:calc(var(--s) + 62px)}
+ #hud.combat.touch #mobile #descend{right:calc(var(--s) + 127px);bottom:calc(var(--s) + 62px)}
+}
+@media(prefers-reduced-motion:reduce){#battle #learn i{animation:none}}
+@media(min-width:720px){#battle.onFootFollow:not(.handheld) #centerTip{top:28%}}
+@media(max-width:540px) and (orientation:portrait){
+ #hud.combat.touch #mobile{position:absolute;left:0;right:0;bottom:168px}
+ /* Keep both thumbs clear of the ammo reminder and keep the build action reachable. */
+ #battle.handheld #switchGuide{bottom:154px}
+ body:has(#battle.handheld #switchGuide:not([hidden])) #hud.touch.combat #mobile{bottom:199px}
+ #battle.handheld:not(.driving) #centerTip{top:34%;max-width:76vw;white-space:normal;transform:translate(-50%,-50%)}
+}
+
+/* Keep the reticle, challenge, camera switch and pause actions apart. */
+#battle #camToggle{white-space:nowrap;min-width:56px}
+#hud:has(#releaseNote:not([hidden]))~#battle :is(#centerTip,#promptBar){visibility:hidden}
+#hud #releaseNote{pointer-events:none}
+@media(min-width:641px) and (max-width:930px){
+ #battle #raidNav{gap:4px}
+ #battle #raidNav button{padding-inline:9px}
+ #battle #raidNav #clock #record{display:none}
+ #battle #camToggle{font-size:12px}
+}
+@media(min-width:641px) and (max-width:828px){
+ #battle #clock #cityTime{display:none}
+ #battle #clock #runTime{border-left:0;padding-left:0}
+}
+@media(max-width:714px){#battle #raidNav #clock{display:none}}
+@media(max-width:560px){
+ #battle #rest #nextWave{top:70px}
+ #battle #rest #learn{top:105px}
+ #battle #raidNav{gap:3px}
+ #battle #raidNav button{font-size:11px;padding-inline:7px;min-width:26px}
+}
+@media(max-width:360px){
+ #battle #raidNav #modeButton{display:none}
+ #battle #waveBadge{max-width:43vw}
+}
+#battle .waveIcon{background:none}
+#battle .waveIcon svg{width:100%;height:100%}
+/* A staged game frame. Keep the dragon, rider and horizon clear of the title. */
+#splash{
+ position:fixed;inset:0;display:flex;flex-direction:row;align-items:flex-end;justify-content:flex-start;
+ isolation:isolate;padding:0 0 max(7.3vh,env(safe-area-inset-bottom)) max(5.5vw,env(safe-area-inset-left));
+ background:#152030;line-height:1.4;color:#f4f7fb
+}
+#splash:before,#splash:after{content:'';position:absolute;inset:0;z-index:-1}
+#splash:before{background:url("__PARK_VISTA__") center 34% / cover no-repeat}
+#splash:after{
+ background:linear-gradient(24deg,#071126f7 0%,#081428d9 16%,#0a142982 31%,transparent 57%),
+ linear-gradient(0deg,#070c19a1,transparent 26%)
+}
+#splash .loadWrap{width:clamp(330px,34vw,575px);max-width:89vw;text-align:left}
+#splash .loadMark{display:flex;justify-content:flex-start;gap:clamp(12px,1.25vw,23px);margin-bottom:clamp(18px,3.85vh,44px)}
+#splash .loadMark svg{flex:none;width:clamp(49px,5.55vw,98px);height:auto;aspect-ratio:1;filter:drop-shadow(0 4px 8px #040a1866)}
+#splash .loadMark b{font-size:clamp(32px,3.65vw,68px);letter-spacing:.026em;line-height:1.15;white-space:nowrap;text-shadow:0 3px 10px #040a1887}
+#splash .loadMark em{display:block;white-space:nowrap;color:#ffd448;font-size:clamp(10px,.94vw,18px);letter-spacing:.37em;margin:6px 0 0 3px}
+#splash .releaseLine{display:flex;gap:10px;align-items:center;margin-bottom:10px;line-height:1.35;font-weight:700;font-size:clamp(12px,.98vw,17px)}
+#loadVersion{display:inline-block;padding:2px 7px;border-radius:4px;border:1px solid #d6e5fb66;color:white;background:#0c172c99;letter-spacing:.045em;font:700 12px/1.35 var(--num)}
+#updating{color:#ffd74b}
+#loadTrack{height:7px;background:#abbcce47;border-radius:2px}
+#loadTrack i{background:linear-gradient(90deg,#ffb22c,#ffe76e)}
+#splash .loadInfo{margin-top:9px;align-items:flex-start}
+#loading{color:#f5f7fd;font-size:clamp(13px,1vw,17px);line-height:1.45}
+#loadPct{line-height:1.15;font-size:clamp(15px,1.22vw,22px)}
+#splash .loadCredit{display:block;margin-top:clamp(8px,1.55vh,21px);font:500 clamp(10px,.79vw,14px)/1.4 Arial,"Microsoft YaHei",sans-serif;color:#e1ebf2d9;letter-spacing:.035em;text-shadow:0 1px 4px #020813a8}
+#splash #mobileTip{font-size:12px;margin:10px 0 0;color:#e0e8f5}
+@media(orientation:portrait){
+ #splash{padding-left:6vw;padding-bottom:max(8vh,env(safe-area-inset-bottom))}
+ #splash:before{background-position:52% 11%}
+ #splash:after{background:linear-gradient(0deg,#060e23fc 0%,#071024ec 17%,#071125b3 30%,transparent 60%)}
+ #splash .loadWrap{width:88vw}
+ #splash .loadMark b{font-size:clamp(29px,8.6vw,55px)}
+ #splash .loadMark svg{width:clamp(47px,14vw,89px)}
+}
+@media(max-height:500px){
+ #splash{padding-bottom:6vh}
+ #splash .loadWrap{width:clamp(270px,41vw,380px)}
+ #splash .loadMark{margin-bottom:13px}
+ #splash .loadMark b{font-size:30px}
+ #splash .loadMark svg{width:49px}
+ #splash .loadMark em{font-size:9px;margin-top:1px}
+ #splash #mobileTip{font-size:10px;margin-top:5px}
+ #splash .releaseLine{margin-bottom:7px}
+}
+@media(prefers-reduced-motion:reduce){#loadTrack i{transition:none}#loadTrack i:after{animation:none}}

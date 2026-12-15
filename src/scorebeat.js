@@ -367,7 +367,7 @@ const ParkRadio=(()=>{
    if(!(k in heads))heads[k]=0
  }
  function amp(){
-   if(!pref||!soundOn||paused||(!guard&&!director)||gate==='home')return 0;
+   if(!pref||!soundOn||paused||hudPause||(!guard&&!director)||gate==='home')return 0;
    const cut=shaking>.108?.47:shaking>.062?.71:cascades.length?.77:1;
    return cut*pref*.0103*(vehicle?1.07:1)*(slow?.598:1)
  }

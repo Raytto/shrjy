@@ -1,0 +1,32 @@
+[Unit]
+Description=Shouhu Ruanjianyuan | game entry and metrics
+After=network.target
+[Service]
+Type=simple
+DynamicUser=true
+User=shrjy
+StateDirectory=shrjy
+StateDirectoryMode=0700
+UMask=0077
+WorkingDirectory=@SITE_ROOT@/current
+ExecStart=/usr/bin/python3 -I -B -u service/visits.py
+Environment=PORT=37864
+Restart=on-failure
+RestartSec=4
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectControlGroups=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+PrivateDevices=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_UNIX AF_INET
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryMax=180M
+TasksMax=12
+[Install]
+WantedBy=multi-user.target
+

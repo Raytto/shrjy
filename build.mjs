@@ -31,9 +31,16 @@ export function build() {
       names.some(key => !/^[a-zA-Z][a-zA-Z_0-9]*$/.test(key))) {
     throw new Error('Invalid or duplicated source name in src/order.txt');
   }
+  const icon = read('hosting/icons/dragon.svg').trim();
+  const badge = icon.slice(icon.indexOf('>') + 1, icon.lastIndexOf('</svg>'));
+  const vista = readFileSync(new URL('src/loading.webp', import.meta.url));
   const sections = new Map([
+    ['__PARK_ICON__', 'data:image/svg+xml,' + encodeURIComponent(icon)],
     ['/*styles*/', source('styles.css') + '\n' + source('new.css')],
     ['/*layout*/', insert(source('layout.html'), '__PARK_VERSION__', version())],
+    ['__PARK_BADGE__', badge],
+    ['__PARK_VISTA__', 'data:image/webp;base64,' + vista.toString('base64')],
+    ['__SPLASH_VERSION__', version()],
     ['/*boot*/', source('boot.js')],
     ['__THREE_LICENSE__', read('vendor/three.LICENSE')],
     ['/*three*/', read('vendor/three.min.js')],

@@ -5,7 +5,7 @@ let jumps=0,lastJump=-10,grace=0,footstep=0,vanish=0,rush=0,lastCrash=-10,notice
 function initPlayer(){
  player={...courtStart,y:.012,step:0,swim:false,speed:0,vy:0,vx:0,vz:0,ground:true,fly:false,
  skin:0xe9a169,palette:0xffae22,pants:0x263a51,hair:0x202530,variant:3,down:0,tilt:0,strike:0,id:42,wave:0,panic:0};
- grace=0;footstep=0;vehicle=null;modeCam=0;lastJump=lastCrash=lastHorn=-10;stun=0;rush=0;jumps=0;lookFree=0;
+ grace=0;footstep=0;vehicle=null;hudPause=false;restorePerspective(null);lastJump=lastCrash=lastHorn=-10;stun=0;rush=0;jumps=0;lookFree=0;
 }
 const terrainSolid={type:'rock',terrain:true,solid:true,color:0x8a7865};
 function obAt(x,y,z,r=.32,h=1.72,step=.39){
@@ -24,6 +24,11 @@ function obAt(x,y,z,r=.32,h=1.72,step=.39){
  }
  region(x,z,r+.2,o=>{
   if(found||!o.solid||o.type==='pave'||o.deck&&y>=o.top-1.25||o.y+o.h*.5<y+step||o.y-o.h*.5>y+h-.04)return;
+  if(o.ow){
+    const [u,v]=planGap(o,x,z);
+    if(u*u+v*v<r*r)found=o;
+    return
+  }
   const dx=max(0,abs(x-o.x)-o.w*.5),dz=max(0,abs(z-o.z)-o.d*.5);
   if(dx*dx+dz*dz<r*r)found=o;
  });
@@ -34,8 +39,17 @@ function floorAt(x,y,z,r=.29){
  region(x,z,r+.11,o=>{
   if(o.type==='pave'||!o.solid)return;
   if(o.deck)return;let a=o.y+o.h*.5;
-  if(a<=top||a>y+.472)return;
-  if(abs(x-o.x)<o.w*.5+r&&abs(z-o.z)<o.d*.5+r)top=a;
+  if((a<=top&&!o.cover)||a>y+.472)return;
+  if(o.ow){
+    const [u,v]=planGap(o,x,z);
+    if(u*u+v*v<=r*r){
+       top=max(top,a);
+       if(o.cover){
+         const c=o.cover,X=x-c.x,Z=z-c.z;
+         if(c.top<=y+.472&&abs(X*o.oc-Z*o.os)<c.w*.5+r&&abs(X*o.os+Z*o.oc)<c.d*.5+r)top=max(top,c.top)
+       }
+    }
+  }else if(abs(x-o.x)<o.w*.5+r&&abs(z-o.z)<o.d*.5+r)top=a;
  });let b=bridgeTop(x,z,y+.61);return b>0&&b<y+.61?max(top,b):top;
 }
 function cross(o,dx,dz,r=.319,h=1.7){
@@ -61,7 +75,7 @@ function cross(o,dx,dz,r=.319,h=1.7){
 // and input speed intact, ending the assist as soon as the hub is cleared.
 function parkDoorStride(o,dx,dz){
  const v=hypot(dx,dz);
- if(o.swim||v<.0002||abs(o.y)>.48||o.x< -151||o.x> -84||o.z< -100||o.z>195){
+ if(o.swim||v<.0002||abs(o.y)>.48||o.x< -151||o.x> -84||o.z< -100||o.z>196.12){
     o.doorPass=null;return cross(o,dx,dz)
  }
  for(const d of parkEstate.spinners){
@@ -92,7 +106,7 @@ function jump(){
  if(vehicle||paused)return;
  if(player.stool)standUp(true);
  if(player.swim&&player.y<currentAt(player.x,player.z).h-1.19){player.vy=3.83;player.depth=null;lastJump=-1;return}
- if((!guard||!playing(guard))&&now-lastJump<.335){player.fly=!player.fly;player.vy=0;toast(player.fly?'飞行中 · 空格升高，C 降低':'返回地面');lastJump=-2;sfx('click');return}
+ if((!guard||!playing(guard))&&now-lastJump<.335){player.fly=!player.fly;player.vy=0;flightNotice();lastJump=-2;sfx('click');return}
  lastJump=now;if(player.fly)return;
  if(player.ground||player.swim||grace>0){
    sfx('jump');player.vy=player.swim?6.86:7.85;
@@ -117,6 +131,7 @@ function controlHero(t){
  const o=player;
  o.strike=max(0,o.strike-t);o.wave=max(0,o.wave-t);punchTime=max(0,punchTime-t);waveTime=max(0,waveTime-t);stun=max(0,stun-t);
  if(vehicle)return;
+ Interior.prime(o,0);
  const x=inputX(),z=inputY(),k=1/max(1,hypot(x,z)),m=isDown('ShiftLeft','ShiftRight','turbo');
  if(o.stool&&resting(x,z))return;
  const w=currentAt(o.x,o.z),flow=w.h;
@@ -129,8 +144,24 @@ function controlHero(t){
  o.vx=damp(o.vx,dx+w.vx*wind,o.ground?15:6.9,t);o.vz=damp(o.vz,dz+w.vz*wind,o.ground?15:6.9,t);
  if(o.fly){
    o.vy=damp(o.vy,((isDown('Space')?1:0)-(isDown('KeyC','ControlLeft')?1:0))*speed,12,t);
-   o.x=clamp(o.x+o.vx*t,worldLeft,east);o.z=clamp(o.z+o.vz*t,north-35,south);o.y=clamp(o.y+o.vy*t,abs(o.x)<41.8&&o.z<DZ-59?pool+.69:max(groundAt(o.x,o.z)+.04,Peak.floorY+.12),515);
-   o.ground=false;return;
+   o.x=clamp(o.x+o.vx*t,worldLeft,east);o.z=clamp(o.z+o.vz*t,north-35,south);
+   const minY=abs(o.x)<41.8&&o.z<DZ-59?pool+.69:max(groundAt(o.x,o.z)+.04,Peak.floorY+.12);
+   // Sweep the feet from the previous height. This also catches a thin deck
+   // during a fast descent. Only still-standing parts participate in region().
+   const from=o.y,contact=o.vy<=0?max(minY,floorAt(o.x,from,o.z)):minY;
+   let to=clamp(from+o.vy*t,contact,515);
+   if(o.vy>0){
+     region(o.x,o.z,.45,part=>{
+       if(!part.solid||part.type!=='floor')return;
+       const face=part.y-part.h*.5-1.74;
+       if(face<from-.015||face>=to)return;
+       const [u,v]=part.ow?planGap(part,o.x,o.z):[max(0,abs(o.x-part.x)-part.w*.5),max(0,abs(o.z-part.z)-part.d*.5)];
+       if(u*u+v*v<.0784){to=max(from,face);o.vy=0}
+     })
+   }
+   o.y=to;o.ground=o.vy<=0&&to<=contact+.001;
+   if(o.ground){o.vy=0;grace=.11}
+   return;
  }
  if(abs(o.x)<42.85&&o.z<DZ-58.53&&o.y<19.45)o.z=DZ-58.45;
  kickSafeStep(o,o.vx*t,o.vz*t);
@@ -239,7 +270,7 @@ function board(target=null){
    eject(c,player,-1);
    if(c.passenger){const n=c.passenger;eject(c,n,1);n.wave=2;say(n,c.trip>12?'谢啦，回头见！':'就在这儿下吧。');n.wait=2.3;n.look=2.23;c.passenger=null;
     if(c.trip>12){award(1600,'顺风车送达');stats.rides++}}
-   player.p=-.074;driveCam=0;player.fly=false;sfx('door');toast(touchUI?'已下车 · 点上车继续驾驶':'已下车 · F 可再次上车');
+   player.p=-.074;driveCam=0;restorePerspective(null);player.fly=false;sfx('door');toast(touchUI?'已下车 · 点上车继续驾驶':'已下车 · F 可再次上车');
    return;
  }
  closestActors();
@@ -254,9 +285,9 @@ function board(target=null){
  }
  if(c.style!==15&&buddy&&!buddy.seated&&blip(c,buddy)<8){c.passenger=buddy;buddy.seated=true;buddy.follow=false;buddy=null}
  c.trip=0;c.bot=false;if(c.response){c.response.f.truck=null;c.response=null;c.siren=false}c.lastTaken=sim;c.steer=c.slip=0;c.door=1.5;vehicle=c;driveCam=c.a;lookFree=0;c.light=.46;
- player.a=c.a;player.p=-.214;player.fly=false;player.swim=false;modeCam=0;stun=0;
+ player.a=c.a;player.p=-.214;player.fly=false;player.swim=false;restorePerspective(c);stun=0;
  stats.entered++;award(taken?840:250,taken?'夺车成功':'接管驾驶');sfx('door');if(c.style!==15)sfx('engine');
- toast(carNames[c.style]+(touchUI?' · 摇杆驾驶，向上推过边缘加速':' · W 加速，S 刹车或倒车'));
+ toast(carNames[c.style]+(c.style===15?' · 向前加速':touchUI?' · 点右上角按钮切换视角':' · 按 X 切换车内和车外视角'),3);
 }
 function greet(){
  closestActors();
@@ -285,12 +316,11 @@ function lightSwing(){
  else if(c){
     if(c.type==='citizen'){
        if(!c.rescuedDown){
-          c.vital=max(1,(c.vital||64)-3);c.panic=1.41;c.down=.15;c.wave=0;c.vy=.77;
-          c.angry=2.4;c.wait=0;
+          c.vital=max(1,(c.vital||64)-3);StreetDamage.knock(c,v);
           say(c,pick(['道具组的？','好了，算你赢。','我还没打卡！']),1.72);
           floatLabel({x:c.x,y:c.y+1.28,z:c.z},'−3','#ffe3aa')
        }
-    }else if(c.type==='car')hitCar(c,4);
+    }else if(c.type==='car')StreetDamage.strike(c,p,4);
     else if(c.terrain)cutStone(r.p,.31,2.1,true);
     else if(c.draw?.length){
        smallHit(c,p,.317);dustOnHit(p,c,1,guard.gear);
@@ -338,22 +368,25 @@ function bop(target=null){
  if(ray.o?.draw){let num=strain(ray.p,1.04,4.73,true);if(num){sfx('bonk');award(55,'徒手拆除')}}
  else if(ray.o?.type==='car'){ray.o.vx+=sin(player.a)*4;ray.o.vz-=cos(player.a)*4;sfx('bonk')}
 }
-function hitActors(pos,r,f){
+function hitActors(pos,r,f,directHit=null){
  for(let o of crowd){
-  if(o.seated)continue;
+  if(!StreetDamage.canFall(o))continue;
   let x=o.x-pos.x,z=o.z-pos.z,d=hypot(x,z,o.y+1.1-pos.y);
   if(d>r*2.8)continue;
   o.heading=atan2(x,z);o.panic=rr(2.3,4.5);o.wave=o.look=o.wait=0;
-  if(d<r){
-    o.down=clamp(f*.106,.51,2.73);o.vx=x/max(1,d)*f;o.vy=rr(3,7);o.vz=z/max(1,d)*f;
-  }
+  if(d<r)StreetDamage.knock(o,{x,z},true);
  }
  for(let c of cars){
    if(c.dead)continue;
    let x=c.x-pos.x,z=c.z-pos.z,d=hypot(x,z,c.y+.89-pos.y);
    if(d>r*1.5)continue;
    let s=f*1.23*(1-d/(1.7*r));
-   c.vx=x/max(d,1)*s;c.vz=z/max(d,1)*s;c.vy=s*.64;c.spin=rr(-2,2);c.bot=false;hitCar(c,s*2.83);
+   if(c===vehicle||c.response||race?.car===c||RideEvents.busy(c))continue;
+   if(directHit===c)continue;
+   if(s>3.1){
+     c.vx=x/max(d,1)*s;c.vz=z/max(d,1)*s;c.vy=s*.64;c.spin=rr(-2,2);c.bot=false
+   }
+   StreetDamage.splash(c,pos,s*2.83,directHit);
  }
 }
 function wreck(c){

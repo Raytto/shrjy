@@ -81,13 +81,13 @@ function walkTown(delta){
 // The orange GT leaves an angled bay. Centre its tyres once over the
 // transition to D 区西路. Cancel on manual steering, reversing or an impact.
 function leaveBay(c,t){
- if(inputX()!==0||inputY()<0||isDown('Space','handbrake')||abs(c.spin)>.03||abs(c.vx)+abs(c.vz)>.45||abs(c.slip)>.35||c.locked>0||c.soak>.08||c.y>.6||c.a<-.16||c.a>.005||c.x<-170.33||c.x>-163.43||c.z>198.66||c.z<152.66){
+ if(inputX()!==0||inputY()<0||isDown('Space','handbrake')||abs(c.spin)>.03||abs(c.vx)+abs(c.vz)>.45||abs(c.slip)>.35||c.locked>0||c.soak>.08||c.y>.6||c.a<-.005||c.a>d4Apron.gtYaw+.008||c.x<-178.97||c.x>-168.73||c.z>198.66||c.z<152.66){
    c.pullout=false;return
  }
  const u=clamp((165.96-c.z+max(0,c.sp)*t*.52)/11.75);
  if(!u||c.sp<=0)return;
- const next=-.152*(1-u*u*(3-2*u));
- c.turn=-atan2(6*.152*u*(1-u)*c.def.axle,11.75);
+ const next=d4Apron.gtYaw*(1-u*u*(3-2*u));
+ c.turn=atan2(6*d4Apron.gtYaw*u*(1-u)*c.def.axle,11.75);
  c.a=next;
  if(u>=1)c.pullout=false
 }
@@ -174,6 +174,16 @@ function carMotion(dt){
       c.sp*=-.29;c.vx*=-.33;c.vz*=-.33;c.slip*=.28;
     }
     if(!solid.dead){x=c.x;z=c.z}
+  }
+  if(hero&&parkedRigs.length){
+     const parked=RigRide.trafficAt(c,x,c.y,z,si,co);
+     if(parked){
+        if(!c.locked&&abs(speed)>2.66){
+           c.locked=.36;hitCar(c,clamp(abs(speed)*.31,1,9),true,parked);
+           sfx('crash');shaking=.096;stats.crash++
+        }
+        x=c.x;z=c.z;c.sp*=-.23;c.vx*=-.23;c.vz*=-.23;c.slip*=.27
+     }
   }
   if(c.bot&&c.lane&&wrapLane(c,x,z)){x=c.x;z=c.z}
   if(x<worldLeft+1||x>east-1||z>south||z<north+1){

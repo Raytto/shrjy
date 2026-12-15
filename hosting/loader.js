@@ -1,0 +1,125 @@
+
+// Hosted build only. No key codes, pointer coordinates, account details or raw
+// gameplay data are sent. Cumulative values are monotonic, including pagehide.
+(function(){
+ const visit='__VISIT_PROOF__';
+ if(visit.length!==57 || !/^([a-f0-9]{24})\.([a-f0-9]{32})$/.test(visit))return;
+ let before=performance.now(),live=0,shown=0,played=false,touched=-1e9,ready=false,seq=0,lastSend=before;
+ let frozen=false,front=!document.hidden&&document.hasFocus();
+ function sample(){
+   const t=performance.now(),delta=Math.max(0,Math.min(t-before,3500));before=t;
+   const game=window.parkPresence;
+   const was=ready;ready=ready||typeof game==='function';
+   if(front&&!frozen){
+      shown+=delta;
+      if(played&&ready&&t-touched<120000&&game())live+=delta;
+   }
+   return ready&&!was
+ }
+ function send(why,final=false){
+   sample();lastSend=performance.now();
+   const body=JSON.stringify({visit,seq:++seq,ready:ready?1:0,played:played?1:0,ms:Math.round(live),shown:Math.round(shown),why});
+   try{
+    if(final&&navigator.sendBeacon&&navigator.sendBeacon('/api/visit',body))return;
+    fetch('/api/visit',{method:'POST',mode:'same-origin',referrerPolicy:'no-referrer',credentials:'same-origin',keepalive:true,body}).catch(()=>{})
+   }catch(_){}
+ }
+ const focus=()=>{sample();front=!document.hidden&&document.hasFocus()};
+ addEventListener('focus',focus);
+ addEventListener('blur',()=>{sample();front=false;if(performance.now()-lastSend>900)send('blur',true)});
+ document.addEventListener('visibilitychange',()=>{focus();if(document.hidden&&!frozen)send('hidden',true)});
+ addEventListener('pagehide',()=>{sample();frozen=true;send('exit',true)});
+ addEventListener('pageshow',e=>{if(e.persisted){frozen=false;before=performance.now();focus();send('resume')}});
+ function interact(e){
+   if(!e.isTrusted||!window.parkPresence)return;
+   sample();touched=before;front=!document.hidden&&document.hasFocus();
+   if(!played){played=true;send('start')}
+ }
+ addEventListener('keydown',interact,true);
+ addEventListener('pointerdown',interact,true);
+ addEventListener('pointermove',e=>{if(played&&e.isTrusted)touched=performance.now()},{capture:true,passive:true});
+ setInterval(()=>{if(!frozen&&(sample()||front&&performance.now()-lastSend>14500))send(ready?'tick':'loading')},1000)
+})();
+
+
+(function(){
+  const update=window.siegeBoot,fail=window.siegeFail;
+  let last=performance.now(),paint=0;
+  window.siegePaint=()=>new Promise(ok=>{
+    let fired=false;
+    const done=()=>{if(fired)return;fired=true;ok()};
+    if(document.hidden)return done();
+    requestAnimationFrame(()=>requestAnimationFrame(done));setTimeout(done,120)
+  });
+  const ua=/Android|iPhone|iPad|Mobile/i.test(navigator.userAgent)||navigator.maxTouchPoints>1&&innerWidth<1200;
+  if(!window.WebGL2RenderingContext){fail();return}
+  if(ua&&navigator.deviceMemory&&navigator.deviceMemory<=3){fail('当前设备的可用图形资源可能不足，请用电脑浏览器游玩，推荐 Chrome。');return}
+  const size=__SIZE__,sha='__HASH__',src='/__ASSET__';
+  // This one non-identifying value is shared by all clients on the same release.
+  // Write it only on successful startup. The previous site's version is a fallback
+  // for players coming from the build that predated the marker.
+  const current=document.getElementById('loadVersion').textContent.trim();
+  const id=current+'-__FINGERPRINT__', key='__Host-shrjy-build=';
+  const previous='__EARLIER_GAME__';
+  let lastGood='';
+  try{
+    const raw=document.cookie.split(';').map(t=>t.trim()).find(t=>t.startsWith(key));
+    if(raw&&/^V\d+\.\d+\.\d+-[0-9a-f]{16}$/.test(raw.slice(key.length)))lastGood=raw.slice(key.length);
+  }catch{}
+  const upgrading=lastGood?lastGood!==id:!!previous&&previous!==current;
+  const notice=document.getElementById('updating');
+  notice.hidden=!upgrading;
+  const old=(lastGood||previous).split('-')[0];
+  if(upgrading)notice.textContent='正在升级版本'+(old&&old!==current?'　'+old+' → '+current:'');
+  const shown=window.siegeBoot;
+  window.siegeBoot=(n,message)=>{
+    shown(n,message);
+    if(n!==100||document.getElementById('loadRetry').hidden===false)return;
+    try{document.cookie=key+id+'; Path=/; Max-Age=31536000; SameSite=Lax; Secure'}catch{}
+  };
+  async function payload(reload){
+    const ctl=new AbortController();
+    last=performance.now();
+    const timer=setInterval(()=>{if(performance.now()-last>41000)ctl.abort()},2500);
+    try{
+      const res=await fetch(src,{credentials:'omit',signal:ctl.signal,mode:'same-origin',cache:reload?'reload':'default'});
+      if(!res.ok)throw Error('asset');
+      let bytes;
+      if(res.body&&res.body.getReader){
+        const read=res.body.getReader();let at=0;bytes=new Uint8Array(size);
+        for(;;){
+          const {value,done}=await read.read();if(done)break;
+          if(at+value.length>size)throw Error('size');
+          bytes.set(value,at);at+=value.length;
+          last=performance.now();
+          const n=5+Math.floor(61*at/size);
+          if(n!==paint){
+            paint=n;update(n,(reload?'重新下载':upgrading?'更新游戏文件':'载入游戏')+'  '+(at/1048576).toFixed(1)+' / '+(size/1048576).toFixed(1)+' MB')
+          }
+        }
+        if(at!==size)throw Error('size');
+      }else bytes=new Uint8Array(await res.arrayBuffer());
+      if(bytes.length!==size)throw Error('size');
+      update(67,'检查游戏文件');
+      const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+      if(Array.from(digest,x=>x.toString(16).padStart(2,'0')).join('')!==sha)throw Error('check');
+      return bytes
+    }finally{clearInterval(timer)}
+  }
+  async function loader(){
+    update(5,upgrading?'正在升级版本':'正在载入成都街区');
+    await window.siegePaint();
+    let bytes;
+    try{bytes=await payload(false)}catch(e){
+      if(!['size','check','asset'].includes(e.message)&&e.name!=='TypeError')throw e;
+      notice.hidden=false;notice.textContent='正在重新获取游戏文件';
+      paint=0;bytes=await payload(true)
+    }
+    update(70,'启动 3D 场景');
+    await window.siegePaint();
+    const script=document.createElement('script');
+    script.textContent=new TextDecoder().decode(bytes);
+    document.body.appendChild(script);script.remove()
+  }
+  loader().catch(()=>{notice.hidden=true;fail('街区加载中断，请检查网络并重新加载。')})
+})();

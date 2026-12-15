@@ -7,3 +7,4 @@ src/pedestrians.js -text
 src/phototour.js -text
 src/stageMetro.js -text
 src/traffic.js -text
+src/secrets.js -text

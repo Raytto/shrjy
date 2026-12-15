@@ -151,7 +151,8 @@ const Firefriend=(()=>{
    if(caught)c.pts+=caught;
    const obj=block.o;
    if(!front&&obj){
-      if(obj.type==='car'&&obj!==c)hitCar(obj,35);
+      if(obj.type==='car'&&obj!==c)StreetDamage.strike(obj,p,35);
+       if(obj.type==='citizen')StreetDamage.knock(obj,{x:obj.x-c.x,z:obj.z-c.z},true);
       if(!overWater(p.x,p.z)&&obj.type!=='citizen'&&c.burst%2===1){
          const count=strain(p,3.35,5.36,true);
          if(count)award(count*11,'天龙吐焰');

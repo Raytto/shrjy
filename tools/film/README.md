@@ -1,0 +1,59 @@
+# 《守护软件园》游戏实录
+
+画面由游戏内场景渲染。横屏和竖屏使用独立视口和字幕布局，每版各 38 个片段、9,564 帧、30 fps，时长 5 分 18.8 秒。镜头 37 是移到第 7 和第 8 镜之间的地铁段，顺序以 `order.json` 为准。
+
+## 准备
+
+在 Windows x64 的独立工作目录复制本目录的源码，并准备同版本构建出的单文件游戏 HTML。每次大版本重录使用空工作目录，保留至少 10 GB 可用空间。需要 Node.js 20 或以上、Python 3.11 或以上、带 libx264 的 FFmpeg 和 ffprobe、.NET Framework 4.x 编译器、WebView2 Runtime。无需手动控制鼠标或打开桌面浏览器。
+
+从 [NuGet](https://www.nuget.org/packages/Microsoft.Web.WebView2/1.0.2903.40) 取得 Microsoft.Web.WebView2 1.0.2903.40 的 nupkg 包，运行构建脚本。脚本检查包的 SHA-256 和两个微软动态库的签名，并在工作目录内编译 `previewHost.exe`。SDK、运行文件、录像素材、临时浏览器配置不随源码分发。
+
+```powershell
+.\build-host.ps1 -WebViewPackage ..\Microsoft.Web.WebView2.1.0.2903.40.nupkg
+node film.cjs vertical p ..\index.html
+node film.cjs horizontal w ..\index.html
+node vertical.cjs info
+```
+
+这里的 `..\index.html` 应指向实际构建出的独立游戏文件。生成的两个 HTML 只用于离屏渲染，不可替换发布版。程序会为拍摄初始化关卡进度、角色、时间、装备和机位，随后按固定步长推进游戏并保存实际画面和音效事件。两次录制因随机粒子、浏览器绘制节拍及游戏版本差异，个别画面或事件可能不同。
+
+## 录制与剪辑
+
+```powershell
+$shots = (0..37) -join ','
+node vertical.cjs A $shots 24
+node horizontal.cjs B $shots 24
+node vertical.cjs check
+node horizontal.cjs check
+python -X utf8 cut.py pw all --join --threads 7
+```
+
+第二个参数可以改成以逗号分隔的镜号列表。A、B 是临时渲染配置代号。同一目录中录制任务使用不同代号且不同时写同一镜头。第三个参数是每帧拍摄前的等候时间，单位为毫秒。断点恢复时命令相同且源码版本与帧摘要相符的镜头会跳过。窗口内菜单和升级选择可能连续显示同一帧。普通运动画面若出现重复帧，请提高拍摄等候时间复查。需要有意重录时，先确认已备份旧片段，再在对应镜号和等候时间后附加 `force`。
+
+每一镜的 `p9_NN.ok` 或 `w9_NN.ok` 保留帧摘要、录制来源、事件数和时长。对应 `-events.json` 提供音效事件。剪辑按 `chapters.json` 分组执行二次编码，检查片段的帧数和摘要，拼接并验证视频能完整解码、每帧时间戳连续。产出 `portrait.mp4` 和 `landscape.mp4` 两条静音画面，以及章节信息 `p-meta.txt` 和 `w-meta.txt`。按项目配乐脚本生成同长音轨后再封装。
+
+可用 `node contact.cjs sample p9 6 144 256 18,19,20` 生成抽帧联系表。字幕分别位于 `reelLook9.js` 和 `wideLook.js`，导演机位位于 `reelAction9.js`、`stageSet.js` 和各专项拍摄脚本。改动镜头后使用新的构建名称生成独立拍摄副本，并重录受影响镜头。
+
+## 加载背景
+
+建立横屏拍摄副本后，可以在游戏引擎内单独摆拍一帧。使用天府大道南向北的实景坐标，摆放骑手、龙、怪兽和车辆，调整建筑模块的倾角和破碎位置，并用游戏里的粒子与体素表现火光。相机渲染不含 HUD、标题或加载条。
+
+```powershell
+node banner.cjs horizontal.html loading 2,4,9,14 3840 2160
+```
+
+机位编号为 0 至 17。编号 2 展开双翼并对准右侧云端塔，4 向左俯冲，9 喷火迎击巨兽，14 保留更多左侧空间。输出为同一目录中的 `loading_2.png` 等图像。重新拍摄请更换前缀。宽高应保持 16∶9，机位参数在 `banner.js` 的 `places` 数组里。
+
+
+## 使用已有样片更新
+
+保留已验证样片的原始 MP4、分镜回执、音效事件、分镜原始帧和章节文件，在样片工作目录内调用以下命令。需要完整样片记录才能增量制作，只有游戏源码时按上方的全量录制步骤操作。
+
+```powershell
+python -B -X utf8 ..\tools\film\revise.py inspect ..\index.html
+python -B -X utf8 ..\tools\film\revise.py produce ..\index.html --out release
+```
+
+`inspect` 只读取现有分镜、帧时间和摘要，`produce` 在新目录里补录 1、2、9、10、18、25、27、35、36。3、4、6 和 20 至 23 只重新绘制片中左上角的小标识。未改动的镜头直接复用原视频中的关键帧区间，不再编码。两个视口分别生成独立的视频轨和事件回执，音乐脚本取新目录里的事件。新旧游戏版本的菜单和 HUD 结构有差别，脚本适配 1.1 版。
+
+第三人称行走和战斗镜头使用游戏本身的人物、装备和视角开关。骑龙段落在第 180 帧转入专门编排的天府大道场景。车辆、怪兽和倒塌楼体使用引擎中已有的物件。每次录制使用游戏内模拟，车流和粒子可能随渲染环境略有区别。

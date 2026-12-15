@@ -92,7 +92,7 @@ function hullRatio(c){
 }
 function smokeDamage(c,t){
  if(c.style===15)return;
- const h=hullRatio(c);if(h>.77||c.dead)return;
+ const h=hullRatio(c);if(h>.77||c.dead||StreetDamage.mask(c)&&h>.18)return;
  const level=h<.29?3:h<.53?2:1;
  const a=c.a,back=c.support===3?2.36:c.rig?1.07:c.def?.smokeZ??-1.46,side=c.def?.smokeX??.94;
  const x=c.x-sin(a)*back+side*cos(a),z=c.z+cos(a)*back+side*sin(a),y=c.y+(c.rig?1.51:c.def?.smokeY??.961);

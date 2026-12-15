@@ -116,10 +116,15 @@ uniform float clock;
 varying vec3 N,wp,pig;
 varying vec4 info;
 varying vec3 p0,ding;
+varying vec2 zones;
 void main(){
  vec3 p=position;vec2 latch=hinge*8.;float type=floor(lacquer.a*15.+.5);
  bool scrap=detail.x<-.5;
  float packLife=scrap?-detail.x-2.:detail.x;
+ // An exact 16 bit mask is packed only for a locally damaged car. No
+ // additional mesh, material, texture or instance upload is needed.
+ float directHit=packLife>=65536.?packLife:0.;
+ if(directHit>0.)packLife=1.;
  float code=floor(packLife*.5);
  float health=scrap?-1.:clamp(packLife-code*2.,0.,1.);
  float wear=clamp((.999-health)*1.14,0.,1.);
@@ -132,6 +137,23 @@ void main(){
     p.xz=pin+turn*delta;pn.xz=turn*pn.xz;
  }
  if(latch.x>6.)latch=vec2(2.48,0.);
+ zones=vec2(directHit,max(.45,latch.x));
+ if(directHit>0.){
+   float z=position.z/zones.y;
+   float seam=directHit>131071.5?.215:.096;
+   float row=z<-.49?0.:z>.507?3.:z>seam?2.:1.;
+   float idx=row*2.+step(.0,position.x);
+   float amount=mod(floor(directHit*exp2(-2.*idx)),4.)/3.;
+   float endPanel=step(.5,abs(row-1.5)-.49);
+   float ripple=sin(12.*position.y+position.z*5.)*sin(position.x*11.+position.z*9.);
+   float middle=smoothstep(.482,.834,abs(position.x))*(1.-smoothstep(1.16,1.75,position.y));
+   float dent=amount*(.082+.037*ripple+.057*amount);
+   p.x-=sign(position.x)*middle*dent*(1.-.613*endPanel);
+   p.z-=sign(position.z)*endPanel*dent*smoothstep(.47,1.,abs(z))*1.56;
+   p.y-=amount*middle*(.056+.044*ripple);
+   if(latch.y>0.&&z<-.49)p.y+=max(0.,-position.z-latch.y)*amount*.184;
+   ding=vec3(amount,position.x>0.?1.:-1.,z>0.?-1.:1.);
+ }
  if(latch.x>0. && wear>0.){
   // Six quantized zones share the integer part of one instance value.
   // Keep panel state identical across opening doors, main shell and glazing.
@@ -187,6 +209,7 @@ void main(){
 }`;
 const finish=sampleShadow+`
 varying vec3 N,wp,pig,p0,ding;
+varying vec2 zones;
 varying vec4 info;
 uniform float clock;
 uniform vec4 fire,blue;
@@ -212,6 +235,24 @@ void main(){
  float raw=clamp(dot(ref,sun),0.,1.);
  float glint=pow(raw,48.)*.306+pow(raw,239.)*.66;
  float k=floor(info.x+.5),life=info.y;
+ vec2 impactUV=vec2(0.);
+ float panelWear=0.;
+ if(zones.x>.5){
+   float directHit=floor(zones.x+.5);
+   float z=p0.z/zones.y;
+   float seam=directHit>131071.5?.215:.096;
+   float row=z<-.49?0.:z>.507?3.:z>seam?2.:1.;
+   float idx=row*2.+step(0.,p0.x);
+   float damage=mod(floor(directHit*exp2(-2.*idx)),4.)/3.;
+   bool endPanel=row<.5||row>2.5;
+   float side=endPanel?1.:smoothstep(.48,.73,abs(p0.x));
+   panelWear=damage*side;
+   life=1.-panelWear*.913;
+   float lengthScale=clamp(zones.y/2.3,.92,1.81);
+   float u=endPanel?(abs(p0.x)-.406):p0.z-(row>1.5?.274:-.153)*zones.y;
+   float y=endPanel?.603:.655;
+   impactUV=vec2(u/lengthScale,p0.y-y*mix(1.,lengthScale,.54));
+ }
  float dark=clamp(1.-life,0.,1.);
  float scuff=step(.013,dark)*smoothstep(.572,.864,p0.x)*step(.39,p0.y)*step(p0.y,1.034);
  float alpha=1.;
@@ -228,6 +269,7 @@ void main(){
   float worn=ding.x;
   float y=p0.y-sill-.192;
   q=mix(vec2(p0.x*signX-.362,y),vec2(p0.z-.021,y-.023),sideP);
+  if(zones.x>.5)q=vec2(impactUV.x,impactUV.y-.538);
   float r=length(q),a=atan(q.y,q.x);
   float j=hashC(floor(a*5.5));
   float t=clamp((.881-life)*1.53,0.,1.)*(worn*.771+.229);
@@ -294,7 +336,28 @@ void main(){
    float t=step(.009,dark)*step(abs(p0.z-.038),.133+.39*dark);
    float a=step(scratch,.009+.012*dark)+step(abs(scratch-.064),.004+.009*dark)*step(-.16,p0.z);
    float stain=min(1.,a*scuff*t);
-   if(ding.x>0.&&dark>.004&&dist<39.){
+   if(zones.x>.5){
+      if(panelWear>.01&&dist<52.){
+        // Blocky flaked paint, a bare metal lip and an inset dark crease.
+        // Use original local positions so the scar follows steering and doors.
+        vec2 q=impactUV;
+        float grit=hashC(dot(floor(q*vec2(19.,35.)),vec2(1.,93.)));
+        float cut=abs(q.y+.194*q.x-.029*sin(17.*q.x));
+        float r=length(vec2(q.x*1.86,cut*3.51));
+        float extent=.214+.66*panelWear;
+        float layer=r+grit*.192-.093;
+        float lip=1.-smoothstep(extent-.081,extent,layer);
+        float inner=1.-smoothstep(extent-.233,extent-.144,layer);
+        float slash=(1.-smoothstep(.008,.026,abs(cut-.043-.103*panelWear)))*
+                    (1.-smoothstep(extent*.51,extent*.98,abs(q.x)));
+        vec3 steel=mix(vec3(.343,.404,.437),vec3(.851,.898,.894),grit);
+        vec3 hollow=mix(vec3(.064,.082,.107),vec3(.162,.187,.204),grit);
+        col=mix(col,steel,max(lip,slash*.83));
+        col=mix(col,hollow,inner);
+        col+=vec3(.206,.221,.232)*step(.805,grit)*inner;
+        col=mix(col,vec3(.031,.042,.057),step(.6,panelWear)*inner*(1.-smoothstep(.016,.062,cut)));
+      }
+   }else if(ding.x>0.&&dark>.004&&dist<39.){
       // Paint loss follows the bent panel in local space. Narrow aluminium
       // rims surround darker scrapes. Marks never slide as the vehicle turns.
       float end=smoothstep(.94,1.691,abs(p0.z));
@@ -321,7 +384,7 @@ void main(){
          col=mix(col,vec3(.266,.199,.181),step(.773,chip)*streakMask*.731);
       }
    }else if(ding.x<0.)col=mix(col,vec3(.158,.176,.206),stain);
-   col=mix(col,vec3(.19,.163,.142),dark*dark*.354);
+   if(zones.x<.5)col=mix(col,vec3(.19,.163,.142),dark*dark*.354);
  }
  float gloss=(k==1.||k==13.)?1.:k==2.?1.08:k==3.?.09:k==14.?.18:.297;
  float reflK=clamp((.152+.312*fres+.093*elev)*gloss,0.,.62);
@@ -2754,7 +2817,7 @@ function bonnetPass(c,p){
  }
  const hp=clamp(c.hull/c.hullMax);
  trs(O,c.x,c.y+(c.heave||0),c.z,1,1,1,-(c.a||0),c.pitch||0,c.roll||0);
- put(shape.front,O,c.color??c.def.color??0x327ea9,hp+(strike(c)?.mask||0),brakeMode(c),lightPack(c),5);
+ put(shape.front,O,c.color??c.def.color??0x327ea9,StreetDamage.pack(c,hp+(strike(c)?.mask||0)),brakeMode(c),lightPack(c),5);
  put(shape.cockpit,O,c.color??c.def.color??0x327ea9,1,0,0,0)
 }
 function draw(c,base){
@@ -2773,11 +2836,11 @@ function draw(c,base){
  const scale=quality===0?.68:quality===2?1.224:1;
  const d2=d/(scale*scale);
  const level=c===vehicle||d2<21*21?0:d2<49*49?1:2;
- const hp=c.hullMax?clamp(c.hull/c.hullMax):1,col=c.color??c.def?.color??0x327ea9;
+ const hp=StreetDamage.mask(c)?1:c.hullMax?clamp(c.hull/c.hullMax):1,col=c.color??c.def?.color??0x327ea9;
  trs(O,c.x,c.y+(c.heave||0),c.z,1,1,1,-(c.a||0),c.pitch||0,c.roll||0);
  if(level===2){if(!put(distant(p),O,col,hp,c.brake>0?1:0,c.siren?1:0,sim))return base(c);return}
  const model=bake(p,level),swing=level?0:-clamp(c.door||0,0,1.442);
- const condition=hp+(strike(c)?.mask||0);
+ const condition=StreetDamage.pack(c,hp+(strike(c)?.mask||0));
  if(!put(model.g,O,col,condition,brakeMode(c),lightPack(c),swing))return base(c);
  stamps(c,d,hp);
  const path=level?0:wipeGlass(c,O,hp);
@@ -3375,11 +3438,12 @@ function heavyMotion(c,h,level,hp){
  const id=c.style,k=trucks[id],p=Motor.spec[id];
  const color=c.color??p.color,x0=k.X||0;
  trs(O,c.x,c.y,c.z,1,1,1,-(c.a||0),c.pitch||0,c.roll||0);
-  put(h.g,O,color,hp,brakeMode(c),lightPack(c),sim);
+  const condition=StreetDamage.pack(c,hp);
+ put(h.g,O,color,condition,brakeMode(c),lightPack(c),sim);
  serviceBar(c,O,hp,level);
  if(!level)stamps(c,(camera.position.x-c.x)**2+(camera.position.y-c.y)**2+(camera.position.z-c.z)**2,hp);
  const path=!level&&k.seats?wipeGlass(c,O,hp):0;
- put(h.v,O,color,hp,path,path>0?glassSill(id):0,sim);
+ put(h.v,O,color,condition,path,path>0?glassSill(id):0,sim);
  if(k.ax.length){
     const b=discKit(id===10?6:4,level),v=clamp(abs(c.sp||0)/9),Dmg=clamp((.791-hp)*1.346);
     const spin=c.tyrePhase??-(c.trip||0)/p.r;

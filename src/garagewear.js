@@ -450,7 +450,7 @@ const GarageWear=(()=>{
     }
  }
  function car(c,base){
-    if(!c||c.dead||!c.def||!(c.hull<c.hullMax)||c.rig)return base(c);
+    if(!c||c.dead||!c.def||!(c.hull<c.hullMax)||c.rig||StreetDamage.mask(c))return base(c);
     const eye=camera.position,d=(c.x-eye.x)**2+(c.y-eye.y)**2+(c.z-eye.z)**2;
     const near=c===vehicle||d<76*76;
     if(!near)return base(c);
@@ -565,6 +565,7 @@ const GarageWear=(()=>{
     return v
  }
  function lamps(c){
+    const panels=StreetDamage.stamp(c);if(panels?.mask)return panels.lamps;
     const st=stamp(c);
     if(!st?.zones)return -1;
     const hp=clamp(c.hull/c.hullMax);
@@ -623,6 +624,17 @@ const GarageWear=(()=>{
  }
  function impact(c,amount,from=null){
     if(!c||c.dead||!(c.hullMax>0)||!(amount>0)||far(c))return;
+    if(Number.isInteger(from?.panel)&&Number.isFinite(from.lx)){
+       // One hit, one position. Leave other mirrors, windows and bumpers attached.
+       if(!c.hull)return;
+       wake(c);
+       const {lx:x,ly:y,lz:z}=from;
+       const n=amount>c.hullMax*.14?4:2;
+       for(let i=0;i<n;i++)toss(c,'flake',x+jitter(.07),y+jitter(.04),z+jitter(.09),
+         .084+noise()*.088,.034,.132,i%2?steel:c.color??ash,1.43+noise()*1.39);
+       if(y>c.def.h*.55)splinter(c,3,x,y,z);
+       return
+    }
     const hp=clamp(c.hull/c.hullMax),loss=amount/c.hullMax;
     const before=clamp(hp+loss);
     const id=c.rig?16+c.support:c.style,f=c.rig?rigSize[c.support]:c.def;
@@ -733,6 +745,11 @@ const GarageWear=(()=>{
           part(m,0,s*(h*.5+.009),0,w*.617,.031,d*.617,steel,5,0,0,0,wheel);
           part(m,0,s*(h*.5+.026),0,w*.282,.023,d*.282,dark,4,0,0,0,wheel)
        }
+    }else if(o.type==='door'){
+       part(m,0,0,0,w,h,d,o.color,5,0,0,0,drops);
+       part(m,0,h*.785,0,w*.62,h*.63,d*.91,0x40586b,5,0,0,0,drops);
+       part(m,0,h*1.13,0,w*.875,.054,d*.96,o.color,5,0,0,0,drops);
+       part(m,0,h*.29,d*.21,w+.053,.075,.164,steel,5,0,0,0,drops)
     }else if(o.type==='shard'){
        part(m,0,0,0,w,h,d,o.color,5,0,0,0,drops);
        if(o.age<.57&&sin(o.p*7)>.33)part(m,0,h*.57,0,w*.861,.012,d*.471,ice,7,0,0,0,drops)
@@ -765,6 +782,26 @@ const GarageWear=(()=>{
     const f=c.rig?rigSize[c.support]:c.def;
     if(!f)return;
     retired.add(c);
+    // Direct destruction scatters the actual parts. Do not leave a second
+    // intact vehicle below the debris or occupy a persistent wreck slot.
+    if(StreetDamage.split(c)){
+       wake(c);
+       const paint=c.color??f.color??steel,w=f.w,h=min(2,f.h),d=f.d,r=f.r||.346;
+       for(const side of points){
+          for(const end of points){
+             const z=end*(f.axle||d*.598)*.5;
+             toss(c,'tyre',w*.423*side,r,z,r*2,f.tyre||.245,r*2,dark,3.67+noise()*1.84);
+             toss(c,'door',w*.454*side,h*.39,d*(end*.114+.037),
+                .103,h*.326,min(1.03,d*.194),paint,3.86+noise()*1.54);
+             toss(c,'light',w*.324*side,h*.409,d*.486*end,.278,.148,.11,end>0?0xbc4536:warm,4)
+          }
+          toss(c,'skin',0,h*.293,d*.47*side,w*.82,.166,.226,ink,2.43+noise()*1.531);
+          toss(c,'skin',.173*side,h*.63,d*.33*side,w*.69,.155,d*.22,paint,3.841+noise()*2.2)
+       }
+       toss(c,'skin',0,h*.965,.16,w*.746,.12,d*.342,paint,5.39);
+       splinter(c,8,0,h*.69,-d*.16);
+       return
+    }
     const bike=k===15||k===16,air=k>=18;
     const floor=terrainDeck(c.x,c.z,c.y+1.169);
     const wet=wetAt(c.x,c.y,c.z);

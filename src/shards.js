@@ -135,8 +135,8 @@ const Shatter=(()=>{
 
 function breakSkin(o,center,force,falling,quiet){
    const {x,y,z,w,h,d,b,type,draw:pattern}=o,meta=pattern[0];
-   const panel=type==='wall',slab=type==='floor'||type==='pave'||type==='bridge'||type==='span',tree=type==='tree',wood=tree||type==='block'||type==='bench'||type==='wood';
-   const mass=panel||slab||type==='dam'||type==='core'||type==='girder';
+   const panel=type==='wall',slab=type==='floor'||type==='pave'||type==='bridge'||type==='span',tree=type==='tree',wood=tree||type==='block'||type==='bench'||type==='wood'||type==='desk'||type==='chair';
+   const mass=panel||slab||type==='bearing'||type==='dam'||type==='core'||type==='girder';
    const glassy=panel&&meta&&(meta.t===6||meta.t>=62&&meta.t<80||meta.t===145||meta.t===146||meta.t>=180||pattern.length>3);
    const tangent=panel&&w<d,maxEdge=max(w,h,d),deep=maxEdge>4.38;
    const eye=director?camera.position:vehicle||player||camera.position;

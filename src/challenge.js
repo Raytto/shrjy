@@ -37,7 +37,8 @@ function acceptChallenge(){
  g.loop=0;g.engaged=false;g.lastFight=-20;g.phase='swarm';
  g.boss=null;g.bossPos=null;g.dragonWave=false;g.bossRage=false;g.timeStart=g.time;g.activeChampion=captains[n-1];
  g.front=-1;g.stage=0;plusLife(g,6);
- if(tool!==0||g.slot===2&&!hasNova(g)&&g.trial===0){tool=0;g.slot=0;lifting=.87}
+ g.trialGuide=false;
+ if(tool!==0&&!g.switchGuide){tool=0;g.slot=0;lifting=.87}
  race=null;rebuildRoutes(1,vehicle||player);startWave(n);syncUI();syncLook();
  if(typeof musicCue==='function')musicCue('raid')
 }

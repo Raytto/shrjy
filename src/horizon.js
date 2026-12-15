@@ -87,12 +87,19 @@ const Horizon=(()=>{
  varying vec3 p,vn;
  void main(){
     p=position;vn=normal;
+    #ifdef DISTANT_RANGE
+    // The backdrop sits beyond the playable west boundary. Its peaks used
+    // to share only a handful of depth values at the city far plane.
+    gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);
+    gl_Position.z=gl_Position.w*(1.-2./(1.+max(0.,gl_Position.w)*.003));
+    #else
     vec3 r=p-cameraPosition;
     float dist=length(r);
     float reach=dist;
     if(dist>2460.)reach=2460.+731.*(1.-exp(-(dist-2460.)*.001152));
     vec3 a=cameraPosition+r*(reach/max(.001,dist));
     gl_Position=projectionMatrix*viewMatrix*vec4(a,1.);
+    #endif
  }`;
  const fs=glnoise+`
  uniform vec4 cycle,immersion;
@@ -124,6 +131,14 @@ const Horizon=(()=>{
     float strata=noise(v*vec2(.038,.034)+vec2(mineral*1.252,.051*h));
     float fine=noise(v*.149+vec2(.0173*h,.073*h));
     float near=1.-smoothstep(375.,1580.,d);
+    // Fade sub-pixel rock grain on distant faces as the camera turns.
+    // The shape of each ridge and the large snow patches stay legible.
+    #ifdef DISTANT_RANGE
+    float footprint=max(length(dFdx(p)),length(dFdy(p)));
+    strata=mix(strata,.5,smoothstep(8.,34.,footprint));
+    mineral=mix(mineral,.5,smoothstep(20.,72.,footprint));
+    fine=mix(fine,.5,smoothstep(1.7,7.,footprint));
+    #endif
     float grain=mix(.43*mineral+.57*strata,.42*fine+.58*strata,near);
     float line=130.+201.*smoothstep(18.,500.,x)+264.*smoothstep(482.,2270.,x)+max(.0,x-3590.)*.084;
     float chilly=h+(fold-.53)*(61.+115.*alpine)+(mineral-.5)*(19.+64.*alpine);
@@ -346,9 +361,13 @@ const Horizon=(()=>{
     const g=new T.BufferGeometry();
     g.setAttribute('position',new T.BufferAttribute(new Float32Array(P),3));g.setIndex(I);g.computeVertexNormals();
     const m=new T.ShaderMaterial({uniforms,vertexShader:vs,fragmentShader:fs,side:T.DoubleSide});
-    mountain=new T.Mesh(g,m);
+    const ridge=new T.ShaderMaterial({uniforms,defines:{DISTANT_RANGE:1},vertexShader:vs,fragmentShader:fs,side:T.DoubleSide});
+    mountain=new T.Mesh(g,ridge);
+    // Render after the sky and release the depth buffer for the foreground.
+    // pass(false) hides this mesh in reflections and shadow maps.
+    mountain.onAfterRender=gl=>gl.clearDepth();
     mountain.name='西雪岭 · 远山';
-    mountain.frustumCulled=false;mountain.renderOrder=-87;mountain.visible=false;
+    mountain.frustumCulled=false;mountain.renderOrder=-95;mountain.visible=false;
     scene.add(mountain);
     forestBuild(P,I);outcrops(m);
     count=I.length/3;verts=P.length/3;startup=performance.now()-then

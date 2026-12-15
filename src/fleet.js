@@ -23,9 +23,20 @@ const RigRide=(()=>{
     if(water){wet=sea(x,z,wet);h=max(h,wet)}
     // A broad flat roof or quay can be used, a lamp or a tree top cannot.
     region(x,z,.31,o=>{
-       if(o.deck||!o.solid||o.type==='pave'||o.type==='tree'||o.w<1.28||o.d<1.28)return;
-       const y=o.y+o.h*.5;if(y<=h||y>limit)return;
-       if(abs(x-o.x)<o.w*.5+.105&&abs(z-o.z)<o.d*.5+.105)h=y
+       if(o.deck||!o.solid||o.type==='pave'||o.type==='tree'||(o.ow||o.w)<1.28||(o.od||o.d)<1.28)return;
+       const y=o.y+o.h*.5;if(y>limit||y<=h&&!o.cover)return;
+       // A rotated roof does not fill the corners of its grid bounds. The
+       // grating on the campus wings belongs to the same breakable slab.
+       if(o.ow){
+          const [u,v]=planGap(o,x,z);
+          if(u*u+v*v>.09*.09)return;
+          const q=o.cover;
+          if(q&&q.top<=limit){
+             const X=x-q.x,Z=z-q.z;
+             if(abs(X*o.oc-Z*o.os)<q.w*.5+.09&&abs(X*o.os+Z*o.oc)<q.d*.5+.09)h=max(h,q.top)
+          }
+       }else if(abs(x-o.x)>=o.w*.5+.09||abs(z-o.z)>=o.d*.5+.09)return;
+       h=max(h,y)
     });
     hit.floor=h;hit.wet=water&&h<=wet+.068;hit.roof=!hit.wet&&h>base+.066;
     return h
@@ -75,6 +86,13 @@ const RigRide=(()=>{
        if(cost<best){best=cost;result=[x,y,z,surface.wet]}
        if(cost<2.75)return result
     }
+    // A vent or an open edge can block both side exits on a small roof.
+    if(!result&&!ship)for(const d of [3.35,4.94,6.28])for(let k=1;k<12;k++){
+       if(k===6)continue;
+       const a=c.a+k*PI/6,x=c.x+d*cos(a),z=c.z+d*sin(a),y=support(x,z,prefer+1.23);
+       if(abs(y-prefer)>1.42||surface.wet||obAt(x,y+.038,z,.43,1.75))continue;
+       return [x,y,z,false]
+    }
     return result
  }
  function leave(c,broken){
@@ -83,7 +101,8 @@ const RigRide=(()=>{
     const safe=dry?s.floor:ship?currentAt(c.x,c.z).h:terrainDeck(c.x,c.z);
     const near=!broken&&(c.park||dry||ship)?nearby(c,safe,afloat):null;
     if(!broken){
-       if(dry&&s.roof&&c.park&&c.hull>0&&(c.invOrigin!=='cheat'||guard?.rushMode)){
+       if(dry&&s.roof&&c.hull>0&&(c.invOrigin!=='cheat'||guard?.rushMode)){
+          if(!c.park)c.roofSupport=true;
           s.resting=true;c.sp=c.roll=c.pitch=c.vx=c.vy=c.vz=0;c.y=s.floor+heel(c.support);
           parkedRigs.push(c)
        }else stashRig(c)
@@ -96,13 +115,19 @@ const RigRide=(()=>{
  function settle(t){
     if(!parkedRigs.length)return;
     delay-=t;
-    if(delay>0||broke===stats.broken)return;
-    broke=stats.broken;delay=.31;
+    // Collapsing bays can go out of the grid before the fracture counter moves.
+    const probe=delay<=0||broke!==stats.broken;
+    if(probe){broke=stats.broken;delay=.26}
     for(let c of parkedRigs){
-       const s=read(c);if(!s?.resting||c.dead)continue;
+       const s=read(c);if(!s?.resting||c.dead||!probe&&s.ground)continue;
        support(c.x,c.z,c.y+.12,s);
-       c.y=s.floor+heel(c.support);
-       s.resting=s.roof
+       const target=s.floor+heel(c.support);
+       if(c.y>target+.002){
+          c.vy=max(-31,c.vy-16.4*t);c.y=max(target,c.y+c.vy*t);
+          s.agl=c.y-target;s.ground=s.agl<=.002;
+          if(!s.ground){s.stage='sink';continue}
+       }
+       c.y=target;c.vy=s.agl=0;s.stage='park';s.ground=true;s.resting=s.roof
     }
  }
  function heading(c,s,t,steer,ship,jet,v){
@@ -131,7 +156,7 @@ const RigRide=(()=>{
     s.blocked+=t;
     if(speed>6.1&&!s.guard){
        const hit=V(x,y+.59,z);
-       if(o&&!o.terrain&&!o.deck)strain(hit,2.67,8,true);
+       if(o&&!o.terrain&&!o.deck&&!o.rig&&o.type!=='car')strain(hit,2.67,8,true);
        s.guard=.636;shaking=.096;s.bump=max(s.bump,.49);sfx('bonk');
        if(o)damageHull(c,round(clamp(speed*.226,3,9)));
        else for(let j=0;j<5;j++)spark(hit,2.71,0xa2ebff)
@@ -181,7 +206,8 @@ const RigRide=(()=>{
     let h=currentAt(x,z).h;
     const bx=x+1.93*dx*sign,bz=z-1.93*co*sign;
     const dry=h<.18&&!overWater(x,z),bank=h<.18&&!overWater(bx,bz)&&currentAt(bx,bz).h<.18;
-    const obj=obAt(x,h+.012,z,.954,1.57)||speed>1.52&&obAt(bx,h+.012,bz,.57,1.48);
+    const obj=obAt(x,h+.012,z,.954,1.57)||speed>1.52&&obAt(bx,h+.012,bz,.57,1.48)||
+       trafficAt(c,x,h+.059,z,dx,co);
     if(dry||bank&&speed>.3||obj){
        feedback(c,s,obj,t,speed,bx,h,bz);
        if(vehicle!==c)return;
@@ -215,7 +241,7 @@ const RigRide=(()=>{
  }
 
  function touchdown(c,s,impact,jet){
-    s.ground=true;s.raise=-1;s.lock=true;s.agl=0;
+    s.ground=true;s.settling=false;s.raise=-1;s.lock=true;s.agl=0;
     s.bump=clamp(impact*.151+.16,.23,.88);s.rev=0;
     c.vy=0;
     if(s.age>.51){
@@ -230,17 +256,44 @@ const RigRide=(()=>{
  }
  // A berth is solved only on a low, slow descent. Fast passes keep full
  // steering, and nothing moves or removes an already parked craft.
- const radius=i=>i===1?2.55:i===2?4.83:4.28;
+ // Moving vehicles are outside the static terrain grid. Test the height and
+ // four horizontal separating axes of their bodies, excluding rotor blur.
+ const bodies=[null,{w:2.47,d:5.48,h:1.68},{w:2.76,d:7.56,h:2.52},{w:6.68,d:7.94,h:1.97}];
+ const body=c=>c.rig?bodies[c.support]:c.def;
+ function trafficAt(c,x,y,z,si,co){
+    const a=body(c),bottom=y-(c.rig?heel(c.support):0);
+    const test=o=>{
+       if(o===c||o.dead||o.wyrm)return false;
+       const dx=o.x-x,dz=o.z-z;
+       if(abs(dx)>14||abs(dz)>14)return false;
+       const b=body(o),base=o.y-(o.rig?heel(o.support):0);
+       if(!b||bottom>=base+b.h-.045||bottom+a.h<=base+.045)return false;
+       const C=cos(o.a),S=sin(o.a),p=abs(co*C+si*S),q=abs(co*S-si*C);
+       const overlap=(u,v)=>abs(u*co+v*si)<(a.w+b.w*p+b.d*q)*.49&&abs(u*si-v*co)<(a.d+b.d*p+b.w*q)*.49&&
+          abs(u*C+v*S)<(b.w+a.w*p+a.d*q)*.49&&abs(u*S-v*C)<(b.d+a.d*p+a.w*q)*.49;
+       if(!overlap(dx,dz))return false;
+       // A newly delivered vehicle can already touch a moving neighbour.
+       // Never trap it when the player backs away or pulls up.
+       const oldX=o.x-c.x,oldZ=o.z-c.z;
+       if(!overlap(oldX,oldZ)||bottom+c.y-y>=base+b.h-.045)return true;
+       return dx*dx+dz*dz<=oldX*oldX+oldZ*oldZ+1e-6&&!(c.rig&&c.support>1&&y>c.y+.001)
+    };
+    for(const o of parkedRigs)if(test(o))return o;
+    if(c.rig)for(const o of cars)if(test(o))return o;
+    return null
+ }
+ const radius=c=>!c.rig?hypot(c.def.w,c.def.d)*.5:c.support===1?2.55:c.support===2?4.83:4.28;
  function occupied(c,x,y,z){
-    for(const other of parkedRigs){
-       if(other===c||other.dead||abs(other.y-y)>2.6)continue;
-       const d=radius(c.support)+radius(other.support),dx=x-other.x,dz=z-other.z;
+    for(const list of [parkedRigs,cars])for(const other of list){
+       if(other===c||other.dead||abs(other.y-y)>2.6||abs(other.sp)>1.4||
+          abs(other.x-x)>14||abs(other.z-z)>14)continue;
+       const d=radius(c)+radius(other),dx=x-other.x,dz=z-other.z;
        if(dx*dx+dz*dz<d*d)return other
     }
  }
  function berth(c,near,x,z){
     const dx=x-near.x,dz=z-near.z,dir=hypot(dx,dz)<.14?c.a:atan2(dz,dx);
-    const d=radius(c.support)+radius(near.support)+.592;
+    const d=radius(c)+radius(near)+.592;
     const onWater=overWater(near.x,near.z);
     let best=null,score=1e4;
     for(let j=0;j<20;j++){
@@ -250,7 +303,7 @@ const RigRide=(()=>{
        const h=support(X,Z,near.y+1.3);
        if(abs(h-near.y)>1.734||occupied(c,X,h,Z)||obAt(X,h+.13,Z,3.26,2.47,.231))continue;
        const weight=hypot(X-x,Z-z)+abs(h-near.y)*.39+(surface.wet!==onWater?7.24:0);
-       if(weight<score){score=weight;best={x:X,z:Z,y:near.y+2.984,time:0}}
+       if(weight<score){score=weight;best={x:X,z:Z,y:near.y+max(2.984,body(near).h+heel(c.support)+.28),time:0}}
     }
     return best
  }
@@ -320,7 +373,7 @@ const RigRide=(()=>{
            if(hit)break
        }
     }
-    return hit
+    return hit||(!c.wyrm&&trafficAt(c,x,y,z,si,co))
  }
  function sky(c,s,t,gas,steer,up,down,boost,jet){
     motion(c,s,t,gas,up,down,boost,jet);
@@ -337,7 +390,16 @@ const RigRide=(()=>{
     if(parking){x=parking.X;z=parking.Z}
     let floor=support(x,z,c.y+.117);
     let gap=c.y-floor-height;
-    if(s.ground&&gap>.678){s.ground=false;s.raise=-1}
+    if(s.ground&&gap>.678){
+       s.settling=s.roof&&v<.9&&!c.wyrm;
+       s.ground=false;s.raise=-1
+    }
+    // Only a parked, unsupported craft follows the lost floor. A deliberate
+    // hover remains a hover, and throttle or climb cancels the descent.
+    if(s.settling){
+       if(up||abs(gas)>.06)s.settling=false;
+       else down=true
+    }
     const skim=surface.wet&&!s.auto&&v>7&&!s.ground;
     const low=skim?.81+.087*sin(sim*3.4+c.trip*.05):0;
     let rise=0;
@@ -507,7 +569,7 @@ const RigRide=(()=>{
        piece(deck,x,y-15,57,5,9,4,trim,.91)
     }
  }
- return {surfaceAt:support,dials,panel,mount,read,hint,exitKey,leave,settle,update,sound}
+ return {surfaceAt:support,dials,panel,mount,read,hint,exitKey,leave,settle,update,sound,trafficAt}
 })();
 
 function clearSpot(x,z,rad=.65){
@@ -525,7 +587,7 @@ function rideKey(){
  board();
  if(vehicle){
   const c=vehicle;c.hullMax=c.hullMax||82;c.hull=c.hull||c.hullMax;c.support??=-1;
-  if(guard.slot!==2)guard.slot=0;tool=0;guard.safe=1.35;if(!touchUI&&!c.rig)toast(c.style>=15?carNames[c.style]+' · Shift 冲刺 · F 下车':'W / S 加减速 · 鼠标瞄准 · F 下车')
+  if(guard.slot!==2)guard.slot=0;tool=0;guard.safe=1.35;if(!touchUI&&!c.rig)toast(c.style>=15?carNames[c.style]+' · Shift 冲刺 · F 下车':(followBack?'跟车视角 · 按 X 进车内':'已进入车内 · 按 X 切到车外')+' · F 下车',3.2)
  }
  syncUI()
 }
@@ -538,10 +600,11 @@ function returnRig(broken=false){
    vehicle=null;afloat=RigRide.leave(c,broken);
  }
  if(!c.wyrm&&from>=0&&guard&&!g.free)g.ready[from]=max(g.ready[from],broken?rigs[from].cd:6);
- modeCam=0;rush=0;g.safe=2;tool=0;lookFree=0;shaking=.08;
+ restorePerspective(null);rush=0;g.safe=2;tool=0;lookFree=0;shaking=.08;
  if(c.wyrm){c.fireEnd=-1;c.airMix=0;toast(broken?'烬羽暂时离开 · 可重新召唤':parkedRigs.includes(c)?'已落地 · 靠近可再次骑乘':'天龙已收回 · 随时可以重新召唤');viewCamera(.04);syncUI();return}
  if(broken){if(c.rig&&typeof GarageWear!=='undefined')GarageWear.wreck(c);ring(V(c.x,c.y+1,c.z),5,0xfcb235,.46);sfx('impact');toast('载具损坏 · 已安全撤离')}
  else if(afloat)toast(parkedRigs.includes(c)?'已下水 · 游近可再登乘':c.park?'已下水 · 载具已收回':touchUI?'已下水 · 点调度可再呼叫':'已下水 · G 可再调度');
+ else if(c.rig&&parkedRigs.includes(c)&&RigRide.read(c)?.resting)toast(touchUI?'已停在屋顶 · 靠近点登机':'已停在屋顶 · 靠近按 F 再登机');
  else toast('已返回地面');
  viewCamera(.04);syncUI()
 }
@@ -552,6 +615,12 @@ function deploy(i){
  const g=guard||libre;if(gate!=='fleet'||!g||!g.rides[i]||g.ready[i]>0||vehicle?.support===i&&!vehicle.wyrm)return;
  if(vehicle)returnRig();
  let a=player.a,x=player.x,z=player.z,def=rigs[i];
+ // A dispatched craft may wait on a roof. Recalling that type only retires
+ // its previous temporary craft, never a vehicle placed with a key.
+ if(i>=2)for(let j=parkedRigs.length-1;j>=0;j--){
+    const old=parkedRigs[j];
+    if(old.roofSupport&&old.support===i)parkedRigs.splice(j,1)
+ }
  if(!i){
    if(!overWater(x,z))[x,z]=clearSpot(x,z,1.67);
    const c=addCar(x,z,a,Motor.spec[4].color,4,false,false);
@@ -563,13 +632,14 @@ function deploy(i){
    const ferry=g.free&&i>1&&z>=coast&&g.ringIndex<12&&overWater(x,z);
    const y=i===1?h:ferry?h+5.8:min(505,max(11,terrainDeck(x,z)+10,player.y+7));
    vehicle={type:'rig',support:i,rig:true,x,y,z,a,sp:0,turn:0,roll:0,pitch:0,vx:0,vy:0,vz:0,slip:0,door:0,bot:false,drive:0,step:0,trip:0,shot:1.3,dmg:0,light:0,locked:0};
+   if(g.rushMode)vehicle.invOrigin='cheat';
    driveCam=a;lookFree=1.6;player.a=a;player.fly=player.swim=false;player.p=i===1?-.136:-.456;
    if(i>1)while(obAt(x,vehicle.y,z,1.51,1.55)&&vehicle.y<505)vehicle.y+=.82;
  }
  if(vehicle.rig)RigRide.mount(vehicle,true);
- vehicle.hull=vehicle.hullMax=def.hull;g.safe=2.5;modeCam=0;tool=0;viewCamera(.12);
+ vehicle.hull=vehicle.hullMax=def.hull;g.safe=2.5;restorePerspective(vehicle);tool=0;viewCamera(.12);
  g.trips[i]++;if(race)race=null;closeSheet(true);until=0;const guide=touchUI?i>=2?'↑ / 降 控制高度':'摇杆驾驶 · 向上推过边缘加速':i>=2?'空格上升 / C 下降':'WASD 驾驶';
- g.lastSupport=def.name+' · '+guide;g.tipLeft=4.2;
+ g.lastSupport=def.name+' · '+(i===0?(touchUI?'点右上角按钮切换视角':'按 X 切换车内和车外视角'):guide);g.tipLeft=4.2;
  if(!guard)toast(g.lastSupport+(touchUI?'':' · E 离开'),3);sfx('engine');ring(V(vehicle.x,vehicle.y+.4,vehicle.z),5.8,0x47ddff,.53);
  if(i===1){g.hintBoat=0;toast(z>=coast?'快艇已在外港下水':isRiver(x,z)?JinYueLakes.basins.some(b=>b.p.some(p=>abs(x-p[0])<13&&abs(z-p[1])<=p[2]*.5+8))?'锦城湖 · 环湖巡游':'锦江航道 · 顺流可达外海':'洪水航行 · 沿积水前进')}
 }
@@ -615,8 +685,8 @@ function rigCamera(t){
  p.addScaledVector(forward(driveCam),max(.31,-f.y)*(boat?3.66:5.37));
  const d=modeCam?0:boat?10.87:jet?15.94:15.17;
  if(!modeCam){
-   let wall=scanRay(p,f.clone().negate(),d+.26,false);
-   camera.position.copy(p).addScaledVector(f,-max(.31,min(d,wall.d-.28)));
+   const room=followSpace(p,f.clone().negate(),d+.28);
+   camera.position.copy(p).addScaledVector(f,-max(.31,min(d,room-.28)));
    camera.position.y=max(camera.position.y,currentAt(camera.position.x,camera.position.z).h+.53,.56);
    camera.lookAt(p.copy(camera.position).add(f))
  }else{

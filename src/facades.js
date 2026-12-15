@@ -43,6 +43,7 @@ function smallHit(o,p,r=1){
  if(o.terrain)return cutStone(p,clamp(r,.33,1.11),3.04,true);
  if(o.virtual){if(!removePavement(o))return 0;explodePiece(o,p,3.64,false,true);bedDirty=reflectDirty=shadowDirty=true;return 1}
  if(!o.draw?.length)return 0;
+ if(o.b?.framePlan)Interior.prime(p,2);
  const d={},s=chipPanel(o,p,d);if(s!==o)BrokenRim.apply(d,new Set([s]));
  explodePiece(s,p,3.647,!!s.falling,true);
  if(s.b&&!s.b.fall)testSupport(s.b,p);

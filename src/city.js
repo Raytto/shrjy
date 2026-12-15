@@ -39,7 +39,7 @@ function resetWorld(){
  seed=585892;stat.returned=[];
  for(const b of groups){b.mesh.count=0;b.dirty=true}
  grid.clear();paving.clear();lamps.length=0;for(const a of [parts,houses,piers,marks,sectors,track,solids])a.length=0;
- buildMetro();AvenueLights.reset();Understory.place();Skyline.reset();Peak.reset();shadowDirty=reflectDirty=true;
+ buildMetro();AvenueLights.reset();Understory.place();Skyline.reset();Peak.reset();Interior.reset();shadowDirty=reflectDirty=true;
 }
 function roadDist(x){return abs(x-round(x/36)*36)}
 const storey=3.56;

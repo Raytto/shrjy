@@ -20,8 +20,11 @@ function fillID(id,p){$(id).style.width=(clamp(p)*100).toFixed(2)+'%'}
 function syncGuard(){
  const g=guard;if(!g)return;
  $('hud').classList.add('combat');$('battle').classList.toggle('handheld',touchUI);
- $('camToggle').hidden=!touchUI||!vehicle;
- if(!$('camToggle').hidden){put('camToggle',modeCam?'跟车':'座舱');$('camToggle').setAttribute('aria-label',modeCam?'切换到跟车视角':'切换到驾驶位')}
+ $('battle').classList.toggle('onFootFollow',!!modeCam&&!vehicle);
+ const label=vehicle&&!vehicle.wyrm?(followBack?(vehicle.rig?'座舱':'车内'):'跟车'):(followBack?'第一人称':'第三人称');
+ $('camToggle').hidden=false;put('camToggle',(touchUI?'':'X  ')+label);
+ $('camToggle').setAttribute('aria-label','切换到'+label+'视角');
+ $('camToggle').title='切换到'+label+'视角'+(touchUI?'':' (X)');
  $('battle').hidden=mutedUI;$('marks').hidden=mutedUI;
  put('driveNow',touchUI?'计时赛':'U 计时赛');put('mobTalk',stationLabel());$('mobBoard').textContent=vehicle?'离开':nearCar?.wyrm?'骑乘':nearCar?.support===1?'上艇':nearCar?.support>=2?'登机':nearCar?.style===15?'骑车':nearCar?'上车':'载具';
  $('leap').innerHTML=vehicle&&!vehicle.rig?'手刹':vehicle?.support===1?'刹停':'<svg><use href="#i-up"/></svg>';
@@ -119,7 +122,7 @@ function drawBattleHUD(){
  let line='';
  if(freeCursor)line='鼠标已释放';
  else if(kit)line=touchUI?'点地面搭建 · 点缺口修坝':'左键搭建或补坝　右键拆除　1 返回武器';
- else if(vehicle)line=touchUI?flying?'摇杆驾驶　↑ / 降 控制高度':'摇杆驾驶 · 右侧按键离开':flying?'W / S 加减速　A / D 转向　空格 / C 升降　X 视角　F 离开':'WASD 驾驶　Shift 加速　X 视角　F 离开';
+ else if(vehicle)line=touchUI?flying?'摇杆驾驶　↑ / 降 控制高度':'摇杆驾驶 · 右侧按键离开':flying?'W / S 加减速　A / D 转向　空格 / C 升降　X 视角　F 离开':'WASD 驾驶　Shift 加速　X '+(modeCam?'车外':'车内')+'视角　F 离开';
  else if(sea)line='G 调度载具　N 返回外港　M 城市地图';
  else if(calm&&g.done===0)line=touchUI?'点挑战主动召唤异兽':'WASD 移动　F 上车　M 地图　J 主动开战';
  else if(g.stage<8)line=touchUI?'左侧摇杆移动，拖动转向 · 按住准星攻击':'WASD 移动　按住左键攻击　R 装填　Q 震退';

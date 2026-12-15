@@ -496,7 +496,7 @@ body:has(#sheet:not([hidden])) #streetFlash{display:none}
        e.preventDefault();e.stopPropagation();sfx('click');
        if(b.dataset.cg!==undefined){select(Number(b.dataset.cg),filter);return}
        const v=b.dataset.st;
-       if(v==='play')closeSheet();
+       if(v==='play')resumeGame();
        else if(v==='back')leave();
        else if(v&&v.startsWith('hint-')){
           const id=v.slice(5),el=b.closest('.stCard');
@@ -531,7 +531,7 @@ body:has(#sheet:not([hidden])) #streetFlash{display:none}
       }
       e.preventDefault();if(e.repeat)return true;
       if(k==='Escape'||k==='F4')leave();
-      else if(k==='KeyH'||k==='KeyP')closeSheet();
+      else if(k==='KeyH'||k==='KeyP')resumeGame();
       else if(k==='ArrowRight'||k==='ArrowLeft'){
          select(tab+(k==='ArrowRight'?1:-1),filter);$('stRail').children[tab].scrollIntoView({block:'nearest'})
       }

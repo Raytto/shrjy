@@ -197,7 +197,7 @@ function useAt(x,y,alt=false){
  if(guard&&!paused&&!director&&!gate&&cool<=0){
    if(vehicle?.wyrm)return Firefriend.breathe(vehicle,x,y);
    if(vehicle&&typeof specialAction==='function'&&specialAction(x,y))return;
-   if(!vehicle&&isPlacing(guard))return placeItem(sight(x,y),alt);
+   if(!vehicle&&isPlacing(guard))return placeItem(placementRay(guard),alt);
    if(guard.slot===2)return novaFire(x,y);
    if(tool===0||vehicle)return fireGuard(x,y)
  }
@@ -252,7 +252,7 @@ function travel(key,quiet=false){
  if(key!=='town')o.y=max(.08,y,currentAt(x,z).h+.18);
  if(key==='dam'){o.y=5.02;o.fly=true}
  if(key!=='town'&&tool>1){tool=0;lifting=.81}
- o.speed=o.step=0;modeCam=0;zone=key;cool=0;shaking=0;kick=0;mutedUI=false;
+ o.speed=o.step=0;restorePerspective(null);zone=key;cool=0;shaking=0;kick=0;mutedUI=false;
  driveCam=o.a;reflectDirty=true;tipTime=now+3;viewCamera(.076);checkGoals();
  if(!quiet){toast(key==='town'?'软件园 D 区':key==='dam'?'都江堰 · 已悬停，瞄准闸门':'希顿国际广场 · 拆除底部支撑');sfx('click')}
  closestActors();syncUI();

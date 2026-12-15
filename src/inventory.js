@@ -4,18 +4,22 @@ const parkedRigs=[],deliveries=[],playerSites=[];
 const stockSlots=[0,2,0,1,3,2,2,2,2,0],isPlacing=g=>!!g&&(g.slot===5||g.slot===7||g.slot===8);
 const rideName=i=>i>=15?rigs[i-14].name:carNames[i];
 const hasNova=g=>g.rushMode||g.crowns>0;
-const nova={name:'裂隙重炮',tier:4,k:'nova',crowns:3,color:0xffb52f,reload:1.02,cap:10};
+const nova={name:'裂隙重炮',tier:4,k:'nova',crowns:3,color:0xffb52f,reload:1.02,cap:20};
 let reserve=null,placeLatch=false;
 Object.assign(items,{firstAid:['随身急救包',0xff6e78,'✚'],planV:['载具钥匙',0x84caff,'♦']});
 function clearPack(){
+ Secrets.clear();
  parkedRigs.length=deliveries.length=playerSites.length=0;
  reserve=null;placeLatch=false;
- if($('belt')){$('healFloat').hidden=true;$('belt').dataset.sig='';$('belt').innerHTML='';$('learn').hidden=true}
+ if($('belt')){$('healFloat').hidden=true;$('belt').dataset.sig='';$('belt').innerHTML='';$('learn').hidden=$('switchGuide').hidden=true}
  if(typeof clearActivities==='function')clearActivities()
 }
 function startPack(g){
- Object.assign(g,{stock:Array(18).fill(0),firstAid:2,stockPick:5,rot:0,trial:10,
-  novaTime:0,trialGuide:false,slot:0,blade:true,placeHint:'',newsTime:0,placements:0,bagTab:0,paid:[],fireCount:0});
+ Object.assign(g,{stock:Array(18).fill(0),firstAid:2,stockPick:16,rot:0,trial:nova.cap,
+  novaTime:0,trialGuide:false,switchGuide:false,slot:0,blade:true,placeHint:'',newsTime:0,placements:0,bagTab:0,paid:[],fireCount:0});
+ // Slot 8 retains the reusable jeep. Slot 9 starts with a single rotorcraft key.
+ g.stock[16]=1;
+ Secrets.start(g);
  if(g.free)return;
  const stash=(x,z,k,i)=>{
    let p=dropAt({x,z,y:0},k,i);
@@ -72,14 +76,16 @@ function beltPick(k,quiet=false){
  if(k===6){portableAid(g);return}
  if(vehicle&&k!==0&&k!==2){toast(touchUI?'请先下车，再使用工具':'先按 F 下车，再使用工具');return}
  if(k===2&&!hasNova(g)&&g.trial<1){
-    g.trialGuide=true;
-    toast(playing(g)?'试用已用完 · 击退蛛后拾取金箱，解锁无限版':touchUI?'试用已用完 · 点击挑战，击败蛛后解锁无限版':'试用已用完 · 按 J 挑战蛛后，解锁无限版',3.6);return
+    g.trialGuide=g.phase==='ready';
+    if(playing(g))toast('重炮子弹用完了。击败蛛后，拾取金箱就能解锁无限重炮。',3);
+    syncBelt(g);return
  }
  if(k===8&&g.stock[g.stockPick]<1&&!g.rushMode){
     let next=g.stock.findIndex(q=>q>0);
     if(next<0){openBag(2);return}g.stockPick=next
  }
  if(k===4&&g.slot===4&&!quiet)g.blade=!g.blade;
+ if(!quiet&&k===0)g.switchGuide=false;
  g.slot=k;tool=stockSlots[k];g.placeHint='';lifting=.87;cool=min(cool,.21);tipTime=now+4;
  if(!quiet){sfx('click');g.newTool=.96}
  syncUI()
@@ -95,10 +101,13 @@ function wheelPick(dir){
 function novaFire(x,y){
  const g=guard;
  if(g.novaTime>0||cool>0||gate||paused)return;
- if(!hasNova(g)&&g.trial<=0){g.trialGuide=true;if(playing(g))beltPick(0,true);return}
+ if(!hasNova(g)&&g.trial<=0){
+   if(!g.switchGuide){g.switchGuide=true;syncBelt(g)}
+   return
+ }
  let dir=V(x/W*2-1,1-y/H*2,.15).unproject(camera).sub(camera.position).normalize();
  const o=camera.position,r=scanRay(o,dir,243,true);
- let shot=r.o?.type==='citizen'?scanRay(o,dir,243,false):r;
+ let shot=r;
  const m=hitRay(o,dir,shot.d,.21)[0];
  if(m)shot={p:m.p,o:m.n,d:m.d};
  if(dir.y<-.005&&o.y>0&&(!shot.o||shot.p.y<-.025)){
@@ -120,16 +129,17 @@ function novaFire(x,y){
  if(!hasNova(g)){
    g.trial--;
    if(g.trial===0){
-      g.trialGuide=true;
-      if(playing(g)){beltPick(0,true);toast('试用已用完 · 已切换常规武器，击败蛛后解锁无限版',4)}
-      else {toast('试用结束 · 挑战 1 级，击败蛛后解锁无限重炮',3.7);if(race)race=null}
+      // Keep the last choice equipped until the player actually switches.
+      g.trialGuide=g.phase==='ready';
+      g.switchGuide=true;
+      if(!touchUI)leaveLook(false);
       clearButtons();fireKey=false;pressing=null;syncBelt(g);toolReadout(g)
    }
  }
 }
 function novaImpact(a){
  const p=a.p,r=a.force,b=a.hit?.b,n=stats.broken;
- detonate(p,r,14.3);
+ if(!StreetDamage.direct(a))detonate(p,r,14.3,false,a.hit);
  if(b&&!b.fall&&b.active>0&&max(b.w,b.d)<=26){
     const l=clamp(floor(p.y/b.step),0,b.active-1);
     if(b.counts[l]){b.hit[l]=1.24;testSupport(b,p)}
@@ -155,6 +165,31 @@ function foundationHeight(x,z){
  // Retain urban excavation below grade. A new building spans it with destructible footings.
  return h<0&&x>=west&&z<coast&&!overWater(x,z)&&!portalSlot(x,z)?0:h
 }
+// Only independent street furniture can give way to a tower. Shared wall, deck
+// and station pieces keep their support graphs even if they carry foliage.
+const planProps=new Set(['tree','shrub','hedge','bench','lamp','pathLight','bin','bollard']);
+function clearsForPlan(o){
+ if(o.b||o.terrain||o.deck||o.falling||o.footRails)return false;
+ if(o.type==='pole')return !o.streetTag||o.streetTag.kind==='lamp';
+ if(o.type==='trim')return o.h<=1.7&&o.draw.some(r=>r.t===52);
+ return planProps.has(o.type)
+}
+function placementRay(g){
+ const origin=camera.position,dir=camera.getWorldDirection(V());
+ const ray=scanRay(origin,dir,camera.far,false,true,g.slot===5?clearsForPlan:null);
+ // The rendered water surface can lie above the bottom returned by scanRay.
+ if(dir.y<-.00001&&origin.y>0){
+    let d=-origin.y/dir.y;
+    if(d<camera.far){
+       const p=origin.clone().addScaledVector(dir,d);
+       const level=currentAt(p.x,p.z).h;
+       if(level>.022){d=(level-origin.y)/dir.y;p.copy(origin).addScaledVector(dir,d)}
+       if(d>.045&&d<ray.d&&(overWater(p.x,p.z)||currentAt(p.x,p.z).h>.022))
+         return {o:{type:'water'},d,p,n:V(0,1,0)}
+    }
+ }
+ return ray
+}
 function emptySlot(x,z,def,theta,loose=false){
  const {id,w,d,h,kind}=def,build=kind==='plan',boat=!build&&id===15;
  const sa=abs(sin(theta)),ca=abs(cos(theta)),hw=.5*(ca*w+sa*d)+(build?.39:.08),hd=.5*(sa*w+ca*d)+(build?.39:.08);
@@ -174,9 +209,36 @@ function emptySlot(x,z,def,theta,loose=false){
        const X=x+u*cos(theta)+v*sin(theta),Z=z-u*sin(theta)+v*cos(theta);
        if(abs(foundationHeight(X,Z)-y)>.22||overWater(X,Z)){res.err='地面不够平整';return res}
     }
+    // Use the two rectangles shown in the preview, without the safety margin
+    // used for buildings. A prop beside the entrance belongs to the street.
+    const co=cos(theta),si=sin(theta);
+    function overlaps(o){
+       const u=(o.x-x)*co-(o.z-z)*si,v=(o.x-x)*si+(o.z-z)*co;
+       const U=(o.w*ca+o.d*sa)*.5,D=(o.w*sa+o.d*ca)*.5;
+       // Reject corners of an angled flower bed's bounding box that contain
+       // no actual bed. Trunks and multi-piece props use their collision box.
+       const hit=(mid,a,b)=>{
+          if(abs(u-mid)>=a+U||abs(v)>=b+D)return false;
+          const m=o.draw[0]?.m.elements;
+          if(!m||abs(m[12]-o.x)+abs(m[14]-o.z)>.03||
+             abs(o.w-abs(m[0])-abs(m[8]))+abs(o.d-abs(m[2])-abs(m[10]))>.15)return true;
+          const w=hypot(m[0],m[2]),d=hypot(m[8],m[10]);
+          if(w<.01||d<.01)return true;
+          const c=(co*m[0]-si*m[2])/w,s=(si*m[0]+co*m[2])/w;
+          return abs((u-mid)*c+v*s)<w*.5+a*abs(c)+b*abs(s)&&
+             abs(v*c-(u-mid)*s)<d*.5+a*abs(s)+b*abs(c)
+       };
+       return hit(0,23.2,21.12)||hit(28.5,5.3,9.37)
+    }
+    res.remove=[];
     region(cx,cz,30.8,o=>{
-      if(res.err||!o.solid||o.dead||o.type==='pave'||o.deck&&o.top<=y+.29||o.y+o.h*.5<=y+.29||o.y-o.h*.5>h+.4)return;
-      if(abs(o.x-x)<hw+1.87+o.w*.5&&abs(o.z-z)<hd+1.87+o.d*.5||o.y<4.3&&clear(o.x,o.z,min(3.81,max(o.w,o.d)*.5)))res.err='已有建筑或树木'
+      if(res.err||o.dead||o.type==='pave'||o.deck&&o.top<=y+.29||o.y-o.h*.5>h+.4)return;
+      if(clearsForPlan(o)){
+         if(o.y+o.h*.5>y+.04&&overlaps(o))res.remove.push(o);
+         return
+      }
+      if(!o.solid||o.y+o.h*.5<=y+.29)return;
+      if(abs(o.x-x)<hw+1.87+o.w*.5&&abs(o.z-z)<hd+1.87+o.d*.5||o.y<4.3&&clear(o.x,o.z,min(3.81,max(o.w,o.d)*.5)))res.err='已有建筑或设施'
     });
     if(res.err)return res;
     for(let c of cascades)if(clear(c.b.x,c.b.z,.5*max(c.b.w,c.b.d))){res.err='请等倒塌结束';return res}
@@ -190,7 +252,7 @@ function emptySlot(x,z,def,theta,loose=false){
  else if(build&&(abs(y)>.25||overWater(x,z)))res.err='需要平整的陆地';
  else if(boat&&!overWater(x,z)&&currentAt(x,z).h<.24)res.err='快艇需要水面';
  else if((abs(player.x-x)<hw+.37&&abs(player.z-z)<hd+.37&&player.y<y+h)&&!loose)res.err='离自己太近';
- else if(!build&&!loose&&id===16&&hypot(player.x-x,player.z-z)<6.55)res.err='给机尾留出空间';
+ else if(!build&&!loose&&id===16&&player.y<y+h+1&&hypot(player.x-x,player.z-z)<6.55)res.err='给机尾留出空间';
  if(res.err)return res;
  for(const a of [-.97,0,.97])for(const b of [-.97,0,.97]){
     const X=x+hw*a,Z=z+hd*b;
@@ -211,23 +273,20 @@ function emptySlot(x,z,def,theta,loose=false){
 function placeSpot(g,r){
  const def=sizeOf(g),build=def.kind==='plan';
  const theta=build?g.rot*HPI:player.a+g.rot*HPI;
- const reach=build?max(18.5,max(def.d,def.w)*1.67):def.id===16?7.1:5.71;
- const u=r.p.x-player.x,v=r.p.z-player.z,d=hypot(u,v);
- const pick=!!r.o&&(r.o.deck||r.o.terrain||r.o.type==='pave')&&d<=max(19,reach*1.97);
- if(build&&hypot(player.x-districts[32].a,player.z-districts[32].b)<10.61&&abs(ang(player.a,atan2(districts[32].x-player.x,player.z-districts[32].z)))<.215&&player.p>-.15){
-   const u=districts[32];
-   return emptySlot(u.x,u.z,def,theta)
- }
- const x=pick?r.p.x:player.x+sin(player.a)*min(reach,d);
- const z=pick?r.p.z:player.z-cos(player.a)*min(reach,d);
- return emptySlot(round(x*4)*.25,round(z*4)*.25,def,theta)
+ const {x,y,z}=r.p,o=r.o;
+ // Never drop a distant or obstructed target onto the ground at the player's feet.
+ if(!o||!o.terrain&&!o.deck&&o.type!=='pave'&&o.type!=='water'&&y>terrainDeck(x,z)+.34)
+    return {...def,x,y,z,theta,hidden:true,err:def.id===15?'准星对准水面':'准星对准地面'};
+ return emptySlot(x,z,def,theta)
 }
 function previewBuild(r){
  const g=guard,a=placeSpot(g,r);
  const {x,y,z,w,d,h,theta,err}=a;
+ if(a.hidden){previewGhost.scale.setScalar(.00001);g.placeHint=err;return}
  previewGhost.position.set(x,y+h/2+.06,z);previewGhost.rotation.y=a.kind==='plan'?theta:-theta;previewGhost.scale.set(w/1.52,h/1.52,d/1.52);
  previewGhost.material.color.setHex(err?0xff5c42:0x4bffd7);
- g.placeHint=err?err+(a.kind==='plan'?' · 背包有滨河空地':' · 换块空地'):a.name+' · '+(touchUI?'轻点放置':'左键放置　R 旋转');
+ const label=a.remove?.length?'移除 '+a.remove.length+' 处街景':r.d>90?round(r.d)+' 米':a.name;
+ g.placeHint=err?err+(a.kind==='plan'?' · 背包有滨河空地':' · 换块空地'):label+' · '+(touchUI?'点准星放置':'左键放置　R 旋转');
  if(a.kind==='plan'){
     const color=err?0xff6e5c:0x54ffda,c=cos(theta),s=sin(theta);
     const bar=(u,t,v,W,H,D)=>dyn.add(trs(m1,x+u*c+v*s,y+t,z-u*s+v*c,W,H,D,theta),color,7);
@@ -244,6 +303,13 @@ function previewBuild(r){
     bar(33.8,.146,0,.21,.173,18.84);
     for(let i=-1;i<=1;i++)bar(31.9-i*1.5,.52,i*1.05,1.9,.187,.37);
     bar(0,201.06,0,.46,14.62,.46);
+ }else{
+    // Give a square or distant vehicle preview an unambiguous nose direction.
+    const c=cos(theta),s=sin(theta),col=err?0xff6244:0x49efcf;
+    for(let i of [-1,1]){
+       const u=w*.155*i,v=d*.289;
+       dyn.add(trs(m1,x+u*c+v*s,y+.16,z+u*s-v*c,w*.46,.135,w*.087,-theta-i*.776),col,7)
+    }
  }
  for(let i of [-1,1])for(let j of [-1,1]){
    const col=err?0xff6244:0x49efcf;
@@ -301,6 +367,8 @@ function buildSite(a){
  }
  b.raised=sim;
  b.placed=true;playerSites.push(b);if(b.kind==='royal')indoorList.push(b);if(typeof noticeBuild==='function')noticeBuild(first,lo);
+ // No changes to the street on preview, rejection or capacity failure.
+ for(const o of a.remove||[])if(!o.dead)setHidden(o);
  stats.placed++;shadowDirty=reflectDirty=bedDirty=true;return true
 }
 function parkAt(a,origin='world'){
@@ -335,7 +403,7 @@ function placeItem(r,alt=false){
  const g=guard;
  if(alt){magKey();return}
  const a=placeSpot(g,r),k=g.slot;
- if(a.err){toast(a.err+' · 换一块空地',1.1);cool=.14;return}
+ if(a.err){toast(a.hidden?a.err:a.err+' · 换一块空地',1.1);cool=.14;return}
  const counts=k===8?g.stock:null;
  if(counts&&!g.rushMode&&!counts[a.id]){openBag(2);return}
  if(a.kind==='plan'){if(!buildSite(a))return}
@@ -356,7 +424,7 @@ function takeParked(c){
  const idx=parkedRigs.indexOf(c);if(idx<0)return;parkedRigs.splice(idx,1);
  vehicle=c;driveCam=c.a;lookFree=1.4;player.a=c.a;player.fly=player.swim=false;player.p=c.support===1?-.142:-.33;
  if(typeof RigRide!=='undefined')RigRide.mount(c);else if(c.support!==1)c.y=max(c.y,terrainDeck(c.x,c.z)+2.84);
- modeCam=0;stun=0;guard.safe=1.8;if(c.wyrm)Firefriend.mount(c);else{guard.trips[c.support]++;sfx('engine')}stats.entered++;syncUI();viewCamera(.08);
+ restorePerspective(c);stun=0;guard.safe=1.8;if(c.wyrm)Firefriend.mount(c);else{guard.trips[c.support]++;sfx('engine')}stats.entered++;syncUI();viewCamera(.08);
  if(!c.wyrm&&typeof RigRide!=='undefined'&&RigRide.hint?.(c))toast(RigRide.hint(c),2.2)
 }
 function stashRig(c){
@@ -440,7 +508,7 @@ function toggleRampage(){
    if(gate)closeSheet(true);toast('已恢复原有装备与挑战 · 街区变化保留',3.18)
  }
  put('modeButton',guard.rushMode?'火力全开':guard.free?'环湾':'街区');
- cool=0;shaking=0;modeCam=0;syncUI();viewCamera(.05);
+ cool=0;shaking=0;restorePerspective(null);syncUI();viewCamera(.05);
  if(typeof musicCue==='function')musicCue(playing(guard)?'raid':'street')
 }
 

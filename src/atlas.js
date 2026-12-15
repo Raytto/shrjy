@@ -256,9 +256,11 @@ function warpDistrict(i){
  if(i===17){player.a=.26;player.p=.168}
  if(i===18)player.a=PI;
  if(i===28){player.a=W<H?-1.008:-1.192;player.p=.193}
+ // Aim the blueprint at the plot itself. The reticle stays free to move after arrival.
+ if(i===32&&g?.slot===5){player.speed=0;player.p=atan2(-feet-1.727-.011*sin(sim*1.52),far)}
  if(g){g.safe=max(g.safe,2.36);g.tripCD=playing(g)&&!g.rushMode?8:0;if(g.phase==='alarm')g.bossPos=championSpot(g.activeChampion,vehicle||player)}
  if(pin===i)pin=-1;
- driveCam=player.a;modeCam=0;mutedUI=false;shaking=stun=0;if(!g)tool=0;reflectDirty=shadowDirty=true;cool=.1;atlasTime=-9;
+ driveCam=player.a;restorePerspective(null);mutedUI=false;shaking=stun=0;if(!g)tool=0;reflectDirty=shadowDirty=true;cool=.1;atlasTime=-9;
  lastArrival=i;atlasLog.add(i);RouteLine.reset();sfx('chime');toast(d.name+'　·　'+stampBoard(),2);
  closestActors();viewCamera(.06);syncUI();display(.016)
 }

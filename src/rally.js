@@ -126,7 +126,8 @@ function recoverRace(initial=false){
  Object.assign(c,{x,y:y+.047,z,a,sp:0,vx:0,vy:0,vz:0,steer:0,trip:0,turn:0,slip:0,spin:0,roll:0,pitch:0,dmg:0,locked:0,bot:false,wobble:0,grounded:true,roadAngle:0,sliding:0,drift:0,ptrail:null,brakePitch:0,brake:0,lastTaken:sim,tyrePhase:0});
  c.susp.fill(0);c.hull=c.hullMax;
  Object.assign(player,{x,y:y+.13,z,a,p:-.22,fly:false,swim:false,vy:0,vx:0,vz:0,ground:true});
- vehicle=c;modeCam=0;driveCam=a;lookFree=0;slow=false;shaking=0;cool=.28;
+ restorePerspective(c);
+ vehicle=c;driveCam=a;lookFree=0;slow=false;shaking=0;cool=.28;
  if(guard){guard.safe=1.92;guard.reload=0;if(guard.slot!==2)guard.slot=0;tool=0}
  r.k=k;r.nearest=k;r.off=r.miss=r.slow=0;r.split=.89;r.tip='';r.wasAir=false;
  if(!initial){

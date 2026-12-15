@@ -62,7 +62,7 @@ function updateSound(){
  const t=ac.currentTime;
  const under=clamp(tide.value.x*1.52);
  waterMix.frequency.setTargetAtTime(540+18260*(1-under)**3,t,under>.5?.057:.14);
- master.gain.setTargetAtTime(soundOn&&!paused?initVolume:0,t,.04);
+ master.gain.setTargetAtTime(soundOn&&!paused&&!hudPause?initVolume:0,t,.04);
  let water=out>0?clamp(out*.003)*clamp(43/(hypot(max(abs(camera.position.x)-44,0),camera.position.z-damFace-12)+10)):0;
  const shower=BasinRain.noise();
  DriveTone.update(vehicle,t,shower);

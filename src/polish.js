@@ -85,8 +85,8 @@ function guideBlock(){
  if(guard)towerRibbons();
  previewGhost.scale.setScalar(.00001);
  if(tool!==2||vehicle||director||viewer||freeCursor||paused)return;
+ if(isPlacing(guard))return previewBuild(placementRay(guard));
  let ray=centerSight();
- if(isPlacing(guard))return previewBuild(ray);
  gatePreview=inspectGates(ray);if(gatePreview?.count)return;
  previewGhost.rotation.y=0;previewGhost.material.color.setHex(0xffde9c);
  let p=adjacent(ray);

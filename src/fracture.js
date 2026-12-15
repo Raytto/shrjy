@@ -21,16 +21,32 @@ function clearPiles(){
  usedPiles.length=0
 }
 const hitTypes={core:2,wall:1};
-const pointGap=(p,o)=>hypot(max(0,abs(p.x-o.x)-o.w*.5),max(0,abs(p.y-o.y)-o.h*.5),max(0,abs(p.z-o.z)-o.d*.5));
-function scanRay(origin,direction,dist=150,actors=true,world=true){
+function planGap(o,x,z){
+ const u=x-o.x,v=z-o.z;
+ return [max(0,abs(u*o.oc-v*o.os)-o.ow*.5),max(0,abs(u*o.os+v*o.oc)-o.od*.5)]
+}
+function pointGap(p,o){
+ const dy=max(0,abs(p.y-o.y)-o.h*.5);
+ if(o.ow&&!o.falling){const [dx,dz]=planGap(o,p.x,p.z);return hypot(dx,dy,dz)}
+ return hypot(max(0,abs(p.x-o.x)-o.w*.5),dy,max(0,abs(p.z-o.z)-o.d*.5))
+}
+function scanRay(origin,direction,dist=150,actors=true,world=true,skip=null){
  const invX=1/(direction.x||1e-10),invY=1/(direction.y||1e-10),invZ=1/(direction.z||1e-10);
  const x=origin.x,y=origin.y,z=origin.z;
- let hit=null,axis=0;
+ let hit=null,axis=0,carNormal=null;
  function box(o,cx,cy,cz,w,h,d){
     let a=(cx-w*.5-x)*invX,b=(cx+w*.5-x)*invX,c=(cy-h*.5-y)*invY,e=(cy+h*.5-y)*invY,f=(cz-d*.5-z)*invZ,g=(cz+d*.5-z)*invZ;
     let tx=min(a,b),ty=min(c,e),tz=min(f,g),lo=max(tx,ty,tz),hi=min(max(a,b),max(c,e),max(f,g));
-    if(lo<.045||lo>=dist||hi<lo)return;
+    if(lo<.045&&!o.ow||lo>=dist||hi<lo)return;
     if(o.type==='pave'&&isRiver(x+direction.x*lo,z+direction.z*lo))return;
+    if(o.ow&&!o.falling){
+      // A rotated step should hit where its tread is visible, not at the corner of its world AABB.
+      const X=(x-cx)*o.oc-(z-cz)*o.os,Z=(x-cx)*o.os+(z-cz)*o.oc;
+      const U=1/((direction.x*o.oc-direction.z*o.os)||1e-10),VZ=1/((direction.x*o.os+direction.z*o.oc)||1e-10);
+      a=(-X-o.ow*.5)*U;b=(-X+o.ow*.5)*U;f=(-Z-o.od*.5)*VZ;g=(-Z+o.od*.5)*VZ;
+      tx=min(a,b);tz=min(f,g);lo=max(tx,ty,tz);hi=min(max(a,b),max(c,e),max(f,g));
+      if(lo<.045||lo>=dist||hi<lo)return
+    }
     axis=lo===ty?2:lo===tx?1:3;dist=lo;hit=o;
  }
  if(world){
@@ -41,10 +57,13 @@ function scanRay(origin,direction,dist=150,actors=true,world=true){
     let tx=di?((i+(di>0?1:0))*4-x)*invX:Infinity,tz=dj?((j+(dj>0?1:0))*4-z)*invZ:Infinity;
     const visit=o=>{
      if(o.dead||o.rayTest===stamp)return;o.rayTest=stamp;
+     if(skip&&skip(o))return;
      box(o,o.x,o.y,o.z,o.w,o.h,o.d);
      if(o.type==='tree')box(o,o.x,o.y+o.h*.5-.35,o.z,3.64,2.85,3.64);
     };
-    for(let steps=0;steps<574;steps++){
+    // A high placement sightline may cross more cells than a normal interaction.
+    const end=dist>1500?max(574,ceil(dist*(abs(direction.x)+abs(direction.z))*.25)+3):574;
+    for(let steps=0;steps<end;steps++){
       const list=grid.get(cellID(i,j));
       if(list)for(let k=0;k<list.length;k++)if(!list[k].falling)visit(list[k]);
       if(min(tx,tz)>dist||!(di||dj))break;
@@ -53,8 +72,11 @@ function scanRay(origin,direction,dist=150,actors=true,world=true){
     for(const event of cascades)for(const o of event.list)visit(o)
  }
  if(actors){
-  for(let c of cars)if(!c.dead&&c!==vehicle){const r=abs(sin(c.a)),s=abs(cos(c.a));const f=c.def;box(c,c.x,c.y+f.h*.5,c.z,r*f.d+s*f.w,f.h,r*f.w+s*f.d)}
-  for(let c of crowd)if(!c.seated)box(c,c.x,c.y+.85,c.z,.84,1.9,.86);
+  for(const c of cars)if(!c.dead&&c!==vehicle){
+    const h=StreetDamage.carRay(c,origin,direction,dist);
+    if(h){carNormal=h.n;hit=c;dist=h.d}
+  }
+  for(const n of crowd)if(StreetDamage.canFall(n))box(n,n.x,n.y+.85,n.z,.76,1.79,.76);
  }
  if(world){
    if(direction.y<-.00001&&y>0){
@@ -66,7 +88,7 @@ function scanRay(origin,direction,dist=150,actors=true,world=true){
    if(p&&p.d<dist)return {d:p.d,n:p.n,p:V(p.x,p.y,p.z),o:{type:'rock',terrain:true,mat:p.mat,color:p.color,solid:true,x:p.x,y:p.y,z:p.z,draw:[],dead:false}}
  }
  const n=V(axis===1?-Math.sign(invX):0,axis===2?-Math.sign(invY):0,axis===3?-Math.sign(invZ):0);
- return {o:hit,d:dist,p:origin.clone().addScaledVector(direction,dist),n};
+ return {o:hit,d:dist,p:origin.clone().addScaledVector(direction,dist),n:hit?.type==='car'?carNormal:n};
 }
 const puffMesh=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
  transparent:true,depthWrite:false,uniforms,
@@ -166,6 +188,8 @@ function chip(x,y,z,vx,vy,vz,size,col,id=0,shape=0,wd=1,ht=1,dp=1,life=0){
 function explodePiece(o,center,force,falling=false,quiet=false){
  if(o.dead)return;
  const {x,y,z,w,h,d,b,color,type,l}=o;setHidden(o);
+ if(b)Secrets.breach(o,center);
+ if(b?.framePlan)Interior.lost(o,falling,center);
  if(!falling&&b&&hitTypes[type]){b.left[l]-=o.weight||hitTypes[type];if(!b.last)Skyline.damage(b);b.last=center.clone()}
  stats.broken++;
  if(!breakCount&&!falling&&force<4.5&&typeof StreetRelations!=='undefined')StreetRelations.alarm(center,.54,1,false);
@@ -190,15 +214,22 @@ function settleConnections(b,p){
  }
 }
 function testSupport(b,p,secondary=false){
- if(b.fall)return;
+ if(b.fall||!b.active)return;
+ const cut=Interior.check(b,p,secondary);
+ if(cut===false){Interior.flush(b);return}
  for(let l=0;l<b.active;l++){
-  if(!b.counts[l])continue;const strength=b.left[l]/b.counts[l];
-  if(strength>.649&&(b.hit[l]||0)<.881)continue;
-  const dx=p.x-b.x,dz=p.z-b.z;
-  const a=atan2(dx,dz)+rr(-.21,.21),v=V(sin(a),0,cos(a));
+  if(cut){
+    if(l!==cut.l)continue;
+    Interior.onFall(b,cut)
+  }else{
+    if(!b.counts[l])continue;const strength=b.left[l]/b.counts[l];
+    if(strength>.649&&(b.hit[l]||0)<.881)continue
+  }
+  const dx=(cut?.x??p.x)-b.x,dz=(cut?.z??p.z)-b.z;
+  const a=atan2(dx,dz)+rr(-.12,.12),v=V(sin(a),0,cos(a));
   const pivot=V(b.x+v.x*b.w*.32,(b.fallHeight??l*(b.step||storey))+.14,b.z+v.z*b.d*.32);
   const mode={b,l,pivot,v,secondary,axis:V(v.z,0,-v.x),t:0,list:[],landed:false,speed:rr(.93,1.07)};
-  for(let o of b.all)if(!o.dead&&o.l>=l){
+  for(let o of b.all)if(!o.dead&&!o.falling&&o.l>=l){
     o.falling=true;o.init=V(o.x,o.y,o.z);mode.list.push(o)
   }
   if(!mode.list.length){b.active=l;settleConnections(b,p);return}
@@ -212,6 +243,7 @@ function monsterStrike(p,r,amp){
  return strain(p,r,amp,true,false,true)
 }
 function strain(p,r,amp,quiet=false,impact=false,creature=false){
+ Interior.prime(p,r);
  const protectGround=impact||creature;
  let victims=[],roof=new Set();
  if(!protectGround)pavementHits(p,r*.57,victims);
@@ -415,7 +447,7 @@ function updateFalls(t){
    if(guard&&!a.secondary&&comboUntil>=sim-.067&&a.t<6.25)comboUntil=max(comboUntil,sim+1.02);
    a.t+=t*a.speed;const u=max(0,a.t-.079);
    fallTransforms(a,u);
-   const baseY=a.l*(b.step||storey)-.12,co=b.co??1,si=b.si||0;
+   const baseY=a.local?a.base-.03:a.l*(b.step||storey)-.12,co=b.co??1,si=b.si||0;
    let active=0;
    for(let k=0;k<list.length;k++){
      const o=list[k];if(o.dead)continue;
@@ -432,14 +464,14 @@ function updateFalls(t){
      }
      const dx=o.x-b.x,dz=o.z-b.z;
      const overBase=a.l&&abs(dx*co-dz*si)<b.w*.5+.39&&abs(dz*co+dx*si)<b.d*.5+.39;
-     const floorY=overBase?baseY:.084,span=min(1.15,o.h*.364+abs(tr.elements[1])*o.w*.315+abs(tr.elements[9])*o.d*.315);
+     const floorY=a.local||overBase?baseY:.084,span=min(1.15,o.h*.364+abs(tr.elements[1])*o.w*.315+abs(tr.elements[9])*o.d*.315);
      const struck=o.y<floorY+span||u>a.duration;
      if(struck){
        const q=V(o.x-v.x*4,o.y,o.z-v.z*4);
        o.y=max(.38,o.y);shockDust(o,a,floorY);
        explodePiece(o,q,6.65,true);
        o.bay=null;
-       if(!a.landed&&(a.mast?a.angle>1.025:u>.79)){
+       if(!a.local&&!a.landed&&(a.mast?a.angle>1.025:u>.79)){
          a.landed=true;impactWave(a);
          const d=camera.position.distanceTo(q),scale=clamp(53/(d+15),.14,1);
          sfx('fall',scale);shaking=max(.24*scale,shaking);hitActors(q,10,11)
@@ -457,6 +489,7 @@ function updateFalls(t){
    }
    if(!active){
      for(let o of a.list){o.bay=null;o.init=null}
+     if(a.local){cascades.splice(i,1);shadowDirty=bedDirty=true;continue}
      b.fall=null;cascades.splice(i,1);shadowDirty=bedDirty=true;award(1340,'楼体坍塌');if(b.active)testSupport(b,b.last||pivot,a.secondary)
    }
  }
@@ -470,7 +503,7 @@ function affected(p,r,force){
   if(b.bed)Shatter.rupture(b,force*(1-d/r))
  }
 }
-function detonate(p,r=5.25,amp=12,quiet=false){
+function detonate(p,r=5.25,amp=12,quiet=false,directHit=null){
  splashCatch(p,r);
  affected(p,r*1.84,amp);
  const n=strain(p,r,amp,quiet);
@@ -479,7 +512,7 @@ function detonate(p,r=5.25,amp=12,quiet=false){
  if(!quiet&&n>=4&&p.y>-.4)kindle(p);
  let dist=camera.position.distanceTo(p),f=clamp(42/(dist+10),.18,1);
  shaking=max(shaking,(quiet?.037:.151)*f);
- hitActors(p,r*1.51,amp);
+ hitActors(p,r*1.51,amp,directHit);
  if(!quiet){
   sfx('impact',f);
   ring(p,r*2.716,0xffdf9f,.338);glow(p,r*2.653,0xff9241,.32);

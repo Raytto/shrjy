@@ -1,4 +1,4 @@
-// Five simulated minutes. The clock uses play time, so it also pauses in the pack.
+// Three simulated minutes. The clock uses play time, so it also pauses in the pack.
 const skyTime={start:14,offset:0,frozen:false,hour:14,night:-1,minute:-1,paint:-1};
 const lampSurface=document.createElement('canvas');lampSurface.width=lampSurface.height=isTouch?288:448;
 const lampG=lampSurface.getContext('2d',{alpha:false}), lampTex=new T.CanvasTexture(lampSurface);
@@ -10,7 +10,8 @@ function setHour(hour=Math.random()*24,frozen=false){
  s.minute=s.night=s.paint=-1;s.hour=s.start;
  reflectDirty=shadowDirty=true
 }
-function inGameTime(){return (skyTime.start+24+(skyTime.frozen?0:sim-skyTime.offset)*.08)%24}
+const daySeconds=180;
+function inGameTime(){return (skyTime.start+24+(skyTime.frozen?0:sim-skyTime.offset)*(24/daySeconds))%24}
 function skyPart(hour=inGameTime()){return hour>=5.27&&hour<7.76?0:hour>=7.76&&hour<16.38?1:hour>=16.38&&hour<18.79?2:3}
 const sunHours=[6.42,12.1,17.61,22.13],hourNames=['晨曦','白昼','落日','夜幕'];
 function paintLampAtlas(n){
@@ -75,17 +76,48 @@ function daylight(){
     b.textContent=(s.weather===1?'☂ ':s.weather===2?'❄ ':part===3?'☾ ':'☀ ')+minute(s.minute);b.className='sky'+part
  }
 }
+// Street lights have a fixed two-lobe falloff. Do not interpolate a particle
+// type and compare it to 3.0 in the fragment shader: rounding at a new view
+// angle would occasionally select a hard disc. Keep depth testing against the
+// city and use a separate instance list so smoke cannot exhaust the lights.
+const streetBloom=new Batch(new T.PlaneGeometry(1,1),384,true,false,false,new T.ShaderMaterial({
+ transparent:true,depthTest:true,depthWrite:false,
+ vertexShader:`attribute vec4 detail;
+ varying vec2 st;
+ varying float gain;
+ void main(){
+   vec4 p=viewMatrix*vec4(instanceMatrix[3].xyz,1.);
+   st=uv-.5;
+   gain=detail.x*smoothstep(.55,3.,-p.z);
+   p.xy+=position.xy*instanceMatrix[0][0];
+   gl_Position=projectionMatrix*p;
+ }`,
+ fragmentShader:`varying vec2 st;
+ varying float gain;
+ void main(){
+   float r=2.*length(st);
+   if(r>=1.)discard;
+   float outer=.589*gain*pow(1.-r,2.1);
+   float core=.718*gain*pow(max(0.,1.-r*3.3052),2.1);
+   float alpha=core+outer*(1.-core);
+   vec3 c=mix(vec3(1.,.984,.641),vec3(1.,1.,.962),core/max(.0001,alpha));
+   gl_FragColor=vec4(c,alpha);
+ }`
+}));
+streetBloom.mesh.renderOrder=7;
 function lampHalos(){
  BasinRain.spray();
  const k=uniforms.cycle.value.z,p=camera.position;
- if(k<.015)return;
- for(const l of lamps){
-   if(l.noHalo||l.o.dead||l.o.falling||abs(l.x-p.x)>76||abs(l.z-p.z)>76)continue;
-   const d=hypot(l.x-p.x,l.y-p.y,l.z-p.z),scale=min(1,.146*d),a=k*min(1,.207*d);
-   if(a<.01)continue;
-   billboard(l.x,l.y,l.z,3.487*scale,0xffda86,.589*a,3);
-   billboard(l.x,l.y,l.z,1.055*scale,0xffefc9,.718*a,3)
+ if(k>0)for(const l of lamps){
+   if(l.noHalo||l.o.dead||l.o.falling||abs(l.x-p.x)>84||abs(l.z-p.z)>84)continue;
+   const d=hypot(l.x-p.x,l.y-p.y,l.z-p.z);
+   if(d>=84)continue;
+   // Distant points on the avenue gradually take over as we leave the block.
+   const fade=clamp((84-d)/38),a=k*min(1,.207*d)*fade*fade*(3-2*fade);
+   const diameter=3.487*min(1,.146*d);
+   streetBloom.add(trs(m1,l.x,l.y,l.z,diameter,diameter,1),0xffffff,a)
  }
+ if(k<.015)return;
  for(const c of cars){
    if(c.dead||abs(c.x-p.x)>62||abs(c.z-p.z)>62||!c.bot&&c!==vehicle&&!c.response&&abs(c.sp)<.4)continue;
    if(typeof GaragePlus!=='undefined'&&GaragePlus.lights?.(c,k))continue;

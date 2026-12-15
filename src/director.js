@@ -17,7 +17,7 @@ function endDemo(){
    Object.assign(player,{x:pos.x,z:pos.z,y:max(0,pos.y-1.7),a:atan2(dir.x,-dir.z),p:Math.asin(dir.y),vy:0,fly:pos.y>3.6});
  }
  const join=director.join;
- director=null;modeCam=0;cancelInput();$('demoBar').hidden=true;mutedUI=false;
+ director=null;restorePerspective(null);cancelInput();$('demoBar').hidden=true;mutedUI=false;
  if(join){
     if(!vehicle&&obAt(player.x,player.y,player.z,.32,1.72)){const a=districts[getNearest(player.x,player.z)];Object.assign(player,{x:a.a,z:a.b,y:terrainDeck(a.a,a.b)+.01,fly:false})}
     beginGame(false,0,false,true);toast(touchUI?'已接手 · 地图可回 D4':'已接手 · B 回 D4，M 打开地图',3);return
@@ -35,6 +35,20 @@ function direct(t){
  }
  cityReplay(a,u,cue,shot);
  a.last=u;if(u>=demoLength&&!a.cinema)endDemo();
+}
+// A passerby should not move the third-person camera. A parked car or a
+// building should block it before either crosses the near clipping plane.
+function followSpace(start,axis,reach){
+ let gap=scanRay(start,axis,reach,false).d;
+ if(director)return gap;
+ for(const c of cars){
+   if(c===vehicle||c.dead||!c.def)continue;
+   const r=gap+max(c.def.d,c.def.w)+1;
+   if(abs(start.x-c.x)>r||abs(start.z-c.z)>r||abs(start.y-c.y)>r+c.def.h)continue;
+   const wall=StreetDamage.carRay(c,start,axis,gap,.13);
+   if(wall)gap=wall.d;
+ }
+ return gap
 }
 function viewCamera(t){
  if(viewer)return lookAtPlace();if(gate==="home")return heroView(t);
@@ -59,8 +73,8 @@ function viewCamera(t){
    let d=modeCam?0:(director?6.96:c.style>=15?4.23+.18*(c.style-15):7.36+max(0,c.def.d-4.25)*.67+max(0,c.def.h-1.94)*2.67)+.038*abs(c.sp);
    c.nearLens=false;
    if(d>0){
-     const wall=scanRay(target,f.clone().negate(),d+.24,false);
-     d=min(d,max(.4,wall.d-.27));c.nearLens=d<(c.style>=15?1.66:c.def.d*.43);camera.position.copy(target).addScaledVector(f,-d);
+     const room=followSpace(target,f.clone().negate(),d+.27);
+     d=min(d,max(.16,room-.27));c.nearLens=d<(c.style>=15?1.66:c.def.d*.43);camera.position.copy(target).addScaledVector(f,-d);
      camera.position.y=max(camera.position.y,terrainDeck(camera.position.x,camera.position.z,camera.position.y+.6)+.59);
      camera.lookAt(target.addScaledVector(f,2.47));
    }else if(typeof CabView==='undefined'||!CabView.roadEye?.(c,t,o)){
@@ -75,13 +89,23 @@ function viewCamera(t){
    if(modeCam){
      const backward=forward(o.a,o.p).negate();
      // Aim over the shoulder and shorten the camera boom near walls.
-     const shoulder=V(.96*cos(o.a),.5,.96*sin(o.a));
+     const shoulder=V(1.16*cos(o.a),.74,1.16*sin(o.a));
      const boom=backward.clone().multiplyScalar(4.27).add(shoulder);
+     // Start below head height. When flying against a low ceiling the eye
+     // can be less than the ray epsilon away from the slab above.
+     const offset=.32;
+     camera.position.y-=offset;boom.y+=offset;
      const length=boom.length();boom.normalize();
-     const gap=scanRay(target,boom,length+.21,false);
-     const distance=clamp(gap.d-.21,.16,length);
-     camera.position.addScaledVector(boom,distance);
-     camera.position.y=max(groundAt(camera.position.x,camera.position.z,camera.position.y+.5)+.4,camera.position.y);
+     const gap=followSpace(camera.position,boom,length+.24);
+     let distance=clamp(gap-.24,0,length);
+     const pos=camera.position;
+     pos.addScaledVector(boom,distance);
+     // A central ray can graze a beam while the near plane clips through
+     // it. Sweep the last part of the boom back into the free space.
+     for(let k=0;k<8&&distance>0&&obAt(pos.x,pos.y-.13,pos.z,.156,.31,0);k++){
+       const back=min(distance,.146);pos.addScaledVector(boom,-back);distance-=back
+     }
+     camera.position.y=max(groundAt(camera.position.x,camera.position.z,camera.position.y+.04)+.36,camera.position.y);
      camera.lookAt(target.addScaledVector(backward,-4.18).addScaledVector(shoulder,.57*distance/length))
    }
    fov+=clamp(o.speed-6,0,5);
