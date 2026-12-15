@@ -23,7 +23,7 @@ function personMesh(o,hero=false){
  if(!hero&&o.down)StreetDamage.dizzy(o);
  const sitting=hero?!!o.stool:!!o.courtSit,a=hero?PI-(sitting?o.stool.yaw:o.a):o.a,skin=o.skin,color=o.palette,n=o.variant,t=o.step;
  const companion=!hero&&o.partner;
- const props=!hero&&!companion&&o.role!=null&&abs(o.x-camera.position.x)+abs(o.z-camera.position.z)<(budget.tier>2?44:21);
+ const props=!hero&&(!companion||companion.native)&&o.role!=null&&abs(o.x-camera.position.x)+abs(o.z-camera.position.z)<(budget.tier>2?44:21);
  const texting=props&&wantsPhone(o),carry=props&&!o.down&&!o.panic&&!o.swim&&!o.angry&&!o.follow&&o.carry>0&&o.strike<=0;
  const pace=companion?.jog||o.speed;
  let lean=o.tilt,run=clamp(pace/4),wave=o.wave>0,sw=o.swim;

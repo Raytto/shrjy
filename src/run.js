@@ -45,6 +45,11 @@ let lastHudPaint=-1e4;
 function loop(stamp){
  requestAnimationFrame(loop);
  const start=performance.now(),raw=stamp-prev,t=min(.0833,max(.00001,raw*.001));prev=stamp;
+ // Paint a new backdrop after the loading screen is removed, on resize,
+ // and when returning to a paused tab. Never tick the simulation to do it.
+ if(!capturing&&paused&&gate==='pause'&&pauseFrameDirty&&!document.hidden){
+   pauseFrameDirty=false;display(.001)
+ }
  if(gate==='angling'&&!capturing){Angling.step(t);display(t);return}
  if(gate==='club'&&!capturing){Club.step(t);return}
  if(viewer&&!capturing){viewer.t+=t;sim+=t;display(t)}else if(!paused&&!capturing){
@@ -61,7 +66,8 @@ window.siegeBoot(100,'街区就绪');await window.siegePaint();
 $('splash').hidden=true;
 entryMenu();
 requestAnimationFrame(loop);
+canvas.addEventListener('webglcontextrestored',()=>{shadowDirty=reflectDirty=pauseFrameDirty=true});
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){suspendInput();if(ac)ac.suspend().catch(()=>{})}
- else{prev=performance.now();if(ac&&soundOn)ac.resume().catch(()=>{})}
+ else{pauseFrameDirty=true;prev=performance.now();if(ac&&soundOn)ac.resume().catch(()=>{})}
 });

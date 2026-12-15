@@ -360,9 +360,10 @@
 .jinMix+.sensitivity input{flex:none;width:calc(59.18% - 77px)}
 @media(max-width:540px){.jinMix{gap:8px;grid-template-columns:1fr minmax(0,1.3fr)}.jinMix button{font-size:11px}.jinMix label{font-size:11px;flex-wrap:wrap;gap:0}.jinMix input{min-width:58px}.jinMix output{margin-left:5px}.jinMix+.sensitivity input{width:55%}}
 #sheet.pause{
- padding:12px;overflow:hidden;background:radial-gradient(ellipse at 50% 45%,#04132238,#09111ed1);
- backdrop-filter:blur(4px)
+ padding:12px;overflow:hidden;background:rgba(2,9,15,.22);backdrop-filter:none
 }
+#sheet.pause.entry{background:rgba(0,0,0,.13);cursor:pointer}
+#sheet.pause.entry .pausePanel{cursor:default}
 body:has(#sheet.pause:not([hidden])) :is(#hud,#battle,#marks){visibility:hidden}
 .pausePanel{
  --pEdge:clamp(16px,2.2vw,30px);width:min(482px,100%);max-height:calc(100dvh - 24px);

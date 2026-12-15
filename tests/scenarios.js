@@ -52,11 +52,16 @@ window.runRegression = (() => {
     expect($('splash').hidden&&gate==='pause'&&paused&&freeCursor&&guard.awaitStart,'Desktop must wait for a start gesture');
     expect($('playNow').textContent.includes('点击开始游戏'),'Missing desktop start');
     expect(!$('sheet').querySelector('[data-district],.controlList,#ideaForm,#musicRange'),'Keep submenus closed');
+    const surface=getComputedStyle($('sheet'));
+    expect(surface.backdropFilter==='none'&&surface.backgroundImage==='none'&&parseFloat(surface.backgroundColor.split(',')[3])<=.2,'Initial view must remain visible');
+    const outside=()=>click(document.elementFromPoint(5,5));
+    click($('pauseTitle'));expect(paused&&guard.awaitStart,'The panel itself is not the backdrop');
     for(const el of $('sheet').querySelectorAll('button'))point(el);
     const first={time:guard.time,clock:guard.nextIn,trial:guard.trial,angle:player.a};
     tap('KeyW');tap('KeyJ');tap('Escape');simulate(.5,33);
     expect(guard.time===first.time && guard.nextIn===first.clock&&guard.phase==='ready'&&gate==='pause','Do not play before click');
     action('page-travel');expect($('sheet').querySelectorAll('[data-district]').length===6,'Six quick stops');
+    outside();expect(paused&&pausePage==='travel'&&!requesting,'Do not start on submenu backdrop');
     tap('Escape');action('page-controls');expect(!!$('sheet').querySelector('.controlList')&&pausePage==='controls','Help page');
     action('page-main');click($('sheet').querySelector('[data-idea]'));expect(gate==='ideas','Feedback form');
     tap('Escape');action('page-settings');
@@ -72,12 +77,13 @@ window.runRegression = (() => {
       click(point($('playNow')).el);simulate(.25,45);
       expect(gate==='pause'&&guard.awaitStart&&guard.lockRetry&&guard.time===0&&guard.nextIn===first.clock,'Retry when lock was denied');
       canvas.requestPointerLock=()=>{};
-      click(point($('playNow')).el);simulate(.25,45);
+      outside();simulate(.25,45);
       expect(hudPause&&requesting&&guard.time===0&&guard.trial===first.trial,'Pending lock must not advance');
       canvas.requestPointerLock=accept;accept();
       expect(locked&&armed&&!freeCursor&&!guard.awaitStart&&!hudPause&&!paused&&!handFire&&guard.trial===first.trial,'First click must lock without firing');
       document.exitPointerLock();
       expect(gate==='pause'&&paused&&freeCursor&&!armed&&!guard.awaitStart,'Lock loss opens the shared pause menu');
+      outside();expect(paused&&gate==='pause'&&!locked,'Do not resume a normal pause on backdrop click');
       click(point($('playNow')).el);
       expect(locked&&!paused&&armed&&!guard.awaitStart&&!handFire,'Reacquire from continue')
     });
@@ -1173,7 +1179,48 @@ window.runRegression = (() => {
     return {remaining:OrbTeam.count,slots:OrbTeam.slots.length};
   }
 
+  function trafficShadows(){
+    // Exercise the real draws. A camera moving at 50 m/s covers 1.67 m each
+    // 30 Hz frame, much farther than a texel in either map.
+    const oldTier=budget.tier,original=renderer.render,oldPlayer={...player};
+    let statics=0,mobiles=0;
+    const canSee=(b,lens)=>{const mesh=b.drawn||b.mesh;return mesh.visible&&lens.layers.test(mesh.layers)};
+    renderer.render=function(stage,lens){
+      if(stage===scene&&lens===sunCam){
+        statics++;
+        expect(renderer.getRenderTarget()===shadows&&canSee(stat,lens),'Missing static shadow geometry');
+        expect(!moving.some(b=>canSee(b,lens)),'Moving traffic leaked into a cached shadow frame')
+      }
+      if(stage===scene&&lens===motionCam){
+        mobiles++;
+        expect(renderer.getRenderTarget()===motionShadows,'Wrong dynamic shadow target');
+        expect(groups.every(b=>canSee(b,lens)===!!(b.dynamic&&b.cast)),'Wrong live caster set');
+        expect(uniforms.motionSize.value===motionShadows.width&&motionShadows.depthTexture===uniforms.motionMap.value,'Wrong depth map after resize');
+        const e=motionM.elements;
+        expect([e[12],e[13]].every(x=>abs(x*motionShadows.width*.5-round(x*motionShadows.width*.5))<1e-5),'Sub-texel camera jitter')
+      }
+      return original.call(this,stage,lens)
+    };
+    try {
+      for(const tier of [0,6]){
+        adjustBudget(tier,'test',true);
+        shadowDirty=true;
+        for(let i=0;i<5;i++){
+          const z=155-i*50/30;
+          stand(RoadReal.avenueX(z)+7.935,.1,z);
+          draw()
+        }
+        expect(renderer.getContext().getError()===0,'WebGL error on shadow tier '+tier)
+      }
+      expect(mobiles===10&&statics>=2&&statics<10,'Shadow cadence is coupled');
+      return {statics,mobiles}
+    } finally {
+      renderer.render=original;
+      Object.assign(player,oldPlayer);adjustBudget(oldTier,'test',true);shadowDirty=reflectDirty=true
+    }
+  }
   const cases = {
+    trafficShadows, orbcitizen:()=>checkOrbCitizen({draw,expect,stand,tap}),
     crashimpact:()=>checkCrashImpact({draw,expect,stand}),
     fallimpact:()=>checkFallImpact({draw,expect}),
     cup, companions, campus, angling, water, clock, pack, drops, courtyard, cockpit:()=>checkCockpit({draw,expect,stand,tap}), occlusion, controls, touch, startup, entrance, camera:cameraMode, metro, street, placement, structure, challenge};

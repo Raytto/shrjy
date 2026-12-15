@@ -395,7 +395,7 @@ function drawMarkers(){
   if(talking&&n.vital>=n.life)continue;
   const p=projected(n.x,n.y+(aid?1.07:talking?1.975:2.23),n.z);
   if(!p.in)continue;
-  const label=aid?(touchUI?'救援':'救援 · E'):n===buddy?'◆ '+n.name:dist<5.87&&!playing(g)&&!talking?n.partner?n.name:(bossAtWork(n)?'老板':n.work?professions[n.role]:n.courier?'骑手':'市民')+' '+n.name:'';
+  const label=aid?(touchUI?'救援':'救援 · E'):n===buddy?'◆ '+n.name:dist<5.87&&!playing(g)&&!talking?Partners.title(n):'';
   d.globalAlpha=n===buddy||aid?1:.86;
   healthMark(p.x,p.y,n===buddy?61:42,n.vital/n.life,aid?'#ffd964':n===buddy?'#76ffbb':'#91ccfa',label);
   d.globalAlpha=1

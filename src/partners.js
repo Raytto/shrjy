@@ -1,5 +1,4 @@
-// Companions stay in the native crowd, including when they are carried.
-// Street services, pool slots and scheduled pedestrians keep their owners.
+// A captured citizen keeps the same crowd identity, clothes and profession.
 const Partners=(()=>{
  const cast=[],ink=0x18253c,light=0xf4f7e8,amber=0xffb63c,leaf=0x48e5b7;
  const types={
@@ -15,12 +14,13 @@ const Partners=(()=>{
  ];
  const FX=new T.Scene(),labels=[];
  let call=0;
- function enlist(n,id){
+ function enlist(n,id,native=false){
   const [name,palette,hair]=types[id];
-  Object.assign(n,{name,palette,hair,variant:4,pants:id==='vendor'?0x783e34:id==='walker'?0x465a49:ink,
+  if(!native)Object.assign(n,{name,palette,hair,variant:4,pants:id==='vendor'?0x783e34:id==='walker'?0x465a49:ink,
    carry:0,card:0,courier:id==='courier',work:id==='coder',role:id==='coder'?0:id==='courier'?6:8,
-   rn:null,path:null,wait:.32,partner:{id,fold:0,rise:0,scale:1,out:false,clock:0,arm:0,lift:0,rest:0,
-    line:'',ttl:0,check:0,target:null,hit:false,turn:0}});
+   rn:null,path:null,wait:.32});
+  n.partner={id,native,fold:0,rise:0,scale:1,out:false,clock:0,arm:0,lift:0,rest:0,
+    line:'',ttl:0,check:0,target:null,hit:false,turn:0};
   cast.push(n)
  }
  function setup(){
@@ -38,11 +38,15 @@ const Partners=(()=>{
   }
   seed=keep
  }
+ function title(n){
+  if(n.partner&&!n.partner.native)return n.name;
+  return (bossAtWork(n)?'老板':n.work?professions[n.role]:n.courier?'骑手':'市民')+' '+n.name
+ }
  function describe(n){
-  if(!n||n.type!=='citizen'||n.captured||n.dead||n.seated||n.extra||n.pooled||n.roadWalk||n.vendor||n.guest||
-      n.mate||n.courtSit||n.courtPass||n.streetTask||n.rescuedDown>0||n.down>0||n.overtime>sim)return null;
+  if(!n||n.type!=='citizen'||n.captured||n.dead||n.seated||n.pooled||n.vendor||n.guest||
+      n.mate||n.streetTask||n.rescuedDown>0||n.down>0||n.overtime>sim)return null;
   const id=n.partner?.id||(n.courier?'courier':n.work&&n.role===0?'coder':'walker');
-  return {id,name:types[id][0],color:types[id][1],n}
+  return {id,name:title(n),color:n.palette,n}
  }
  function speak(n,text,d=2.35){
   const p=n.partner;
@@ -55,12 +59,23 @@ const Partners=(()=>{
   const keep=seed,n=civilian(player.x,player.z);
   seed=keep;
   Object.assign(n,{life:64,vital:64,rescuedDown:0,skin:0xf5b57e,work:true,role:0});
+  enlist(n,'coder');
   return capture(n,true)
  }
  function capture(n,underground=false){
   const info=describe(n);
-  if(!info)return false;
-  if(!n.partner)enlist(n,info.id);
+  if(!info||!crowd.includes(n))return false;
+  if(!n.partner)enlist(n,info.id,true);
+  // The street can recycle an extra and dress it as a different person.
+  // Transfer this actor to the party only after a successful throw.
+  if(n.extra){
+   const index=locals.people.indexOf(n);
+   if(index>=0)locals.people.splice(index,1);
+   n.extra=false
+  }
+  // The crossing and courtyard schedulers relinquish seated actors on
+  // their next update. Never clear a crossing's path while it still owns it.
+  n.path=null;n.courtSit=false;n.courtPass=false;
   if(buddy===n)buddy=null;
   if(neighbor===n)neighbor=null;
   Object.assign(n,{seated:true,captured:true,follow:false,look:0,wait:0,wave:0,speed:0,strike:0});
@@ -71,9 +86,9 @@ const Partners=(()=>{
  }
  function release(item,x,y,z){
   const n=item?.n,p=n?.partner;
-  if(!p||!n.captured||!cast.includes(n)||![x,y,z].every(Number.isFinite)||obAt(x,y+.09,z,.34,1.78))return false;
+  if(!p||!n.captured||!cast.includes(n)||!crowd.includes(n)||![x,y,z].every(Number.isFinite)||obAt(x,y+.09,z,.34,1.78))return false;
   const a=atan2(player.x-x,player.z-z);
-  Object.assign(n,{x,y,z,a,heading:a,seated:false,captured:false,look:0,panic:0,wait:.35,stuck:0,angry:0,tilt:0,
+  Object.assign(n,{x,y,z,a,heading:a,seated:false,captured:false,look:0,panic:0,wait:.35,stay:sim+.76,stuck:0,angry:0,tilt:0,
    speed:0,vx:0,vy:0,vz:0,wave:0,step:0,sleep:0,swim:false});
   Object.assign(p,{out:true,rise:.27,fold:0,scale:.04,clock:0,turn:0,target:null,check:0,rest:0,arm:0,lift:0,hit:false});
   speak(n,types[p.id][4],2.57);
@@ -152,6 +167,7 @@ const Partners=(()=>{
    const p=n.partner;
    p.ttl=max(0,p.ttl-t);
    if(n.captured){
+    n.seated=true;
     p.fold=max(0,p.fold-t);p.scale=(p.fold/.37)**1.5;
     continue
    }
@@ -234,6 +250,7 @@ const Partners=(()=>{
  }
  function accessories(n,m,h){
   const p=n.partner,id=p.id,far=abs(n.x-camera.position.x)+abs(n.z-camera.position.z)>31;
+  if(p.native)return id==='coder'&&p.lift>.008&&!far&&laptopPose(n,m);
   if(far){model(m,0,.2,-.287,.49,.52,.265,id==='courier'?amber:ink);return false}
   const busy=n.down||n.panic||n.swim||n.angry||n.follow||n.strike>0||n.overtime>sim;
   if(id==='coder'){
@@ -345,5 +362,5 @@ const Partners=(()=>{
   }
   for(;i<labels.length;i++)labels[i].visible=false
  }
- return {setup,tick,draw,capture,release,describe,accessories,commuter}
+ return {setup,tick,draw,capture,release,describe,title,accessories,commuter}
 })();

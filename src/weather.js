@@ -46,15 +46,29 @@ function paintLampAtlas(n){
  for(const f of fires)if(abs(f.p.x-a.x)<82&&abs(f.p.z-a.z)<82&&f.p.y<5)source(f.p.x,f.p.z,4.5,4.5,'#ff7a19d2');
  d.setTransform(1,0,0,1,0,0);lampTex.needsUpdate=true
 }
+// Quantize in the light's own texel space, not world metres. Translating
+// the frustum by an integer texel keeps static edges aligned between updates.
+function placeSunCamera(lens,mat,r,size){
+ if(r!==lens.right){lens.left=lens.bottom=-r;lens.right=lens.top=r;lens.updateProjectionMatrix()}
+ lens.position.copy(sunAnchor).addScaledVector(sunlight,510);
+ lens.lookAt(sunAnchor);lens.updateMatrixWorld();
+ const e=lens.matrixWorldInverse.elements,step=2*r/size;
+ lens.translateX(e[12]-round(e[12]/step)*step);
+ lens.translateY(e[13]-round(e[13]/step)*step);
+ lens.updateMatrixWorld();
+ mat.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse)
+}
 function skyShadows(){
  const p=camera.position,d=camera.getWorldDirection(shadowGaze),h=clamp(p.y,0,419);
- // Keep the street crisp when walking; in the air move the shadow tile towards the view.
- const delta=clamp(26+h*1.38,20,378),r=round((isTouch?94:118)+h*.916);
- sunAnchor.set(round((p.x+d.x*delta)/4)*4,round(max(3,h*.52+d.y*delta*.24)*.5)*2,round((p.z+d.z*delta)/4)*4);
- if(r!==sunCam.right){sunCam.left=sunCam.bottom=-r;sunCam.right=sunCam.top=r;sunCam.updateProjectionMatrix()}
- sunCam.position.copy(sunAnchor).addScaledVector(sunlight,510);
- sunCam.lookAt(sunAnchor);sunCam.updateMatrixWorld();
- lightM.multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInverse)
+ const delta=clamp(26+h*1.38,20,378),r=(isTouch?94:118)+round(max(0,h-8)*.229)*4;
+ sunAnchor.set(p.x+d.x*delta,max(3,h*.52+d.y*delta*.24),p.z+d.z*delta);
+ placeSunCamera(sunCam,lightM,r,shadows.width)
+}
+function motionShadowsView(){
+ const p=camera.position,d=camera.getWorldDirection(shadowGaze),h=clamp(p.y,0,419);
+ const delta=16+max(0,h-8)*.81,r=68+round(max(0,h-8)*.215)*4;
+ sunAnchor.set(p.x+d.x*delta,max(2,h*.76+d.y*delta*.4),p.z+d.z*delta);
+ placeSunCamera(motionCam,motionM,r,motionShadows.width)
 }
 function daylight(){
  BasinRain.update();

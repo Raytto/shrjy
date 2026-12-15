@@ -48,12 +48,17 @@ function setLocals(g){
    }
  }
  for(let n of crowd)dress(n);
- for(let i=0;i<28;i++){
+ reserveCommuters(28);
+ if(typeof parkCourtyard!=='undefined')parkCourtyard.reset()
+}
+// A collected citizen permanently leaves this recycling pool. Only allocate
+// an empty replacement if the street actually needs another ambient slot.
+function reserveCommuters(count){
+ while(locals.people.length<count){
     const n=civilian(-339,268,null,true);
     n.extra=true;n.pooled=true;n.life=n.vital=64;n.rescuedDown=0;
-    l.people.push(n)
+    locals.people.push(n)
  }
- if(typeof parkCourtyard!=='undefined')parkCourtyard.reset()
 }
 function dress(n){
  const D=n.x>-81&&n.x<20&&abs(n.z)<56;
@@ -138,6 +143,7 @@ function popExtra(n,c){
 }
 function refreshCommuters(){
  const l=locals,c=vehicle||player,target=budget.bonus;
+ reserveCommuters(target);
  let active=0;for(let n of l.people)if(!n.pooled)active++;
  const reach=max(54,min(101,budget.walkRange*.79));
  let slots=3;

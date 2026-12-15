@@ -150,6 +150,19 @@ const OrbTeam=(()=>{
   else cars.push(c);
   guard.newRide=c;guard.rideHold=4;closestActors()
  }
+ function clearPath(from,to,reach=33,checkCars=false){
+  const delta=to.clone().sub(from),d=delta.length();
+  if(d>reach)return false;
+  if(d<=.05)return true;
+  delta.normalize();
+  if(scanRay(from,delta,d-.04,false).o)return false;
+  return !checkCars||!cars.some(c=>!c.dead&&StreetDamage.carRay(c,from,delta,d-.29))
+ }
+ const carNear=(x,y,z)=>cars.some(c=>!c.dead&&abs(c.y-y)<1.79&&hypot(c.x-x,c.z-z)<c.def.d*.47+.39);
+ function roomForPerson(x,y,z){
+  return !crowd.some(n=>!n.seated&&!n.captured&&!n.dead&&abs(n.y-y)<1.8&&hypot(n.x-x,n.z-z)<.79)&&
+   !parkedRigs.some(c=>!c.dead&&abs(c.y-y)<2.1&&hypot(c.x-x,c.z-z)<2.25)
+ }
  function ground(item,v){
   const a=atan2(v.x,-v.z),cx=player.x,cz=player.z;
   const car=item.c,rig=!!car?.rig,body=car?.def;
@@ -169,13 +182,31 @@ const OrbTeam=(()=>{
     if(spot.err)continue;
     return {x,z,y:spot.y,a}
    }
-   if(obAt(x,y+.09,z,.47,h)||cars.some(c=>!c.dead&&abs(c.y-y)<1.79&&hypot(c.x-x,c.z-z)<c.def.d*.47+.39))continue;
+   if(obAt(x,y+.09,z,.47,h)||carNear(x,y,z))continue;
+   if(item.group==='person'&&!roomForPerson(x,y,z))continue;
    return {x,y,z,a}
   }
   return null
  }
- // Determine the first unobstructed actor in the current screen ray. An
- // expanded selection radius gives small targets the same touch affordance.
+ // Intersect the standing volume, including steep downward shots where the
+ // closest point on the ray to the chest is not on the visible silhouette.
+ function personHit(n,a,v,r){
+  const x=n.x-a.x,z=n.z-a.z,b=x*v.x+z*v.z,k=v.x*v.x+v.z*v.z,c=x*x+z*z-r*r;
+  let lo=.04,hi=Infinity;
+  if(k<1e-9){if(c>0)return Infinity}
+  else{
+   const disc=b*b-k*c;
+   if(disc<0)return Infinity;
+   const span=sqrt(disc);
+   lo=max(lo,(b-span)/k);hi=(b+span)/k
+  }
+  const foot=n.y-a.y-.03,head=foot+1.91;
+  if(abs(v.y)<1e-8){if(foot>0||head<0)return Infinity}
+  else{lo=max(lo,min(foot/v.y,head/v.y));hi=min(hi,max(foot/v.y,head/v.y))}
+  return lo<=hi?lo:Infinity
+ }
+ // Direct hits on a citizen beat an adjacent vehicle's aim padding, but
+ // a real car surface or a wall in front of that citizen still blocks it.
  function find(x,y){
   const a=camera.position.clone(),v=V(x/W*2-1,1-y/H*2,.15).unproject(camera).sub(a).normalize();
   const range=32+min(8,hypot(a.x-player.x,a.z-player.z)),wall=scanRay(a,v,range,false);
@@ -190,25 +221,48 @@ const OrbTeam=(()=>{
   }
   for(const n of OrbWild.list)if(!n.dead&&!n.captured)
    consider(n,'wild',V(n.x,n.y+n.height*.5,n.z),n.radius+.34,n.height*.56+.24);
-  for(const n of crowd)if(!n.seated&&!n.captured&&!n.dead&&!n.rescuedDown&&!n.courtSit&&Partners.describe(n))
-   consider(n,'person',V(n.x,n.y+.94,n.z),touchUI?.76:.586,1.09);
+  let direct=null,assist=null;
+  for(const n of crowd){
+   if(n.seated||n.captured||n.pooled||n.dead||abs(n.x-a.x)>range+1||abs(n.z-a.z)>range+1)continue;
+   let d=personHit(n,a,v,.39);
+   const soft=!Number.isFinite(d);
+   if(soft)d=personHit(n,a,v,touchUI?.76:.586);
+   const previous=soft?assist:direct;
+   if(d>=wall.d||previous&&d>=previous.d)continue;
+   const p=V(n.x,n.y+.94,n.z);
+   if(!clearPath(a,p,range+.6))continue;
+   const hit={n,type:'person',d,p,identity:n.rn};
+   if(soft)assist=hit;else direct=hit
+  }
+  const person=direct||assist;
+  if(person&&(!target||person.d<target.d))target=person;
   for(const c of cars)if(!c.dead&&!c.captured&&!c.cupBot){
-   const hit=StreetDamage.carRay(c,a,v,wall.d,.154);
+   const hit=StreetDamage.carRay(c,a,v,wall.d,target&&target===direct?0:.154);
    if(hit&&(!target||target.d>hit.d))target={n:c,type:'vehicle',d:hit.d,p:a.clone().addScaledVector(v,hit.d)}
   }
   for(const c of parkedRigs)if(!c.dead&&!c.captured&&!c.wyrm)
    consider(c,'vehicle',V(c.x,c.y+.76,c.z),c.support===1?1.52:2.37,1.71);
   // Reject targets that a third-person camera can see around the corner.
   if(target){
-   const origin=V(player.x,player.y+1.41,player.z),delta=target.p.clone().sub(origin),d=delta.length();
-   if(d>33||scanRay(origin,delta.normalize(),max(.08,d-.39),false).o)target=null
+   const origin=V(player.x,player.y+1.41,player.z);
+   if(target.type==='person'){
+    if(!clearPath(origin,target.p,33,true))target=null;
+    else target.origin=origin
+   }else{
+    const delta=target.p.clone().sub(origin),d=delta.length();
+    if(d>33||scanRay(origin,delta.normalize(),max(.08,d-.39),false).o)target=null
+   }
   }
   return {target,v,end:wall.p}
  }
  function catchAt(target,p){
   const n=target?.n,type=target?.type;
-  if(!n||n.dead||n.captured||n===vehicle||type==='person'&&n.seated||type==='enemy'&&!monsters.includes(n)){
+  if(!n||n.dead||n.captured||n===vehicle||type==='enemy'&&!monsters.includes(n)){
    flash('miss',p);toast('球落空了，瞄准身旁的目标再试');return
+  }
+  if(type==='person'&&(target.identity!==n.rn||!crowd.includes(n)||!Partners.describe(n)||
+      !clearPath(target.origin,V(n.x,n.y+.94,n.z),33,true))){
+   count++;changed();flash('miss',p);toast('目标已离开或被遮挡，球已收回');return
   }
   if(n.captain||n.giant||n.dragon||n.wyrm){flash('miss',p);toast('首领无法收服');return}
   const weakened=Number.isFinite(n.hp)&&n.top?clamp(1-n.hp/n.top):0;
@@ -251,7 +305,12 @@ const OrbTeam=(()=>{
   }else{
    const {x,y,z,a}=dst;
    if(item.group==='vehicle')releaseCar(item,dst,a);
-   else if(item.group==='person'){if(Partners.release(item,x,y,z)===false){toast('伙伴没有站稳 · 请换个空地');return}}
+   else if(item.group==='person'){
+    if(!roomForPerson(x,y,z)||carNear(x,y,z)||
+       !clearPath(dst.origin,V(x,y+.96,z))||!Partners.release(item,x,y,z)){
+     toast('伙伴没有站稳 · 请换个空地');return
+    }
+   }
    else OrbWild.release(item,x,y,z);
    slots[index]=null;
    if(pending){slots[index]=seal();pending=false}
@@ -274,10 +333,12 @@ const OrbTeam=(()=>{
    dst=ground(item,v);
    if(!dst&&item.id==='dragon')dst={x:player.x+sin(player.a)*4,z:player.z-cos(player.a)*4,y:player.y,a:player.a};
    if(!dst){toast(item.c?.support===1?'快艇需要一片水面':'空间不够，换个空旷的位置投出');cool=.3;return}
+   if(item.group==='person')dst.origin=V(player.x,player.y+1.15,player.z);
    to=V(dst.x,dst.y+.4,dst.z)
   }else{
    const n=target?.n;
    if(n&&(n.captain||n.giant||n.dragon||n.wyrm)){toast('首领无法收服 · 击败天龙获得龙盘');cool=.42;return}
+   if(target?.type==='person'&&!Partners.describe(n)){toast('对方暂时无法加入伙伴队伍');cool=.35;return}
    count--;changed()
   }
   const life=clamp(src.distanceTo(to)/29,.285,.91),color=item?.color||aqua;

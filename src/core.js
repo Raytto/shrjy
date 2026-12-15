@@ -19,16 +19,31 @@ const lightM=M().multiplyMatrices(sunCam.projectionMatrix,sunCam.matrixWorldInve
 const shadowSize=matchMedia('(pointer:coarse)').matches?1536:2560;
 const shadows=new T.WebGLRenderTarget(shadowSize,shadowSize,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});
 shadows.depthTexture=new T.DepthTexture(shadowSize,shadowSize,T.UnsignedIntType);
+// A cached city map cannot carry fast traffic: at 180 km/h even two missed
+// frames detach the shadow by more than a car width. Layer 1 only has live casters.
+const motionCam=new T.OrthographicCamera(-68,68,68,-68,1,1040),motionM=M();
+motionCam.layers.set(1);
+const motionShadows=new T.WebGLRenderTarget(768,768,{minFilter:T.NearestFilter,magFilter:T.NearestFilter});
+motionShadows.depthTexture=new T.DepthTexture(768,768,T.UnsignedIntType);
 const refl=new T.WebGLRenderTarget(640,360,{minFilter:T.LinearFilter,magFilter:T.LinearFilter});
 const uniforms={shower:{value:new T.Vector4()},dialTime:{value:12},roadMap:{value:null},facadeMap:{value:null},extraMap:{value:null},shadowSize:{value:shadowSize},sun:{value:sunlight},lightM:{value:lightM},shadeMap:{value:shadows.depthTexture},imageMap:{value:null},clock:{value:0},mirrorM:{value:M()},reflMap:{value:refl.texture},mirrorOn:{value:1},fire:{value:new T.Vector4(0,0,0,0)},eye:{value:V()},blue:{value:new T.Vector4(0,0,0,0)}};
+Object.assign(uniforms,{motionMap:{value:motionShadows.depthTexture},motionSize:{value:motionShadows.width},motionM:{value:motionM}});
 let W=0,H=0,quality=1,frame=0,shadowDirty=true,reflectDirty=true,sim=0,now=0,dt=0,paused=false,slow=false,soundOn=false,mutedUI=false,director=null,isTouch=matchMedia('(pointer:coarse)').matches,shaking=0,kick=0,tool=0,score=0,combo=1,comboUntil=0,stats={},goal=0,high=0,player,subject=null,vehicle=null,cool=0,modeCam=0,aiming=false;
+// A resize clears the WebGL drawing buffer even while gameplay is paused.
+let pauseFrameDirty=true;
 function resize(){
+ pauseFrameDirty=true;
  W=innerWidth;H=innerHeight;if(!W||!H)return;
  camera.aspect=W/H;camera.updateProjectionMatrix();
  const r=min(devicePixelRatio||1,quality===2?2:1.5,sqrt((budget?.pixels||2240000)/(W*H)));
  const f=budget?.mirrorRes??.5;
  if(budget?.tier>=0){
    const target=min(isTouch?1536:3072,renderer.capabilities.maxTextureSize,budget.tier<2?1280:budget.tier<3?1792:budget.tier<5?2560:3072);
+   const liveSize=min(target,isTouch||budget.tier<2?768:budget.tier<5?1024:1536);
+   if(motionShadows.width!==liveSize){
+     motionShadows.setSize(liveSize,liveSize);
+     uniforms.motionSize.value=liveSize;
+   }
    if(shadows.width!==target){
      shadows.setSize(target,target);
      uniforms.shadowSize.value=target;
@@ -175,7 +190,7 @@ void main(){
  gl_FragColor=vec4(c,1.);
 }`}));
 sky.frustumCulled=false;sky.renderOrder=-100;scene.add(sky);
-const shadowMat=new T.ShaderMaterial({vertexShader:`void main(){
+const shadowMat=new T.ShaderMaterial({colorWrite:false,vertexShader:`void main(){
  vec4 p=vec4(position,1.);
  #ifdef USE_INSTANCING
  p=instanceMatrix*p;
@@ -183,6 +198,7 @@ const shadowMat=new T.ShaderMaterial({vertexShader:`void main(){
  gl_Position=projectionMatrix*viewMatrix*modelMatrix*p;
 }`,fragmentShader:`void main(){gl_FragColor=vec4(1.);}`});
 const sampleShadow=`
+uniform sampler2D motionMap;uniform float motionSize;uniform mat4 motionM;
 uniform sampler2D shadeMap;uniform float shadowSize;uniform mat4 lightM;uniform vec3 sun;
 uniform vec4 cycle;uniform vec3 solar;uniform vec3 lampOrigin;uniform sampler2D lampAtlas,promenade;
 uniform vec4 immersion;
@@ -238,17 +254,30 @@ float cityCloud(vec3 p,vec3 n){
   float shade=mix(mix(t.x,t.y,f.x),mix(t.z,t.w,f.x),f.y);
   return mix(.114+shade*.886,1.,smoothstep(.38,.499,edge));
 }
-float shadow(vec3 p,vec3 n){
+float filteredDepth(sampler2D tile,vec3 q,float size){
+ vec2 f=fract(q.xy*size-.5),base=q.xy-f/size;
+ vec4 taps=vec4(texture2D(tile,base).r,texture2D(tile,base+vec2(1,0)/size).r,
+                texture2D(tile,base+vec2(0,1)/size).r,texture2D(tile,base+1./size).r);
+ vec4 t=smoothstep(vec4(q.z-.000108),vec4(q.z-.000035),taps);
+ return mix(mix(t.x,t.y,f.x),mix(t.z,t.w,f.x),f.y);
+}
+float staticShadow(vec3 p,vec3 n){
  vec3 q=(lightM*vec4(p+n*.047,1.)).xyz*.5+.5;
  float rim=max(abs(q.x-.5),abs(q.y-.5));
  float distant=1.;
  if(q.z<=0.||q.z>=1.||rim>.386)distant=cityCloud(p,n);
  if(q.z<=0.||q.z>=1.||rim>.498)return distant;
- vec2 f=fract(q.xy*shadowSize-.5),base=q.xy-f/shadowSize;float z=q.z-.000054;
- vec4 t=step(vec4(z),vec4(texture2D(shadeMap,base).r,texture2D(shadeMap,base+vec2(1,0)/shadowSize).r,texture2D(shadeMap,base+vec2(0,1)/shadowSize).r,texture2D(shadeMap,base+1./shadowSize).r));
- float samplePCF=mix(mix(t.x,t.y,f.x),mix(t.z,t.w,f.x),f.y);
+ float samplePCF=filteredDepth(shadeMap,q,shadowSize);
  float border=smoothstep(.386,.498,max(abs(q.x-.5),abs(q.y-.5)));
  return mix(samplePCF,distant,border);
+}
+float shadow(vec3 p,vec3 n){
+ float fixedShade=staticShadow(p,n);
+ vec3 q=(motionM*vec4(p+n*.047,1.)).xyz*.5+.5;
+ float rim=max(abs(q.x-.5),abs(q.y-.5));
+ if(rim>.498||q.z<=0.||q.z>=1.)return fixedShade;
+ float liveShade=filteredDepth(motionMap,q,motionSize);
+ return min(fixedShade,mix(liveShade,1.,smoothstep(.38,.498,rim)));
 }
 `;
 const sharedVS=`
@@ -405,11 +434,14 @@ void main(){
     float rim=avenue?(service?29.66:16.83):laneCount*.5*stripe+inner;
     bool shoulder=(laneCount<2.||(laneCount==6.&&width0>34.4&&width0<34.6));
     vec3 road=side<rim+.24?vec3(.303,.327,.35):shoulder?vec3(.338,.371,.388):vec3(.628,.642,.617);
-    float aa=clamp(fwidth(side)*.6,.039,.53);
-    float mark=1.-smoothstep(.04,.08+aa,abs(fract((side-inner)/stripe+.5)-.5)*stripe);
-    float line=max(mark*step(.46,st.x)*(side>inner&&side<rim?1.:0.),1.-smoothstep(.051,.118+aa,abs(side-rim)));
-    if(laneCount<2.)line=1.-smoothstep(.054,.123+aa,abs(side-width0*.393));
-    if(laneCount>=2.&&abs(side-inner)<.116)road=vec3(.997,.736,.226);
+    // Pixel coverage for the boundaries of lane paint and for both ends of each dash.
+    float aa=clamp(fwidth(side)*.6,.032,.76),dx=clamp(fwidth(st.x)*.58,.002,.5);
+    float mark=(1.-smoothstep(.091-aa,.091+aa,abs(fract((side-inner)/stripe+.5)-.5)*stripe))*min(1.,.121/aa);
+    float dash=1.-smoothstep(.27-dx,.27+dx,abs(fract(st.x-.23)-.5));
+    dash=mix(dash,.54,smoothstep(.23,.5,dx));
+    float line=max(mark*dash*(side>inner+.16&&side<rim-.16?1.:0.),(1.-smoothstep(.117-aa,.117+aa,abs(side-rim)))*min(1.,.157/aa));
+    if(laneCount<2.)line=(1.-smoothstep(.122-aa,.122+aa,abs(side-width0*.393)))*min(1.,.163/aa);
+    if(laneCount>=2.)road=mix(road,vec3(.997,.736,.226),(1.-smoothstep(.116-aa,.116+aa,abs(side-inner)))*min(1.,.155/aa));
     road=mix(road,vec3(.978,.981,.947),line);
     float aggregate=1.-smoothstep(.035,.13,max(fwidth(pos.x),fwidth(pos.z)));
     al.rgb=n.y>.74?road*(.988+.098*(hash(floor(pos.xz*13.))-.5)*aggregate):vec3(.723,.764,.74);
@@ -458,13 +490,17 @@ void main(){
    c=mix(c,reflection*(.69+.31*sh),f*(.34+.66*wet)*(id==61.?1.-.977*smoothstep(.015,.087,al.g-min(al.b,al.r)):id<1.5?1.:.43));
    c+=ripple*vec3(.18,.201,.221)*(.43+.57*cycle.x);
    c+=mix(vec3(.465,.64,.997),vec3(1.,.78,.42),cycle.x)*glint*sh*(.24+wet*.45)*(id==61.?1.-.996*smoothstep(.008,.064,al.g-min(al.b,al.r)):1.)+lam*(.6*wet*wet+.08)*pow(1.-nv,2.);
- }else if((id>=8.&&id<=23.&&al.a<.85)||id==6.||(((id>=62.&&id<80.)||id==145.||id==146.||id==362.||id==363.||id==364.||id==381.||id==399.||id==400.||id==407.||id==412.||id==413.||id==436.||id==437.||id==453.||id==454.||id==455.||(id>=390.&&id<=393.)||(id>=180.&&id<=187.&&id!=181.))&&al.a<.89)){
+ }else if((id>=8.&&id<=23.&&al.a<.93)||id==6.||(((id>=62.&&id<80.)||id==145.||id==146.||id==362.||id==363.||id==364.||id==381.||id==399.||id==400.||id==407.||id==412.||id==413.||id==436.||id==437.||id==453.||id==454.||id==455.||(id>=390.&&id<=393.)||(id>=180.&&id<=187.&&id!=181.))&&al.a<.97)){
+   vec3 wall=c;
+   float glass=id==6.?1.:1.-smoothstep(.77,.93,al.a-(id>=8.&&id<=23.?0.:.04));
    float l=smoothstep(-.16,.6,ref.y);
    float k=pow(1.-nv,3.);
    float bld=fract(ref.x*1.4+ref.z*1.83+pos.x*.024+pos.z*.022);
-   float rim=step(ref.y,.11+.16*hash(vec2(floor((ref.x*1.4+ref.z*1.83+pos.x*.024+pos.z*.022)*5.),1.)));
+   float cell=bld*5.,i=floor(cell);
+   float skyline=mix(hash(vec2(i,1.)),hash(vec2(mod(i+1.,5.),1.)),smoothstep(.8,1.,fract(cell)));
+   float rim=1.-smoothstep(.085,.135,ref.y-.16*skyline);
    vec3 sk=mix(vec3(.71,.83,.94),vec3(.23,.45,.68),l);
-   sk=mix(sk,vec3(.105,.177,.25)+.12*step(.6,bld),rim);
+   sk=mix(sk,vec3(.105,.177,.25)+.12*smoothstep(.55,.65,bld)*(1.-smoothstep(.94,1.,bld)),rim);
    sk=mix(sk,vec3(.92,.54,.293),cycle.y*max(dot(ref,solar),0.)*.81);
    sk*=mix(vec3(.181,.276,.472),vec3(1.),cycle.x);
    c=mix(c,sk,clamp(.23+.39*k+.15*l,0.,.79))+.36*vec3(1.,.84,.56)*glint;
@@ -543,6 +579,7 @@ void main(){
        c=mix(c*.64,paint*(1.-.16*edgeFade*mesh),cycle.z*.917*smoothstep(3.6,11.,pos.y));
      }
    }
+   c=mix(wall,c,glass);
  }else if(id==226.&&tint.b<.798){
    vec2 p=fract(uv*vec2(5.,2.));
    float grill=min(1.,.34*length(fwidth(uv)*vec2(5.,2.)));
@@ -666,6 +703,7 @@ class Batch{
   this.a=new T.InstancedBufferAttribute(new Float32Array(4*cap),4);this.g.setAttribute('detail',this.a);
   const mesh=this.mesh=new T.InstancedMesh(this.g,mat,cap);
   mesh.count=0;mesh.frustumCulled=false;mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3*cap),3);
+  if(dynamic&&cast)mesh.layers.enable(1);
   if(dynamic){moving.push(this);for(const a of [this.a,mesh.instanceColor,mesh.instanceMatrix])a.setUsage(T.DynamicDrawUsage);}
   this.dirty=true;scene.add(mesh);groups.push(this);
  }
@@ -795,12 +833,18 @@ function render(){
  DistrictLight.render();
  if(shadowDirty||frame%budget.shadeEvery===0){
    skyShadows();
-   for(const b of groups)b.mesh.visible=b.cast;
+   for(const b of groups)b.mesh.visible=b.cast&&!b.dynamic;
    for(const f of fxLayers)f.visible=false;
    sky.visible=false;scene.overrideMaterial=shadowMat;
    renderer.setRenderTarget(shadows);renderer.clear();renderer.render(scene,sunCam);
    scene.overrideMaterial=null;sky.visible=true;shadowDirty=false;
  }
+ // Always after this frame's instance uploads, including on low quality tiers.
+ motionShadowsView();
+ for(const b of moving)b.mesh.visible=b.cast;
+ scene.overrideMaterial=shadowMat;
+ renderer.setRenderTarget(motionShadows);renderer.clear();renderer.render(scene,motionCam);
+ scene.overrideMaterial=null;
  if(quality>0&&(reflectDirty||frame%budget.mirrorEvery===0||vehicle&&frame%2===0||director)&&camera.position.y>.12){
    for(const f of fxLayers)f.visible=false;
    for(const b of groups)b.mesh.visible=b.mirror;

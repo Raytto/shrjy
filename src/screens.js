@@ -21,7 +21,7 @@ function entryMenu(){
 function pauseMain(g){
  const label=g.awaitStart?'点击开始游戏':'继续游戏';
  const opt=(action,title)=>'<button type="button" data-go="page-'+action+'">'+pauseIcon(action)+title+'</button>';
- const note=g.lockRetry?'浏览器未锁定鼠标，点击上方按钮重试。':g.awaitStart?'开始后锁定鼠标，按 Esc 暂停并释放。':'';
+ const note=g.lockRetry?'浏览器未锁定鼠标，点击上方按钮重试。':g.awaitStart?'也可点击框外开始，按 Esc 暂停并释放鼠标。':'';
  return '<header class="pauseTop"><h2 id="pauseTitle">'+(g.awaitStart?'守护软件园':'已暂停')+'</h2><span>'+pauseIcon('pin')+placeName(vehicle||player)+'</span></header>'+
    '<button type="button" id="playNow" data-go="resume">'+pauseIcon('play')+label+pauseKey(g.awaitStart?'Enter':'Esc')+'</button>'+
    (note?'<div class="lockTip" role="status">'+note+(g.lockRetry?'<button type="button" data-go="unlocked">不锁定鼠标继续</button>':'')+'</div>':'')+
@@ -74,6 +74,8 @@ function openMenu(tab='main',focus=''){
  pausePage=page?tab:'main';
  const html=page?'<header class="pauseTop"><h2 id="pauseTitle">'+pauseIcon(tab)+page[0]+'</h2><button type="button" data-go="page-main">'+pauseIcon('back')+'返回'+pauseKey('Esc')+'</button></header>'+page[1](guard):pauseMain(guard);
  openSheet('pause','<section class="pausePanel" data-page="'+pausePage+'" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">'+html+'</section>');
+ $('sheet').classList.toggle('entry',!!guard.awaitStart&&pausePage==='main');
+ if(guard.awaitStart)pauseFrameDirty=true;
  if(tab==='settings'){
    ParkRadio.connect();
    $('ssRange').oninput=e=>{sensitivity=Number(e.target.value);$('sense').value=sensitivity;$('sValue').textContent=sensitivity.toFixed(1)+' ×'}
@@ -208,6 +210,11 @@ function askScreen(action){
  openSheet('ask','<div class="window confirmBox"><div class="eyebrow">本局进度</div><h2>'+(action==='quit'?'返回主菜单？':'重新开始？')+'</h2><p>离开后，本局升级和场景变化会被清除。</p><div class="otherModes"><button data-go="page-settings">取消</button><button data-go="'+(action==='quit'?'home':guard.free?'sea':'start')+'">确定离开</button></div></div>')
 }
 $('sheet').addEventListener('click',e=>{
+ // The backdrop is an alternate first gesture only. Keep this on click so
+ // the initial pointerdown cannot also fire an in-game action.
+ if(e.target===e.currentTarget&&e.button===0&&gate==='pause'&&pausePage==='main'&&guard?.awaitStart){
+   bootSound();sfx('click');resumeGame();return
+ }
  const button=e.target.closest('[data-go]');if(!button||button.disabled)return;
  const action=button.dataset.go,i=Number(action.slice(-1));
  bootSound();sfx('click');
