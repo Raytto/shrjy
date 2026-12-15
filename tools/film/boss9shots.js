@@ -30,7 +30,7 @@ const boss9shots=(()=>{
    equip(key);if(id===4)apply('surge',1);syncUI();
    place=V(x+sin(a)*d,0,z-cos(a)*d);place.y=terrainDeck(place.x,place.z);
    turn=atan2(x-place.x,z-place.z);
-   peak=id===5?35.8:fauna[g.activeChampion[0]][3]*g.activeChampion[2];
+   peak=id===5?DragonArt.adult:fauna[g.activeChampion[0]][3]*g.activeChampion[2];
    hatch=id===1?2.43:0;
    guard.phase='alarm';guard.rest=12;guard.alarmTime=2;guard.alarm=guard.activeChampion[1]+' 即将出现';
    guard.bossPos=[place.x,place.z];guard.safe=2.24;

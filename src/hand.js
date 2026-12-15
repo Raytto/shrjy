@@ -119,8 +119,8 @@ function shadowsUnder(){
    contact.setMatrixAt(contact.count++,trs(m1,x,h+.031,z,w,d,1,a,-HPI));
  }
  if(typeof fieldPlay!=='undefined')for(let p of fieldPlay){const b=p.b;if(blip(camera.position,b)<104)blob(b.x,b.y,b.z,.42,.41)}
- for(const c of parkedRigs)if(c.wyrm&&!c.dead)blob(c.x,c.y,c.z,5.1,6.58,-c.a);
- if(vehicle?.wyrm)blob(vehicle.x,vehicle.y,vehicle.z,5.1,6.58,-vehicle.a);
+ for(const c of parkedRigs)if(c.wyrm&&!c.dead)blob(c.x,c.y,c.z,6.12,8.3,-c.a);
+ if(vehicle?.wyrm)blob(vehicle.x,vehicle.y,vehicle.z,6.12,8.3,-vehicle.a);
  monsterShadows(blob);for(let n of crowd)if(!n.seated)blob(n.x,n.y,n.z,1,.71);
  for(let c of cars)if(!c.dead)blob(c.x,c.y,c.z,3.46,6.27,-c.a);
  if(!vehicle)blob(player.x,player.y,player.z,.89,.68);

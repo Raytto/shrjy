@@ -15,10 +15,34 @@ function closestEnemy(o,range,skip=[]){
  return best
 }
 function trace(a,b,c,t=.127,w=.037){if(rays.length>145)rays.shift();rays.push({a:a.clone(),b:b.clone(),c,left:t,life:t,w})}
+// Use the same moving landmarks as the animated dragon. Keeping the jaw,
+// neck and ribcage separate leaves the air between a raised head and a wing clear.
+function dragonVolumes(n,visit){
+ const a=DragonArt.features(n),h=n.height;
+ visit(a.a,h*.166,false);visit(a.b,h*.127,false);visit(a.c,h*.148,false);
+ visit(a.shoulder,h*.258,false);visit(a.chest,h*.247,false);visit(a.hip,h*.197,false);
+ visit(a.heart,h*.083,true)
+}
+function dragonHit(n,origin,v,limit,expand){
+ let d=Infinity,crit=false;
+ const speed2=v.lengthSq();
+ if(!speed2)return null;
+ dragonVolumes(n,(q,size,weak)=>{
+   const dx=q.x-origin.x,dy=q.y-origin.y,dz=q.z-origin.z,r=size+expand+.04;
+   const b=dx*v.x+dy*v.y+dz*v.z,c=dx*dx+dy*dy+dz*dz-r*r;
+   const disc=b*b-speed2*c;
+   if(disc<0||b<0&&c>0)return;
+   const t=max(.04,(b-sqrt(disc))/speed2);
+   if(t>=d||t>limit+.08)return;
+   d=t;crit=weak
+ });
+ return Number.isFinite(d)?{n,d,p:origin.clone().addScaledVector(v,d),crit}:null
+}
 function hitRay(origin,v,limit,expand=0){
  const hits=[];
  for(let n of monsters){
    if(n.dead||n.spawn>.24)continue;
+   if(n.dragon){const hit=dragonHit(n,origin,v,limit,expand);if(hit)hits.push(hit);continue}
    let q=enemyCenter(n),dx=q.x-origin.x,dy=q.y-origin.y,dz=q.z-origin.z;
    let w=n.radius+expand+.14,h=n.height*(n.kind==='king'?.408:.547)+expand+.125;
    const ix=1/(w*w),iy=1/(h*h),a=(v.x*v.x+v.z*v.z)*ix+v.y*v.y*iy;
@@ -85,6 +109,7 @@ function blastAt(p,dmg,r,color,source,primary=null){
  for(let n of monsters){
   if(n.dead)continue;
   let v=enemyCenter(n),d=max(0,v.distanceTo(p)-n.radius);
+  if(n.dragon)dragonVolumes(n,(q,size)=>{const gap=max(0,q.distanceTo(p)-size);if(gap<d){v=q;d=gap}});
   if(d<r||n===primary)wound(n,dmg*(1-.43*clamp(d/r)),source,n===primary,v);
  }
  for(let i=0;i<13;i++)spark(p,rr(1,7),color);

@@ -19,7 +19,7 @@ const Firefriend=(()=>{
  }
  function bestSpot(){
     let best=null,cost=Infinity;
-    for(const r of [6.48,5.11,3.87,2.84])for(let j=0;j<20;j++){
+    for(const r of [7.02,5.11,3.87,2.84])for(let j=0;j<20;j++){
        const u=(j%2?1:-1)*ceil(j*.5)*.314159,a=player.a+u;
        const x=player.x+r*sin(a),z=player.z-r*cos(a);
        if(x<worldLeft+3||x>east-3||z<north+3||z>south-3)continue;
@@ -27,7 +27,7 @@ const Firefriend=(()=>{
        if(!isFinite(y)||abs(y-player.y)>2.52||obAt(x,y+.092,z,1.39,4.52))continue;
        let dir=V(x-player.x,y-player.y,z-player.z),l=dir.length();
        if(scanRay(V(player.x,player.y+1.44,player.z),dir.normalize(),l,false).d<l-.69)continue;
-       let p=abs(u)*2.3+abs(y-player.y)+abs(r-6.4)*.39;
+       let p=abs(u)*2.3+abs(y-player.y)+abs(r-7.02)*.39;
        if(cars.some(o=>!o.dead&&hypot(o.x-x,o.z-z)<3.08))p+=7;
        if(obAt(x,y+.68,z,2.5,5.5))p+=1.3;
        if(p>=cost)continue;
@@ -57,9 +57,9 @@ const Firefriend=(()=>{
    const c={x,y:y+.64,z,a:a+PI-.27,rig:true,type:'rig',support:2,park:true,wyrm:true,hull:232,hullMax:232,
      sp:0,turn:0,roll:0,pitch:0,vx:0,vy:0,vz:0,slip:0,door:0,bot:false,drive:0,step:0,trip:0,shot:0,dmg:0,light:0,locked:0,
      drawIn:sim,airMix:0,initial:drop.launch,fireEnd:-1,roar:-1,side:0,heat:0,burst:0,flap:-1,pts:0,encounter:0,
-     invOrigin:g.rushMode?'cheat':'pact',body:{mount:true,ridden:false,height:3.75,phase:1}};
+     invOrigin:g.rushMode?'cheat':'pact',body:{mount:true,ridden:false,height:DragonArt.groundSize,phase:1}};
    RigRide.mount(c);parkedRigs.push(c);g.newRide=c;g.rideHold=9;
-   player.a=a;player.p=.166;driveCam=a;g.tipLeft=0;
+   player.a=a;player.p=.278;driveCam=a;g.tipLeft=0;
    g.safe=max(g.safe,3.2);g.emberCalls=(g.emberCalls||0)+1;
    closeSheet(true);cancelInput();closestActors();viewCamera(.031);
    ring(V(x,y+.21,z),6.1,0xffb332,.82);glow(V(x,y+1.41,z),3.23,0xff7338,.73);
@@ -69,18 +69,18 @@ const Firefriend=(()=>{
    toast(touchUI?'烬羽已回应 · 点骑乘':'烬羽已回应 · 靠近按 F 骑乘',2.81);syncUI()
  }
  function mount(c){
-   c.a=c.initial??c.a;c.initial=null;c.airMix=0;c.riseStart=sim;until=0;guard.rideHold=0;guard.newRide=null;
+   c.a=c.initial??c.a;c.initial=null;c.airMix=0;c.body.flight=null;c.riseStart=sim;until=0;guard.rideHold=0;guard.newRide=null;
    driveCam=player.a=c.a;player.p=-.305;guard.reload=0;
    tone(181,64,.63,.107,'triangle');hiss(170,830,.41,.18);
-   guard.lastSupport=touchUI?'上推起飞 · 按住攻击释放龙息':'W 起飞　空格上升　C 下降　按住左键喷火';
+   guard.lastSupport=touchUI?'上推起飞 · 按住攻击释放龙息':'W 起飞　空格振翅　W+C 滑翔　C 下降　按住左键喷火';
    guard.tipLeft=4.55;guard.riddenSky=true
  }
  function pose(c){
    const n=c.body,riding=vehicle===c,s=RigRide.read(c);
    n.ridden=riding;n.airborne=riding?c.airMix:0;n.speed=clamp(abs(c.sp)/30);
-   n.age=sim;n.bank=s?.bank||0;
+   n.age=sim;n.bank=s?.bank||0;n.clearance=riding?max(0,(s?.agl||0)-.2):0;
    n.spawn=riding?0:clamp(1-(sim-c.drawIn)/.61);
-   n.height=mix(3.75,7.5,n.airborne)*(1-.43*n.spawn);
+   n.height=mix(DragonArt.groundSize,DragonArt.flightSize,n.airborne)*(1-.43*n.spawn);
    n.x=c.x;n.z=c.z;n.y=c.y-.59+1.38*n.spawn;n.a=PI-c.a;
    n.breath=clamp((c.fireEnd-sim)/.164)*.72;
    n.fireYaw=c.fireTurn||0;n.firePitch=c.fireTilt||0;
@@ -90,9 +90,9 @@ const Firefriend=(()=>{
  function update(c,t){
     const s=RigRide.read(c);
     c.airMix=damp(c.airMix,clamp((s.agl-.22)/4.35),s.agl<2?6.2:3.18,t);
-    if(c.airMix>.2&&sim>c.flap){
-       c.flap=sim+1.676;
-       hiss(185,62,.39,.145);tone(81,34,.201,.038,'sine')
+    if(DragonArt.advance(c.body,t,abs(c.sp)/30,c.vy,s.bank,c.airMix)){
+       const load=.8+.32*clamp(c.vy/18);
+       hiss(203,53,.52,.153*load);tone(71,31,.275,.047*load,'sine')
     }
     if(c.fireEnd<sim){c.fireTurn=damp(c.fireTurn||0,0,5,t);c.fireTilt=damp(c.fireTilt||0,0,6,t)}
  }
@@ -100,14 +100,14 @@ const Firefriend=(()=>{
    const n=pose(c),h=n.height,pitch=clamp(player.p,-1.29,.84),f=forward(driveCam,pitch);
    viewChanged=false;
    c.leanFire=damp(c.leanFire||0,c.fireEnd>sim?1:0,6,max(.001,t));
-   const off=forward(driveCam),p=V(c.x,n.y+h*(1.03+.17*c.leanFire),c.z);
+   const off=forward(driveCam),p=V(c.x,n.y+h*(.898+.191*c.leanFire),c.z);
    p.addScaledVector(forward(driveCam+HPI),h*c.leanFire*(W<H?.42:.66));
    p.addScaledVector(off,h*.45);
    if(modeCam){
      const eye=V(c.x,n.y+h*.95+.13,c.z).addScaledVector(forward(c.a),h*.31);
      camera.position.copy(eye);camera.rotation.set(pitch,-driveCam,-c.roll*.22,'YXZ')
    }else{
-     const d=h*clamp(3.11/max(.64,camera.aspect),3.26,4.79),test=scanRay(p,f.clone().negate(),d+.26,false);
+     const d=h*clamp(3.71/max(.565,camera.aspect),3.81,6.57),test=scanRay(p,f.clone().negate(),d+.26,false);
      let reach=max(.3,min(d,test.d-.28));
      camera.position.copy(p).addScaledVector(f,-reach);
      camera.position.y=max(camera.position.y,currentAt(camera.position.x,camera.position.z).h+.53,.56);
@@ -194,7 +194,7 @@ const Firefriend=(()=>{
    if(vehicle)return;
    const c=parkedRigs.find(c=>c.wyrm&&!c.dead);
    if(!c||blip(player,c)>71)return;
-   const p=projected(c.x,c.y+3.75,c.z),txt=c===nearCar?(touchUI?'骑乘 · 烬羽':'F 骑乘 · 烬羽'):'烬羽　'+round(blip(player,c))+' m';
+   const p=projected(c.x,c.y+DragonArt.groundSize,c.z),txt=c===nearCar?(touchUI?'骑乘 · 烬羽':'F 骑乘 · 烬羽'):'烬羽　'+round(blip(player,c))+' m';
    if(p.in&&p.y>58)worldText(txt,clamp(p.x,85,W-85),p.y,'#ffdb72',15);
    else offPin(c,player,'#ffb54a',.89,txt)
  }

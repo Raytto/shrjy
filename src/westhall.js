@@ -158,7 +158,7 @@ const WestHall=(()=>{
    }
    seat(b,0,-23.916,10.917,PI,'D4 · 摸鱼专座',false,0x188772);
    {
-     const f=setup(-141.536,200.612,PI),q=f.part('wallInner',.458,.92,.835,.92,0xcb8855);
+     const f=setup(-143.331,201.214,PI),q=f.part('wallInner',.458,.92,.835,.92,0xcb8855);
      f.col(q,0,.803,0,1.027,.092,0xcb8855,51);f.col(q,0,.412,0,.133,.722,ink,4);
      f.col(q,0,.09,0,.52,.082,ink);cup(f,q,.24,.852,.024);succulent(f,q,-.251,.852,-.044);
      const a=f.part('trim',2.81,2.441,.708,.132,ink,0,-2.32);f.box(a,0,2.81,-2.32,2.46,.711,.134,0xffffff,540)

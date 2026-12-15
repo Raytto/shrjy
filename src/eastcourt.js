@@ -1,6 +1,6 @@
 // East of D4, beside D7. A connected, open-air B1 garden. Its plan is
 // aligned with the terrain's two-metre cells. The east door and furnishings
-// are an interpretation of the visible arcade, with no company signage.
+// use the two entrance references and a raised sign on the glass return.
 const EastCourt=(()=>{
  const X=-64,R=-40,Z=178,F=192,B=-4.44;
  const inside=(x,z)=>x>=X&&x<R&&z>=Z&&z<F;
@@ -182,11 +182,7 @@ const EastCourt=(()=>{
    }
    for(let i=-1;i<=1;i++)d.f(wall,u+w*(i-.5)/3,y+h*.5,.194,.048,h,.069,0x42505b,5);
    for(let i=0;i<2;i++)d.f(wall,u,y+h*i*.5+.025,.201,w,.049,.091,0x42505b,5);
-   if(l===4&&south){
-     // A single amber slab intentionally replaces the sign and wordmark.
-     d.f(wall,u,y+2.277,.278,3.592,1.587,.167,0xe9aa23,4);
-     d.f(wall,u-.526,y+2.277,.382,2.383,1.337,.048,0xffce42,4)
-   }
+   if(l===4&&south)D4Identity.raised(d,wall,u-w*.07,y+2.215,w*.953);
    return wall
  }
  function promenade(grove){

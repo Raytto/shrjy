@@ -145,7 +145,8 @@ window.poster=(()=>{
     [-580,111,577,-631,22,197,57,-583,105,540,0.54,0.32,17.63,0.24,1],
     [-573,101,596,-618,30,203,57,-574,95,562,0.52,0.35,17.76,0.24,1],
     [-584,109,576,-615,29,209,58,-583,103,540,-0.41,-0.25,17.78,0.23,2],
-    [-591,105,586,-633,26,214,56,-593,99,548,0.47,0.23,18.04,0.18,1]
+    [-591,105,586,-633,26,214,56,-593,99,548,0.47,0.23,18.04,0.18,1],
+    [-582,110,578,-559,26,183,55,-574,104,542,-2.78,-0.3,17.67,0.092,2]
  ];
  function start(){
    ShiftFilm.start(35);ShiftFilm.frame(133);
@@ -161,6 +162,9 @@ window.poster=(()=>{
    setHour(hour,true);BasinRain.choose(1);
    Object.assign(vehicle,{x:a,y:b,z:c,a:yaw,roll,pitch:-.14});
    const d=vehicle;const ride=RigRide.read(d);if(ride)ride.bank=roll;
+   // Capture a reproducible stroke even when arriving here from an ascending ride.
+   Object.assign(d,{sp:27,airMix:1,vy:-2});
+   d.body.flight={at:1.17+beat*6.28,rise:-.14,glide:.146,bank:roll,trail:roll*.81,cruise:.9};
    d.fireEnd=-1;d.end=null;d.fireTurn=d.fireTilt=0;
    if(fire){
       d.end=fire===1?V(-493,45,353):V(-622,32,397);

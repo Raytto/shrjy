@@ -433,7 +433,10 @@ const RigRide=(()=>{
     const low=skim?.81+.087*sin(sim*3.4+c.trip*.05):0;
     let rise=0;
     if(!s.ground){
-       const vert=c.wyrm?18:jet?(down?20.8:24.7):down?15.3:18.4;
+       // A travelling dragon can sail down gently. Hover descent, fast dives
+       // and automatic landings keep the full vertical range.
+       const sail=c.wyrm&&down&&!boost&&!s.auto&&c.sp>0?clamp((c.sp-4)/14)*clamp((gap-1)/5):0;
+       const vert=c.wyrm?mix(18,5.7,sail):jet?(down?20.8:24.7):down?15.3:18.4;
        const racing=guard?.free&&guard.ringIndex<12&&surface.wet&&z>=coast;
        // Release descent at the top of a sea gate and settle within the ring.
        if(!racing||up||down||c.y<8.6)s.glide=false;

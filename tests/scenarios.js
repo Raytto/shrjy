@@ -82,6 +82,30 @@ window.runRegression = (() => {
       guard.pocketSnack === 1 && stationCD(snack) > 0, 'D4 snack pickup, healing and cooldown');
     tap('KeyE');
     expect(guard.hp === guard.maxHP - 7, 'Extra pickup during restock');
+    // Walk both wings from the centre of the gallery. The return flight
+    // on each stair is offset in X and has to clear the 2F floor opening.
+    const b=door.o.b;
+    for(const side of [-1,1]) {
+      const go=(x,z,level)=>{
+        x+=b.x;z=b.z+z*side;
+        pressed.add('KeyW');
+        for(let f=0; f<240 && hypot(x-player.x,z-player.z)>.354; f++) {
+          player.a=atan2(x-player.x,player.z-z);
+          controlHero(1/60);parkEstate.stairHint()
+        }
+        pressed.clear();
+        for(let f=0;f<24;f++)controlHero(1/60);
+        expect(hypot(x-player.x,z-player.z)<.27 && (level==null||abs(player.y-level*b.step)<.15),
+          'D4 walking route blocked at '+[x,z,level,player.x,player.y,player.z])
+      };
+      stand(b.x-20.9,.038,b.z-.18,side===1?PI:0);
+      go(-20.9,7.335,0);go(-20.9,14.576);go(-18.51,14.576);go(-18.51,7.644,1);
+      go(-16.57,7.644,1);go(-16.57,23.365,1);go(-12.41,23.365,1);
+      go(-16.57,23.365,1);go(-16.57,20.568,1);go(-19.7,20.568,1);
+      player.a=side>0?PI:0;closestActors();tap('KeyE');
+      click($('sheet').querySelector('[data-elev="0"]'));
+      expect(!gate && player.y<.15 && abs(player.z-b.z)>19,'D4 lift did not return to the lobby');
+    }
     beginGame();
     return {passages: 6, peak: ramp.peak, snack: true};
   }
@@ -478,6 +502,7 @@ window.runRegression = (() => {
   }
 
   function challenge() {
+    let dragonTested=false;
     // Fresh world: earlier damage and placements must not affect progression.
     beginGame(false,0,true); closeSheet(false); leaveLook(false);
     const g = guard;
@@ -537,6 +562,19 @@ window.runRegression = (() => {
         if (n.captain) bosses.add(n.name);
         if (n.kind==='king' && n.phase===1) { wound(n,n.top*.7); continue; }
         if (n.dragon) {
+          if (!dragonTested) {
+            const anchors=DragonArt.features(n);
+            const from=V(player.x,player.y+1.61,player.z);
+            const look=key=>anchors[key].clone().sub(from).normalize();
+            for (const key of ['a','b','c','heart','hip']) {
+              const hit=hitRay(from,look(key),from.distanceTo(anchors[key])).find(h=>h.n===n);
+              expect(hit && hit.d>0 && Number.isFinite(hit.p.y),'Unreachable dragon '+key);
+              expect(!dragonHit(n,from,look(key),max(0,hit.d-.21),0),'Dragon hit beyond obstruction');
+            }
+            expect(n.height>=40 && DragonArt.muzzle(n).distanceTo(anchors.b)<n.height*.29,
+              'Dragon scale or mouth alignment');
+            dragonTested=true;
+          }
           breath ||= hazards.some(h => h.kind==='breath');
           if (!breath && n.age<10) continue;
         }
@@ -574,6 +612,17 @@ window.runRegression = (() => {
     cool=0; useAt(W/2,H/2);
     expect(vehicle === dragon && dragon.y>start+5 && dragon.burst>0 && dragon.fireEnd>sim,
       'Ride, gain altitude and breathe fire');
+    expect(dragon.body.flight?.rise>.7 && dragon.body.flight?.glide<.1,'No climb stroke');
+    const high=dragon.y;
+    pressed.add('KeyW');pressed.add('KeyC');
+    for(let i=0;i<62;i++){sim+=1/60;fleetTick(1/60)}
+    pressed.clear();draw();
+    expect(dragon.body.flight.glide>.93 && dragon.vy<0 && dragon.vy>-8 &&
+        dragon.sp>10 && dragon.y>high-8,'No shallow glide after climbing');
+    pressed.add('Space');
+    for(let i=0;i<58;i++){sim+=1/60;fleetTick(1/60)}
+    pressed.clear();draw();
+    expect(dragon.body.flight.glide<.09 && dragon.vy>6,'Dragon failed to leave glide');
     tap('KeyJ');
     expect(g.phase==='infinite' && !gate && !paused, 'Continue to endless mode');
     g.nextGiant=0;

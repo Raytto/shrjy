@@ -35,7 +35,7 @@ const Emberwing=(()=>{
    let [x,z]=!endless&&spot&&hypot(spot[0]-c.x,spot[1]-c.z)<95&&hypot(spot[0]-c.x,spot[1]-c.z)>39?spot:perch(c);
    const n=spawnMob('king',x,z,1,false,true);
    const hp=round((endless?6100+g.siegePressure*965:def[3])*g.setting.tough);
-   Object.assign(n,{dragon:true,captain:true,elite:true,name:def[1],height:35.8,radius:11.39,hp,top:hp,flying:true,air:10.45,salt:0,
+   Object.assign(n,{dragon:true,captain:true,elite:true,name:def[1],height:DragonArt.adult,radius:DragonArt.adult*.28,hp,top:hp,flying:true,air:10.45,salt:0,
     y:max(terrainDeck(x,z),c.y)+36.14,age:0,a:atan2(c.x-x,c.z-z),spawn:1.09,breath:0,timer:2.41,dir:1,glide:0,sight:.48,veil:0});
    if(!endless)g.phase='duel';
    g.boss=n;g.bossPos=null;g.alarm=n.name;g.alarmDetail=def[4];g.alarmTime=2.15;g.rest=0;
@@ -83,7 +83,9 @@ const Emberwing=(()=>{
    if(n.wind>0&&n.wind<1.68)n.breath=.72;
    const land=max(terrainDeck(x,z),c.y);
    const altitude=land+10.76+2.23*cos(n.age*1.43)+(n.spawn>0?n.spawn*21:0)+(n.molting>0?12:0)-(n.wind>0?4.22:0);
-   n.y=damp(n.y,altitude,n.age<2?2.88:1.78,t);
+   const oldY=n.y;
+   n.y=damp(n.y,altitude,n.age<2?2.88:1.78,t);n.clearance=max(0,n.y-land);
+   DragonArt.advance(n,t,abs(pull)*ease/17,(n.y-oldY)/max(.0001,t),-.12*drift*ease);
    n.a+=ang(n.a,a)*min(1,t*(n.wind>0?.85:3.9));
    n.x=x;n.z=z;
    n.sight-=t;
