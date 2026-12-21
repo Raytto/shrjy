@@ -146,7 +146,7 @@ function openNamedPoint(x,z,label){
 function openActivityMap(key){
  if(!canOpenMarker())return false;
  AtlasPlaces.sync();
- const i={kart:Circuits.kart.pin,gp:Circuits.gp.pin,fish:1000}[key]??key;
+ const i={kart:Circuits.kart.pin,legou:Circuits.legou.pin,gp:Circuits.gp.pin,fish:1000}[key]??key;
  const p=Number.isInteger(i)?AtlasPlaces.get(i):AtlasPlaces.all.find(q=>q.kind===i&&AtlasPlaces.live(q));
  return openMarkedSite(p)
 }

@@ -1,15 +1,22 @@
 // Reach the tables from the actual map pin. Two rounds of different games
 // share a location, but never a wallet, turn clock or inventory item.
+function openTeaTable(table,{draw,expect,tap,click,point}){
+ // A final turn in the aisle may change seats without advancing the world.
+ draw();
+ const stop=nearestStop();
+ expect(!gate&&stop?.o===table,'Wrong nearby table '+[table.x,table.z]);
+ if(touchUI)return click(point($('mobTalk')).el);
+ const key=SceneKeys.label('main');
+ expect(/^[EFRTG]$/.test(key)&&SceneKeys.projects('stop',stop),'Missing shortcut for '+stop.title);
+ tap('Key'+key)
+}
 function checkCardTable({draw,expect,tap,click,point}){
  const table=Angling.tables.find(t=>t.houseTable&&t.cards);
  const bank=Mahjong.money(guard),before=guard.mahjong;
  const button=k=>$('ddRoom')?.querySelector('[data-dd="'+k+'"]');
  const state=Landlord.state;
  const hit=k=>{const b=button(k);expect(b&&!b.disabled,'Missing 斗地主 action '+k);click(point(b).el)};
- if(touchUI){
-   expect(!gate&&nearestStop()?.o===table,'Missing touch card table');
-   click(point($('mobTalk')).el)
- }else tap('KeyE');
+ openTeaTable(table,{draw,expect,tap,click,point});
  expect(gate==='landlord'&&paused&&state().phase==='bid'&&state().held.join()==='17,17,17','Three 17-card hands');
  expect(document.querySelectorAll('.ddBack').length===3&&document.querySelectorAll('.ddPlayer').length===2,'Kitty must be hidden before bidding');
  for(const b of $('ddRoom').querySelectorAll('[data-dd]'))point(b);
@@ -92,9 +99,8 @@ function checkTeaHouse(ops){
    walk((centerZ-player.z)/footPace(true),PI);
    walk(abs(t.x-player.x)/footPace(true),t.x<player.x?-HPI:HPI);
    expect(hypot(player.x-t.x,player.z-centerZ)<.12,'Blocked aisle to '+[t.x,t.z]+' at '+[player.x,player.z]);
-   player.a=t.z>player.z?PI:0;draw();
-   expect(nearestStop()?.o===t,'Wrong nearby table '+[t.x,t.z]);
-   tap('KeyE');
+   player.a=t.z>player.z?PI:0;
+   openTeaTable(t,ops);
    if(t.cards){
      expect(gate==='landlord'&&Landlord.state()?.phase==='bid','Open card room');
      tap('Digit3');expect(Landlord.state().owner===0,'Bid at selected table');
@@ -124,7 +130,7 @@ function checkTeaHouse(ops){
  walk((centerZ-player.z)/footPace(true),PI);expect(occupiedRoom(player)?.b===house&&abs(player.y-.122)<.018,'Walk through actual open doorway');
  walk(abs(tiles.x-player.x)/footPace(true),HPI);player.a=atan2(tiles.x-player.x,player.z-tiles.z);expect(nearestStop()?.o===tiles,'Left seat '+[player.x,player.y,player.z,nearestStop()?.title]);
  const m=k=>click(point(document.querySelector('[data-ma="'+k+'"]')).el);
- tap('KeyE');tap('KeyR');
+ openTeaTable(tiles,ops);tap('KeyR');
  expect(gate==='mahjong'&&!document.querySelector('[data-ma="retrieve"]')&&guard.mahjong===original,'Cannot pocket shop table');
  m('go');Mahjong.step(2.3);
  expect(Mahjong.info().tiles===108&&Mahjong.info().actors===4&&Mahjong.state().stage==='swap','Tea room 3D Mahjong');

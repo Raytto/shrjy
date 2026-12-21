@@ -106,7 +106,7 @@ function label(){
  return current.s.phase==='serve'&&current.s.server===current.i?lang('发球','Serve'):lang('离场','Leave')
 }
 function hint(){
- const e=touchUI?'':padActive?'Ⓐ ':'E ';
+ const e=touchUI?'':padActive?'Ⓐ ':typeof SceneKeys==='undefined'?'E ':SceneKeys.label('main','E')+' ';
  if(queue)return lang('正在加入沙滩排球','Joining beach volleyball');
  if(current)return e+label();
  return e+lang('加入沙滩排球  ·  2 对 2，缺人自动补位','Beach volleyball  ·  2v2 with bot fill')

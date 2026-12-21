@@ -84,7 +84,7 @@ D 区出发|Start in Zone D
 主菜单|Main menu
 方向键 ↑ 召唤天龙，靠近后按 Y 骑乘|D-pad ↑ to call your dragon, Y to mount nearby
 调度载具 · 召唤天龙，走近后骑乘|Call your dragon from Vehicles and approach to mount
-按 G 再按 5 召唤烬羽 · 靠近后按 F 骑乘|Press G then 5 to call Emberwing · F to mount nearby
+按 G 再按 5 召唤烬羽 · 靠近后按提示骑乘|Press G then 5 to call Emberwing · Approach and use the key shown to mount
 装备已保留，可提前开启下一轮|Gear retained. Start the next wave when ready.
 快速传送|Fast travel
 手柄操作|Gamepad
@@ -154,6 +154,7 @@ W A S D 步行  ·  按住 Shift 跑步|W A S D to walk  ·  Hold Shift to run
 空格|Space
 跳跃、上升 / 下降|Jump or rise / descend
 切换视角 / 漫游飞行|Change view / free flight
+漫游飞行|Free flight
 暂停 / 只释放鼠标|Pause / free cursor
 道具与互动|Gear & actions
 左键|LMB
@@ -166,11 +167,10 @@ LT 瞄准　RB 开火　Y 下车|LT Aim　RB Fire　Y Exit
 RT 加速　LT 刹车或倒车　A 手刹　停车 A + LT 瞄准　Y 下车|RT Gas　LT Brake / reverse　A Handbrake　Parked A + LT Aim　Y Exit
 快捷格 / 背包|Hotbar / bag
 震退 / 装填或旋转|Knockback / reload or rotate
-选中伙伴，左键放出|Select a companion. Left-click to deploy.
-互动、钓鱼或报名赛车|Interact, fish or join a race
+切换伙伴，左键放出|Cycle companions. Left-click to deploy.
+按提示互动或上下车，只有一项时按 E|Follow the prompts to interact or ride. For a single action, press E.
 出行与竞速|Vehicles & racing
 驾驶加速，S 刹车或倒车|Accelerate. S to brake or reverse.
-上下车 / 调度载具|Get in or out / call vehicle
 城市地图 / 计时赛|City map / time trial
 手刹 / 脱困或复位|Handbrake / recover
 D 区 / 龙泉山 / 外港|Zone D / Longquan Mountain / Harbor

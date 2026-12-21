@@ -4,6 +4,10 @@
    const match=matchPhrase(t);
    if(match!==undefined)return match;
    let m;
+   if((m=t.match(/^([EFRTG]) 邀请 (.+) 同行$/)))return m[1]+' Invite '+m[2]+' along';
+   if((m=t.match(/^走入蓝色站口，或按 ([EFRTG]) 进站$/)))return 'Walk through the blue entrance or press '+m[1];
+   if((m=t.match(/^走入站口(?:或按 ([EFRTG]))?(?:\s+(\d+) 号线 · (.+))?$/)))
+     return (m[1]?'Walk in or press '+m[1]:'Walk through the entrance')+(m[2]?'  Line '+m[2]+' · '+m[3]:'');
    if((m=t.match(/^(\d+) 条赛道\s*\/\s*成都$/)))return m[1]+' tracks / Chengdu';
    if((m=t.match(/^([\d.]+ (?:m|km)) · (?:最多 (\d+) 人|(\d+) 位电脑)$/)))return m[1]+' · '+(m[2]?'Up to '+m[2]:m[3]+' AI');
    if((m=t.match(/^(\d+) 圈$/)))return m[1]+(m[1]==='1'?' lap':' laps');
@@ -71,8 +75,6 @@
    if((m=t.match(/^拾取并切换到 (.+?)( · 装填中)?$/)))return 'Picked up and equipped '+en(m[1])+(m[2]?' · Reloading':'');
    if((m=t.match(/^((?:拾取|钓到) · .+?) · 已装备(.+?)(，请换弹)?$/)))return en(m[1])+' · Equipped '+en(m[2])+(m[3]?' · Reload needed':'');
    if((m=t.match(/^最多 (\d+) 人$/)))return 'Up to '+m[1];
-   if((m=t.match(/^人数已满(\d+)人，正在排队中$/)))return 'Full ('+m[1]+') · In queue';
-   if((m=t.match(/^当前在线 (\d+) \/ (\d+)\s*·\s*请在 2 分钟内获取验证码$/)))return m[1]+' / '+m[2]+' online · Request a code within 2 min.';
    if((m=t.match(/^(\d+) 秒后重发$/)))return 'Retry in '+m[1]+'s';
    if((m=t.match(/^短信已发送，请在 (\d+) 分钟内验证$/)))return 'Code sent. Verify within '+m[1]+' min.';
    if((m=t.match(/^(.+?)\s*·\s*(\d+) \/ 8$/))&&matchLabels.has(m[1]))return item(m[1])+' · '+m[2]+' / 8';

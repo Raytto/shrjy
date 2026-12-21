@@ -117,6 +117,7 @@ D 区东路向南加速|Head south on D East Rd
 靠近篮球互动|Approach the ball to play
 连续命中得分|Score consecutive shots
 北圆台朝西|West of north platform
+北圆台朝西 · 面向欧洲中心，按提示钓鱼|Face west towards 欧洲中心 from the north platform. Follow the prompt to fish.
 面向欧洲中心|Face 欧洲中心
 北区|North
 临江住宅与运动场|Riverside homes and sports fields
@@ -344,6 +345,8 @@ D 区东路向南加速|Head south on D East Rd
 走入站口|Walk through the entrance
 走入站口或按 E|Walk in or press E
 走入蓝色站口，或按 E 进站|Walk through the blue entrance or press E
+地铁 1 号线 · 走入蓝色站口，或按提示进站|Metro Line 1 · Walk through the blue entrance or use the key shown to enter.
+走入蓝色站口，或按提示进站|Walk through the blue entrance or use the key shown to enter.
 车门已开 · 走进车厢或按上车|Doors open · Walk in or tap Board
 车门已开 · 走回站台或按下车|Doors open · Walk onto the platform or tap Exit
 到站自动下车|Auto-exit on arrival

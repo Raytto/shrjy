@@ -54,23 +54,24 @@ function drawBattleHUD(){
    put('nextWave',challengeLabel(g));
    $('nextWave').classList.toggle('imminent',!g.touring&&g.nextIn!=null&&g.nextIn<=5);
  }
+ const shortcut=StreetHud.shortcut;
  let line='';
  if(freeCursor)line='鼠标已释放';
  else if(kit)line=touchUI?'点地面搭建 · 可叠放':'左键搭建　右键拆除　1 返回武器';
- else if(vehicle?.rig&&vehicle.support===3)line=touchUI?'推拉摇杆调油门　↑ / 降 升降':'W / ↑ 加速　S 减速　松手保持　A / D 转向　空格 / C 升降　F 降落';
- else if(vehicle?.rig&&vehicle.support===2&&!vehicle.wyrm)line=touchUI?'摇杆飞行　松手悬停　↑ / 降 控制高度':'W / ↑ 起飞加速　松手悬停　空格 / C 升降　F 降落';
- else if(vehicle)line=touchUI?flying?'摇杆驾驶　↑ / 降 控制高度':vehicle.rig?'摇杆驾驶 · 右侧按键离开':'':flying?'W / ↑ 加速　S 减速　A / D 转向　空格 / C 升降　X 视角　F 离开':'W / ↑ 加速　A / D 转向　X '+(vehicle.jinjiang?(modeCam?'跟船':'船上'):(modeCam?'车外':'车内'))+'视角　F 离开';
+ else if(vehicle?.rig&&vehicle.support===3)line=touchUI?'推拉摇杆调油门　↑ / 降 升降':'W / ↑ 加速　S 减速　松手保持　A / D 转向　空格 / C 升降'+shortcut('ride','降落','　');
+ else if(vehicle?.rig&&vehicle.support===2&&!vehicle.wyrm)line=touchUI?'摇杆飞行　松手悬停　↑ / 降 控制高度':'W / ↑ 起飞加速　松手悬停　空格 / C 升降'+shortcut('ride','降落','　');
+ else if(vehicle)line=touchUI?flying?'摇杆驾驶　↑ / 降 控制高度':vehicle.rig?'摇杆驾驶 · 右侧按键离开':'':(flying?'W / ↑ 加速　S 减速　A / D 转向　空格 / C 升降　X 视角':'W / ↑ 加速　A / D 转向　X '+(vehicle.jinjiang?(modeCam?'跟船':'船上'):(modeCam?'车外':'车内'))+'视角')+shortcut('ride','离开','　');
  else if(sea)line='G 调度载具　N 返回外港　M 城市地图';
- else if(Online.active)line=padActive||Online.arena&&!touchUI?'P 手机　F '+(boardingVerb(boardingTarget())||'上车')+'　M 地图　I 装备':'';
- else if(calm&&g.touring)line=window.parkLanguage.en?'Map · Choose a street to drive':touchUI?'点地图选路 · 自驾漫游':'M 地图选路 · F 上车 · Z 漫游飞行';
- else if(calm&&g.done===0)line=touchUI?'点挑战提前开战':'WASD 移动　F 上车　M 地图　J 提前开战';
+ else if(Online.active)line=padActive||Online.arena&&!touchUI?'P 手机'+shortcut('ride',boardingVerb(boardingTarget())||'上车','　')+'　M 地图　I 装备':'';
+ else if(calm&&g.touring)line=window.parkLanguage.en&&(touchUI||padActive)?'Map · Choose a street to drive':touchUI?'点地图选路 · 自驾漫游':'M 地图选路'+shortcut('ride','上车',' · ')+' · Z 漫游飞行';
+ else if(calm&&g.done===0)line=touchUI?'点挑战提前开战':'WASD 移动'+shortcut('ride','上车','　')+'　M 地图　J 提前开战';
  else if(g.stage<8)line=touchUI?$('aimTouch').hidden?'左侧摇杆移动，拖动转向 · 按住准星攻击':'左侧摇杆移动 · 拖动瞄准 · 右手开火':'WASD 移动　按住左键攻击　R 装填　Q 震退';
- else if(neighbor?.rescuedDown>0)line='E 救援 '+NeighTalk.nickname(neighbor);
- else if(buddy)line='同行援护 · '+buddy.name+'　E 道别';
- else if(nearCar)line='F '+(boardingVerb(boardingTarget())||'上车');
- else if(neighbor)line='E 邀请 '+NeighTalk.nickname(neighbor)+' 同行';
+ else if(neighbor?.rescuedDown>0)line=shortcut('main','救援 '+NeighTalk.nickname(neighbor));
+ else if(buddy)line='同行援护 · '+buddy.name+shortcut('main','道别','　');
+ else if(nearCar)line=shortcut('ride',boardingVerb(boardingTarget())||'上车');
+ else if(neighbor)line=shortcut('main','邀请 '+NeighTalk.nickname(neighbor)+' 同行');
  else if(g.rides.some(Boolean))line='G 载具调度　T 龙泉山　N 外港　H 操作';
- else line='按住 Shift 跑步　E 邀请同行　H 操作';
+ else line='按住 Shift 跑步'+shortcut('main','邀请同行','　')+'　H 操作';
  if(!freeCursor&&vehicle&&typeof FlightPark!=='undefined')line=FlightPark.hint?.(vehicle)||line;
  let prompt=promptText(g,line);
  // The basketball score panel includes its own aim and release controls.
@@ -85,14 +86,14 @@ function drawBattleHUD(){
  // Permanent key references live on the actual HUD controls.
  if(!Online.arena&&!race&&!padActive&&(!touchUI||!vehicle)&&!player.stool&&!Takeover.active()&&!inBreak(player)&&
     !isPlacing(g)&&!player.swim&&!player.fly&&!shootout&&
-    (anchored||freeCursor||prompt===line||g.slot===4&&!g.orbMode||/^(左键试射重炮|左键制造漩涡|火力全开　I|木方块　左键|点地面放置木块|点准星制造漩涡)/.test(prompt)||/^F (接管|驾驶|抢车|坐车|骑车)|^E (邀请|打招呼)/.test(prompt)))prompt='';
+    (anchored||freeCursor||prompt===line||g.slot===4&&!g.orbMode||/^(左键试射重炮|左键制造漩涡|火力全开　I|木方块　左键|点地面放置木块|点准星制造漩涡)/.test(prompt)||/^[EFRTG] (接管|驾驶|抢车|坐车|骑车|邀请|打招呼)/.test(prompt)))prompt='';
  // Station hints live in the contextual panel. Clear a street action
  // before laying out the belt so its empty background never survives.
  if(anchored&&touchUI||typeof Subway!=='undefined'&&Subway.active()||typeof RiverSport!=='undefined'&&RiverSport.active())prompt='';
  // At the pot the projected button already shows the D-pad direction.
  // Keep the belt available for other actions and for off-screen tables.
- if(anchored&&padActive&&prompt?.startsWith('E '+useVerb.hotpot+'　')&&
-    !$('streetAction').hidden&&$('streetAction').dataset.key==='E')prompt='';
+ if(anchored&&padActive&&prompt?.startsWith(shortcut('main',useVerb.hotpot)+'　')&&
+    !$('streetAction').hidden&&$('streetAction').dataset.action==='main')prompt='';
  if(prompt&&!player.stool&&/¥|金币|coins/.test(prompt))ItemPrice.stall('promptBar',prompt,nearestStop(),g);
  else put('promptBar',prompt);
  actorSpeech();

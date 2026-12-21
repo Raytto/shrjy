@@ -18,9 +18,12 @@ function novaFire(x,y){
  const target=shot.p;
  const origin=V(.32,-.27,.15).unproject(camera).sub(o).normalize().multiplyScalar(.79).add(o);
  if(vehicle&&!modeCam)origin.set(vehicle.x,vehicle.y+1.39,vehicle.z).addScaledVector(dir,1.38);
+ SchoolGuard.muzzle(origin,vehicle||player);
  const time=clamp(shot.d/109,.057,.78);
- if(!shot.o||!inPlaySpace(target))fadeCast(origin,target,nova.color,weight,shot.d,time);
- else flying.push({origin,p:target,t:time,travel:time,span:shot.d,weight,kind:0,nova:true,hit:shot.o,shot:streetShot('shell'),force:g.rushMode?12.5:8.22+max(0,novaRank(g)-4)*.33,damage:novaPower(g)*(g.buff>0?1.45:1)});
+ const edge=SchoolGuard.intercept(origin,target,shot.o,vehicle||player);
+ if(edge)trace(edge.from,edge.p,nova.color,.135,.042);
+ else if(!shot.o||!inPlaySpace(target))fadeCast(origin,target,nova.color,weight,shot.d,time);
+ else flying.push({local:true,origin,p:target,t:time,travel:time,span:shot.d,weight,kind:0,nova:true,hit:shot.o,shot:streetShot('shell'),force:g.rushMode?12.5:8.22+max(0,novaRank(g)-4)*.33,damage:novaPower(g)*(g.buff>0?1.45:1)});
  sfx('pulse');tone(133,41,.36,.19,'sine');kick=.97;cool=g.novaTime=g.rushMode?.32:.79/g.rate;g.flash=.12;g.shots++;afterShot();StreetRelations.report(g,true);
  if(!hasNova(g)){
    g.trial--;

@@ -7,6 +7,9 @@ export function racePace(){
 const {abs,min,max,cos,sin,atan2,sqrt,ceil,floor}=Math;
 const clamp=(x,a,b)=>max(a,min(b,x));
 const angle=(a,b)=>atan2(sin(b-a),cos(b-a));
+// Share the driving class only. Each physical course keeps its own path,
+// checkpoint count, timing record and match identity.
+const kartTrack=q=>q.id==='kart'||q.id==='legou';
 const tracks=new WeakMap();
 function track(q){
  if(tracks.has(q))return tracks.get(q);
@@ -41,7 +44,7 @@ const limits={
  up:[31,9.6,5.8,8.6],down:[33,9.6,6.4,8.4]
 };
 function speedPlan(q,laps,from,skill,phase,performance){
- const path=track(q),[top,g,drive,brake]=q.water?[22.4,13.5,15,16]:limits[q.id];
+ const path=track(q),[top,g,drive,brake]=q.water?[22.4,13.5,15,16]:limits[kartTrack(q)?'kart':q.id];
  const length=q.length*laps-from,n=ceil(length/path.step),ds=length/n;
  const v=new Float32Array(n+1),at=new Float64Array(n+1);
  // Backward pass to guarantee braking distance, then accelerate from
@@ -72,7 +75,7 @@ const colors=[0xe95445,0x16c7ac,0xffc342,0x5195f2,0xb493ec,0x8dcd5a,0xef8624,0xf
 const models={kart:[23,32,33],gp:[22,5,6,29,2],road:[2,5,6,28,20,21]};
 function rivals(q,room){
  const seed=Number.parseInt(room.id.slice(0,4),16)||0;
- const order=q.water?[0]:q.id==='kart'?models.kart:q.id==='gp'?models.gp:models.road;
+ const order=q.water?[0]:kartTrack(q)?models.kart:q.id==='gp'?models.gp:models.road;
  return q.grid.slice(room.members.length).map((grid,i)=>{
    const k=(i+seed)%names.length;
    return {ai:true,id:'ai-'+(i+1),name:names[k],color:colors[k],style:order[k%order.length]}
@@ -93,7 +96,7 @@ function pilot(q,room,i){
  const {ds,n,v,at,duration}=speedPlan(q,room.laps,start,skill,phase,pace);
  const finish=Math.ceil(1000*(delay+duration));
  const side=(i%2?1:-1)*(q.water?-1:1),d=side*(q.water?(i<3?5:2.75):q.route?1.65:min(2.5,q.w*(q.id==='global'?.42:.39)));
- const kart=q.id==='kart',outer=(i-1)%4>=2;
+ const kart=kartTrack(q),outer=(i-1)%4>=2;
  const lane=side*(q.water?(outer?1.35:3.83):kart?(outer?2.34:.82):(outer?3.86:1.29));
  const startPos=path.point(start,d);
  let segment=0,bump;
@@ -148,9 +151,9 @@ function progress(q,grid,v,next,laps){
 function speedLimit(q,style,mods){
  if(q.water)return 30;
  const extra=style===6?([0,3,6,10][mods?.engine]||0):0;
- return q.id==='kart'?48:style===22?132:115+extra
+ return kartTrack(q)?48:style===22?132:115+extra
 }
 function prize(prizes,rank){return prizes[rank-1]||0}
-return {pilot,raceLimits,rivals,cross,station,progress,speedLimit,prize}
+return {pilot,raceLimits,rivals,cross,station,progress,speedLimit,prize,kartTrack}
 }
-export const {pilot,raceLimits,rivals,cross,station,progress,speedLimit,prize}=racePace();
+export const {pilot,raceLimits,rivals,cross,station,progress,speedLimit,prize,kartTrack}=racePace();

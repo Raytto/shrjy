@@ -114,7 +114,7 @@
     const dragon = g.newRide;
     expect(dragon?.wyrm && parkedRigs.includes(dragon), 'Summon the unlocked dragon');
     stand(dragon.x, terrainDeck(dragon.x,dragon.z+1.4), dragon.z+1.4);
-    closestActors(); tap('KeyF');
+    closestActors();draw();tap('Key'+SceneKeys.label('ride','F'));
     expect(vehicle === dragon, 'Mount the summoned dragon');
     const start = dragon.y;
     pressed.add('KeyW'); pressed.add('Space');

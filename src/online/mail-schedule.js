@@ -1,8 +1,8 @@
 // Event cards are always available in City Events. The inbox contains only
 // delivered messages. Stable indices 0..7 preserve reads from earlier versions.
 for(const [id,art,sender,preview,body] of [
- ["rush","playRace","乐斗卡丁车 · 园区车友会","卡丁车手说，园区穿梭只缺你一个。","小车手们今天换场地。D4 出发，穿过拓新东街跑到滨河路。开车到发光的起点，按 E 就能参加五人赛。"],
- ["court","tennis","公园网球搭子","带拍子不用，带点反应速度来。","空场按 E，可以找路人练拍，也能等朋友。落点在左边时用右手打反手，记得真的挥拍哈。"],
+ ["rush","playRace","乐狗卡丁车 · 园区车友会","卡丁车手说，园区穿梭只缺你一个。","小车手们今天换场地。D4 出发，穿过拓新东街跑到滨河路。开车到发光的起点，按提示就能参加五人赛。"],
+ ["court","tennis","公园网球搭子","带拍子不用，带点反应速度来。","空场按提示，可以找路人练拍，也能等朋友。落点在左边时用右手打反手，记得真的挥拍哈。"],
  ["spin","ping","公园老将群","有个大爷说他不会打。你信不信？","球台旁等你。别光看着球，先横移迎上去。手腕一压，擦着网过，大爷就开始找眼镜了。"],
  ["hoop","basket","街坊野球场","捡起球，五个球看你能进几个。","篮筐底下留了个球。投远了不算丢脸，刚才有人投进了隔壁场。"],
  ["sand","beach","江滩排球局","鞋先放岸上，球快落地了！","沙滩上打双人排球。人没到齐也能开，跑到落点小圈里再碰球，手感最好。"],
@@ -41,6 +41,11 @@ letters.push({id:'regatta',art:'rowing',sender:'锦江快艇俱乐部',topic:'�
  preview:'锦江快艇赛等你来！点开地图，到岸边摊位报名。',
  body:'锦江有三段快艇赛。点开地图，去标记的岸边摊位报名。开赛时收报名费 20 元和租艇费 100 元。依次从亮起的两根门杆中间穿过，漏门就掉头重过。',
  action:'标记快艇报名摊'});
+// Append only. Delivery receipts refer to these indices, including the Shiling invite at 0.
+letters.push({id:'legou',art:'race',sender:'乐狗卡丁车场',topic:'卡丁车',
+ preview:'乐狗卡丁车场，沿 D4 南边的坡道入场，来跑三圈。',
+ body:'从软件园 D4 往南走，沿河边的坡道就能进场。七台卡丁车跑三圈，过第一个发夹弯前记得松油门！',
+ action:'在地图上标记赛场'});
 const cityMail=(()=>{
  // Coordinates stay on this device. Only the public catalogue index, in-game
  // minute and destination ID are saved. No user text or real SMS is sent.
@@ -87,7 +92,7 @@ const cityMail=(()=>{
  function source(m){
    if(m.id==='regatta')return typeof Regatta==='undefined'?[]:Regatta.courses.map(q=>q.pin).filter(Number.isInteger);
    if(m.id==='rush')return RouteCup.courses.find(c=>c.id==='park')?.pin;
-   if(m.id==='kart'||m.id==='gp')return Circuits[m.id].pin;
+   if(m.id==='kart'||m.id==='gp'||m.id==='legou')return Circuits[m.id]?.pin;
    return stop[m.id]
  }
  function fits(kind,p){
@@ -102,7 +107,7 @@ const cityMail=(()=>{
      if(!fits(code,p))return false;
      if(m.id==='regatta')return !!p.d.regatta;
      if(m.id==='pool')return p.d.id>=1100&&p.d.id<1200;
-     if(m.id==='trip')return !p.d.regatta&&p.d.id!==source({id:'rush'})&&p.d.id!==Circuits.kart.pin&&p.d.id!==Circuits.gp.pin;
+     if(m.id==='trip')return !p.d.regatta&&p.d.id!==source({id:'rush'})&&p.d.id!==Circuits.kart.pin&&p.d.id!==Circuits.gp.pin&&p.d.id!==Circuits.legou?.pin;
      return true
    }
    const exact=pin==null?null:AtlasPlaces.get(pin);
@@ -118,7 +123,7 @@ const cityMail=(()=>{
  }
  // Preserve delivery IDs across updates. Different tracks, campus walks and
  // photo stops share a single introduction, but remain in the full directory.
- const family={rush:'race',kart:'race',gp:'race',trip:'race',regatta:'regatta',hotpot:'food',
+ const family={rush:'race',kart:'race',gp:'race',legou:'race',trip:'race',regatta:'regatta',hotpot:'food',
    uestc:'campus',scu:'campus',screen:'photo',sphere:'photo',dragon:'rides',bumper:'rides'};
  const category=m=>family[m.id]||m.id;
  function choose(v){
@@ -142,7 +147,6 @@ const cityMail=(()=>{
        }
      }
      const candidate={i,pin:p?.d.id??null};
-     if(m.id==='rush'&&d<=185)d=-1;
      // The river starts north of the initial district. Permit a map trip
      // to the pier when in town, even with no pier in walking distance.
      if(category(m)===focus&&d<range&&(d<=1550||focus==='regatta'||focus==='food')){
@@ -239,7 +243,7 @@ const cityMail=(()=>{
    // loading transition. Recheck sparsely while travelling outside the city.
    until=4500;
    const d=choose(v);if(!d)return;
-   d.minute=Math.floor(inGameTime()*60)%1440;
+   d.minute=Math.floor(inGameTime()*60+1e-9)%1440;
    if(me&&!send({t:'life.inbox',key:life.key,...d}))return;
    (v.post??=[]).push(d);
    until=([60,60,180][v.post.length-1]??300)*1000;

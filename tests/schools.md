@@ -25,8 +25,8 @@
 
 | 游戏实景（由验收脚本生成） | 参考资料和对应细节 |
 |---|---|
-| `wenmiao-front.png`、`wenmiao-gate.png`、`wenmiao-portal.png` | [门楼正照](https://www.qjingt.com/uploads/img1/20181216/5c15f12116389.jpg)、[校园图集](https://www.jingsailian.com/guojixuexiao/cdgjxx/1575316.html)、[校园步行视频 00:07](https://www.bilibili.com/video/BV1J3411c7kc/?t=7)。青绿曲面瓦、翘角金脊、蓝绿彩绘梁、朱柱、门钉和八角花窗。正门从右向左读“文翁石室”，内侧直牌和街边黑底金字校名分开。通行门扇做常开。 |
-| `wenmiao-inscription.png`、`wenmiao-quad.png` | [实拍 00:24、03:43、10:20](https://www.bilibili.com/video/BV1J3411c7kc/?t=24)与[校园报道](https://sc.sina.cn/edu/scedu/2025-05-23/jy-inexpeuf4211385.d.html)。浅色题名石做凹面和不齐的边缘。树池、雕塑水景、开敞底层、连廊和庭院分开搭建。 |
+| `wenmiao-front.png`、`wenmiao-gate.png`、`wenmiao-portal.png` | [门楼正照](https://www.qjingt.com/uploads/img1/20181216/5c15f12116389.jpg)、[校园图集](https://www.jingsailian.com/guojixuexiao/cdgjxx/1575316.html)、[校园步行视频 00:07](https://www.bilibili.com/video/BV1J3411c7kc/?t=7)。绿琉璃瓦、金线翘檐、脊兽和小金色校徽轮廓，檐下有深蓝描金彩梁、挂灯、朱柱灰础和八角格窗。深褐匾上金字从右向左读“文翁石室”。内侧直牌、街边校名和“文庙前街93号”门牌分开。红色长砖错缝铺出中央坡道，两旁各八级灰阶。黑色方池内的两棵老树分列门前，斑马线接坡脚，石鼓和黄顶红白桶避开中央和两边步行线。通行门扇常开。 |
+| `wenmiao-inscription.png`、`wenmiao-quad.png` | [实拍 00:24、03:43、10:20](https://www.bilibili.com/video/BV1J3411c7kc/?t=24)与[校园报道](https://sc.sina.cn/edu/scedu/2025-05-23/jy-inexpeuf4211385.d.html)。门内题名石采用暗红砂岩色，边缘高低错落，金色题字和落款嵌在红褐色凹面内。可从两边绕过花坛。树池、雕塑水景、开敞底层、连廊和庭院分开搭建。 |
 | `wenmiao-towers.png`、`wenmiao-aerial.png` | [航拍 00:11、00:20、01:11](https://www.bilibili.com/video/BV1HUtCz2Efr/?t=11)与[实拍 01:06、07:35、15:39、15:47、17:40、20:42](https://www.bilibili.com/video/BV1J3411c7kc/?t=66)。操场一侧可见两座绿瓦阁楼和三根旗杆。近景补上走廊柱子、绿植、栏杆、窗框、空调与屋面。 |
 | `wenmiao-track.png`、`wenmiao-gym.png` | [球场航拍 00:30、01:02、01:12](https://www.bilibili.com/video/BV1HUtCz2Efr/?t=30)。红色六道环形跑道、蓝绿色内场、红色排球与羽毛球分区、篮球架、北端体育馆和前台阶。院落西北另有一组蓝色小场。 |
 | `wenmiao-hall.png`、`wenmiao-hall-top.png` | [校方提供的新旧对照照片](https://www.sohu.com/a/787549930_121124030)取右侧现状。宽出檐、灰绿色瓦面、两端翘起、中央短脊、朱红檐梁、六柱五间、三组正面台阶与两处绿植分隔。 |

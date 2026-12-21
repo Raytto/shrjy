@@ -83,19 +83,24 @@ function airReturnLine(c,g){
   return (touchUI?'首领':'飞回战区')+'  '+km+'　'+side+(touchUI||deg<10?'':right?'  D':'  A')
 }
 function promptText(g,def){
- if(Takeover.active())return touchUI?'正在接管 · 点取消可离开':'正在接管　F 取消';
+ const hint=(id,text)=>{
+   const base=id==='main'?'E':'F';
+   const key=typeof SceneKeys==='undefined'?base:SceneKeys.label(id,base);
+   return key?key+' '+text:text
+ };
+ if(Takeover.active())return touchUI?'正在接管 · 点取消可离开':'正在接管　'+hint('ride','取消');
  if(freeCursor)return hudPause?'游戏已暂停　点击画面继续':'鼠标已释放　点击画面继续';
- if(!vehicle&&nearCar?.wyrm)return touchUI?'点骑乘 · 烬羽':'F 骑乘天龙 · 烬羽';
- if(vehicle?.wyrm)return airReturnLine(vehicle,g)||(touchUI?' ↑ 上升　降 俯冲　按住攻击喷火':'WASD 飞行　空格 / C 升降　左键喷火　F 落地');
+ if(!vehicle&&nearCar?.wyrm)return touchUI?'点骑乘 · 烬羽':hint('ride','骑乘天龙 · 烬羽');
+ if(vehicle?.wyrm)return airReturnLine(vehicle,g)||(touchUI?' ↑ 上升　降 俯冲　按住攻击喷火':'WASD 飞行　空格 / C 升降　左键喷火　'+hint('ride','落地'));
  if(!Subway.active()&&inBreak(player))return touchUI?'按住 ↑ 蹬墙出坑　摇杆选择方向':'按住空格蹬墙出坑　WASD 选择落点';
  const streetHint=stationPrompt();if(streetHint)return streetHint;
  if(!vehicle&&!isPlacing(g)&&!g.ended&&g.phase!=='loot'&&!playing(g)){
     if(nearCar?.rig&&nearCar.support===1){
       if(nearCar.jinjiang&&player.swim&&player.y<currentAt(nearCar.x,nearCar.z).h-2.32)return '先浮到水面再登船';
-      return (touchUI?'点上艇 · ':'F 上艇　')+(nearCar.jinjiang?nearCar.name:'破浪快艇')
+      return (touchUI?'点上艇 · ':hint('ride','上艇　'))+(nearCar.jinjiang?nearCar.name:'破浪快艇')
     }
     if(!player.swim&&!player.fly&&!playing(g)){
-       if(abs(abs(player.x)-15)<2.4&&player.z>=seaStart-7&&player.z<seaStart+13.2&&lastArrival===18)return touchUI?'沿栈桥走近快艇':'沿栈桥直走　靠近按 F 上艇';
+       if(abs(abs(player.x)-15)<2.4&&player.z>=seaStart-7&&player.z<seaStart+13.2&&lastArrival===18)return touchUI?'沿栈桥走近快艇':'沿栈桥直走　靠近后按提示上艇';
        if(abs(player.x+2131)<18&&abs(player.z+1223)<12&&!nearCar)return touchUI?'点调度选越野车':'G 调度越野车　入弯前减速';
        if(hypot(player.x+2300,player.z+1383)<21&&g.slot===2)return touchUI?'转身远眺城市':'转身远眺城市　Z 自由飞行'
     }
@@ -104,8 +109,8 @@ function promptText(g,def){
  if(g.switchGuide&&!hasNova(g)&&!vehicle&&!isPlacing(g))return '';
  if(vehicle){
     const rejoin=airReturnLine(vehicle,g);if(rejoin)return rejoin;
-    if(!vehicle.rig&&vehicle.passenger)return vehicle.passenger.name+(vehicle.trip>=12?' · 到站　F 下车送达':' · 再开 '+ceil(12-vehicle.trip)+' 米');
-    if(!vehicle.rig&&vehicle.style!==15&&neighbor&&!neighbor.rescuedDown&&abs(vehicle.sp)<3.24&&!playing(g))return (touchUI?'点接人':'Y 接人')+'　'+neighbor.name+' 想搭车　'+(touchUI?'':'F 下车');
+    if(!vehicle.rig&&vehicle.passenger)return vehicle.passenger.name+(vehicle.trip>=12?' · 到站　'+hint('ride','下车送达'):' · 再开 '+ceil(12-vehicle.trip)+' 米');
+    if(!vehicle.rig&&vehicle.style!==15&&neighbor&&!neighbor.rescuedDown&&abs(vehicle.sp)<3.24&&!playing(g))return (touchUI?'点接人':'Y 接人')+'　'+neighbor.name+' 想搭车　'+(touchUI?'':hint('ride','下车'));
     if(typeof vehicleHint==='function'){let s=vehicleHint(vehicle);if(s)return s}
     return def
  }
@@ -116,15 +121,15 @@ function promptText(g,def){
  if(g.slot===4)return g.orbMode?OrbTeam.hint():'点击出拳'+(OrbTeam.count?'　'+Pack.shortcut(g,'orb-empty','选择精灵球'):'');
  if(g.slot===2&&g.trial===nova.cap&&!hasNova(g)&&!playing(g)&&g.time<12&&hypot(player.x-courtStart.x,player.z-courtStart.z)<4.6){
     if(touchUI)return '点准星试射重炮 · 左摇杆走进 D4';
-    return nearCar?'左键试射重炮　W 进楼　F '+(boardingVerb(boardingTarget())||'上车'):'左键试射重炮　'+Pack.shortcut(g,'path-pulse','切换手枪')
+    return nearCar?'左键试射重炮　W 进楼　'+hint('ride',boardingVerb(boardingTarget())||'上车'):'左键试射重炮　'+Pack.shortcut(g,'path-pulse','切换手枪')
  }
- if(neighbor?.rescuedDown>0&&blip(neighbor,player)<3.67)return 'E 救援 · '+neighbor.name;
+ if(neighbor?.rescuedDown>0&&blip(neighbor,player)<3.67)return hint('main','救援 · ')+neighbor.name;
  const car=boardingTarget();
  if(car&&(!playing(g)||blip(car,player)<3.45)&&blip(car,player)<6.34){
    const verb=boardingVerb(car);
-   if(verb)return 'F '+verb+'　'+(car.rig?rigs[car.support].name:carNames[car.style])
+   if(verb)return hint('ride',verb)+'　'+(car.rig?rigs[car.support].name:carNames[car.style])
  }
- if(!Online.active&&neighbor&&blip(neighbor,player)<3.8&&g.phase==='ready')return 'E 邀请 '+neighbor.name+' 同行';
+ if(!Online.active&&neighbor&&blip(neighbor,player)<3.8&&g.phase==='ready')return hint('main','邀请 ')+neighbor.name+' 同行';
  if(g.rushMode&&!playing(g))return '火力全开　I 背包　J 无尽　F2 退出';
  return def
 }

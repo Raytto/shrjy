@@ -8,10 +8,16 @@ export default async function({srv,sms,launch,snap,wait,at,click,until,sheet}){
    const log=await launch('home'+id,[...rotate,until(at('.modeSelect')),wait(240),until('document.activeElement==='+at('#joinOnline')),sheet,check,snap('menu-'+id),click('#sheet [data-language]'),wait(300),sheet,check,snap('menu-en-'+id),
     click('#sheet [data-language]'),wait(250),click('[data-go="page-settings"]'),until(at('#ssRange')),click('[data-go="page-main"]'),until(at('#joinOnline')),
     click('#joinArena'),until(at('#onTel')),click('#onBack'),until(at('#joinOnline')),click('#joinOnline'),until(at('#onTel')),click('#onBack'),until(at('#joinArena')),
-    click('#playNow'),...[82,93,96,100].map(n=>until('Number('+at('#loadTrack')+'.getAttribute("aria-valuenow"))>='+n)),until(at('#splash')+'.dataset.stage==="street"'),wait(420), 'document.getElementById("sheet").hidden?"in street":"unexpected menu"'],w,h);
+    click('#playNow'),...[82,93,96,100].map(n=>until('Number('+at('#loadTrack')+'.getAttribute("aria-valuenow"))>='+n)),until(at('#splash')+'.dataset.stage==="street"'),wait(420),
+    // WebView can withhold mouse lock after an asynchronous city build.
+    // Only dismiss the game's real cursor controls. Any other modal fails.
+    at('.quickCursor [data-go="resume"]')+'?.click()||true',wait(320),
+    at('.quickCursor [data-go="unlocked"]')+'?.click()||true',wait(120),
+    until(at('#sheet')+'.hidden&&!'+at('#onMobile')+'.hidden'),snap('street-'+id),
+    'document.getElementById("sheet").hidden?"in street":"unexpected menu"'],w,h);
    assert.equal((log.match(/clean[^:]*:true/g)||[]).length,2,id);
-   assert(log.includes('模式选择\\nOnline\\n联机游玩，一起赛车、对战\\n单人爽打\\n单机游玩，可开作弊，无限弹药，直接解锁巨龙\\n吃鸡战场\\n战场单排（还没打磨）')&&log.includes('Beta\\n游戏设置'),id+' Chinese order');
-   assert(log.includes('Choose a mode\\nOnline\\nRace and battle together online\\nSolo Rampage\\nPlay solo · Cheats unlock infinite ammo and a dragon\\nSurvival Match\\nSolo battle (work in progress)')&&log.includes('Beta\\nSettings'),id+' English order');
+   assert(log.includes('模式选择\\nOnline\\n联机游玩，一起赛车、对战\\n单人爽打\\n单机游玩，打卡专用，可开作弊，无限弹药，直接解锁巨龙\\n吃鸡战场\\n战场单排（还没打磨）')&&log.includes('Beta\\n游戏设置'),id+' Chinese order');
+   assert(log.includes('Choose a mode\\nOnline\\nRace and battle together online\\nSolo Rampage\\nSolo sightseeing · Cheats unlock infinite ammo and a dragon\\nSurvival Match\\nSolo battle (work in progress)')&&log.includes('Beta\\nSettings'),id+' English order');
    assert(log.includes('Survival Match')&&log.includes('单人爽打')&&log.includes('in street'));
  }
  assert.equal(sms.sent,0);assert.equal(srv.r.players.size,0)

@@ -257,7 +257,7 @@ const TeaRoom=(()=>{
      const belt=BModel.origin(xx*1000,(y+.213+nod)*1000,zz*1000,angle+PI,0,.781);
      const chest=BModel.frame(belt,0,0,lean*500,.09+lean*1.25,0,-arms[i]*.124);
      const face=BModel.frame(chest,0,695,0,.174+heads[i]*.086,nod*2,.097*sin(clock+i));
-     guestArt.torso(style,chest,belt);
+     guestArt.torso(style,chest,belt,0,true);
      if(style.bag)guestArt.backpack(style,chest);
      guestArt.head(style,face,clock,{offset:i*1.172,expression:s?.ps[i].win?'smile':''});
      for(const q of [-1,1]){

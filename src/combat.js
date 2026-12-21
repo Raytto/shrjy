@@ -23,8 +23,7 @@ function battleEffects(t){
  for(let j=podShots.length-1;j>=0;j--){
    const m=podShots[j];m.life-=t;
    if(m.lock&&m.tgt&&!m.tgt.dead)m.end.lerp(enemyCenter(m.tgt),min(1,t*16));
-   if(SchoolGuard.crossing(m.start,m.end,0,clamp(1-m.life/m.time),m.p)||
-      m.life<=0&&SchoolGuard.target(m.hit||m.shot?.parcel,m.end)){
+   if(SchoolGuard.crossing(m.start,m.end,0,clamp(1-m.life/m.time),m.p,m.hit||m.shot?.parcel,m.local,m.c)){
      podShots.splice(j,1);continue
    }
    if(RaceProtection.active()){

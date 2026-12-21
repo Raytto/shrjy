@@ -24,7 +24,7 @@
    torso.multiplyMatrices(root,trs(posture,X,Y,Z,1,1,1,a,-lean,sway));
    if(!first){
       const rider=BModel.frame(torso,0,63,0,0,0,PI).scale(V(.839,.91,.878));
-      art.torso(style,rider,rider,level);
+      art.torso(style,rider,rider,level,true);
       if(style.bag&&!back)art.backpack(style,rider,level);
       local.set(0,.681+idle,-.043).applyMatrix4(torso);
       head.copy(root);

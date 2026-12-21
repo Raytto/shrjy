@@ -102,14 +102,14 @@ function nearestStop(extend=0){
 }
 function aidNow(){return neighbor?.rescuedDown>0&&blip(player,neighbor)<3.95}
 function stationLabel(){
+ if(player.stool?.p?.gym)return window.parkLanguage.en?'Exit':'结束';
+ if(player.stool)return player.stool.p?.parkTrain?(window.parkLanguage.en?'Exit':'下车'):player.stool.mode==='bench'?'起身':'结束';
  if(!Online.arena&&!vehicle&&!player.stool&&ChengduHomes.prompt())return '互动';
  if(Subway.near())return '进站';
  if(Tennis.near())return '网球';
  if(typeof nearPitchBall==='function'&&nearPitchBall())return '射门';
  if(typeof RiverSport!=='undefined'&&RiverSport.near())return RiverSport.label();
- if(typeof courtHint==='function'&&courtHint())return shootout?'投篮':'开球';
- if(player.stool?.p?.gym)return window.parkLanguage.en?'Exit':'结束';
- if(player.stool)return player.stool.p?.parkTrain?(window.parkLanguage.en?'Exit':'下车'):player.stool.mode==='bench'?'起身':'结束';
+ if(typeof activeCourt==='function'&&(shootout||activeCourt(.47)))return shootout?'投篮':'开球';
  if(vehicle)return vehicle.rig?'调度':!Online.active&&vehicle.style!==15&&neighbor&&!neighbor.rescuedDown&&!vehicle.passenger&&abs(vehicle.sp)<5.5?'接人':'鸣笛';
  const p=nearestStop();
  if(aidNow()&&!p)return '救援';
@@ -118,16 +118,17 @@ function stationLabel(){
 }
 function stationPrompt(){
  if(typeof StreetPlay!=='undefined'&&StreetPlay.active('e'))return '';
- const entry=Subway.near();if(entry)return (touchUI?'走入站口':'走入站口或按 E')+'　1 号线 · '+entry.name;
+ const key=typeof SceneKeys==='undefined'?'E':SceneKeys.label('main','E'),prefix=key?key+' ':'';
+ const entry=Subway.near();if(entry)return (touchUI||!key?'走入站口':'走入站口或按 '+key)+'　1 号线 · '+entry.name;
  if(typeof courtHint==='function'){const hint=courtHint();if(hint)return hint}
  if(player.stool)return Leisure.hint(player.stool);
  if(vehicle||!guard)return '';
- if(!Online.arena){const q=ChengduHomes.prompt();if(q)return q}
+ if(!Online.arena){const q=ChengduHomes.prompt();if(q)return q.replace(/^E /,prefix)}
  const p=nearestStop();
- if(!p)return aidNow()?(touchUI?'救援':'E 救援')+' · '+NeighTalk.nickname(neighbor):
-    Online.active&&neighbor?.walkId&&CityLife.canGreet(neighbor)&&!nearCar?(touchUI?'打招呼':'E 打招呼')+' · '+NeighTalk.nickname(neighbor):'';
- if(p.gym)return (touchUI?'':padActive?'→ ':'E ')+p.title;
- const cd=stationCD(p),verb=(touchUI?'点击 ':'E ')+Leisure.verb(p);
+ if(!p)return aidNow()?(touchUI?'救援':prefix+'救援')+' · '+NeighTalk.nickname(neighbor):
+    Online.active&&neighbor?.walkId&&CityLife.canGreet(neighbor)&&!nearCar?(touchUI?'打招呼':prefix+'打招呼')+' · '+NeighTalk.nickname(neighbor):'';
+ if(p.gym)return (touchUI?'':padActive?'→ ':prefix)+p.title;
+ const cd=stationCD(p),verb=(touchUI?'点击 ':prefix)+Leisure.verb(p);
  if(p.kind==='food'){
    if(cd>0)return p.title+' · 正在补货　'+ceil(cd)+' 秒';
    if(p.laneSite)return verb+'　'+ChengduStalls.offer(p);
@@ -172,7 +173,7 @@ function streetKey(mobile=false){
     (mobile||!nearCar||blip(player,neighbor)<blip(player,nearCar)+.75)))return relief();
  if(mobile||guard.free&&!nearCar)return openFleet();
  if(nearCar)return rideKey();
- const next=nearestStop(3.6);if(next)return toast('走近 '+next.title+'　再按 E '+Leisure.verb(next));
+ const next=nearestStop(3.6);if(next)return toast('走近 '+next.title+'　再按提示'+Leisure.verb(next));
  relief()
 }
 function kickStand(p){
@@ -206,7 +207,7 @@ function borrowBike(p){
  b.originRack=p;
  board(b);guard.safe=max(guard.safe,1.2);tool=0;
  if(guard.slot!==2)guard.slot=0;
- viewCamera(.034);syncUI();toast(touchUI?'扫码成功 · 摇杆骑行':'扫码成功 · W / ↑ 加速骑行　F 停车')
+ viewCamera(.034);syncUI();toast(touchUI?'扫码成功 · 摇杆骑行':'扫码成功 · W / ↑ 加速骑行　按提示停车')
 }
 function sitDown(p){
  const o=player,seat=p.o;
@@ -327,10 +328,11 @@ function localTags(){
  // The unified action pill already labels the nearby activity. Floating
  // a second label above this low prop covers faces and the speaker's eyes.
  if(p.kind==='fish'&&Angling.stones.offered())return;
- if(p.streetScene||p.laneSite||p.kind==='flip'||!$('streetAction').hidden&&$('streetAction').dataset.key==='E'&&blip(p,player)<p.reach)return;
+ if(p.streetScene||p.laneSite||p.kind==='flip'||!$('streetAction').hidden&&$('streetAction').dataset.action==='main'&&blip(p,player)<p.reach)return;
  const a=projected(p.x,p.y+(p.kind==='bike'||p.kind==='bench'?.77:.52),p.z);
  if(!a.in||a.y>H*.83||a.y<H*.153||abs(a.x-W/2)<22&&abs(a.y-H/2)<26)return;
- const n=blip(p,player),verb=n<p.reach?(touchUI?'':padActive?'→ ':'E ')+Leisure.verb(p):p.title;
+ const key=typeof SceneKeys==='undefined'?'E':SceneKeys.label('main','E');
+ const n=blip(p,player),verb=n<p.reach?(touchUI?'':padActive?'→ ':key?key+' ':'')+Leisure.verb(p):p.title;
  worldText(verb,clamp(a.x,70,W-70),a.y,n<p.reach?'#bcffb5':'#fef3b6',13)
 }
 function cityEncounters(t){

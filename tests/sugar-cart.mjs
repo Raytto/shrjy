@@ -46,8 +46,22 @@ function seek(low){
 }
 function order(phase){
  const q=streetLab,o=window.cartSite;
+ function turn(){
+   // Trying the sugar dragon and ordering at the cart are different actions.
+   // The primary action can move again while holding the finished candy.
+   if(nearestStop()?.streetScene!==o)throw Error('lost sugar cart before '+phase);
+   const key=touchUI||padActive?'E':SceneKeys.label('main');
+   if(!/^[EFRTG]$/.test(key))throw Error('no sugar cart shortcut for '+phase);
+   if(!touchUI&&!padActive){
+     const prompt=$('streetAction');
+     if(phase==='spin'&&(prompt.hidden||prompt.dataset.action!=='main'))throw Error('missing sugar cart prompt');
+     if(!prompt.hidden&&prompt.dataset.action==='main'&&
+       (prompt.dataset.key!==key||$('streetButton').textContent!==key))throw Error('wrong sugar cart shortcut');
+   }
+   q.tap('Key'+key)
+ }
  if(phase==='spin'){
-   q.view(o,2.476,.017,-.214);q.run(.19);q.tap();q.run(.74);
+   q.view(o,2.476,.017,-.214);q.run(.19);turn();q.run(.74);
    if(!q.read().sugar.pending)throw Error('no active order for '+o.kind)
  }
  const s=o.spin,answer=s.index;
@@ -74,7 +88,7 @@ function order(phase){
    const b=$('streetSugar').querySelector('button'),r=b.getBoundingClientRect();
    if(q.read().sugar.held!==answer||b.disabled||r.width<44||r.height<44||
       r.left<0||r.top<0||r.right>W||r.bottom>H)throw Error('wrong hand or unreachable button');
-   q.tap();q.run(.06);
+   turn();q.run(.06);
    if(o.spin!==s||q.read().sugar.pending)throw Error('duplicate order')
  }
  if(phase==='follow'){

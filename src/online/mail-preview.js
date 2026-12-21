@@ -1,5 +1,6 @@
 // Lead with the activity so a short preview still explains what to do.
 const mailPreviews={
+ legou:['乐狗卡丁车场，沿 D4 南边的坡道入场，来跑三圈。','Legou Karts. Take the ramp south of D4 for three laps.'],
  kart:['卡丁车开赛，来十陵跑三圈，看看你能超几台车。','Go-karts in Shiling. Race three laps and see how many karts you can pass.'],
  fish:['锦江河钓，去马蹄莲桥边找个钓位，抛竿等鱼上钩。','Fish the Jin River. Cast a line by Calla Lily Bridge and wait for a bite.'],
  hunt:['世界 Boss 悬赏，先看赏金和掉落，再挑目标开打。','World Boss bounties. Check the rewards and loot before picking a target.'],

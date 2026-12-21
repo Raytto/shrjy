@@ -10,7 +10,7 @@ function routeCard(q){
  const k=min(114/max(w,1),51/max(h,1));
  const coords=pts.map(v=>[(64+(v.x-x0-w/2)*k).toFixed(1),(32+(v.z-z0-h/2)*k).toFixed(1)]);
  const route='M'+coords.map(v=>v.join(' ')).join('L');
- const color=q.id==='kart'?'#ffba58':q.route?'#87eecf':'#96b9ff';
+ const color=q.id==='kart'||q.id==='legou'?'#ffba58':q.route?'#87eecf':'#96b9ff';
  const dot=([cx,cy],fill)=>'<circle cx="'+cx+'" cy="'+cy+'" r="3.7" fill="'+fill+'" stroke="#0f2738" stroke-width="1.6"/>';
  const svg='<svg class="clubLayout" viewBox="0 0 128 64" aria-hidden="true">'+
    '<path d="M32 0V64M64 0V64M96 0V64M0 16H128M0 32H128M0 48H128" stroke="#95e0ff14" fill="none"/>'+

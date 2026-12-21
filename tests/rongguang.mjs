@@ -14,6 +14,12 @@ function inGame(){
  setHour(13.27,true);BasinRain.choose(1);display(.01);
  const key=(code,on)=>dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',{code,bubbles:true,cancelable:true}));
  const tap=k=>{key(k,true);key(k,false)};
+ const leaveVan=()=>{
+   closestActors();syncUI();display(.016);
+   const letter=typeof SceneKeys==='undefined'?'F':SceneKeys.label('ride','F');
+   if(!/^[EFRTG]$/.test(letter))throw Error('Missing van dismount key');
+   tap('Key'+letter);stepGame(.02,false)
+ };
  const r=n=>Math.round(n*1000)/1000;
  const stage=(x,z,y)=>{
    for(let i=0;i<90;i++){
@@ -79,7 +85,7 @@ function inGame(){
  }
  function call(name,english=false){
    if(window.parkLanguage.en!==english)window.parkLanguage.set(english);
-   if(local&&!local.support&&local.style===35&&vehicle===local){tap('KeyF');stepGame(.02,false)}
+   if(local&&!local.support&&local.style===35&&vehicle===local){leaveVan()}
    else if(local?.support===-1&&cars.includes(local))cars.splice(cars.indexOf(local),1);
    local=null;
    const x=-170.2,z=184.4;
@@ -111,7 +117,7 @@ function inGame(){
  }
  function dismount(name){
    if(local!==vehicle)throw Error('not driving');
-   tap('KeyF');stepGame(.02,false);syncUI();display(.17);
+   leaveVan();syncUI();display(.17);
    return {name,foot:!vehicle,alive:cars.includes(local),gap:r(blip(player,local)),dead:local.dead}
  }
  function pad(){

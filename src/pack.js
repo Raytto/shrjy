@@ -97,7 +97,7 @@ const Pack=(()=>{
     if(key==='pact'){
        const can=Firefriend.ready(g);
        return ['pact','烬羽 · 龙盘',can?'∞':'锁','#ffc453',
-          can?(touchUI?'轻点召唤，走近后点骑乘':'点击召唤，走近后按 F 骑乘'):'爽打模式开启作弊后可召唤',
+          can?(touchUI?'轻点召唤，走近后点骑乘':'点击召唤，走近后按提示骑乘'):'爽打模式开启作弊后可召唤',
           can?'坐骑':'未解锁',can]
     }
     if(kind==='path'){
@@ -160,7 +160,7 @@ const Pack=(()=>{
  function choose(g,id,fromBag=false,keepOpen=false){
     if(id&&AutoEquip.held(g)!==id)AutoEquip.cancel();
     if(id==='slot-4'||id?.startsWith('orb-')||id==='plan-2'){
-       if(vehicle)return toast(touchUI?'请先下车，再使用工具':'先按 F 下车，再使用工具');
+       if(vehicle)return toast(touchUI?'请先下车，再使用工具':'请先下车，再使用工具');
        if(fromBag&&!keepOpen)closeSheet(true);
        if(id==='slot-4')return beltPick(4,false,keepOpen,'fist');
        if(id==='orb-empty'){g.orbFound=true;return beltPick(4,false,keepOpen,'orb')}
@@ -202,7 +202,7 @@ const Pack=(()=>{
        Firefriend.summon();return
     }
     if(vehicle&&kind!=='path'&&!(kind==='slot'&&(n===2||n===6))){
-       toast(touchUI?'请先离开载具':'请先按 F 离开载具');return
+       toast(touchUI?'请先离开载具':'请先离开载具');return
     }
     if(fromBag&&!keepOpen)closeSheet(true);
     const select=k=>beltPick(k,false,keepOpen);

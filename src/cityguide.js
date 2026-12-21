@@ -67,7 +67,8 @@ const CityAddress=(()=>{
    if(p.y<.36&&EastCourt.inside(p.x,p.z))return p.y< -3.73?'下沉庭院 · B1':'D4 · 下沉庭院';
    const room=p.y!=null&&occupiedRoom(p);if(room)return room.tag;
    const {x,z,y=0}=p,last=districts[lastArrival];
-   if(last&&hypot(last.a-x,last.b-z)<7.3)return last.short;
+   if(typeof Circuits!=='undefined'&&Circuits.onLegou(x,y,z))return Circuits.legou.name;
+   if(last&&last.venue!=='legou'&&hypot(last.a-x,last.b-z)<7.3)return last.short;
    if(y>=-.36&&y<=3.48&&x>-168&&x<-147&&z>155&&z<226){
       const door=parkEstate.spinners.find(q=>q.o.b?.name==='软件园 D4');
       if(door&&!door.o.dead&&!door.o.falling&&hypot(x-door.x,z-door.z)<10.35)return 'D4 · 西门大厅';
@@ -170,8 +171,11 @@ const RouteLine=(()=>{
        way({...road,pts:[[n.x-30,n.z+.87],[RoadReal.avenueX(n.z+20)-24.7,n.z+20],[RoadReal.avenueX(p[1]-20)-27.9,p[1]-20],...road.pts]})
    }
    if(CoastLife.coastRd)way({pts:CoastLife.coastRd,name:'华府南路',id:'seaside',width:13.6,kind:'street'});
-   // Both race paddocks now use the eastern street network, including
-   // the ground-level approach beneath Tianfu's pit straight.
+   // Append the park spur after the existing street axes. Keep cars on
+   // the apron beside the pit awning, clear of the timing straight.
+   const club=Circuits.legou;
+   way({pts:[[-202.4,269.6],club.entry.slice(0,2),[club.entry[0],club.arrival[1]]],
+     name:club.name,id:'legou-entry',width:club.accessWidth,kind:'street',lanes:2});
    const split=(s,t)=>{const a=t<.0001?s.a:t>.9999?s.b:vertex(s.a.x+s.dx*t,s.a.z+s.dz*t);if(a!==s.a&&a!==s.b)s.marks.push(a);return a};
    // The financial district service street meets the long eastern
    // section of Jinshang in its middle. Split only the routing edge.

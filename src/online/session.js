@@ -126,7 +126,11 @@
      const dist=v*factor;
      p.speed=p.skip?0:p.speed+(min(9,dist/max(.004,dt))-p.speed)*min(1,dt*12);
      p.x+=(x-p.x)*factor;p.z+=(z-p.z)*factor;p.y+=(y-p.y)*factor;p.a+=angle(p.a,a)*factor;
-     p.step+=min(dt*13,dist*2.94);
+     // At full run, PI / Footwork.stride(8.52) is 1.75 radians per metre.
+     // Keep interpolated catch-up, swimming and seated poses bounded.
+     const running=!p.skip&&!p.ride&&!p.activity&&p.pose<8192&&!(p.pose&4096);
+     const cadence=running?clamp(p.speed*1.75,13,14.91):13;
+     p.step+=min(dt*cadence,dist*2.94);
      p.flash=max(0,(p.flash||0)-dt);
      if(p.pose===8256||p.playSlide){
        const q=!inArena&&!p.activity&&!p.ride&&p.hp&&ParkSlides.peer(p);
@@ -397,7 +401,7 @@
    w.binaryType='arraybuffer';wire=null;
    w.onopen=()=>{
      if(socket!==w){w.close();return}
-     w.send(JSON.stringify({t:'join',ver:1,zones:1,city:1,hits:1,boards:inArena?0:1,motion:1,wire:window.parkOnline.motion?.packet?1:0,mesh:mesh?.active?1:0,...(retry?{resume}:{ticket})}));ticket='';
+     w.send(JSON.stringify({t:'join',ver:1,zones:1,city:1,hits:1,boards:inArena?0:1,motion:1,wire:window.parkOnline.motion?.packet?1:0,mesh:mesh?.active?1:0,costumes:1,...(retry?{resume}:{ticket})}));ticket='';
      if(!retry&&!inArena)StreetStart.onNetwork?.(1)
    };
    // No game state is applied until the floor, player and collision grid exist.

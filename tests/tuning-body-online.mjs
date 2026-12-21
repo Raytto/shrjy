@@ -2,6 +2,7 @@
 // Two offscreen loopback clients use a temporary street car. Nothing enters
 // the player's garage or an external service. Only the setup car and test
 // balance are supplied; boarding, preview, payment and exit are game actions.
+import {rideSteps} from './side-parking-online.mjs';
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -65,14 +66,14 @@ export default async function({srv,work,origin,auth,launch,wait,snap,until,at,cl
    ...tap('[data-mn=atShop]'),has('#bayRoom'),...show('stock')];
  const ready=until(at('#onCash')+'.textContent.includes("25,000")');
  const harness=[...auth(1).filter(s=>!s.startsWith(':grab ')),ready,wait(540),snap('street'),
-   ...press('F'),wait(900),...tap('#camToggle'),wait(340),snap('seated'),...open,...pick('tab-5'),
+   ...rideSteps(until,style===15?'骑车':'驾驶'),wait(900),...tap('#camToggle'),wait(340),snap('seated'),...open,...pick('tab-5'),
    ...option('wide',1),...option('wide',2),...option('front',1),...option('front',2),
    ...option('rear',1),...option('rear',2),
    ...(book.exhaust?[...pick('tab-1'),...option('exhaust',1),...option('exhaust',2),...option('exhaust',3)]:[]),
    ...pick('pay'),until(at('#bayMessage')+'.textContent.includes("已装临时车")'),...show('fitted'),...pick('exit'),
    wait(390),at('.quickCursor [data-go="resume"]')+'?.click()||true',wait(300),
    at('.quickCursor [data-go="unlocked"]')+'?.click()||true',wait(760),snap('street-fitted'),faults,
-   wait(5700),...press('F'),wait(740),snap('parked'),...exit,faults];
+   wait(5700),...rideSteps(until,'下车'),wait(740),snap('parked'),...exit,faults];
  const observer=[...auth(2).filter(s=>!s.startsWith(':grab ')),
    until(at('#onCash')+'.textContent.includes("321")'),wait(440),snap('peer-stock'),wait(3300),
    until(at('#onCash')+'.textContent.includes("1,234")'),wait(720),snap('peer-fitted'),faults,...exit,faults];

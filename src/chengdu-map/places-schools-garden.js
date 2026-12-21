@@ -71,6 +71,79 @@ function autumnTree(x,z,h,mode=0,turn=x+z,tips){
   return CityProps.tag(target,first,'tree',X,.03,Z,2*base,H,palette[1],
     CityProps.crown(X,h*(old?.661:.68),Z,radius*1.15,h*(old?.52:.62),palette[2]))
 }
+// A separate bed stays under each gate tree when the wood is removed.
+// Its broad stone cap is just above normal step height, clear of the road.
+function gateTree(x,side){
+  const bed=97.15,z=97.29;
+  hit(x,bed,2.96,2,.02,.54);
+  box(x,bed,2.89,1.93,.02,.475,0x303436);
+  box(x,bed,2.96,2,.454,.522,0x474c4c);
+  box(x,bed,2.31,1.37,.522,.532,0x493f2e);
+  for(const b of [-1,1]){
+    patch(x,bed+b*.837,2.96,.326,.54,0x5b6060);
+    patch(x+b*1.315,bed,.33,1.35,.54,0x535b5b);
+    patch(x,bed+b*.986,2.956,.023,.542,0x838687);
+    patch(x+b*1.467,bed,.023,1.944,.542,0x777b79)
+  }
+  // All roots, forks and tufts share one destructible span. Local +u
+  // points away from the doorway. Two low, spreading tiers leave the
+  // inscription visible through the break below the upper branches.
+  const first=target.i.length,west=side<0;
+  const pt=(u,y,v)=>[x+side*u,y,z+v],bark=0x44382e;
+  drum(x,z,.486,1.07,.631,.435,bark,0,9,.86,false);
+  drum(x,z,1.03,1.83,.45,.356,0x504436,0,9,.87,false);
+  for(let i=0;i<7;i++){
+    const a=i*twice/7+.19*side,c=cos(a),s=sin(a);
+    const base=pt(.92*c,.515,.493*s-.101),knee=pt(.506*c,.797+.105*cos(3*a),.364*s);
+    rod(base,knee,.167,i%2?0x40352a:0x514536,0,5);
+    rod(knee,pt(.213*c,1.55+.307*sin(2*a),.17*s),.186,i%2?bark:0x5c503e,0,5)
+  }
+  const low=pt(-.13,1.52,0),elbow=pt(west?.53:-.41,2.87,-.21),high=pt(.2,4.42,-.08);
+  rod(low,elbow,.342,bark,0,7);
+  rod(elbow,high,.233,0x423728,0,6);
+  const split=pt(west?-.39:.64,1.75,.12);
+  rod(pt(west?-.34:.76,.505,-.07),split,west?.312:.268,0x413628,0,7);
+  rod(split,pt(west?-1.03:1.15,2.81,.09),.185,bark,0,6);
+  const tint=west?[0x1c3226,0x25472c,0x365b34,0x4c713e,0x738b4b]:
+                  [0x142d26,0x1e432e,0x28603c,0x397647,0x5c8b54];
+  function spray(i,u,y,v,w,d){
+    const upper=i>=5,seed=i*2.47+side*.59;
+    y+=west?0:upper?.19:-.23;
+    const bend=pt(u*.53,y-.44,v*.58),centre=pt(u,y,v);
+    rod(i>=11?elbow:upper?high:low,bend,upper?.109:.161,bark,0,5);
+    rod(bend,centre,.082,0x534834,0,4);
+    const peak=pt(u-.1,y+.515+.083*cos(seed),v-.127),base=pt(u,y-.312,v);
+    let prev,edge;
+    for(let j=0;j<=9;j++){
+      const a=j*twice/9+seed,c=cos(a),s=sin(a);
+      const r=1+.086*sin(3*a)+.063*cos(4*a+side),k=.135*sin(2*a)+.063*cos(3*a);
+      const leaf=pt(u+w*r*c,y+k,v+d*r*s),rim=pt(u+w*.69*c,y+.32+k*.68,v+d*.69*s);
+      if(j){
+        quad(peak,prev,rim,null,tint[3+(i+j)%2],grass);
+        quad(prev,edge,leaf,rim,tint[2+(i+j)%2],grass);
+        quad(edge,base,leaf,null,tint[(i+j)%2],grass);
+        const tip=pt(u+w*1.065*cos(a-.31),y+k-.172-.178*abs(sin(a*4)),v+d*1.08*sin(a-.31));
+        quad(leaf,tip,edge,null,tint[1+(j%3)],grass)
+        if((j+i)%2)quad(rim,leaf,pt(u+w*1.084*cos(a-.13),y+k-.409,v+d*1.1*sin(a-.13)),null,tint[2],grass)
+      }
+      edge=leaf;prev=rim
+    }
+  }
+  const rows=[
+    [-1.72,3.06,west?-.4:-1.02,1.17,.87],[.21,3.16,-.86,1.73,1.08],
+    [1.93,3.04,-.18,1.77,.94],[.29,2.95,.09,1.31,.78],[2.9,3.67,-.24,1.35,1.08],
+    [-1.57,4.95,-.37,1.32,1.11],[.14,5.19,-.95,1.72,1.26],
+    [1.94,4.65,-.78,1.66,1.17],[2.01,4.79,.58,1.49,1.1],
+    [-.59,4.95,.62,1.44,1.11],[.72,5.29,.27,1.39,1.28],
+    [west?.67:-.11,3.86,.38,1.44,.57],[2.34,west?4.09:3.64,-.56,1.38,1.05]
+  ];
+  for(let i=0;i<rows.length;i++)spray(i,...rows[i]);
+  const H=8.56*.269+.18;
+  if(typeof CityProps==='undefined')return diskHit(x,z,.51,.03,H);
+  const [X,Z]=world(x,z),[U,V]=world(x+.57*side,z-.18);
+  return CityProps.tag(target,first,'tree',X,.03,Z,1.02,H,tint[1],
+    CityProps.body(U,4.08,V,7.21,3.73,3.85,tint[2],-model.angle))
+}
 function gardenCourt(){
   // Planters are set back from the two axial halls, the street-to-track
   // crossing and the outer landings, including at the base of each stair.

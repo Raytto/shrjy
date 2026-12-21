@@ -1,3 +1,4 @@
+import {rideSteps} from './side-parking-online.mjs';
 import assert from 'node:assert/strict';
 export default async function({srv,auth,launch,wait,snap,until,at,click,key,faults,exit}){
  const ctx=srv.r.ctx,svc=ctx.modules.motor,enter=svc.join,handle=svc.handle,pay=ctx.pay;
@@ -15,7 +16,7 @@ export default async function({srv,auth,launch,wait,snap,until,at,click,key,faul
  style=k;events=[];charges=[];
  const trip=k===3?'gas':'ev',n=k===3?5:6;
  const offer='#roadside[data-stage="offer"]:not([hidden])',arriving='#roadside[data-stage="arriving"]',work='#roadside[data-stage="service"]',done='#roadside[data-stage="departing"]';
- const log=await launch(trip,[...auth(n),wait(430),...press('P'),shown('#onContent'),click('[data-app="garage"]'),mn('inspect',k),mn('order'),wait(850),...unlock,...press('F'),wait(650),snap(trip+'-before'),shown(offer),at(offer)+'.innerText',snap(trip+'-offer'),
+ const log=await launch(trip,[...auth(n),wait(430),...press('P'),shown('#onContent'),click('[data-app="garage"]'),mn('inspect',k),mn('order'),wait(850),...unlock,...rideSteps(until,'驾驶'),wait(650),snap(trip+'-before'),shown(offer),at(offer)+'.innerText',snap(trip+'-offer'),
  ...k===3?[click(offer)]:[...press('P'),shown('#onContent'),click('[data-app="garage"]'),shown('[data-mn="current"]'),at('#onContent')+'.innerText',snap(trip+'-current'),mn('services'),shown('[data-mn="rescue"]'),at('#onContent')+'.innerText',snap(trip+'-phone'),mn('rescue'),wait(320),...unlock],
  shown(arriving),wait(950),at('#roadside')+'.dataset.unit',snap(trip+'-approach'),shown(work),wait(1400),at('#roadside')+'.innerText',snap(trip+'-pump'),wait(1700),at('#roadside')+'.innerText',shown(done),at('#roadside')+'.innerText',snap(trip+'-leaving'),wait(3500),until(at('#roadside')+'.hidden'),faults,...exit],1160,705);
  console.log('test',k,charges,events.filter(e=>e==='motor.rescue').length,actor.data.motor.garage[k].fuel);

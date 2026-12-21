@@ -31,17 +31,28 @@ export default async function({srv,origin,auth,launch,wait,snap,until,at,click,k
  try{
    const visible=s=>until(at(s)+'?.offsetWidth>0');
    const b=at('#mobBoard'),hud=at('#mn-dash'),w=at('#streetVerb'),take='[data-mn="take"]',sit='[data-mn="sit"]';
+   const offer=at('#streetAction'),letter=at('#streetButton');
+   // An already-booked vehicle has one action at the current door.
+   // The street rank with two direct choices is tested by street-cab-play.
+   const pc=(where,verb)=>[
+     'fetch("/qa/'+where+'")',wait(500),snap('door-pc-'+where+'-context'),
+     '({door:"'+where+'",hud:'+hud+'.innerText,other:document.querySelector("#nearbyActions")?.innerText,action:'+offer+'.dataset.action,letter:'+offer+'.dataset.key,verb:'+w+'.innerText})',
+     until(offer+'.offsetWidth>0&&'+offer+'.dataset.action==="ride"&&'+offer+'.dataset.key==="E"&&'+letter+'.innerText==="E"&&'+w+'.innerText==="'+verb+'"&&'+hud+'.innerText.includes("E '+verb+'")'),
+     snap('door-pc-'+where)
+   ];
    const move=(where,verb)=>[
      'fetch("/qa/'+where+'")',wait(500),
      '({button:'+b+'.innerText,hud:'+hud+'.innerText,world:'+w+'.innerText})',
      until(b+'.innerText==="'+verb+'"&&'+hud+'.innerText.includes("'+verb+'")'),
-     '(()=>{const b='+b+',r=b.getBoundingClientRect();if(!b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))window.faults.push("covered "+b.innerText);if(!'+at('#streetAction')+'.hidden&&'+at('#streetAction')+'.dataset.key==="F"&&'+w+'.innerText!==b.innerText)window.faults.push("mismatch")})()',
+     '(()=>{const b='+b+',r=b.getBoundingClientRect(),node='+offer+';if(!b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))window.faults.push("covered "+b.innerText);if(!node.hidden&&node.dataset.action==="ride"&&('+w+'.innerText!==b.innerText||!'+letter+'.hidden))window.faults.push("ride prompt mismatch");return true})()',
      snap('door-'+where)
    ];
    const steps=[...auth(6),key('M'),visible('#atlasCanvas'),wait(300),
      click('#guideOpen'),visible('[data-site="86005"]'),click('[data-site="86005"]'),
      visible('#atlasFare[data-state="ready"]'),click('#atlasFare'),
      until(hud+'.innerText.includes("接客")'),wait(450),
+     'document.querySelector(\'[data-go="unlocked"]\')?.click()||true',wait(250),
+     ...pc('right','坐车'),...pc('left','抢车'),
      '(()=>{for(const type of ["pointerdown","pointercancel"])document.getElementById("world").dispatchEvent(new PointerEvent(type,{pointerType:"touch",pointerId:103,clientX:300,clientY:160,bubbles:true,cancelable:true}))})()',
      visible('#mobBoard'),...move('right','坐车'),...move('rear','坐车'),...move('left','抢车'),
      click('#mobBoard'),visible(take),visible(sit),wait(300),snap('driver-choice'),

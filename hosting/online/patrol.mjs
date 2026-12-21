@@ -118,7 +118,7 @@ export function patrol(ctx,{kinds,creatures,field,free,life,street,pick,serial,c
        if(q!==p&&!ctx.modules.field?.huntTarget?.(p,q))continue
      }else if(dist(n,q)>spec[2]*.4+1.52||Math.abs(n.y-q.y)>3||
        street.blocked(q.x,q.z,q.y,-.05)||!street.visible(n,q))continue;
-     if(ctx.ward?.hit(n,q))continue;
+     if(ctx.ward?.hit(n,q)||ctx.school?.hit(n,q))continue;
      n.swing=t+1700;q.mobGrace=t+700;
      life.hurt(q,n.kind==='ram'?24:14,n,t)
    }

@@ -32,6 +32,14 @@
     }
     const route=[[-57.51,d.b,-2.22],[-57.51,188.36,-4.44],[-50.72,188.36,-4.44],[-50.72,181.98,-4.44]];
     const saved=guard.hp;
+    function useSeat(){
+      // The walk above runs physics only. Draw before reading the new
+      // seat or stand-up prompt, just as a normal gameplay frame does.
+      closestActors();draw();
+      const key=SceneKeys.label('main','E');
+      expect(/^[EFRTG]$/.test(key),'Missing courtyard seat key');
+      tap('Key'+key)
+    }
     try {
       for (const p of route) walk(...p);
       guard.hp=64;
@@ -40,13 +48,13 @@
         player.a=atan2(seat.x-player.x,player.z-seat.z);
         const previous={x:player.x,z:player.z}, hp=guard.hp;
         expect(nearestStop()===seat, 'Incorrect target for '+seat.title);
-        tap('KeyE');
+        useSeat();
         expect(player.stool?.p===seat && !gate && !player.swim, 'Could not sit at '+seat.title);
         for (let i=0; i<110; i++) tick();
         expect(guard.hp===hp, 'Bench healed before two seconds');
         for (let i=0; i<41; i++) tick();
         expect(guard.hp===hp+6 && player.stool?.p===seat && !player.swim, 'Bench recovery at '+seat.title);
-        tap('KeyE');
+        useSeat();
         expect(!player.stool && near(previous,player) && !obAt(player.x,player.y,player.z),
           'Cannot stand up safely at '+seat.title);
       }
@@ -93,10 +101,16 @@
       for(let k=0;k<round(dt*100);k++)Subway.step(.01);
       keyMove(key,false);draw()
     };
+    const toPlatform=()=>{
+       const duration=(-16-Subway.locateFloor().z)/footPace(true);
+       march('KeyW',duration);
+       // Approach the closed doors at the same point in the train cycle.
+       advance(max(0,9.27-duration))
+    };
     const walkDown=()=>{
        const at=Subway.locateFloor();
        expect(at.zone==='entry'&&at.y>10,'Upper landing before walking');
-       keyMove('ShiftRight',true);march('KeyW',52.65/5.68);keyMove('ShiftRight',false);
+       keyMove('ShiftRight',true);toPlatform();keyMove('ShiftRight',false);
        const p=Subway.locateFloor();
        expect(p.zone==='platform'&&abs(p.z+16)<.09&&abs(p.y-1.65)<.01,'Walk to platform through B1 and B2')
     };
@@ -122,7 +136,7 @@
     };
     function toDoor(dir){
        look(PI);keyMove('ShiftRight',true);
-       march(dir>0?'KeyA':'KeyD',abs(3.64*dir-Subway.locateFloor().x)/5.68);
+       march(dir>0?'KeyA':'KeyD',abs(3.64*dir-Subway.locateFloor().x)/footPace(true));
        keyMove('ShiftRight',false);
        expect(!Subway.locateFloor().ride&&Subway.locateFloor().x*dir>3.5,'At selected platform door');
        click($('metroGo'))
@@ -132,7 +146,7 @@
        const enter=from>to?'KeyD':'KeyA',leave=from>to?'KeyA':'KeyD';
        // Meet the timed train using the fast pace. W alone now walks.
        keyMove('ShiftRight',true);
-       march('KeyW',52.65/5.68);march(enter,1.12);
+       toPlatform();march(enter,1.12);
        expect(!$('metroExit').hidden&&!$('metroGo').disabled,'No crossing when closed');
        advance(1.96);march(enter,.64);
        expect($('metroExit').hidden&&$('metroName').textContent===stations[from].name,'Walk onto open train');
@@ -140,7 +154,7 @@
        expect($('metroExit').hidden,'No walking off a train in the tunnel');
        advance(8.82);march(leave,.56);
        expect(!$('metroExit').hidden&&$('metroName').textContent===stations[to].name,'Walk out at the next platform');
-       march(leave,.53);
+       march(leave,abs(Subway.locateFloor().x)/footPace(true));
        keyMove('KeyS',true);
        for(let i=0;i<980&&Subway.active();i++)Subway.step(.01);
        keyMove('KeyS',false);keyMove('ShiftRight',false);

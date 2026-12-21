@@ -1,6 +1,7 @@
 // Find an actual shared, unoccupied four-seat street car. Place the two
 // players at opposite doors; all boarding, driving, seat takeover and
 // parking then use production controls. Cut only the driver's room link.
+import {rideSteps} from './side-parking-online.mjs';
 import {strict as assert} from 'node:assert';
 import {join} from 'node:path';
 import {writeFileSync} from 'node:fs';
@@ -62,14 +63,13 @@ export default async function({srv,work,auth,launch,wait,key,until,at,click,snap
  },40);
  const hud=at('#mn-dash')+'.innerText';
  const up=k=>'document.body.dispatchEvent(new KeyboardEvent("keyup",{code:"Key'+k+'",key:"'+k.toLowerCase()+'",bubbles:true,cancelable:true}))';
- const press=k=>[key(k),wait(130),up(k)];
  const next=until('document.body.innerText.includes("试驾位就绪")');
- const driver=[...auth(1),next,wait(620),snap('curb'),...press('F'),wait(450),hud,
+ const driver=[...auth(1),next,wait(620),snap('curb'),...rideSteps(until,'驾驶'),wait(450),hud,
     until(hud+'.includes("2/4")'),snap('together'),key('W'),wait(2320),up('W'),wait(660),snap('cut'),
     wait(4800),snap('return'),wait(1800),...exit];
- const friend=[...auth(2),next,until(hud+'.includes("同乘")'),snap('approach'),...press('F'),wait(500),hud,snap('aboard'),
+ const friend=[...auth(2),next,until(hud+'.includes("同乘")'),snap('approach'),...rideSteps(until,'坐车'),wait(500),hud,snap('aboard'),
     until(at('[data-mn="wheel"]')),snap('takeover'),click('[data-mn="wheel"]'),wait(570),hud,snap('wheel'),
-    key('W'),wait(1500),up('W'),wait(610),...press('F'),wait(1900),snap('parked'),...exit];
+    key('W'),wait(1500),up('W'),wait(610),...rideSteps(until,'下车'),wait(1900),snap('parked'),...exit];
  try{
    await Promise.all([launch('driver',driver,1024,600),launch('friend',friend,1024,600)]);
    const final=zone.get(seed?.[0]);

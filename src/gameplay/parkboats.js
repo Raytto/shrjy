@@ -73,9 +73,10 @@ const ParkBoats=(()=>{
    if(!Online.active){c.crew=[0];c.parkSeat=0}
    c.signal=-1;c.lastPull=0;
    const en=window.parkLanguage?.en;
+   const dismount=typeof SceneKeys==='undefined'?'F':SceneKeys.label('ride','F');
    const input=padActive?PadHud.boatHelp(c):touchUI?(en?'Drag to paddle · Tap Exit':'摇杆划桨 · 点离开下船'):
-      c.parkSeat?(en?'W / S Paddle with crew · F Exit':'W / S 一起划桨 · F 下船'):
-      en?'W / S Row · A / D Turn · F Exit':'W / S 划桨 · A / D 转向 · F 下船';
+      c.parkSeat?(en?'W / S Paddle with crew · '+dismount+' Exit':'W / S 一起划桨 · '+dismount+' 下船'):
+      en?'W / S Row · A / D Turn · '+dismount+' Exit':'W / S 划桨 · A / D 转向 · '+dismount+' 下船';
    toast((en?c.jinjiang==='raft'?'Raft':'Rowboat':c.name)+' · '+input,2.9)
  }
  function leave(c){

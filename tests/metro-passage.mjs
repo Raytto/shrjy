@@ -63,7 +63,7 @@ function probe(){
           if(zones.at(-1)!==s.zone)zones.push(s.zone);
           maxRise=max(maxRise,abs(s.y-last.y));maxStep=max(maxStep,hypot(s.x-last.x,s.z-last.z));
           if(abs(s.z+42.8)<.1)minGate=min(minGate,s.doors[2]);
-          if(s.ride||abs(s.y-last.y)>.076||hypot(s.x-last.x,s.z-last.z)>.097)fail('step discontinuity');
+          if(s.ride||abs(s.y-last.y)>.076||hypot(s.x-last.x,s.z-last.z)>footPace(true)/60+.002)fail('step discontinuity');
           if(forward&&s.z>=-16)break;
           last=s
         }
@@ -89,7 +89,7 @@ function probe(){
      for(let k=0;k<limit&&state()&&!goal(state());k++)Subway.step(.01);
      key(code,false);
    };
-   const cross=x=>move(x>state().x?'KeyA':'KeyD',p=>abs(p.x-x)<.036);
+   const cross=x=>move(x>state().x?'KeyA':'KeyD',p=>abs(p.x-x)<footPace(true)*.005+.001);
    for(const [lane,x] of [[0,-4.08],[1,-2.57],[3,2.57],[4,4.08]]){
      const side=Math.sign(x);
      place(3,2);key('KeyW',true);
@@ -98,7 +98,7 @@ function probe(){
      move('KeyW',p=>p.z>=-55.42);cross(side*2.78);
      move('KeyW',()=>false,71);
      const belt=state().z;
-     if(belt> -54.15||belt< -54.24)fail('screening belt');
+     if(belt> -54.15||belt< -54.16-footPace(true)*.01-.001)fail('screening belt');
      move('KeyS',p=>p.z< -55.4);cross(side*4.45);
      move('KeyW',p=>p.z>=-49.44);
      look('ticket-desk',HPI*side,-.49);

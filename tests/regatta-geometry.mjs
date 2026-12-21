@@ -9,7 +9,8 @@ import {racePace} from '../hosting/online/activity-pace.mjs';
 
 export function regattaSurvey(){
  const tracks=Regatta.courses,body={jinjiang:'speed',w:2.6,h:1.74,d:5.7};
- const errors=[],checks={land:0,grid:0,lane:0,gate:0,edge:0,edgeMisses:0};
+ const errors=[],checks={land:0,kiosk:0,stall:0,berth:0,departure:0,grid:0,turn:0,lane:0,gate:0,edge:0,edgeMisses:0};
+ const launches=[];
  const decks=new Set(),detail=[],edges=[];
  const record=(q,label,i,t)=>{
    if(errors.length<9)errors.push([q.id,label,i,+t.toFixed(2)])
@@ -35,6 +36,57 @@ export function regattaSurvey(){
      }
    }
    for(const [i,[x,y,z,a]] of q.grid.entries())hull(q,'grid',i,x,y,z,a,0);
+   // Follow the actual map marker to the counter, including both relays.
+   const m=districts[q.pin],o=q.origin;
+   for(let i=0;i<=9;i++){
+     const x=m.a+(o.x-m.a)*i/9,z=m.b+(o.z-m.b)*i/9;
+     checks.kiosk++;
+     if(overWater(x,z)||abs(groundAt(x,z,1.2)-o.y)>.15||obAt(x,o.y+.05,z,.4,1.77))
+       record(q,'kiosk',i,0)
+   }
+   if(q.id==='river1'){
+     // Include the whole rear of the turn, not just lateral edge samples.
+     // Sweep along and across the radius with the actual collision hull.
+     const [x,y,z,a]=q.line[0];
+     for(let i=-36;i<=36;i++){
+       const angle=a+i*Math.PI/72;
+       for(const r of [10,20,28.9])for(const yaw of [angle,angle+Math.PI/2])
+         hull(q,'turn',i,x-sin(angle)*r,y,z+cos(angle)*r,yaw,0)
+     }
+     // Check the map arrival and walk-up lane of the two relocated carts.
+     for(const id of [0,1]){
+       const p=Daylife.food.find(p=>p.mealId===id);
+       if(!p?.o||p.o.dead){record(q,'cart',id,0);continue}
+       for(let d=0;d<=2;d+=.25){
+         const x=p.px+sin(p.a)*d,z=p.pz+cos(p.a)*d;
+         checks.stall++;
+         if(overWater(x,z)||abs(groundAt(x,z,1.2))>.15||obAt(x,.05,z,.4,1.77))
+           record(q,'stall',id,d)
+       }
+     }
+     // Inspect the actual landing and water mask of the three berths near
+     // the ramp. Reuse any already spawned ship. Do not add one to play.
+     const planner=JinjiangBoats.qa;
+     if(planner){
+       if(!planner.berths.length)planner.plan();
+       const slots=planner.berths.filter(p=>p.departure!=null);
+       if(slots.length!==3)record(q,'berths',slots.length,3);
+       for(const slot of slots){
+         const c=planner.active.get(slot)||planner.make(slot);
+         if(!c){record(q,'berth',slot.kind,slot.x);continue}
+         launches.push([slot.kind,c.x,c.z,c.a,c.shore.x,c.shore.z]);
+         checks.berth++;
+         const b=c.shore;
+         if(overWater(b.x,b.z)||obAt(b.x,b.y+.05,b.z,.4,1.77)||hypot(c.x-b.x,c.z-b.z)>7.52)
+           record(q,'landing',slot.kind,b.x);
+         for(let d=0;d<=26;d+=.5){
+           checks.departure++;
+           const x=c.x+sin(c.a)*d,z=c.z-cos(c.a)*d;
+           if(!JinjiangBoats.clear(x,z,c.a,c))record(q,'departure',slot.kind,d)
+         }
+       }
+     }
+   }
    for(const [i,[x,y,z,a,,w]] of q.stations.entries()){
      for(const d of [-w+1.45,0,w-1.45])hull(q,'gate',i,x,y,z,a,d);
      for(const d of [-w,w])if(obAt(x+cos(a)*d,y,z+sin(a)*d,.46,3.72))record(q,'pole',i,d)
@@ -66,7 +118,7 @@ export function regattaSurvey(){
  }
  const expected=['magnolia','guilong','kehua','butterfly','expo','ring','island','jincheng','jinshang'];
  for(const id of expected)if(!decks.has(id))errors.push(['missing deck',id]);
- return {ok:tracks.length===3&&!errors.length&&!checks.edgeMisses,errors,checks,edges,tracks:detail,bridges:[...decks]}
+ return {ok:tracks.length===3&&!errors.length&&!checks.edgeMisses,errors,checks,edges,tracks:detail,bridges:[...decks],launches}
 }
 
 export function regattaPreflight(){

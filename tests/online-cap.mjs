@@ -73,8 +73,8 @@ export default async function({streetPhone,srv,work,origin,sms,auth,launch,at,cl
      click('#joinOnline'),rank(2,2),wait(260),fits,sheet,snap('full-en'),click('#onFree'),
      until(at('#splash')+'.dataset.stage==="street"'),wait(380),
      '!document.getElementById("sheet").classList.contains("entry")',snap('unlimited')],980,560);
-   assert.ok(out.includes('当前在线人数过多，正在排队中')&&out.includes('当前排在第'));
-   assert.ok(out.includes('Your position')&&out.includes('in line')&&out.includes('Online is busy.'));
+   assert.ok(out.includes('正在排队进入')&&out.includes('当前排在第'));
+   assert.ok(out.includes('Your position')&&out.includes('in line')&&out.includes("You're in line."));
    assert.equal(sms.sent,60);assert.equal(srv.r.players.size,60);
    assert.equal(srv.r.queue.count,1);advance=true;
    const rejoin=[click('#joinOnline'),until(at('#onGo')),click('#onGo'),...streetPhone()];

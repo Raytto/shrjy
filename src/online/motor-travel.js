@@ -51,6 +51,10 @@
  function pickup(style=1,road=null){
    const spec=catalog.get(style);
    if(spec?.flight)return airPickup(spec);
+   // Never call a road vehicle through the river deck from below.
+   if(Circuits.inLegou(player.x,player.z)&&(player.swim||RaceProtection.inside(player)||
+      !Circuits.onLegou(player.x,player.y,player.z)&&
+      (overWater(player.x,player.z)||deckBrowser(player.x,player.z,Circuits.legou.level+.04)>0)))return null;
    const small=[15,16,20,21].includes(style);
    const a=road?.a??player.a,si=sin(a),co=cos(a);
    const carrier=style===11;
@@ -61,8 +65,13 @@
      if(d<(small?2.2:3.6)||d>13.9||d+weight>=cost||!CDTerrain.inBounds(x,z,4))return;
      const y=CDRoads.support(x,z,player.y,1.1)??terrainDeck(x,z,player.y+1);
      if(!Number.isFinite(y)||abs(y-player.y)>2.15||overWater(x,z)&&y<.05&&!CDRoads.inTube(x,y,z))return;
+     if(Circuits.inLegou(x,z)&&RaceProtection.inside({x,y,z},hypot(length,side)))return;
      for(const end of [-length,0,length]){
        const u=x+si*end,v=z-co*end;
+       if(Circuits.inLegou(u,v))for(const edge of [-side,0,side]){
+         const X=u+co*edge,Z=v+si*edge;
+         if(overWater(X,Z)&&!Circuits.onLegou(X,y,Z))return
+       }
        if(obAt(u,y+.085,v,side,carrier?2.62:2.16)||abs((CDRoads.support(u,v,y,.65)??terrainDeck(u,v,y+.65))-y)>.66)return
      }
      if(carrier&&emptySlot(x,z,{id:11,w:side*2,d:length*2,h:2.62,kind:'ride'},a,false,y).err)return;
@@ -123,7 +132,8 @@
    }
    let best=1e5;
    for(const b of decks){
-     if(!bridgeSet?.has(b)&&!(b.panels[0]?.via==='kart'&&!b.panels[0].dead)||abs(b.co*dx+b.si*dz)<.73)continue;
+     const slab=b.panels[0];
+     if(!bridgeSet?.has(b)&&!((slab?.via==='kart'||slab?.via==='legou')&&!slab.dead)||abs(b.co*dx+b.si*dz)<.73)continue;
      const u=(x-b.x)*b.co+(z-b.z)*b.si,v=(z-b.z)*b.co-(x-b.x)*b.si;
      if(abs(v)>b.width*.5||abs(u)>b.half+b.ext)continue;
      const e=max(0,abs(u)-b.half);
@@ -180,8 +190,9 @@
    push(far,b.z+7*dir);
    if(abs(hi)>31)push(far+2,b.z+2*dir)
  }
+ const clubEntry=p=>p.road?.id==='legou-entry';
  function cabLane(points){
-   const lanes=[],nodes=[],out=[];
+   const lanes=[],nodes=[],out=[],club=points.some(clubEntry)&&Circuits.legou;
    for(let i=1;i<points.length;i++){
      const p=points[i-1],q=points[i],d=blip(p,q)||1;
      const dx=(q.x-p.x)/d,dz=(q.z-p.z)/d,w=laneWidth(p.road);
@@ -212,7 +223,12 @@
      const n=park?ceil(d/4.7):1;
      for(let j=i>1?1:0;j<=n;j++){
        const f=j/n,x=mix(a.x,b.x,f),z=mix(a.z,b.z,f),y=mix(a.y,b.y,f);
-       out.push({x,z,y:cabHeight(x,z,y,(b.x-a.x)/d,(b.z-a.z)/d)})
+       const p={x,z,y:cabHeight(x,z,y,(b.x-a.x)/d,(b.z-a.z)/d)};
+       // A missing ramp panel must not turn into an at-grade road over
+       // water. Check before compression, while spacing is below one slab.
+       if(club&&z>=club.shore&&z<=club.oz&&abs(x-club.entry[0])<=club.accessWidth*.5&&
+          (!Circuits.onLegou(x,p.y,z)||RaceProtection.inside(p,2.6)))return [];
+       out.push(p)
      }
    }
    return out
@@ -233,7 +249,7 @@
    const line=!onMap&&RouteLine.cab(origin,d);
    let pts=onMap?mapRoute(origin,d,ticket)||[]:line?.pts?.length>1?cabLane(line.pts):[];
    if(pts.length<2){
-     if(onMap||otherLevel||distance>85||!valet&&!CDRoads.onRoad(d.a,d.b,d.feet||0)){
+     if(onMap||otherLevel||distance>85||d.venue==='legou'||line?.pts?.some(clubEntry)||!valet&&!CDRoads.onRoad(d.a,d.b,d.feet||0)){
        problem('附近缺少可通行的道路，请换到街口或标记路线');return
      }
      pts=[{x:origin.x,y:origin.y,z:origin.z},{...goal,y:d.feet||0}]
@@ -295,8 +311,8 @@
    return !!(d&&rideInfo?.seat>0&&!d.people[0]&&!d.cab&&(!d.owner||d.owner===self())&&d.hp&&vehicle)
  }
  function atWheel(){
-   if(!vacant()||pending||!Online.connected)return;
-   wait('wheel',{id:rideInfo.id})
+   if(!vacant()||pending||!Online.connected)return false;
+   wait('wheel',{id:rideInfo.id});return true
  }
  function workshopDoor(dt){
    if(typeof WorkshopFront==='undefined')return;
@@ -315,11 +331,15 @@
    }
    wait('workshop',{style:m.style,id:m.id,site:s.id})
  }
- function nearbyService(){
+ function nearbyService(readOnly=false){
    if(!Online.active&&!Online.solo||!ready||busy()||gate||Online.page)return;
    const s=closest();
    if(!s)return;
-   if(s.kind==='dealer'||mine()&&!mine().data.weekend&&!rideInfo.seat&&abs(vehicle?.sp||0)<=2)return s
+   if(s.kind==='dealer')return s;
+   // Solo.current() can save a garage or create a temporary car. While
+   // drawing controls, look up only the seat already established by tick.
+   const car=readOnly&&!Online.active?rideInfo&&Solo.byId(rideInfo.id):mine();
+   if(car&&car.c===vehicle&&!car.data.weekend&&!rideInfo.seat&&abs(vehicle?.sp||0)<=2)return s
  }
  function interact(){
    const s=nearbyService();if(!s)return false;
@@ -328,15 +348,30 @@
    if(s.front&&typeof WorkshopFront!=='undefined')WorkshopFront.suppress();
    rates(catalog.get(car.data.style),s);return true
  }
+ const serviceActions={dealer:'选购车辆',shop:'维修 / 改装',wash:'洗车',fuel:'加油',charge:'充电'};
+ function sceneKeys(add,{vehicle:current,car,verb}){
+   if(current!==vehicle)return;
+   if(!current)Curb.sceneKeys(add,car,verb);
+   const available=()=>current===vehicle&&ready&&!gate&&!paused&&!hudPause&&!Online.page&&
+     !Online.arena&&!pending&&!busy()&&(Online.active?Online.connected:!!Online.solo);
+   if(!available())return;
+   if(current&&Online.active&&vacant()){
+     const id=rideInfo.id;
+     add('wheel',20,()=>available()&&rideInfo?.id===id&&atWheel(),current,null,'接手驾驶')
+   }
+   const site=nearbyService(true);
+   if(site)add('service',21,()=>available()&&nearbyService(true)===site&&interact(),
+     site,null,serviceActions[site.kind]||'车辆服务');
+   if(current&&Online.active)Roadside.sceneKeys(add)
+ }
  function key(e){
    if(!ready||gate||Online.page||busy()||e.repeat||e.altKey||e.ctrlKey||e.metaKey)return false;
    if(!Online.active){
      if(!Online.solo||e.code!=='KeyK'||!booked()?.data.cab?.paid)return false;
      confirmSkip();return true
    }
-   if(e.shiftKey&&e.code==='KeyK'&&Roadside.action())return true;
    if(e.code==='KeyJ'&&(DriverDesk.job||DriverDesk.canCarry())){open('driver');return true}
-   if(e.code==='KeyE'&&vacant()){atWheel();return true}
+   if(e.scenePad&&e.code==='KeyE'&&vacant()){atWheel();return true}
    if(e.code==='KeyK'&&booked()?.data.cab?.paid){if(!Curb.ask())confirmSkip();return true}
    return false
  }
@@ -419,20 +454,27 @@
    const s=mine(),d=s?.data,near=closest(),taxi=booked();
    const candidate=!vehicle&&candidateRide(),v=candidate&&fleet.get(candidate.motorId)?.data;
    if(!d?.valet&&hud.hasAttribute('data-approach'))hud.removeAttribute('data-approach');
+   const hint=(id,fallback='E',separator=' · ')=>{
+     if(touchUI||padActive)return '';
+     const key=typeof SceneKeys==='undefined'?fallback:SceneKeys.label(id,fallback);
+     return key?key+separator:''
+   };
+   const rideKey=padActive?'Y ':touchUI?'点':hint('ride','F',' ');
+   const exitKey=!touchUI&&rideKey?rideKey+'下车':'';
    let line='',action='';
    if(s&&vehicle){
      const spec=catalog.get(d.style),f=vehicle.roadSupply??d.fuel;
      const mates=d.people.filter(Boolean).length;
      if(spec.flight){
        const air=RigRide.read(vehicle),climb=padActive?'X / B':touchUI?'↑ / 降':'空格 / C';
-       const board=padActive?'Y':touchUI?'互动':'F';
-       line=safe(titleOf(spec))+'　'+(air?.auto?'自动降落中':climb+' 升降　'+board+(air?.ground?' 离开':' 自动降落'));
+       const board=touchUI&&!padActive?'互动 ':rideKey;
+       line=safe(titleOf(spec))+'　'+(air?.auto?'自动降落中':climb+' 升降　'+board+(air?.ground?'离开':'自动降落'));
      }else if(d.valet){
        line=Valet.hint(d);
        hud.dataset.approach=Roadside.unit(d.id);
      }else if(d.cab){
        const name=d.cab.valet&&d.cab.site!==null?d.cab.name.replace(/改装店$/,''):d.cab.name;
-       line=(d.cab.escort?'电动车随行 · ':d.cab.valet?'代驾送往 ':'司机送往 ')+safe(name)+'　<span style="white-space:nowrap">'+StreetNav.metres(d.cab.remaining)+'</span>'+(touchUI?'':'　F 下车');
+       line=(d.cab.escort?'电动车随行 · ':d.cab.valet?'代驾送往 ':'司机送往 ')+safe(name)+'　<span style="white-space:nowrap">'+StreetNav.metres(d.cab.remaining)+'</span>'+(exitKey?'　'+exitKey:'');
        if(d.cab.for===self())action=btn('skip',(touchUI?'':'K · ')+'跳过行驶过程 +'+quote(skipFee))
      }else{
        const driver=Online.peers.get(d.people[0]);
@@ -441,24 +483,24 @@
          const range=innerWidth>860&&!rideInfo.seat?' · '+StreetNav.metres(f*spec.range/100):'';
          line+='　<span'+(f<15?' class="mn-alert"':'')+'>'+energy(spec)+' '+Math.ceil(f)+'%'+range+'</span>'
        }
-       if(vacant())action=btn('wheel',(touchUI?'':'E · ')+'接手驾驶');
-       else if(near&&!rideInfo.seat&&abs(vehicle.sp)<1.5)action=btn('visit',(touchUI?'':'E · ')+siteName(near));
+       if(vacant())action=btn('wheel',hint('wheel')+'接手驾驶');
+       else if(near&&!rideInfo.seat&&abs(vehicle.sp)<1.5)action=btn('visit',hint('service')+siteName(near));
        else if(!f&&d.owner===self())action=btn('garage','呼叫补能');
        else if(DriverDesk.canCarry()&&!Online.me.activity){
          action=btn('driver',(touchUI||padActive?'':'J · ')+(DriverDesk.job?'看订单':'当司机'));
-         if(!touchUI&&innerWidth>1260)line+='　X 视角 · F 下车'
-       }else if(!touchUI&&innerWidth>1020)line+='　X 视角 · F 下车'
+         if(!touchUI&&innerWidth>1260)line+='　X 视角'+(exitKey?' · '+exitKey:'')
+       }else if(!touchUI&&innerWidth>1020)line+='　X 视角'+(exitKey?' · '+exitKey:'')
      }
    }else if(!vehicle&&taxi&&!taxi.data.cab.paid){
      const gap=blip(taxi.data,player);
      const verb=candidate&&candidate===taxi.c?seatVerb(candidate):'';
-     const hint=verb?(padActive?'Y ':touchUI?'点':'F ')+verb:'走近再上车';
-     line='接客点 '+StreetNav.metres(gap)+' · '+hint+(verb==='抢车'?'':'　'+money(taxi.data.cab.fee));
+     const board=verb?rideKey+verb:'走近再上车';
+     line='接客点 '+StreetNav.metres(gap)+' · '+board+(verb==='抢车'?'':'　'+money(taxi.data.cab.fee));
      action=btn('cancel','取消')
    }else if(v){
      const driver=Online.peers.get(v.people[0]),who=v.cab?.paid?v.cab.for:v.people[0];
      const seats=v.people.slice(1).filter(id=>!id).length;
-     const boardKey=(padActive?'Y ':touchUI?'点':'F ')+seatVerb(candidate,v);
+     const boardKey=rideKey+seatVerb(candidate,v);
      const issue=seatIssue(candidate,v);
      if(issue)line=issue;
      else if(candidate.rig){
@@ -467,11 +509,11 @@
      }
      else if(v.cab)line=boardKey+' · 同乘至 '+safe(v.cab.name)+' · 余 '+seats+' 座';
      else line=boardKey+' · '+(who?'同乘 '+safe(driver?.name||'街坊')+' · 余 '+seats+' 座':safe(titleOf(catalog.get(v.style))));
-     if(near?.kind==='dealer')action=btn('visit',touchUI?'选购车辆':'E · 选购车辆')
+     if(near?.kind==='dealer')action=btn('visit',hint('service')+'选购车辆')
    }else if(airApproach()){
      line=safe(airApproach())
    }else if(!vehicle&&near?.kind==='dealer'){
-     line=safe(near.name);action=btn('visit',touchUI?'选购车辆':'E · 选购车辆')
+     line=safe(near.name);action=btn('visit',hint('service')+'选购车辆')
    }
    if(line!==context||action!==currentAction){
      // Keep the button under a player's finger while the distance ticks down.

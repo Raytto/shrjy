@@ -1,6 +1,6 @@
 // $env:SHRJY_FIXTURE='tests/street-kick-online.mjs';node tests/online-game.mjs custom
 // Two stock hosted clients. Fixture controls initial position and presses
-// normal F key events. It never fabricates object state or player packets.
+// the displayed key. It never fabricates object state or player packets.
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -8,8 +8,10 @@ function observe(){
  const send=WebSocket.prototype.send;
  const log=window.ballLog={events:[],hits:0,starts:[],armed:0,keys:0};
  window.kickOnce=()=>{
+   const letter=document.querySelector('#streetKick kbd')?.innerText;
+   if(!/^[EFRTG]$/.test(letter))throw Error('No active football key: '+letter);
    for(const type of ['keydown','keyup'])document.body.dispatchEvent(new KeyboardEvent(type,
-     {code:'KeyF',key:'f',bubbles:true,cancelable:true}));
+     {code:'Key'+letter,key:letter.toLowerCase(),bubbles:true,cancelable:true}));
    return ++log.keys
  };
  window.followBall=rev=>{

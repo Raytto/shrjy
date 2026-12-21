@@ -140,6 +140,7 @@ function populateView(t,managed=false){
  CDRoads.update(camera.position.x,camera.position.z,camera.position.y,managed);
  if(typeof CDPlaces!=='undefined')CDPlaces.update(camera.position.x,camera.position.z,camera.position.y);
  for(const b of moving)b.mesh.count=0;
+ if(typeof CDPlaces!=='undefined')CDPlaces.schools?.doorman?.();
  drawGarden();if(typeof drawBalls==='function')drawBalls();renderTown();shadowsUnder();drawEffects();if(typeof GarageWear!=='undefined')GarageWear.draw();if(!race?.circuit&&!Circuits.practice())drawInvaders();drawFires();drawServices();if(typeof RideEvents!=='undefined')RideEvents.draw();drawFlow();StreetNav.draw();guideBlock();birds();PlazaFlocks.draw();flyBanners();drawPulses();raceView();diveView();lampHalos();Daylife.draw();Junctions.draw();if(typeof LaneArt!=='undefined')LaneArt.draw();if(typeof Streetscape!=='undefined')Streetscape.draw();Secrets.draw();if(typeof FlightPark!=='undefined')FlightPark.draw();
  if(typeof parkRealDraw==="function")parkRealDraw(t);
  if(typeof expoRealDraw==="function")expoRealDraw(t);
@@ -157,10 +158,11 @@ function populateView(t,managed=false){
 }
 function drawInterface(){
  if(typeof StreetPlay!=='undefined')StreetPlay.paint();
- if(gate==='pebble')return PebbleGame.paint();
+ if(gate==='pebble'){if(typeof SceneKeys!=='undefined')SceneKeys.paint();return PebbleGame.paint()}
  if(gate==='phone')Online.photoFrame();if(gate!=='angling'&&gate!=='mahjong'&&gate!=='bottle'&&gate!=='cake'){if(!Online.arena||Arena.live)drawHand();drawHUD()}
  CityLife.paint();StreetKick.paint();if(frame%6===1)updateSound();updateSites()
  Saturday.paint();CampusCS.paint();BumperPark.paint();
+ if(typeof SceneKeys!=='undefined')SceneKeys.paint();
  if(Subway.active())Subway.paint()
 }
 function stepGame(t,paint=true,elapsed=t,managed=false){
@@ -235,7 +237,7 @@ StreetStart.checkpoint(11);initialTownSeed=seed;
 beginGame(false,0,true,false,true);
 if(Online.hosted){guard.awaitStart=true;await StreetStart.yieldToUI()}
 else{closeSheet(false);leaveLook(false)}
-Tennis.index();Subway.index(true);
+Tennis.index();Subway.index(true);Circuits.index(true);
 // Preserve both full and short landmark names inside travel and arrival messages.
 UI.locations([...districts,...parkDestinations,...CDPlaces.marks],MetroMap.stops,RoadReal.roads);
 // Reading the server's coordinates does not consume a welcome or step

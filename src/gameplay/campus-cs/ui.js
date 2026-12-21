@@ -132,6 +132,19 @@ const write=(id,v)=>{
  UI.write(el,String(v))
 };
 function hideGate(){enter.hidden=true;if(board)board.visible=false}
+function gateVerb(){
+ const en=window.parkLanguage?.en;
+ return status.open===false?(en?'View match':'查看赛况'):status.signed?(en?'Manage entry':'管理报名'):(en?'Join Field CS':'报名真人 CS')
+}
+function gateHint(near){
+ if(near&&!padActive&&!touchUI){
+  const k=typeof SceneKeys==='undefined'?'~':SceneKeys.label('cs-signup','~');
+  const en=window.parkLanguage?.en;
+  const name=status.open===false||status.signed?gateVerb():en?'Field CS':'真人 CS';
+  return name+(k?(en?'　Press ':'　按 ')+k:'')
+ }
+ return status.open===false?'比赛中 · 查看赛况':status.signed?'管理报名':'真人 CS　'+(padActive?'LB + X':'轻点参加')
+}
 function paint(){
  const offer=gate==='phone'&&$('csSignup');
  if(offer&&(offer.dataset.cash!==String(Online.me?.cash)||waitAction&&performance.now()>=waitAction)){
@@ -142,7 +155,7 @@ function paint(){
  if(mutedUI||!show){enter.hidden=true;return}
  enter.hidden=false;
  const label=status.signed?'真人 CS 已报名 · '+remaining()+' 秒':'A 区 · 吃鸡比赛报名';
- const hint=status.open===false?'比赛中 · 查看赛况':status.signed?'管理报名':'真人 CS　'+(padActive?'LB + X':touchUI?'轻点参加':'按 ~');
+ const hint=gateHint(near);
  if(enter.dataset.label!==label+hint){
   enter.dataset.label=label+hint;
   enter.innerHTML=label+'<span>'+hint+'</span>'

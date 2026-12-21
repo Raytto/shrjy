@@ -41,21 +41,24 @@ function gameCast(o,dir,limit,weight=0,size=0,actors=true,multi=false,rivals=fal
 }
 function fadeCast(origin,p,color,weight,span,travel=.5){
  // Never dispatch impact callbacks for scenery beyond the action radius.
- flying.push({origin:origin.clone(),p:p.clone(),t:travel,travel,pure:true,color,weight,span});
+ flying.push({local:true,origin:origin.clone(),p:p.clone(),t:travel,travel,pure:true,color,weight,span});
 }
 function castPulse(p,kind=0,radius=5.25,pure=false,hit=null){
  if(SchoolGuard.banned(vehicle||player))return false;
  const origin=V(.36,-.28,.15).unproject(camera).sub(camera.position).normalize().multiplyScalar(.72).add(camera.position);
+ SchoolGuard.muzzle(origin,vehicle||player);
  const span=p.distanceTo(origin),travel=clamp(span/95,.041,.615);
- if(pure)fadeCast(origin,p,toolColors[kind],0,span,travel);
- else flying.push({origin,p,t:travel,travel,kind,radius,hit});
+ const edge=SchoolGuard.intercept(origin,p,hit,vehicle||player);
+ if(edge)trace(edge.from,edge.p,toolColors[kind],.135,.042);
+ else if(pure)fadeCast(origin,p,toolColors[kind],0,span,travel);
+ else flying.push({local:true,origin,p,t:travel,travel,kind,radius,hit});
  sfx('pulse');kick=.95;return true
 }
 function flyEffects(t){
  for(let i=flying.length-1;i>=0;i--){
    const a=flying[i];a.t-=t;
-   if(!a.pure&&(SchoolGuard.crossing(a.origin,a.p,clamp(1-(a.t+t)/a.travel),clamp(1-a.t/a.travel))||
-      a.t<=0&&SchoolGuard.target(a.hit,a.p))){flying.splice(i,1);continue}
+   if(a.t+t>0&&SchoolGuard.crossing(a.origin,a.p,clamp(1-(a.t+t)/a.travel),clamp(1-a.t/a.travel),
+      null,a.hit,a.local,a.color??(a.local?toolColors[a.kind]:null))){flying.splice(i,1);continue}
    if(RaceProtection.active()&&!a.pure){
      const p=a.origin.clone().lerp(a.p,clamp(1-(a.t+t)/a.travel));
      const u=a.origin.clone().lerp(a.p,clamp(1-a.t/a.travel));

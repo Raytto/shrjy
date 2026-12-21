@@ -164,6 +164,9 @@ function stage(){
  }
  const goService=p=>{
    stand(p.px,p.py??.04,p.pz,atan2(p.x-p.px,p.pz-p.z),-.16);
+   // This fixture jumps directly from the cafe to a service. Let the
+   // normal HUD draw the new target before a key can authorize it.
+   viewCamera(.42);display(.1);
    ok(nearestStop()===p,'reach '+p.title+' instead of '+nearestStop()?.title)
  };
  function streetService(k){
@@ -173,14 +176,22 @@ function stage(){
  let money;
  function vending(){
    money=Mahjong.money(guard);
-   goService(streetService('vending'));tap('KeyE');stepGame(3.72);
-   ok(nearestStop()?.kind==='empty'&&Leisure.loose()===1,'vending bottle lands');
+   const machine=streetService('vending');goService(machine);
+   const letter=typeof SceneKeys==='undefined'?'E':SceneKeys.label('main','E');
+   ok(/^[EFRTG]$/.test(letter),'missing vending key '+letter);
+   tap('Key'+letter);
+   ok(player.stool?.p===machine&&Mahjong.money(guard)===money-2,'single vending payment '+letter);
+   stepGame(3.72);
+   ok(nearestStop()?.kind==='empty'&&Leisure.loose()===1,'vending bottle lands '+[nearestStop()?.kind,Leisure.loose(),player.stool?.mode]);
    const e=$('flipExtra');ok(e&&!e.hidden,'alternate prompt for original bottle');
    return snap()
  }
  function spare(){
-   tap('KeyE',true);stepGame(.14);
-   ok(cur()?.source.kind==='empty'&&cur().fill===0&&BottleFlip.holding(cur().source.o),'Shift E borrows');
+   const letter=$('flipExtra').querySelector('kbd')?.textContent;
+   const primary=typeof SceneKeys==='undefined'?'E':SceneKeys.label('main','E');
+   ok(/^[EFRTG]$/.test(letter)&&letter!==primary,'distinct empty bottle shortcut '+letter);
+   tap('Key'+letter);stepGame(.14);
+   ok(cur()?.source.kind==='empty'&&cur().fill===0&&BottleFlip.holding(cur().source.o),'displayed shortcut borrows');
    back();stepGame(.12);
    buttons(10,15);buttons();stepGame(.22);
    ok(cur()?.source.kind==='empty'&&cur().fill===0,'pad L3 and right borrows');
@@ -606,9 +617,14 @@ function stage(){
 const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'bottle');
 mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'play-'));
-const [exe='tools/film/previewHost.exe',w='1280',h='720',mode='test']=process.argv.slice(2);
+const args=process.argv.slice(2);
+const option=name=>args.find(k=>k.startsWith('--'+name+'='))?.slice(name.length+3);
+const frozen=option('html'),expected=option('sha256');
+const digest=html=>createHash('sha256').update(html).digest('hex');
+const stock=frozen?readFileSync(resolve(frozen),'utf8'):build(),hash=digest(stock);
+if(expected)assert.equal(hash,expected.toLowerCase(),'frozen game SHA256');
+const [exe='tools/film/previewHost.exe',w='1280',h='720',mode='test']=args.filter(k=>!k.startsWith('--'));
 const end='\n})();</script>',expose='return {tick,draw,eye,pad,open,reset,near:FlipSites.find';
-const stock=build(),hash=createHash('sha256').update(stock).digest('hex');
 let code=unpack(stock);
 assert(code.includes(end)&&code.includes(expose),'Missing bottle hook in game');
 code=code.replace('return {drink,footprint,hand,tin}','return {drink,footprint,hand,tin,bottleMesh}').replace(expose,()=>expose.replace('{tick','{probe:()=>({game,FlipSites,FlipPhysics,FlipArt,FlipSound}),tick'))
@@ -629,6 +645,8 @@ if(!mode.includes('touch'))steps.push(
  shot('vending()','vending'),'bp.spare()','bp.recycling()', "bp.visit('pavilion/')",
  shot('gamepad()','gamepad'),'bp.leavePad()'
 );
+if(mode==='scene')steps.splice(1,steps.length-1,
+ shot("visit('cafe/')",'primary'),'bp.take()','bp.back()',shot('vending()','vending'),'bp.spare()','bp.recycling()');
 if(mode.startsWith('kicks'))steps.splice(1,steps.length-1,...kickCases.map(k=>shot("kick('"+k+"')",k)));
 if(mode.startsWith('forward')){
  steps.splice(1,steps.length-1,"bp.visit('cafe/1')",'bp.take()',
@@ -703,6 +721,7 @@ if(encoded){
 const log=lines.filter(s=>s!==encoded).join('\n');
 writeFileSync(join(dir,'log.txt'),log+'\n'+r.stderr);
 console.log(log,r.stderr);
+if(frozen)assert.equal(digest(readFileSync(resolve(frozen))),hash,'source changed during run');
 assert.ifError(r.error);
 if(mode.startsWith('kicks')){assert(!log.includes('"FAIL"'));for(const k of kickCases)assert(log.includes('"test":"'+k+'"'))}
 assert.equal(r.status,0);

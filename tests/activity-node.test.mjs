@@ -20,7 +20,7 @@ const client=new Script([
 ].join('\n'),{filename:'race-client.js'});
 function room({id='kart',slots=[0,59],speeds=[17,14],laps=1,legacy=false}={}){
  const q=tracks[id],users=slots.map((slot,i)=>({id:'driver'+i,name:'seat'+i,slot,meshCity:!legacy||!!i,
-   style:id==='kart'?23:5,ledger:[],reports:[],poses:[],sends:[],frames:[],releases:0,receipts:[]}));
+   style:id==='kart'||id==='legou'?23:5,ledger:[],reports:[],poses:[],sends:[],frames:[],releases:0,receipts:[]}));
  const heat={id:'71b34b70',track:id,limit:900000,solo:users.length===1,fee:20,
    members:users.map(({id,name,style})=>({id,name,style})),prizes:[500,300,100],laps,
    arrived:p=>p.releases++,finished(){heat.over=true}};
@@ -131,7 +131,7 @@ test('Anonymous, stale or foreign-room race frames cannot change a car, score or
 });
 test('Every solo venue uses client AI and gate traces. No unverified grant or duplicate receipt',()=>{
  for(const id of Object.keys(tracks)){
-   const speed=id==='kart'?18:41;
+   const speed=id==='kart'||id==='legou'?18:41;
    const t=room({id,slots:[31],speeds:[speed]}),p=t.users[0];
    t.run(8800);const opponent=p.r.riders[1],expected=pilot(t.q,t.heat,1).sample(opponent.target.stamp-p.r.netStart);
    assert.ok(Math.abs(opponent.progress-expected.s)<.01,id);
@@ -155,13 +155,13 @@ test('Invalid gate proof is rejected atomically and a made-up podium is correcte
    assert.equal(p.frames.at(-1).m.verified[i],false)
  }
 });
-test('Mixed versions keep the original timer and do not emit new peer packets',()=>{
- const t=room({legacy:true});t.run(6200);
+for(const id of ['kart','legou'])test(id+' mixed versions keep the original timer and do not emit new peer packets',()=>{
+ const t=room({id,legacy:true});t.run(6200);
  for(const p of t.users){assert.equal(p.r.node,null);assert.equal(p.sends.length,0);
    assert.ok(p.frames.length>=50);assert.ok(p.reports.length>=30)}
 });
-test('Recovery retires stale revisions, reconnect restores accepted gates and an old participant falls back',()=>{
- const t=room();t.run(11300);
+for(const id of ['kart','legou'])test(id+' recovery retires stale revisions, reconnect restores accepted gates and an old participant falls back',()=>{
+ const t=room({id});t.run(11300);
  const [a,b]=t.users,prior=a.reports.at(-1).m;
  assert.ok(prior.next>0);
  const oldFrame=a.sends.at(-1).v.slice();oldFrame[2]+=100;

@@ -18,7 +18,7 @@
             }
          }
          const travel=hypot(player.x-x,player.z-z);
-         expect(abs(travel-28.05)<.18&&player.gait?.strikes>=18&&player.gait.strikes<=22,'Camera damping changed the running pace');
+         expect(abs(travel-42.10)<.18&&player.gait?.strikes>=22&&player.gait.strikes<=26,'Camera damping changed the running pace');
          expect(high-low<.009&&abs((high+low)*.5-1.727)<.005,'Foot strike in the running camera');
          pressed.delete('ShiftLeft');
          const c=vehicle={rig:true,support:2,wyrm:true,x:-108,y:246,z:-3199,a:PI,sp:0,

@@ -177,7 +177,7 @@ const AnimalArt=(()=>{
  // The back window is an actual transparent hemisphere. All carriers
  // share one small dynamic batch and leave the centre of the pane clear.
  let canopy;
- function carrier(f,cat,fine){
+ function carrier(f,cat,fine,open){
    const fabric=cat?0x327b83:0xdb6c36,band=0x203c4b,rim=0xffe7bd;
    for(const s of [-1,1]){
      bar(f,s*.233,.398,-.178,s*.226,.461,.001,.058,band);
@@ -198,8 +198,11 @@ const AnimalArt=(()=>{
    }
    if(!canopy)canopy=new Batch(new T.SphereGeometry(.5,16,9,0,TAU,0,HPI).rotateX(-HPI),16,true,false,false,
      new T.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:.193,depthWrite:false}));
-   model(f,0,.153,-.365,.502,.531,.531,0xafddf1,0,0,0,0,canopy);
-   for(let i=0;i<4;i++){
+   // The bubble hinges up at the top rim. A paw and head can peek
+   // out through the opening while the visitor strokes the animal.
+   const angle=open*1.76;
+   model(f,0,.418-.265*cos(angle),-.365-.265*sin(angle),.502,.531,.531,0xafddf1,0,0,angle,0,canopy);
+   if(open<.03)for(let i=0;i<4;i++){
      const a=.59+i*.172,b=a+.169;
      bar(f,.196*cos(a),.153+.207*sin(a),-.533,.196*cos(b),.153+.207*sin(b),-.533,.009,0xe6f8fc)
    }
@@ -208,7 +211,9 @@ const AnimalArt=(()=>{
  function carry(pet,f,t,d){
    const {id,cat}=pet,[fur,accent]=coats[id],held=pet.mode==='hug';
    const fine=d<13**2,breathe=.007*sin(2.46*t);
-   if(!held)carrier(f,cat,fine);
+   const pat=pet.patUntil>sim?clamp((pet.patUntil-sim)/.94):0;
+   const open=min(1,pat*5,(1-pat)*8),lean=sin(PI*pat);
+   if(!held)carrier(f,cat,fine,open);
    if(held){
      lump(f,-.035,.103+breathe,.342,.476,.223,.228,fur,0,.212);
      lump(f,-.039,.066+breathe,.369,.359,.132,.202,accent);
@@ -224,8 +229,9 @@ const AnimalArt=(()=>{
    // The window faces local -Z. A cradled cat looks out over the wrist
    // instead. Both blink, follow footsteps and lift a paw under the chin.
    const look=.23*sin(t*1.73)+.075*sin(t*3.71);
-   head.multiplyMatrices(f,trs(joint,held?.163:0,(held?.246:.201)+breathe,held?.371:-.434,
-     1,1,1,(held?.24:PI)+look,.071*sin(t*1.86),.107*cos(t*1.644)));
+   head.multiplyMatrices(f,trs(joint,held?.163:0,(held?.246:.201)+breathe+.036*lean,held?.371+.039*lean:-.434-.108*open,
+     1,1,1,(held?.24:PI)+look,.071*sin(t*1.86)-.25*lean,.107*cos(t*1.644)+.188*sin(PI*4*pat)));
+   if(pat)(pet.crown??=V()).set(0,.093,.052).applyMatrix4(head);
    const mask=id===6,ear=id===3||mask?accent:fur;
    lump(head,0,0,0,.252,.219,.2,fur);
    if(mask)lump(head,0,-.017,.061,.202,.172,.104,accent);

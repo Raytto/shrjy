@@ -105,7 +105,7 @@ function inspect(){
      // Access ramps belong to the pits. The Xiling scenery also has
      // raceRail on its pole fences, but only the Global circuit has
      // untagged guardrail anchors.
-     const id=o.via==='longquan'?'up':o.via==='kart'||o.via==='gp'?o.via:o.type==='guardrail'&&o.via!=='paddock'?'global':null;
+     const id=o.via==='longquan'?'up':o.via==='kart'||o.via==='legou'||o.via==='gp'?o.via:o.type==='guardrail'&&o.via!=='paddock'?'global':null;
      if(!id)continue;
      rails[id]=(rails[id]||0)+1;
      for(const key of id==='up'?['up','down']:[id]){
@@ -148,7 +148,7 @@ const q=JSON.parse(rows.at(-2));
 const {drives,...checks}=q;
 console.log(checks);
 assert.equal(q.ids.length,9);assert(q.ids.includes('ringse')&&q.ids.includes('ringsw'));assert.equal(q.bad,0);
-for(const id of ['gp','kart','up','global'])assert(q.rails[id]>100,id);
+for(const id of ['gp','kart','legou','up','global'])assert(q.rails[id]>100,id);
 assert.equal(q.solo.length,6);
 for(const [id,n,ok,bad] of q.solo)assert(n&&ok&&!bad,id);
 assert.equal(drives.length,6);

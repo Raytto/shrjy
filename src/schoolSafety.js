@@ -44,23 +44,30 @@ const SchoolSafety=(()=>{
    return contains(s,a*s.c+b*s.t,b*s.c-a*s.t,r)
  }
  function inside(x,z){return overlap(x,z,0)}
- function segment(x,z,X,Z){
-   const s=site();
-   if(!s||!Number.isFinite(x+z+X+Z)||Math.min(x,X)>s.x+s.rx||Math.max(x,X)<s.x-s.rx||
-      Math.min(z,Z)>s.z+s.rz||Math.max(z,Z)<s.z-s.rz)return false;
+ // Return a boolean for damage tests or the first hit fraction for tracers.
+ // A segment can pass through a concave corner with both ends off campus.
+ function segment(x,z,X,Z,ratio=false){
+   const s=site(),miss=ratio?null:false;
+   if(!s||!Number.isFinite(x+z+X+Z)||Math.min(x,X)>s.x+s.rx+epsilon||Math.max(x,X)<s.x-s.rx-epsilon||
+      Math.min(z,Z)>s.z+s.rz+epsilon||Math.max(z,Z)<s.z-s.rz-epsilon)return miss;
    const u=(x-s.x)*s.c+(z-s.z)*s.t,v=(z-s.z)*s.c-(x-s.x)*s.t;
    const dx=(X-x)*s.c+(Z-z)*s.t,dz=(Z-z)*s.c-(X-x)*s.t;
-   if(contains(s,u,v,0)||contains(s,u+dx,v+dz,0))return true;
+   if(contains(s,u,v,0))return ratio?0:true;
    const border=s.school.border;
+   let first=Infinity;
    for(let i=0,j=border.length-1;i<border.length;j=i++){
-     const a=border[j],b=border[i],ax=a[0]-u,az=a[1]-v,bx=b[0]-u,bz=b[1]-v;
-     if(Math.min(ax,bx)>Math.max(0,dx)+epsilon||Math.max(ax,bx)<Math.min(0,dx)-epsilon||
-        Math.min(az,bz)>Math.max(0,dz)+epsilon||Math.max(az,bz)<Math.min(0,dz)-epsilon)continue;
-     const p=dx*az-dz*ax,q=dx*bz-dz*bx,h=ax*bz-az*bx,k=h+p-q;
-     if(Math.min(p,q)<=epsilon&&Math.max(p,q)>=-epsilon&&
-        Math.min(h,k)<=epsilon&&Math.max(h,k)>=-epsilon)return true
+     const a=border[j],b=border[i],ax=a[0]-u,az=a[1]-v,ex=b[0]-a[0],ez=b[1]-a[1];
+     const det=dx*ez-dz*ex;
+     if(Math.abs(det)<1e-12)continue;
+     const t=(ax*ez-az*ex)/det,q=(ax*dz-az*dx)/det;
+     if(t>=-epsilon&&t<=1+epsilon&&q>=-epsilon&&q<=1+epsilon){
+       if(!ratio)return true;
+       first=Math.min(first,Math.max(0,Math.min(1,t)))
+     }
    }
-   return false
+   if(first!==Infinity)return first;
+   if(contains(s,u+dx,v+dz,0))return ratio?1:true;
+   return miss
  }
  function protectedTarget(o){
    if(!o||!site())return false;
@@ -125,10 +132,10 @@ const SchoolSafety=(()=>{
    if(typeof inGameTime!=='function'||!site())return false;
    const h=inGameTime(),step=typeof sim==='number'?sim:undefined;
    if(room===null){
-     // The single-player sun can be frozen or repositioned at will. Rewinding
-     // the dial isn't a new day. Only natural midnight advances the calendar.
-     if(typeof skyTime!=='undefined'&&step!=null){
-       const day=Math.floor((skyTime.start+(skyTime.frozen?0:step-skyTime.offset)*24/daySeconds)/24);
+     // A lighting preset is not a new calendar day. Natural midnight is
+     // tracked here. The phone explicitly advances past midnight below.
+     if(typeof localDayTicks==='function'&&step!=null){
+       const day=Math.floor(localDayTicks()/dayTicks);
        if(origin===skyTime.offset&&day>lastDay)cancelled=false;
        origin=skyTime.offset;lastDay=day
      }else if(lastHour-h>12||h===0&&lastHour>0)cancelled=false;
@@ -148,6 +155,11 @@ const SchoolSafety=(()=>{
    }
    return wasOpen=true
  }
- return {inside,overlap,segment,protectedTarget,reset,online,
+ function advanceDay(){
+   if(room!==null)return;
+   cancelled=false;lastHour=lastDay=origin=lastStep=lastCheck=revision=lastScan=undefined;
+   pending=false;stop()
+ }
+ return {inside,overlap,segment,protectedTarget,reset,online,advanceDay,
    active:()=>check(false),tick:()=>check(true),onClose:fn=>{dismiss=fn}}
 })();

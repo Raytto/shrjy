@@ -9,6 +9,7 @@ function fireGuard(x,y){
  const emit=V(.33,-.27,.16).unproject(camera).sub(origin).normalize().multiplyScalar(.78).add(origin);
  if(Online.arena&&!vehicle)ArenaLoot.muzzle(emit,k);
  if(vehicle&&!modeCam)emit.set(vehicle.x,vehicle.y+1.39,vehicle.z).addScaledVector(v,1.61);
+ SchoolGuard.muzzle(emit,vehicle||player);
  const energy=k==='rail'||k==='arc'||k==='glaze';
  const streak=g.time-(g.lastCast??-10)<.24;
  g.stacked=streak?min(5,(g.stacked||0)+1):0;g.lastCast=g.time;
@@ -23,6 +24,15 @@ function fireGuard(x,y){
   const {wall,hits,rival}=gameCast(origin,dir,220,weight,k==='shell'?.374:lead&&touchUI&&!mouseMode?.28:energy?.088:0,true,k==='bolt',Online.active&&lead);
   const front=hits[0],spot=front?front.p:wall.p;
   if(lead&&!front&&wall.o?.parcel)shot.parcel=wall.o.parcel;
+   // Resolve the boundary before sending any target, effects or damage.
+   // Empty space beyond the campus is protected along the path as well.
+   const shooter=vehicle||player;
+   const blocked=SchoolGuard.intercept(emit,rival?.p||spot,(rival&&Online.peers?.get(rival.id))||rival||front?.n||wall.o,shooter)||
+      (!rival&&front&&(k==='rift'||k==='orbit')&&SchoolGuard.intercept(emit,enemyCenter(front.n),front.n,shooter));
+   if(blocked){
+     if(Online.active&&lead){sent=FieldNet.fire(k,blocked.p,null,null,true);if(!sent)return}
+     trace(blocked.from,blocked.p,a.color,.135,.042);return
+   }
    // The reticle can be several metres behind a shoulder or a driver.
    // Cast the actual firing line too, especially along an outer corner.
    if(RaceProtection.active()){
@@ -35,13 +45,6 @@ function fireGuard(x,y){
        if(Online.active&&lead){sent=FieldNet.fire(k,at);if(!sent)return}
        trace(emit,at,a.color,.155,.045);RaceProtection.flash(h);return
      }
-   }
-   // An outside shot still consumes its round. Never propose a target,
-   // frighten a repair crew or detach a piece inside the protected area.
-   if(SchoolGuard.target(rival||front?.n||wall.o,rival?.p||spot)){
-     const at=rival?.p||spot;
-     if(Online.active&&lead){sent=FieldNet.fire(k,at);if(!sent)return}
-     trace(emit,at,a.color,.135,.042);return
    }
    if(Online.active&&lead){
      if(rival){
@@ -78,14 +81,15 @@ function fireGuard(x,y){
      for(let i of [-1,1]){
        const time=i>0?.64:.412;
        const P=V(p.x+i*5,p.y+19.4,p.z-i*3.31);
-       podShots.push({start:P,end:p.clone(),p:P.clone(),time,life:time,h:4.7,dmg:a.hit*bonus*.5,r:2.5+a.rank*.27,c:a.color,tgt:front?.n,hit:front?.n||wall.o,lock:true,streetCar,shot})
+       if(SchoolGuard.intercept(P,p))continue;
+       podShots.push({local:true,start:P,end:p.clone(),p:P.clone(),time,life:time,h:4.7,dmg:a.hit*bonus*.5,r:2.5+a.rank*.27,c:a.color,tgt:front?.n,hit:front?.n||wall.o,lock:true,streetCar,shot})
      }
      trace(emit,p,a.color,.105,.028);ring(p,5.92,0xffac36,.54);tone(1478,656,.41,.069);return
    }
    if(k==='glaze'){
      let radius=3.6+a.rank*.23;
      blastAt(spot,a.hit*bonus,radius,a.color,'ice',front?.n);
-     for(let n of monsters)if(!n.dead&&n.kind!=='king'&&blip(n,spot)<radius+n.radius){
+     for(let n of monsters)if(!n.dead&&n.kind!=='king'&&blip(n,spot)<radius+n.radius&&!SchoolGuard.target(n)){
         n.frozen=n.captain?.33:.864;n.timer=max(n.timer,.36)
      }
      if(!front&&wall.o)weaponStrain(spot,.51+.29*world.rank,4.51,shot);
@@ -96,14 +100,19 @@ function fireGuard(x,y){
    }
   if(k==='shell'){
     const time=clamp(origin.distanceTo(spot)/82,.17,.87);
-    podShots.push({start:emit,end:spot.clone(),p:emit.clone(),time,life:time,h:0,weight,span:front?.d??wall.d,dmg:a.hit*bonus,r:mortarRange(a)+(g.rushMode?2.25:0),c:a.color,tgt:front?.n,hit:front?.n||wall.o,streetCar,shot});
+    podShots.push({local:true,start:emit,end:spot.clone(),p:emit.clone(),time,life:time,h:0,weight,span:front?.d??wall.d,dmg:a.hit*bonus,r:mortarRange(a)+(g.rushMode?2.25:0),c:a.color,tgt:front?.n,hit:front?.n||wall.o,streetCar,shot});
     return
   }
   let end=spot;
   if(front){
     let count=k==='bolt'?min(2+a.tier,hits.length):1;
     for(let j=0;j<count;j++){
-     const h=hits[j],crit=h.crit||nextRoll()<g.crit;let val=a.hit*bonus*(crit?2:1);
+     const h=hits[j];
+     if(j>0){
+       const edge=SchoolGuard.intercept(end,h.p,h.n);
+       if(edge){end=edge.p;break}
+     }
+     const crit=h.crit||nextRoll()<g.crit;let val=a.hit*bonus*(crit?2:1);
      if(k==='rail'){
         g.beamTime=g.beam===h.n&&streak?min(1,(g.beamTime||0)+a.interval*1.72):0;
         g.beam=h.n;val*=1+g.beamTime*.61;
@@ -117,6 +126,8 @@ function fireGuard(x,y){
      for(let j=0;j<limit;j++){
        const b=closestEnemy(from,9.82,chain);if(!b)break;
        const next=enemyCenter(b);
+       const edge=SchoolGuard.intercept(from,next,b);
+       if(edge){trace(from,edge.p,a.color,.135,.042);break}
        if(RaceProtection.flash(RaceProtection.line(from,next)))break;
        chain.push(b);sparkArc(from,next,a.color);wound(b,a.hit*bonus*.64,'arc');from=next
      }

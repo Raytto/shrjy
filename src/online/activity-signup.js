@@ -51,6 +51,17 @@ function hideMatch(){
  if(matchHud)matchHud.root.hidden=true;
  matchUntil=0;matchSecond=-1;extraTime=false
 }
+// Use the same drawn list as the key router. A fourth scene action
+// outranks the optional extension shortcut, never its clickable button.
+function hintKeys(rows){
+ if(!matchHud||!matchUntil)return;
+ const key=matchHud.key,label=padActive?'↑':'T';
+ if(key.textContent!==label)key.textContent=label;
+ const hidden=!!extraTime||touchUI||(!padActive&&rows.some(a=>a.key==='T'));
+ if(key.hidden!==hidden)key.hidden=hidden;
+ const out=matchHud.leave.querySelector('kbd');
+ if(out.hidden!==(padActive||touchUI))out.hidden=padActive||touchUI
+}
 function matchClock(){
  if(!matchUntil||!matchHud)return;
  const {root,value}=matchHud;
@@ -84,10 +95,8 @@ function syncMatch(r,fresh){
  const until=clockAt+r.left;
  matchUntil=fresh||!matchUntil||r.extended&&!extraTime?until:min(matchUntil,until);
  extraTime=!!r.extended;
- const {extend,leave}=matchHud;
- matchHud.key.textContent=padActive?'↑':'T';
- matchHud.key.hidden=extraTime||touchUI;
- leave.querySelector('kbd').hidden=padActive||touchUI;
+ const {extend}=matchHud;
+ hintKeys(typeof SceneKeys==='undefined'?[]:SceneKeys.current());
  UI.write(matchHud.label,extensionLabel());
  extend.hidden=extend.disabled=extraTime;
  matchHud.added.hidden=!extraTime;

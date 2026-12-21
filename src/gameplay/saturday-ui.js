@@ -112,8 +112,13 @@ function paint(){
  hud.hidden=false;
  if(hud.dataset.paper!==s.paper.mode)hud.dataset.paper=s.paper.mode;
  text(track,trackLine(p,m));text(hint,translated(line));
- const letters=padActive||touchUI?[]:hotkeys(list);
- const keys=padActive?['LB+X ','LB+B ','LB+Y ']:touchUI?['','','']:['~ ','Shift+~ ','； '].map((text,i)=>letters[i]?letters[i].slice(3)+' ':text);
+ const mapped=!padActive&&!touchUI&&typeof SceneKeys!=='undefined'&&SceneKeys.enabled();
+ const letters=padActive||touchUI||mapped?[]:hotkeys(list);
+ const keys=padActive?['LB+X ','LB+B ','LB+Y ']:touchUI?['','','']:['~','Shift+~','；'].map((text,i)=>{
+  const old=letters[i]?letters[i].slice(3):text;
+  const letter=mapped?SceneKeys.label('sat-'+i,old):old;
+  return letter?letter+' ':''
+ });
  for(let i=0;i<3;i++){
   const b=acts.children[i];
   if(held?.source==='touch'&&pointer!==null&&b.hasPointerCapture?.(pointer))continue;
@@ -134,10 +139,10 @@ function open(back){
  const intro=en?'<h3>Wait up, Mr He!</h3><p>Use a pan, bike bells or a claw to intercept Saturday. Take it to the towers. Enter any scene alone or with friends.</p><p>Free event loans return when you leave.</p>':
   '<h3>何师傅，等一哈！</h3><p>调休车正运走本周六。甩锅、摇铃、抓手截车任选一种，拿到日历再去双塔开奖。路过也能单独玩。</p>'+
   '<p>一个人就能玩。靠近后按提示参加，活动车免费借用，退出归还。</p>';
- const keys=en?padActive?'Hold LB and press X, B or Y. Leave with LB + R3.':touchUI?'Tap a prompt. Hold for the landing spot, release to throw.':'Press E to pick up. Hold E and release to throw. Follow the other shortcuts shown. Backspace to leave.':
+ const keys=en?padActive?'Hold LB and press X, B or Y. Leave with LB + R3.':touchUI?'Tap a prompt. Hold for the landing spot, release to throw.':'Use the key shown to pick up the pan. Hold the throw key to aim, then release. Backspace to leave.':
   padActive?'按住 LB 配合 X、B、Y 操作。按住 LB 再按下右摇杆退出。':
   touchUI?'点屏幕中间的提示按钮参加。长按甩锅看落点，松手扔出。':
-  '按 E 拾取，长按 E 瞄准，松开甩锅。其他操作看提示，退格键退出。';
+  '按提示键捡锅，长按甩锅键瞄准，松开扔出。退格键退出。';
  const content=Online.phone(en?'Take Saturday Back':'把星期六抢回来','<div class="satPhone"><article>'+intro+
   '<p>'+keys+'</p></article>'+
   (participating()?'<button type="button" data-exit>'+(en?'Leave event':'离开本轮活动')+'</button>':'')+

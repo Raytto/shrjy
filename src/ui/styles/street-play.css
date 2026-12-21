@@ -1,4 +1,23 @@
 #streetPlay[hidden]{display:none!important}
+#battle #petHello[hidden]{display:none}
+#battle #petHello{
+ position:absolute;z-index:6;transform:translate(-50%,-100%);display:grid;place-items:center;
+ width:max-content;min-height:44px;max-width:92vw;border:0;background:none;box-shadow:none;padding:5px;
+ line-height:1.25;letter-spacing:.02em;pointer-events:auto!important;cursor:pointer;touch-action:manipulation;
+ font-family:inherit
+}
+#petHello span{
+ background:#14323bf5;color:#fff9e8;white-space:nowrap;border:1px solid #8decce;
+ box-shadow:0 2px 8px #06182350;padding:6px 11px;border-radius:16px;
+ font-weight:700;font-size:14px
+}
+#petHello:after{
+ content:"";position:absolute;bottom:0;border-top:6px solid #8decce;
+ border-left:6px solid transparent;border-right:6px solid transparent
+}
+#battle #petHello:disabled{pointer-events:none!important;opacity:.96}
+#petHello:disabled span{color:#bdfae4;font-weight:600;font-size:13px}
+#petHello:active span{background:#195048}
 #streetPlay{
  position:absolute;bottom:calc(var(--s,12px) + 103px);left:50%;transform:translateX(-50%);
  display:grid;gap:5px;justify-items:center;width:max-content;max-width:min(74vw,490px);
@@ -8,7 +27,7 @@
  margin:0;padding:5px 12px;background:#102431e6;border-radius:12px;
  font-weight:600;text-wrap:balance;box-shadow:0 2px 5px #07182126
 }
-#streetPlay p:empty,#streetPlay button[hidden],body.playE :is(#mobTalk,#promptBar,#streetAction),body.playF #mobBoard{display:none!important}
+#streetPlay p:empty,#streetPlay button[hidden],body.playE :is(#mobTalk,#promptBar,#streetAction:not([data-action=ride])),body.playF #mobBoard{display:none!important}
 body.playE #battle #promptBar.actionHint{display:none!important}
 body.playF:not(.playE) #battle #promptBar.actionHint{bottom:calc(var(--s,12px) + 191px)!important}
 #streetPlay>div{display:flex;justify-content:center;gap:7px;max-width:100%}
@@ -29,3 +48,17 @@ body.playF:not(.playE) #battle #promptBar.actionHint{bottom:calc(var(--s,12px) +
  #streetPlay button{padding:4px 10px}
  body.playF:not(.playE) #battle #promptBar.actionHint{bottom:calc(var(--s,8px) + 154px)!important}
 }
+
+/* Secondary stop outside the single projected interaction marker. */
+#nearbyActions:not([hidden]){
+ position:fixed;z-index:25;left:50%;top:clamp(74px,15vh,145px);transform:translateX(-50%);
+ display:flex;gap:.45em;justify-content:center;max-width:70vw;pointer-events:auto
+}
+#nearbyActions button{
+ display:inline-flex;align-items:center;gap:.5em;padding:.48em .85em;color:#edffff;
+ border:1px solid #96ddda9c;background:#102435ef;box-shadow:0 4px 14px #03142644;
+ border-radius:12px;font:700 clamp(13px,1.68vh,17px)/1.25 system-ui,sans-serif;cursor:pointer
+}
+#nearbyActions button:is(:focus-visible,:hover){background:#195266;border-color:#bdfbfa}
+#nearbyActions kbd{background:#a8f4df;color:#092b32;border-radius:50%;font:800 .94em/1.56 system-ui;min-width:1.56em}
+body:has(#sheet:not([hidden])) #nearbyActions{display:none!important}

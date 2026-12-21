@@ -1,10 +1,12 @@
-// node tests/regatta-play.mjs [--check] [--mobile]
+// node tests/regatta-play.mjs [--check] [--mobile] [--html=game.html --sha256=...]
 // Isolated production offline build, keyboard events only on the water.
 import {build,pack,unpack} from '../build.mjs';
 import {regattaSurvey} from './regatta-geometry.mjs';
 import {helm,notes} from './regatta-pilot.mjs';
 import {readFileSync,writeFileSync,mkdtempSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
+import {parseArgs} from 'node:util';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {Script} from 'node:vm';
@@ -133,11 +135,22 @@ function voyage(){
    }catch(e){return {mode:'error',op,message:e.message,trace:e.stack?.slice(0,520)}}
  }
 }
+const {values:{html:source,sha256:expected,mobile=false,check=false}}=parseArgs({options:{
+ html:{type:'string'},sha256:{type:'string'},mobile:{type:'boolean'},check:{type:'boolean'}
+}});
+const bytes=source===undefined?build():readFileSync(source);
+const sha256=createHash('sha256').update(bytes).digest('hex');
+if(expected!==undefined)assert.equal(sha256,expected.toLowerCase(),'Game HTML SHA-256 mismatch');
 const base=process.env.CWW_JOB_RUNTIME||tmpdir(),dir=mkdtempSync(join(base,'regatta-play-'));
-const page=join(dir,'stage.html'),actions=join(dir,'actions.txt'),mobile=process.argv.includes('--mobile');
+const page=join(dir,'stage.html'),actions=join(dir,'actions.txt');
 const prefix=readFileSync(new URL('./scenarios.js',import.meta.url),'utf8').split('/* @include scenarios/')[0].split('window.runRegression = (() => {')[1];
 const hook='\n(()=>{'+prefix+'\n'+[regattaSurvey,notes,helm,voyage].map(f=>f.toString()).join('\n')+'\nwindow.regattaPlay=voyage()})();';
-const html=unpack(build()).replace('\n})();</script>',s=>hook+s);
+// Expose the existing berth planner in the isolated fixture only. Neither
+// the supplied file nor the normal game is rewritten by the inspection.
+const raw=unpack(bytes.toString('utf8')),marker='return {tick,board,moor,input,clear,peerKind,';
+assert.equal(raw.split(marker).length,2,'Expected one river berth planner');
+const html=raw.replace(marker,'return {qa:{berths,make,active,plan},tick,board,moor,input,clear,peerKind,')
+ .replace('\n})();</script>',s=>hook+s);
 const js=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].at(-1)[1];
 assert(js.includes('window.regattaPlay=voyage()'));new Script(js);
 const calls=['window.regattaPlay("boot",'+mobile+')','window.regattaPlay("geometry")'];
@@ -153,17 +166,20 @@ for(let i=0;i<3;i++){
  task(i,'ashore')
 }
 writeFileSync(actions,calls.join('\n')+'\n');writeFileSync(page,pack(html));console.log(dir);
-if(!process.argv.includes('--check')){
+console.log('Game HTML SHA-256',sha256);
+if(!check){
  const host=process.env.SHRJY_ROAD_HOST||join(base,'host','previewHost.exe');
  const p=spawnSync(host,[page,actions,...(mobile?['844','390']:['1366','768']),join(dir,'profile')],
    {encoding:'utf8',windowsHide:true,timeout:155000,maxBuffer:6*1024*1024});
  writeFileSync(join(dir,'output.log'),p.stdout+'\n'+p.stderr);
  if(p.error)throw p.error;
  const rows=p.stdout.trim().split(/\r?\n/).filter(l=>l.startsWith('{')).map(l=>JSON.parse(l));
+ const shape=rows.find(r=>r.tracks);
+ if(shape)shape.sha256=sha256;
  writeFileSync(join(dir,'result.json'),JSON.stringify(rows,null,2));
  const fault=rows.find(i=>i.mode==='error');
  assert.equal(p.status,0,p.stdout.slice(-400));assert(!fault,JSON.stringify(fault));
- const result=rows.filter(i=>i.mode==='ashore'),shape=rows.find(r=>r.tracks);
+ const result=rows.filter(i=>i.mode==='ashore');
  assert.equal(result.length,3);assert(shape.ok,JSON.stringify(shape));
  console.log(JSON.stringify({result,shape}))
 }

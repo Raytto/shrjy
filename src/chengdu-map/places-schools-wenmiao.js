@@ -71,7 +71,7 @@
      })
    }
    section(redGate);
-   autumnTree(35.19,97.29,8.56,3);
+   gateTree(35.19,-1);
    yield;
    // Five-storey galleries around a planted quad. The two signed axial halls
    // remain open at ground level. Wings repair separately from the footpaths.
@@ -145,6 +145,7 @@
    for(let i=0;i<5;i++)lampPost(-5.46+i*8.82,80.95,3.69);
    // Register the infield nets after all existing school fixtures.
    for(const b of [-1,1])for(const x of [61.88,68.96,76.04,83.12])badminton(x,13.7+b*46.48);
+   gateTree(47.41,1)
  }
  // Rounded clipped evergreen shrubs flank the stair landings. Their
  // lower leaves start near the ground, unlike the taller street trees.

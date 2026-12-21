@@ -62,6 +62,7 @@ const BumperPark=(()=>{
  function done(score,gain,end){
    if(!ride)return;
    release();
+   if(window.parkLanguage?.en)return toast((end?'Time’s up':'Left early')+' · '+score+' pts'+(gain?' · +'+gain+' coin'+(gain===1?'':'s'):''),4);
    toast((end?'碰碰车时间到':'提前退场')+' · 碰撞 '+score+' 分'+(gain?' · 奖励 '+gain+' 币':''),4)
  }
  function leave(){
@@ -143,9 +144,15 @@ const BumperPark=(()=>{
      pen.save();pen.fillStyle='#0c2036eb';
      pen.fillRect(x-118,y-21,236,43);pen.fillStyle='#56ebd2';
      pen.fillRect(x-118,y+21,236*q.time/R.seconds,3);
-     worldText('闪电碰碰车   '+ceil(q.time)+' 秒   '+q.points+' 分',x,y-3,'#ffdf87',15);
-     const help=q.time>R.seconds-4?(touchUI?'滑动转向 · 踩油门碰车 · 点离开退场':'WASD 驾驶 · 主动撞车得分 · F 退场'):
-       (touchUI?'点离开退场':'F 退场')+'   ·   完赛每 4 分奖 1 币，最多 4 币';
+     const en=window.parkLanguage?.en,touch=touchUI&&!padActive;
+     worldText(en?'Bumper Cars   '+ceil(q.time)+'s   '+q.points+' pts':
+       '闪电碰碰车   '+ceil(q.time)+' 秒   '+q.points+' 分',x,y-3,'#ffdf87',15);
+     const key=padActive?'Y':touch?'':typeof SceneKeys==='undefined'?'F':SceneKeys.label('ride','F');
+     const exit=touch?(en?'Tap Exit':'点离开退场'):key?key+(en?' Exit':' 退场'):'';
+     const drive=padActive?(en?'LS steer · RT gas · Hit to score':'左摇杆转向 · RT 加速 · 撞车得分'):
+       touch?(en?'Steer · Tap gas to bump':'滑动转向 · 踩油门碰车'):(en?'WASD · Bump to score':'WASD 驾驶 · 主动撞车得分');
+     const help=q.time>R.seconds-4?drive+(exit?' · '+exit:''):
+       (exit?exit+' · ':'')+(en?'Finish · 1 coin/4 pts, max 4':'完赛每 4 分奖 1 币，最多 4 币');
      worldText(help,x,y+14,'#fcfaf1',11);
      pen.restore()
    }

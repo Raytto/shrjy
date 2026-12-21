@@ -1,6 +1,7 @@
 // SHRJY_FIXTURE=tests/driver-online.mjs node tests/online-game.mjs custom [mobile]
 // On a local account only, seed the purchase balance and fix the delivery bay.
 // All driver actions after delivery use normal UI, WASD and the real room.
+import {rideSteps} from './side-parking-online.mjs';
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
 import {writeFileSync} from 'node:fs';
@@ -42,7 +43,7 @@ export default async function({srv,work,auth,launch,wait,snap,until,at,click,key
    ...press('P'),has('[data-app="work"]'),click('[data-app="work"]'),app,has('[data-mn="confirm"]'),
    tap('confirm'),tap('keep'),tap('confirm'),tap('cancel'),until(bar+'.hidden'),wait(560),
    ...press('P'),has('[data-app="garage"]'),click('[data-app="garage"]'),click('[data-mn="shop"]'),tap('inspect',28),
-   tap('order'),wait(900),hud+'.innerText',snap('cab-ready'),...press('F'),wait(650),
+   tap('order'),wait(900),hud+'.innerText',snap('cab-ready'),...rideSteps(until,'驾驶'),wait(650),
    hud+'.innerText',...press('J'),order,sheet,wait(390),snap('cab-in-car'),tap('accept',0),
    until(bar+'.dataset.ride==="drop"'),wait(820),hud+'.innerText',bar+'.innerText',...(controls?.map||[snap('cab-rider')]),
    ...press('J'),has('[data-mn="locate"]'),wait(460),snap('cab-ontrip'),tap('locate'),has('#atlasCanvas'),
@@ -51,7 +52,7 @@ export default async function({srv,work,auth,launch,wait,snap,until,at,click,key
    wait(4300),at('#speedBox')+'.textContent',bar+'.innerText',until('window.doneDriving'),
    hud+'.innerText',bar+'.innerText',has('#receiptDone'),wait(400),until(hud+'.hidden'),sheet,snap('cab-paid'),
    click('#receiptDone'),wait(260),snap('cab-coins'),wait(940),hud+'.innerText',at('#onWalletHud')+'.innerText',
-   ...press('F'),wait(550),faults,...exit
+   ...(controls?[until('!!'+at('#mobBoard')+'?.offsetWidth'),click('#mobBoard')]:rideSteps(until,'下车')),wait(550),faults,...exit
  ];
  try{
    const log=await launch('driver',script,...(controls?.size||(small?[390,844]:[1280,720])));

@@ -23,6 +23,7 @@ const lot=k=>{
 };
 const piece=(kind,i,j,...d)=>({t:'rubble.break',k:kind+i+'.'+j,...square(i,j),d});
 const tree=piece('v',-140,-1019,6304030); // main gate tree
+const eastTree=piece('v',-139,-1019,6301540);
 const fire=(seq,{x,y=1,z}=local(),gun='pulse')=>({t:'field.shot',gun,seq,x,y,z});
 const restored=(m,until,score=1)=>({k:m.k,x:m.x,z:m.z,d:m.d??[score*536870912],
   s:1,v:1,g:1,born:epoch-1000,end:epoch+until,life:m.d?60:score===18?360:180,
@@ -90,6 +91,7 @@ test('intact campus rejects shots without debit, outside shots spend ammo and st
   a.player.y=110;
   a.write({t:'school.gate',open:false}).write(fire(2,local(-200,0)));
   assert.deepEqual(a.last('field.ammo'),{t:'field.ammo',k:'pulse',left:19,ack:2,refused:1});
+  assert.equal(a.last('notice').text,'神秘力量正在保护学生');
   at(opens+1700);
   a.write(fire(3,local(-180,0)));
   assert.equal(a.last('field.ammo').refused,1);
@@ -113,6 +115,26 @@ test('intact campus rejects shots without debit, outside shots spend ammo and st
   assert.deepEqual(a.gates(),[]);
 });
 
+test('a rounded-off shield contact can forfeit a hit but never override the server boundary',t=>{
+  const {join,at}=street(t),a=join(1),b=join(2);
+  Object.assign(a.player,local(-90,0));Object.assign(b.player,local(-110,0));
+  at(opens+500);
+  const old=b.player.hp;
+  a.write({...fire(1,local(-110,0)),absorbed:true,rival:b.player.id});
+  assert.equal(a.last('field.ammo').left,19);
+  assert.equal(a.player.absorbed,true);
+  assert.equal(b.player.hp,old);
+  at(opens+2000);
+  Object.assign(b.player,local(0,0));
+  a.write({...fire(2,local(0,0)),absorbed:false,rival:b.player.id});
+  assert.equal(a.last('field.ammo').left,18);
+  assert.equal(a.player.absorbed,true);
+  assert.equal(b.player.hp,old);
+  const stop=b.last('field.trace');
+  assert.ok(inside(stop)&&Math.hypot(stop.x+1644,stop.z+12325)>50);
+  assert.equal(b.last('field.hurt'),undefined)
+});
+
 test('outside vehicle, blast and forged damage cannot touch school addresses or terrain',t=>{
   const {join,r,at,journal}=street(t),a=join(1);
   Object.assign(a.player,local(-90,0));
@@ -122,7 +144,7 @@ test('outside vehicle, blast and forged damage cannot touch school addresses or 
   assert.equal(a.player.absorbed,false);
   assert.equal(a.last('field.ammo').left,1);
   const targets=[lot('a6901'),lot('a6940'),lot('a6963'),lot('l-54.-384.1z'),lot('l-54.-391.4f'),
-    tree,piece('v',-140,-1043,140523637),piece('v',-139,-1042,140518066),piece('e',-137,-1028,0,36)];
+    tree,eastTree,piece('v',-140,-1043,140523637),piece('v',-139,-1042,140518066),piece('e',-137,-1028,0,36)];
   for(const m of targets){
     a.write(m);
     assert.deepEqual(a.last('rubble.undo'),{t:'rubble.undo',k:m.k,s:0})
@@ -267,6 +289,7 @@ for(const [what,entry] of [
   ['partial',restored(lot('a6901'),60000)],
   ['collapsed',restored(lot('a6901'),60000,18)],
   ['tree',restored(tree,60000)],
+  ['east gate tree',restored(eastTree,60000)],
   ['ground',restored(piece('e',-137,-1028,0),60000)]
 ])test(what+' damage in the journal cancels the show even when the repair tick spans opening',t=>{
   const {join,at,journal}=street(t,[entry]),a=join(1);

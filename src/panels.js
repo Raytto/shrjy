@@ -120,6 +120,6 @@ function again(){
  const g=guard;if(!g||g.ended!=='won')return;
  g.phase='ready';g.wonCycle=false;g.boss=null;g.bossPos=null;plusLife(g,g.maxHP);g.ward=g.maxWard;g.ended='';g.finish=0;g.safe=2;
  for(let a of [monsters,hazards,podShots])a.length=0;
- syncGuard();closeSheet(true);toast(g.emberPact?(padActive?'方向键 ↑ 召唤天龙，靠近后按 Y 骑乘':touchUI?'调度载具 · 召唤天龙，走近后骑乘':'按 G 再按 5 召唤烬羽 · 靠近后按 F 骑乘'):'装备已保留，可提前开启下一轮',4.7)
+ syncGuard();closeSheet(true);toast(g.emberPact?(padActive?'方向键 ↑ 召唤天龙，靠近后按 Y 骑乘':touchUI?'调度载具 · 召唤天龙，走近后骑乘':'按 G 再按 5 召唤烬羽 · 靠近后按提示骑乘'):'装备已保留，可提前开启下一轮',4.7)
 }
 

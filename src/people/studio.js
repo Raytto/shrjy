@@ -1,7 +1,7 @@
 // Pure UI state. Selecting colours, randomising and turning the model do
 // not send traffic or grant any equipment. Only the caller commits a draft.
 function mountCharacter(host,initial,english=false){
- const {fields,identity,looks,generate,encode}=WardrobeB;
+ const {fields,identity,looks,costumes,generate,encode}=WardrobeB;
  const tr=(cn,en)=>english?en:cn;
  const en={
    sex:'Gender|Male|Female',face:'Face|Bright|Kind|Delicate|Bold|Focused|Round',skin:'Skin tone|Apricot|Peach|Sand|Honey|Chestnut|Umber',
@@ -17,12 +17,36 @@ function mountCharacter(host,initial,english=false){
  const groups=[[],['face','skin','glasses'],['hair','dye'],['hat','cap'],['top','coat'],['legs','pants','shoes']];
  const tabs=tr(['搭配','脸部','发型','帽子','上衣','裤鞋'],['Looks','Face','Hair','Hats','Top','Legs']);
  let s=identity(initial),page=0,turn=-.38,action=0,zoom=false,stop=false,dirty=true,drag=null,last=0,token=0;
+ const costume=id=>costumes.find(([hat])=>hat===id);
+ let humanHat=costume(s.hat)?0:s.hat;
  const reduced=matchMedia('(prefers-reduced-motion:reduce)').matches;
  const actions=tr(['站立','走路','挥手'],['Idle','Walk','Wave']);
  const prop=(key,i)=>{
+   const mask=key==='hat'&&costume(i);
+   if(mask)return mask[english?2:1];
+   if(key==='cap'&&i<0&&costume(s.hat))return tr('领巾颜色','Scarf colour');
    const f=fields[key];return english?en[key].split('|')[i+1]:i<0?f.title:f.values[i]
  };
  const button=(key,val,text,selected,id='',attrs='')=>'<button type="button" '+(id?'id="'+id+'" ':'')+'data-pick-key="'+key+'" data-index="'+val+'" '+(selected==null?'':'aria-pressed="'+selected+'" ')+attrs+'>'+text+'</button>';
+ // These silhouettes appear immediately, before any of the six original
+ // outfit portraits finish rendering. The Hats tab shows the fitted models.
+ const heads={
+   4:'<path fill="#ee782e" d="M4 3 14 10H22L32 3 31 19 35 23 18 34 1 23 5 19Z"/><path fill="#ffb07a" d="M7 8 13 12 8 15ZM29 8 23 12 28 15Z"/><path fill="#ffebc2" d="M1 23 10 21 18 25 26 21 35 23 18 34Z"/>',
+   5:'<path fill="#eae7fa" d="M9 16C1 -2 13 -4 15 13H21C25 -5 37 1 27 16A14 11 0 1 1 9 16Z"/><path fill="#fe9bb8" d="M10 14Q6 -1 13 13ZM23 13Q31 0 26 14Z"/><ellipse fill="#fff9ef" cx="18" cy="27" rx="9" ry="5"/>',
+   6:'<rect fill="#f3be7a" x="5" y="8" width="26" height="25" rx="10"/><path fill="#764134" d="M13 8Q-1 3 1 21Q4 26 9 18ZM23 8Q35 4 35 19Q32 25 27 18Z"/><circle cx="12" cy="19" r="6" fill="#ab613c"/><ellipse fill="#ffefd0" cx="18" cy="26" rx="9" ry="6"/>',
+   0:'<rect x="6" y="7" width="24" height="25" rx="10" fill="#ffc892"/><path fill="#593c39" d="M5 20Q1 1 20 4Q33 3 31 20L24 11Q15 16 9 15Z"/><path d="M15 25Q18 28 21 25" stroke="#9e4943" fill="none" stroke-width="1.7"/>'
+ };
+ function quickLooks(){
+   const active=costume(s.hat),title=tr('动物装扮','Animal looks');
+   const sets=[...costumes,active?[0,'恢复人类','Back to human']:[0,'人类','Human']];
+   return '<div class="bCostumes" role="group" aria-label="'+title+'"><div class="bCaption">'+title+'<b>'+tr('保留衣裤鞋','Keep your outfit')+'</b></div>'+
+    sets.map(([id,cn,en])=>{
+      const label=tr(cn,en);
+      const icon='<svg viewBox="0 0 36 36" aria-hidden="true">'+heads[id]+'<g fill="#301f32"><circle cx="12" cy="20" r="1.8"/><circle cx="24" cy="20" r="1.8"/>'+
+        (id?'<path d="M15 24H21L18 27Z"/>':'')+'</g></svg>';
+      return button('costume',id,icon+'<span>'+label+'</span>',id?s.hat===id:!active,'bCostume-'+id,'aria-label="'+label+'" title="'+label+'"')
+    }).join('')+'</div>'
+ }
  let thumbnails=[];
  const mini='<b class="bMini" aria-hidden="true"><i></i></b>';
  function paintMini(){
@@ -32,7 +56,7 @@ function mountCharacter(host,initial,english=false){
        const icon=thumbnails.shift(),b=icon.closest('button');
        const k=b.dataset.pickKey,index=Number(b.dataset.index);
        const raw=k==='template'?identity({...looks[index][1],sex:s.sex}):{...s,[k]:index};
-       if(k==='face')raw.glasses=0;
+       if(k==='face'){raw.glasses=0;if(costume(raw.hat))raw.hat=0}
        if(k==='hair')raw.hat=0;
        const style=BModel.style(raw,{glove:true}),angle=k==='hair'?(index>=5?-1.08:-.59):-.23;
        CharacterView.prefetch(style,angle).then(src=>{
@@ -42,7 +66,9 @@ function mountCharacter(host,initial,english=false){
  }
  const options=key=>{
    const f=fields[key],swatches=f.colors;
-   let html='<div class="bField" data-field-key="'+key+'"><div class="bCaption">'+prop(key,-1)+(swatches?'<b>'+prop(key,s[key])+'</b>':key==='hair'&&s.hat?'<b>'+tr('小图为摘帽效果','Without hats below')+'</b>':'')+'</div>';
+   const unmasked=costume(s.hat)&&(key==='face'||key==='hair');
+   const caption=swatches?prop(key,s[key]):unmasked?tr('小图为摘下头套的效果','Shown without mask'):key==='hair'&&s.hat?tr('小图为摘帽效果','Without hats below'):'';
+   let html='<div class="bField" data-field-key="'+key+'"><div class="bCaption">'+prop(key,-1)+(caption?'<b>'+caption+'</b>':'')+'</div>';
    html+='<div class="'+(swatches?'bSwatches':'bChoices')+'" role="group" aria-label="'+prop(key,-1)+'">';
    for(let i=0;i<f.values.length;i++){
      const label=prop(key,i),color=swatches&&swatches[i];
@@ -65,8 +91,9 @@ function mountCharacter(host,initial,english=false){
    const prev=document.activeElement;
    const focus=prev&&root.contains(prev)?prev.id:'';
    const code=encode(s).join('.');
+   host.dataset.form=costume(s.hat)?'animal':'human';
    root.innerHTML=page?groups[page].filter(k=>k!=='cap'||s.hat).map(options).join(''):
-     options('sex')+'<div class="bCaption">'+tr('快速搭配','Starter looks')+'</div><div class="bPresets">'+looks.map(([name,values],i)=>{
+     quickLooks()+options('sex')+'<div class="bCaption">'+tr('快速搭配','Starter looks')+'</div><div class="bPresets">'+looks.map(([name,values],i)=>{
        const spec=identity(values);
        const mark=code===encode({...spec,sex:s.sex}).join('.');
        const stripes=['coat','pants','shoes'].map(k=>'<i style="background:#'+fields[k].colors[spec[k]].toString(16).padStart(6,'0')+'"></i>').join('');
@@ -89,7 +116,12 @@ function mountCharacter(host,initial,english=false){
     case 'rotate':turn+=i*Math.PI/4;break;
     case 'random':s={...generate(Math.floor(Math.random()*2147483647)),sex:s.sex};break;
     case 'template':s=identity({...looks[i][1],sex:s.sex});break;
-    case 'reset':s=identity(initial);turn=-.38;action=0;zoom=page>0&&page<4;break;
+    case 'reset':s=identity(initial);humanHat=costume(s.hat)?0:s.hat;turn=-.38;action=0;zoom=page>0&&page<4;break;
+    case 'hat':
+    case 'costume':
+      if(!costume(s.hat))humanHat=s.hat;
+      s.hat=k==='costume'&&!i?humanHat:i;
+      break;
     default:if(!Object.hasOwn(fields,k))return;s[k]=i
    }
    redraw()

@@ -35,8 +35,18 @@ function setup(touch){
    Object.assign(vehicle,{x:p.x,y:p.y,z:p.z,a:p.a,sp:0,slip:0,vx:0,vy:0,vz:0,turn:0,spin:0});
    Tyres.reset(vehicle,true);return go(p)
  }
+ function dismount(){
+   if(!vehicle)throw Error('expected to be in the car');
+   if(touch)tap(at('#mobBoard')?.offsetWidth?'#mobBoard':'#interact');
+   else{
+      const action=SceneKeys.label('ride');
+      if(!/^[EFRTG]$/.test(action))throw Error('No available dismount key');
+      key(action)
+   }
+   if(vehicle)throw Error('Failed to leave the car')
+ }
  function street(){
-   if(vehicle)key('F');
+   if(vehicle)dismount();
    for(const [x,z] of [[-169.6,191.8],[-178,200],[-298,274],[-164,184],[-170,149],[-127,260]]){
      go({x,z});
      if(CityLife.stallSite(player))return [x,z]
@@ -78,7 +88,7 @@ function setup(touch){
    if(touch)for(const k of ['down','up'])e.dispatchEvent(new PointerEvent('pointer'+k,{pointerType:'touch',pointerId:13,isPrimary:true,buttons:k==='down'?1:0,clientX:x,clientY:y,bubbles:true,cancelable:true}));
    e.click();return {action:s}
  }
- return {start,go,street,at,key,w,stop,snap,tap,fire,visit,split}
+ return {start,go,street,dismount,at,key,w,stop,snap,tap,fire,visit,split}
 }
 const html=join(out,'game.html'),script=join(out,'actions.txt');
 const src=unpack(build()).replace('function soloWork(id){','window.testShift=()=>workShift;\nfunction soloWork(id){')
@@ -107,7 +117,7 @@ if(['all','delivery'].includes(mode)){
 }
 if(['all','driver'].includes(mode)){
  cmd('qa.go({x:-169.6,z:191.8})');wait(450);open('driver');snap('offersDriver');tap('[data-mn="accept"]',575);snap('pickup');
- cmd('qa.stop()');wait(1240);snap('ride');cmd('qa.stop()');wait(1250);snap('arrive');beat();cmd('qa.key("F")');wait(570)
+ cmd('qa.stop()');wait(1240);snap('ride');cmd('qa.stop()');wait(1250);snap('arrive');beat();cmd('qa.dismount()');wait(570)
 }
 if(['all','boss'].includes(mode)){
  open('boss');snap('hunts');tap('[data-hunt="0"]',500);cmd('qa.go({x:44,z:278,a:Math.PI/2})');wait(1760);snap('creature');cmd('qa.fire()');wait(740);snap('boss');beat()
@@ -138,7 +148,10 @@ if(['all','dev'].includes(mode)){
 // The compact phone collapses the large balance card into the status bar.
 home();tap(touch?'#onQuickCash':app('wallet'));snap('wallet');
 writeFileSync(html,pack(src));writeFileSync(script,a.join('\n'));console.log(out);
-const proc=spawnSync(process.env.SHRJY_QA_HOST,[html,script,touch?'840':'1152',touch?'390':'686',join(out,'profile')],
+// The URL-only QA host rejects local files. Keep the offline build in the file host.
+const fileHost=process.env.SHRJY_HOST||process.env.SHRJY_QA_HOST?.replace(/qaHost\.exe$/i,'previewHost.exe');
+assert(fileHost,'Set SHRJY_HOST to the offline preview host');
+const proc=spawnSync(fileHost,[html,script,touch?'840':'1152',touch?'390':'686',join(out,'profile')],
   {windowsHide:true,encoding:'utf8',cwd:out,timeout:145000,maxBuffer:4000000});
 writeFileSync(join(out,'run.log'),proc.stdout+'\n'+proc.stderr);
 const rows=proc.stdout.split(/\r?\n/).filter(s=>s.startsWith('{')).map(s=>JSON.parse(s)).filter(o=>o.name);

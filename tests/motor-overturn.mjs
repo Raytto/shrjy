@@ -1,11 +1,12 @@
 // SHRJY_FIXTURE=tests/motor-overturn.mjs node tests/online-game.mjs custom [roof]
 // Local seeded street object only. The real WebView2 controls, server,
 // vehicle simulation and street leases handle both trips and recovery.
+import {rideSteps} from './side-parking-online.mjs';
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 
-export default async function({srv,origin,work,auth,launch,wait,snap,until,at,click,key,faults,exit}){
+export default async function({srv,origin,work,auth,launch,wait,snap,until,at,click,faults,exit}){
  assert.equal(new URL(origin).hostname,'127.0.0.1');
  const {ctx}=srv.r,{motor,zone}=ctx.modules;
  const {join:enter,handle,tick}=motor;
@@ -37,16 +38,15 @@ export default async function({srv,origin,work,auth,launch,wait,snap,until,at,cl
        snapshots.push({stamp,t,x:c[1],y:c[2],z:c[3],hp:c[7],fuel:c[8],roll:c[12]})
    }
  };
- const tap=k=>[key(k),'document.body.dispatchEvent(new KeyboardEvent("keyup",{code:"Key'+k+'",key:"'+k.toLowerCase()+'",bubbles:true,cancelable:true}))'];
  const offered=at('#lapOps.rescue:not([hidden]) #lapBack');
  const standing=until('!'+offered);
  const tipped=[until('!!'+offered+'&&'+offered+'.innerText.includes("原地扶正")'),offered+'.innerText',wait(350)];
  const view=[...auth(4).filter(q=>!q.startsWith(':grab ')),wait(1250),snap('ocean-before'),
-   ...tap('F'),...tipped,snap('ocean-on-side'),
-   ...tap('F'),standing,wait(1750),snap('ocean-parked'),
-   ...tap('F'),...tipped,snap('ocean-reboard'),
+   ...rideSteps(until,'驾驶'),...tipped,snap('ocean-on-side'),
+   ...rideSteps(until,'下车'),standing,wait(1750),snap('ocean-parked'),
+   ...rideSteps(until,'驾驶'),...tipped,snap('ocean-reboard'),
    click('#lapBack'),standing,wait(740),snap('ocean-recovered'),
-   ...tap('F'),wait(1700),snap('ocean-upright'),faults,...exit];
+   ...rideSteps(until,'下车'),wait(1700),snap('ocean-upright'),faults,...exit];
  try{
    const log=await launch('motor-overturn',view,1180,700);
    assert(log.includes('原地扶正'));

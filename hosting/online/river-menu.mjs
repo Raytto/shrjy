@@ -2,8 +2,9 @@
 // and field purchases. Angles point across the path, towards the office.
 // x, z, yaw, counter style, neighbourhood menu, price, health.
 export const riverMenu=[
- [-186.81,310.83,-2.728,0,'铁板炒面',10,24],
- [-182.63,308.99,-2.728,1,'肉蛋堡',8,20],
+ // Keep their original slots for existing map pins and delivery jobs.
+ [-184.57,309.84,-2.728,0,'铁板炒面',10,24],
+ [-180.39,308.04,-2.742,1,'肉蛋堡',8,20],
  [-169.07,303.40,-2.760,2,'蛋烘糕',5,12],
  [-163.03,301.11,-2.780,3,'蛋炒饭',10,24],
  [-156.91,298.93,-2.803,4,'云南米线',12,30],

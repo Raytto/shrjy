@@ -4,7 +4,7 @@
  const phoneHint=()=>padActive?'方向键 ←':touchUI?'右下角手机':'P';
  const openHint=()=>padActive?'按 ← 打开手机':touchUI?'轻点右下角手机':'按 P 掏出手机';
  const phoneTime=()=>{
-   const m=floor(inGameTime()*60);
+   const m=Math.floor(inGameTime()*60+1e-9)%1440;
    return String(floor(m/60)%24).padStart(2,'0')+':'+String(m%60).padStart(2,'0')
  };
  function deviceBar(peek=false){
@@ -207,7 +207,6 @@
      change(key,padActive?'←':'P')
    }
    if(gate==='auth'){
-     change($('onWelcomeCount'),String(peers.size+1));
      change($('onWelcomeKeys'),openHint());return
    }
    if(gate!=='phone')return;
@@ -280,11 +279,11 @@
    }
    if(!soloUser()&&(!hosted||!me&&gate!=='auth'&&!guard?.awaitStart))return false;
    let used=false;
-   captureKey({code,target:canvas,preventDefault(){used=true},stopImmediatePropagation(){}});
+   captureKey({code,scenePad:true,target:canvas,preventDefault(){used=true},stopImmediatePropagation(){}});
    return used
  }
  function captureKey(e){
-   if(streetChat.key(e))return;
+   if(streetChat.key(e)||e.isComposing||e.keyCode===229)return;
    const k=e.code,stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
    // Login is shared. A key left to normal movement or furniture interaction
    // by the match must never be captured a second time by the street phone.
@@ -312,6 +311,9 @@
    }
    if(me&&!me.hp&&k!=='Escape'&&k!=='KeyH'){stop();return}
    if(Subway.active())return;
+   // The phone captures G/T before the walking controls see a keydown.
+   // Let the same action that painted the current street prompt go first.
+   if(me&&!e.scenePad&&typeof SceneKeys!=='undefined'&&SceneKeys.key(e)){stop();return}
    if(me&&(ActivityNet.key?.(e)||MotorNet.key?.(e))){stop();return}
    if(gate==='phone'){
      if(typeof PhoneTower!=='undefined'&&PhoneTower.key(e)){stop();return}

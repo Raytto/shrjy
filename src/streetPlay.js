@@ -15,6 +15,6 @@ const StreetPlay=(()=>{
  /* @include gameplay/street-play/pets.js */
  if(typeof DanceHall!=='undefined')DanceHall.wire(register,onReady);
  if(typeof Tennis!=='undefined')Tennis.badminton?.wire(register,onReady);
- return {reset,tick,draw,paint,active,down,up,tap,key,cancel,site,held,reserved,hands,pose,forPeople,
+ return {reset,tick,draw,paint,active,down,up,tap,key,sceneKeys,nativeAction,nativeStop,cancel,site,held,reserved,hands,pose,forPeople,
    inspect:()=>({sites,selected:current?.q,offer:current?.offer})}
 })();

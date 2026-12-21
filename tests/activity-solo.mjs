@@ -1,6 +1,7 @@
 // SHRJY_REAL_WAIT=1 SHRJY_FIXTURE=tests/activity-solo.mjs node tests/online-game.mjs custom
 // Real WebView inputs, including the original seat, and a second player
 // following the occupied track. Only the owned garage and spawn are fixtures.
+import {rideSteps} from './side-parking-online.mjs';
 import assert from 'node:assert/strict';
 import tracks from '../hosting/online/race-tracks.mjs';
 import {raceLimits} from '../hosting/online/activity-pace.mjs';
@@ -62,7 +63,7 @@ export default async function solo({srv,work,auth,launch,wait,snap,until,at,clic
  const play='('+driveKart.toString().replace(/\r?\n/g,' ')+')(13.5,'+tracks.kart.length+')';
  try{
     const owner=[...auth(1),wait(460),...tap('P'),...hit('[data-app="garage"]'),...mn('inspect'),...mn('order'),
-       wait(860),...tap('F'),until(at('#mn-dash')+'.innerText.includes("驾驶")'),
+       wait(860),...rideSteps(until,'驾驶'),until(at('#mn-dash')+'.innerText.includes("驾驶")'),
        wait(400),cam,key('X').replace('keydown','keyup'),until(riders+'.some(e=>e.dataset.side==="self")'),snap('car-name'),
        ...tap('U'),until(at(op('single'))),centered,wait(420),snap('modes'),...press('single'),snap('solo-list'),...press('trackkart'),...press('lap1'),
        ...press('own'),until(at(op('own'))+'.classList.contains("active")'),sheet,snap('seated'),...press('create'),start,

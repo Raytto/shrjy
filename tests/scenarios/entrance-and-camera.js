@@ -23,6 +23,14 @@
           'Blocked or misrouted door ' + [sign,dx,player.x,player.z]);
       }
     }
+    // Walking the route advances controlHero without a camera pass.
+    // Present the live action to the player before dispatching an input.
+    const station=()=>{
+      closestActors();draw();
+      const key=SceneKeys.label('main','E');
+      expect(/^[EFRTG]$/.test(key),'No visible station key '+nearestStop()?.title);
+      tap('Key'+key)
+    };
     const snack = parkStops.find(p => p.kind === 'snack' && p.title.includes('D4'));
     expect(liveStop(snack) && !civicSigns[536], 'D4 snack shelf must work without its former sign');
     stand(snack.px, floorAt(snack.px,.25,snack.pz), snack.pz, atan2(snack.x-snack.px,snack.pz-snack.z));
@@ -30,10 +38,10 @@
     guard.ward = guard.maxWard - 10;
     closestActors();
     expect(nearestStop() === snack, 'Snack shelf must be reachable');
-    tap('KeyE');
+    station();
     expect(guard.hp === guard.maxHP - 7 && guard.ward === guard.maxWard - 2 &&
       guard.pocketSnack === 1 && stationCD(snack) > 0, 'D4 snack pickup, healing and cooldown');
-    tap('KeyE');
+    draw();tap('KeyE');
     expect(guard.hp === guard.maxHP - 7, 'Extra pickup during restock');
     // Walk both wings from the centre of the gallery. The return flight
     // on each stair is offset in X and has to clear the 2F floor opening.
@@ -63,9 +71,9 @@
         player.a=0;player.p=-.14;cool=0;viewCamera(.18);
         const treadmill=nearestStop();
         expect(treadmill?.kind==='tread','Interior walk to D4 staff gym');
-        tap('KeyE');stepGame(.12);
+        station();stepGame(.12);
         expect(player.stool?.p===treadmill,'Staff gym inaccessible');
-        tap('KeyE');expect(!player.stool,'Dismount treadmill');
+        station();expect(!player.stool,'Dismount treadmill');
       }
       stand(b.x-20.9,.038,b.z-.18,side===1?PI:0);
       if(side>0){
@@ -74,7 +82,7 @@
       go(-20.9,side>0?8.658:8.08,0);go(-20.9,14.576);go(-18.51,14.576);go(-18.51,8.079,1);
       go(-15.765,8.079,1);go(-15.765,17.011,1);go(-19.7,17.011,1);
       go(-19.7,20.568,1);
-      player.a=side>0?PI:0;closestActors();tap('KeyE');
+      player.a=side>0?PI:0;station();
       click([...$('sheet').querySelectorAll('[data-elev]')].find(e=>e.querySelector('b')?.textContent==='1F'));
       expect(!gate && player.y<.15 && abs(player.z-b.z)>19,'D4 lift did not return to the lobby');
     }

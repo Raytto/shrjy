@@ -165,15 +165,15 @@ function courtLaunch(q){
 function arcPoint(b,t){
  return V(b.x+b.vx*t,b.y+(b.vy-.5*b.g*t)*t,b.z+b.vz*t)
 }
-function courtKey(mobile=false){
- if(shootout){if(!mobile)chargeBall('KeyE');return true}
+function courtKey(mobile=false,source='KeyE'){
+ if(shootout){if(!mobile)chargeBall(source);return true}
  if(Tennis.open())return true;
  if(typeof RiverSport!=='undefined'&&RiverSport.serve())return true;
  if(typeof nearPitchBall==='function'&&nearPitchBall())return shootFootball();
  const c=activeCourt(.47);if(!c)return false;
  shootout={c,clock:0,age:0,tries:0,hits:0,score:0,chain:0,report:'',msg:0,b:null,hold:''};
  hoopFace(c);sfx('chime',.49);handFire=false;fireKey=false;
- if(!mobile&&!padActive)chargeBall('KeyE');
+ if(!mobile&&!padActive)chargeBall(source);
  return true
 }
 function chargeBall(source){
@@ -301,11 +301,12 @@ function ringFloorCross(c){
  InteractFX.ball(c)
 }
 function courtHint(){
- if(Tennis.near())return window.parkLanguage.en?(touchUI?'Tap Tennis':'E  Play tennis'):(touchUI?'点网球':'按 E 打网球');
+ const key=typeof SceneKeys==='undefined'?'E':SceneKeys.label('main','E');
+ if(Tennis.near())return window.parkLanguage.en?(touchUI?'Tap Tennis':key+'  Play tennis'):(touchUI?'点网球':'按 '+key+' 打网球');
  if(typeof RiverSport!=='undefined'&&RiverSport.near())return RiverSport.hint();
- if(typeof nearPitchBall==='function'&&nearPitchBall())return touchUI?'瞄准球门　点射门':'瞄准球门　E 射门，抬头挑射';
+ if(typeof nearPitchBall==='function'&&nearPitchBall())return touchUI?'瞄准球门　点射门':'瞄准球门　'+key+' 射门，抬头挑射';
  if(shootout)return touchUI?'拖动瞄准 · 长按投篮后松手':'移动鼠标瞄准 · 换工具或离场结束';
- return activeCourt(.47)?(touchUI?'点开球':'按 E 开球')+'　五球挑战':''
+ return activeCourt(.47)?(touchUI?'点开球':'按 '+key+' 开球')+'　五球挑战':''
 }
 function courtHud(){
  if(typeof RiverSport!=='undefined')RiverSport.hud();

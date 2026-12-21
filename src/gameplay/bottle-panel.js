@@ -91,14 +91,15 @@ const FlipPanel=(()=>{
    if(!alternate){
      alternate=document.createElement('button');alternate.id='flipExtra';
      alternate.type='button';
-     alternate.innerHTML='<kbd>Shift + E</kbd><span></span>';
+     alternate.innerHTML='<kbd></kbd><span></span>';
      alternate.onclick=()=>extra();
      document.body.append(alternate)
    }
    alternate.hidden=false;
-   alternate.firstElementChild.hidden=touchUI&&!padActive;
-   write(alternate.firstElementChild,padActive?'L3 + →':'Shift + E');
-   write(alternate.lastElementChild,p.kind==='empty'?lang('扔空瓶','Flip empty bottle'):lang('扔瓶子','Flip bottle'))
+   const key=padActive?'L3 + →':touchUI?'':typeof SceneKeys==='undefined'?'F':SceneKeys.label('flip-extra','F');
+   alternate.firstElementChild.hidden=!key;
+   write(alternate.firstElementChild,key);
+   write(alternate.lastElementChild,extraLabel(p))
  }
  return {markup,paint,bind,offer}
 })();

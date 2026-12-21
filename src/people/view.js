@@ -12,7 +12,7 @@ const CharacterView=(()=>{
    const pelvis=origin(offset,h*scale,0,angle,walk?.075:0,scale);
    const upper=frame(pelvis,0,5*Math.sin(time*2.67),0,.012*Math.cos(time*2),0,step*.076);
    const skull=frame(upper,0,695,0,walk?-.065:0,wave?.056:0,wave?.13*Math.sin(time*3):0);
-   art.torso(s,upper,pelvis);
+   art.torso(s,upper,pelvis,0,false,time);
    if(s.bag)art.backpack(s,upper);
    art.head(s,skull,time,{expression:wave?'wave':'',offset:.43,helmet:!!s.helmet});
    if(s.band&&!s.helmet)art.put(skull)(0,159,6,497,73,499,s.coat);
@@ -62,9 +62,18 @@ const CharacterView=(()=>{
      for(const m of meshes)if(m.count){
        m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true
      }
-     const ratio=width/height,distance=Math.max(zoom?1.93:4.1,(zoom?1.66:action==='wave'?3.16:2.4)/ratio);
-     cam.aspect=ratio;cam.position.set(0,zoom?1.63:1.36,distance);
-     cam.lookAt(0,zoom?1.445:1,0);cam.updateProjectionMatrix();
+     const ratio=width/height;
+     // Include the animated ears and tail without shrinking human portraits.
+     // A narrow fitting canvas can be limited by the spread of a waving arm.
+     const mask=s.hat>=4&&s.hat<=6&&!s.helmet&&!s.band;
+     let aim=zoom?1.445:1,distance=Math.max(zoom?1.93:4.1,(zoom?1.66:action==='wave'?3.16:2.4)/ratio);
+     if(mask){
+       const ears=s.hat===5?.18:s.hat===4?.1:0;
+       aim=(zoom?1.49:.975)+ears*.5;
+       distance=Math.max((zoom?1.98:4.35)+ears*2,(zoom?1.72:action==='wave'?3.64:2.55)/ratio)
+     }
+     cam.aspect=ratio;cam.position.set(0,aim+(zoom?.185:.36),distance);
+     cam.lookAt(0,aim,0);cam.updateProjectionMatrix();
      renderer.render(scene,cam);
      return canvas
    }

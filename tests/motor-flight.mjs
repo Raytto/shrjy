@@ -1,5 +1,6 @@
 // SHRJY_FIXTURE=tests/motor-flight.mjs node tests/online-game.mjs custom
 // The real client submits every order and movement. Only the local balance is seeded.
+import {rideSteps} from './side-parking-online.mjs';
 import assert from 'node:assert/strict';
 import {byStyle} from '../hosting/online/motor-market.mjs';
 export default async function({srv,auth,launch,wait,snap,until,at,click,key,faults,exit}){
@@ -29,19 +30,19 @@ export default async function({srv,auth,launch,wait,snap,until,at,click,key,faul
  const press=k=>[key(k),event(false,'Key'+k,k.toLowerCase())];
  const garage=[...press('P'),until(at('[data-app="garage"]')),click('[data-app="garage"]')];
  const panel=at('#onContent'),hud=at('#mn-dash');
- const approach=[until('!'+hud+'.hidden&&/走近|F · 登机|F · 骑乘/.test('+hud+'.innerText)'),
+ const approach=[until('!'+hud+'.hidden&&/走近|[EFRTG] (登机|骑乘)/.test('+hud+'.innerText)'),
    hud+'.innerText.includes("走近")&&'+key('W'),
-   until('/F · 登机|F · 骑乘/.test('+hud+'.innerText)'),event(false,'KeyW','w')];
+   until('/[EFRTG] (登机|骑乘)/.test('+hud+'.innerText)'),event(false,'KeyW','w')];
  const bought=style=>[click('[data-mn="inspect"][data-ref="'+style+'"]'),wait(180),snap('inspect'+style),click('[data-mn="order"]'),wait(740),faults];
  const script=[...auth(5)];
  for(const style of list){
    script.push(...garage,click('[data-mn="shop"]'),click('[data-mn="pick"][data-ref="5"]'),wait(240),
      snap('purchase'+style),...bought(style),snap('ready'+style),
-     'document.querySelector(".mn-issue")?.innerText||"ordered"',...approach,...press('F'),
+     'document.querySelector(".mn-issue")?.innerText||"ordered"',...approach,...rideSteps(until,style===34?'骑乘':'登机'),
      until('!'+hud+'.hidden&&'+hud+'.innerText.includes("升降")'),
      event(true,'Space',' '),wait(1750),event(false,'Space',' '),
      key('W'),wait(style===34?170:290),event(false,'KeyW','w'),wait(230),snap('flying'+style),
-     ...press('F'),wait(2850),snap('descending'+style),hud+'.innerText',
+     ...rideSteps(until,style===34?'落地':'降落'),wait(2850),snap('descending'+style),hud+'.innerText',
      until(hud+'.hidden||(!'+hud+'.innerText.includes("升降")&&!'+hud+'.innerText.includes("自动降落"))'),
      wait(430),snap('landed'+style),faults)
  }

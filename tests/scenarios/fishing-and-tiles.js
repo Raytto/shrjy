@@ -13,6 +13,18 @@
     expect(!$('fishResult').hidden,'Successful reel using the HUD');
   }
 
+  // A newly placed table and the bank beneath it occupy the same spot but
+  // are different actions. Paint the new target before pressing its key.
+  function useFishingStop(table=null){
+    draw();
+    const stop=nearestStop();
+    expect(table?stop?.o===table:stop?.kind==='fish','Wrong bank or table at interaction');
+    if(touchUI)return click(point($('mobTalk')).el);
+    const key=SceneKeys.label('main');
+    expect(/^[EFRTG]$/.test(key)&&SceneKeys.projects('stop',stop),'Missing shortcut for '+stop.kind);
+    tap('Key'+key)
+  }
+
   function tableRound() {
     const g=guard, wallet=Mahjong.money(g), find=k=>document.querySelector('[data-ma="'+k+'"]');
     function act(k){
@@ -75,8 +87,10 @@
     act('leave');
     expect(!gate&&!paused&&!Mahjong.info()&&g.teaChips===wallet+end.delta+second.delta&&
       !document.querySelector('.teaBank')&&!document.body.classList.contains('playingTiles'),'Release table controls');
-    cool=0;draw();
-    if(touchUI)click(point($('mobTalk')).el);else tap('KeyE');
+    cool=0;
+    const placed=Angling.near()?.o;
+    expect(placed&&!placed.houseTable,'Return to placed table before retrieval');
+    useFishingStop(placed);
     act('retrieve');
     expect(!gate&&g.mahjong===1&&Angling.near()?.kind!=='table','Retrieve after play');
     draw();
@@ -97,7 +111,7 @@
     const button = pressed => window.dispatchEvent(new KeyboardEvent(pressed?'keydown':'keyup',{code:'Space',bubbles:true,cancelable:true}));
     // Read only the public HUD. Simulate a real hold/release based on bar speed.
     const reel=()=>reelByHud(button);
-    cool=0; draw(); tap('KeyE');
+    cool=0; useFishingStop();
     expect(gate==='angling' && $('fishHold'),'Start fishing');
     reel();
     expect($('fishTitle').textContent==='恭喜获得麻将桌' && g.mahjong===1 &&
@@ -107,10 +121,10 @@
     cool=0; placeLatch=false; placeItem(placementRay(g));
     expect(g.mahjong===0 && Angling.near()?.kind==='table','Place on bridge');
     const placed=Angling.near().o, at={x:player.x,y:player.y,z:player.z,a:player.a};
-    cool=0; tap('KeyE');
+    cool=0; useFishingStop(placed);
     expect(gate==='mahjong'&&!!document.querySelector('[data-ma="go"]'),'Sit at the placed table');
     const seats=tableRound();
-    stand(-242,.05,340,PI); g.hp=40; cool=0; draw(); tap('KeyE');
+    stand(-242,.05,340,PI); g.hp=40; cool=0; useFishingStop();
     expect(gate==='angling','Bank after bridge');
     reel();
     expect(g.hp>40 && g.creel.size===2,'Distinct catch restores health');

@@ -10,10 +10,11 @@ const prizes=[500,300,100],entry=20,rental=100,limit=180000;
 // One deadline per occupied heat. Changing the line-up cannot renew it.
 // Use the last accepted street position, never coordinates in a sign-up.
 const matchWindow=10000,waitBonus=60000;
-// Legacy builds auto-enrol on approach and cannot load either Ring grid.
-// Their seven-track catalogue must not contain the shared registration zone.
+// Legacy builds auto-enrol on approach. Only clients with the matching
+// geometry should discover the Ring grids and the separate D4 kart circuit.
 const ringCourses=clubs.filter(q=>q.id==='ringse'||q.id==='ringsw');
-const legacyClubs=clubs.filter(q=>!ringCourses.includes(q));
+const kartCourses=clubs.filter(q=>q.id==='legou');
+const legacyClubs=clubs.filter(q=>!ringCourses.includes(q)&&!kartCourses.includes(q));
 const nearby=(p,c,margin=0)=>c.zones.some(([x,y,z,r])=>
   Math.abs(p.y-y)<3.5&&Math.hypot(p.x-x,p.z-z)<r+margin);
 // Only a server-validated vehicle selection may set the rental component.
@@ -419,7 +420,7 @@ export default function create(ctx){
  function join(p){
    ward.sync(p);
    if(!participating.has(p.id))receipt(p,null,true);
-   ctx.send(p,{t:'activity.clubs',clubs:legacyClubs,ringCourses,regattas,prizes,entry,rental,matchWindow,waitBonus});sendList(p)
+   ctx.send(p,{t:'activity.clubs',clubs:legacyClubs,ringCourses,kartCourses,regattas,prizes,entry,rental,matchWindow,waitBonus});sendList(p)
  }
  function resume(p){
    // A hand can end within the reconnect grace period. The ledger has

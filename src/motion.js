@@ -221,7 +221,7 @@ function kickSafeStep(o,dx,dz){
 // Keyboard movement is hold-to-run. Touch scales the full pace by stick deflection.
 const footRun=(keys,stick)=>padActive?Controller.drive.sprint:
  !!(stick.x||stick.y||keys.has('ShiftLeft')||keys.has('ShiftRight'));
-const footPace=running=>running?5.68:1.8;
+const footPace=running=>running?8.52:1.8;
 // One cycle drives propulsion, breathing, arm recovery and the camera.
 // The collision reference remains 79 cm below water at the surface.
 const SwimMotion=(()=>{
@@ -393,6 +393,12 @@ function controlHero(t){
  if((x||z)&&o.ground&&typeof ParkSlides!=='undefined'&&ParkSlides.walk(o,beforeX,beforeZ))return;
  if((x||z)&&o.ground&&!o.swim&&!o.stool)Subway.walk(beforeX,beforeZ);
 }
+// A driver standing on the pier can use a kart. A swimmer underneath it
+// cannot enter through the deck, even when the vertical gap is small.
+function acrossKartDeck(c,who=player){
+ if(c.rig||typeof Circuits==='undefined'||!Circuits.onLegou?.(c.x,c.y,c.z))return false;
+ return !!who.swim||overWater(who.x,who.z)&&!Circuits.onLegou(who.x,who.y,who.z)
+}
 function closestActors(){
  const who=vehicle||player;neighbor=null;nearCar=null;
  const street=!vehicle&&Online.active&&!Online.arena;
@@ -400,7 +406,7 @@ function closestActors(){
  const rideRank=c=>{
     if(c.rig&&c.motorId&&c.motorOwner!==Online.me?.id)return;
     if(c.dead||abs(c.y-who.y)>3.35||c===vehicle)return;
-    const d=blip(who,c);if(d>(c.rig?7.52:6.66))return;
+    const d=blip(who,c);if(d>(c.rig?7.52:6.66)||typeof acrossKartDeck==='function'&&acrossKartDeck(c,who))return;
     const front=((c.x-who.x)*sin(who.a)-(c.z-who.z)*cos(who.a))/max(.4,d);
     const rank=d-(c.wyrm?7.62:0)-front*3.62-(sim-c.lastOut<1.44&&d<3.34?4.36:0)-(c===guard?.newRide&&guard?.rideHold>0?2.94:0)-(c.rig?.92:0);
     if(rank>=md)return;
@@ -436,7 +442,7 @@ function eject(c,n,side){
  n.y=max(c.y+.132,floorAt(n.x,c.y,n.z));
  n.a=c.a;n.vx=0;n.vz=0;n.vy=1.45;
 }
-// The world prompt, touch control and keyboard hint all describe the F action.
+// The world prompt, touch control and keyboard hint all describe the same boarding target.
 function boardingTarget(){
  return !vehicle&&!player.stool&&Online.active&&!Online.arena?MotorNet.candidateRide():nearCar
 }
@@ -466,13 +472,13 @@ function board(target=null){
    player.p=-.074;driveCam=0;restorePerspective(null);player.fly=false;sfx('door');
    const localCab=!!c.motorRemote&&!c.motorId;
    if(localCab)MotorNet.curb.leave(c);
-   toast(c.motorId||localCab?'已下车':touchUI?'已下车 · 点上车继续驾驶':'已下车 · F 可再次上车');
+   toast(c.motorId||localCab?'已下车':touchUI?'已下车 · 点上车继续驾驶':'已下车 · 靠近后按提示上车');
    return;
  }
  closestActors();
  const c=target||nearCar;
- if(!c){if(neighbor)greet();else toast(touchUI?'靠近车辆后点上车':'靠近车辆后按 F 接管驾驶');return}
- if(c.dead||blip(c,player)>(c.rig?7.6:6.71))return;
+ if(!c){if(neighbor)greet();else toast(touchUI?'靠近车辆后点上车':'靠近车辆后按提示接管驾驶');return}
+ if(c.dead||blip(c,player)>(c.rig?7.6:6.71)||acrossKartDeck(c))return;
  if(c.jinjiang)return JinjiangBoats.board(c);
  if(c.rig)return takeParked(c);
  if(c.driver&&MotorNet.curb.eligible(c))return MotorNet.curb.boardCar(c);
@@ -491,9 +497,9 @@ function enterRoadVehicle(c,taken,tour=false,showHint=true){
  if(!showHint)return;
  if(c.style===11)return toast(window.parkLanguage?.en?'Release pedals and steer to pivot':touchUI?
    '松开踏板 · 左右滑动方向盘原地转向':padActive?'松开踏板 · 左右推摇杆原地转向':
-   '松开油门和刹车 · A / D 原地转向 · F 下车',3);
+   '松开油门和刹车 · A / D 原地转向 · 按提示下车',3);
  if(guard&&!touchUI&&!c.rig)
-   toast(c.style>=15?carNames[c.style]+' · W / ↑ 加速 · F 下车':(followBack?'跟车视角 · 按 X 进车内':'已进入车内 · 按 X 切到车外')+' · F 下车',3);
+   toast(c.style>=15?carNames[c.style]+' · W / ↑ 加速 · 按提示下车':(followBack?'跟车视角 · 按 X 进车内':'已进入车内 · 按 X 切到车外')+' · 按提示下车',3);
  else toast(carNames[c.style]+(c.style===15?' · 向前加速':touchUI?' · 点右上角按钮切换视角':' · 按 X 切换车内和车外视角'),3);
 }
 function greet(){
@@ -512,13 +518,13 @@ function greet(){
     CityLife.hornHeard?.(p,c);
     if(p.walkId)WalkNet.scare(p,p.x-c.x,p.z-c.z);else p.panic=1.95
   }}
-  if(c.passenger)toast(NeighTalk.nickname(c.passenger)+' · '+(c.trip>=12?'按 E 下车送达':'再行驶 '+ceil(12-c.trip)+' 米'));
+  if(c.passenger)toast(NeighTalk.nickname(c.passenger)+' · '+(c.trip>=12?'按提示下车送达':'再行驶 '+ceil(12-c.trip)+' 米'));
   return;
  }
  if(Online.active&&!buddy&&neighbor&&!CityLife.hello(neighbor))return;
  player.wave=waveTime=1.3;sfx('click');
  if(buddy){buddy.wave=1.84;buddy.wait=1.45;buddy.follow=false;toast(NeighTalk.nickname(buddy)+' 和你挥手道别');buddy=null;return}
- if(!neighbor){toast(guard?'靠近行人后按 E 打招呼':'靠近行人后按 G 打招呼');return}
+ if(!neighbor){toast(guard?'靠近行人后按提示打招呼':'靠近行人后按 G 打招呼');return}
  if(Online.active){
    if(neighbor.walkId)WalkNet.wave(neighbor);else neighbor.wave=1.6;
    return
@@ -537,19 +543,20 @@ function bop(target=null){
  if(guard){
    const o=camera.position,v=camera.getWorldDirection(V()),d=modeCam?o.distanceTo(V(player.x,player.y+1.727,player.z)):0;
    const r=scanRay(o,v,3.82+d,false),h=hitRay(o,v,r.d,.42)[0];
-   if(SchoolGuard.target(h?.n||r.o,h?.p||r.p))return;
    if(RaceProtection.flash(RaceProtection.hit(o,v,min(r.d,h?.d??Infinity),.04)))return;
    if(Online.active&&!Online.arena){
      const rival=FieldNet.peerHit(o,v,min(r.d,h?.d??Infinity),.31,r.o);
      if(Online.boards?.punch(o,v,min(r.d,h?.d??Infinity,rival?.d??Infinity)))return;
      const p=rival&&Online.peers.get(rival.id);
      if(p&&!p.ride&&blip(p,player)<=3.25&&abs(p.y-player.y)<1.86){
+       if(SchoolGuard.intercept(player,rival.p,p))return;
        if(Online.send({t:'field.punch',rival:p.id,x:p.x,y:p.y+1,z:p.z})){
          sfx('bonk');ring(rival.p,1.1,0xffdfac,.19)
        }
        return
      }
    }
+   if(h&&SchoolGuard.intercept(player,h.p,h.n))return;
    if(h?.n?.net){Online.send({t:'field.punch',id:h.n.id});sfx('bonk');ring(h.p,1.4,0xffc368,.22);return}
    if(h){wound(h.n,21+guard.level*3,'fist',false,h.p);h.n.kx=sin(player.a)*8;h.n.kz=-cos(player.a)*8;sfx('bonk');ring(h.p,1.4,0xffc368,.22);return}
  }
@@ -563,7 +570,7 @@ function bop(target=null){
   }
  }
  if(n&&!n.seated&&blip(n,player)<5.96){
-  if(RaceProtection.flash(RaceProtection.line(player,n))||SchoolGuard.target(n))return;
+  if(RaceProtection.flash(RaceProtection.line(player,n))||SchoolGuard.intercept(player,n,n))return;
   if(!Online.active&&player.speed<.1&&!inputX()&&!inputY()&&blip(n,player)>3.19){
     let dx=n.x-player.x,dz=n.z-player.z,k=1-2.61/max(.01,hypot(dx,dz));
     if(!obAt(player.x+dx*k,player.y,player.z+dz*k)&&!obAt(player.x+dx*k*.5,player.y,player.z+dz*k*.5)){cross(player,dx*k,dz*k);player.a=atan2(dx,-dz);player.p=-.109}
@@ -581,7 +588,7 @@ function bop(target=null){
  }
  if(n&&blip(n,player)>=5.96){toast('再靠近一些');return}
  const ray=scanRay(camera.position,camera.getWorldDirection(V()),3.68+(modeCam?camera.position.distanceTo(V(player.x,player.y+1.727,player.z)):0));
- if(SchoolGuard.target(ray.o,ray.p))return;
+ if(SchoolGuard.intercept(player,ray.p,ray.o))return;
  if(ray.o?.draw){let num=meleeStrain(ray.p);if(num){sfx('bonk');award(55,'徒手拆除')}}
  else if(ray.o?.type==='car'){ray.o.vx+=sin(player.a)*4;ray.o.vz-=cos(player.a)*4;sfx('bonk')}
 }

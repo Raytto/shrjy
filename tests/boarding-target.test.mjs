@@ -20,7 +20,7 @@ const game=new Script([
  part('online/motor-cars.js','function candidateRide()','function exit(c)'),
  part('online/motor-phone.js','function offerDriver(c)','function confirmSkip('),
  part('online/motor-travel.js','function dashboard(at)','function init()'),
- part('fleet.js','function rideKey()','function rideReady()'),
+ part('fleet.js','function rideKey(','function rideReady()'),
  'function refreshTouch(){',
  part('view.js','const street=touchUI&&Online.active','const swimming=!vehicle'),
  '}'

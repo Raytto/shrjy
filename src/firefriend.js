@@ -6,7 +6,7 @@ const Firefriend=(()=>{
     const has=ready(g),active=vehicle?.wyrm;
     const can=has&&!active;
     return '<button class="ride skyPact" data-go="ride4" '+(can?'':'disabled')+'><div class="rideIcon"><svg viewBox="0 0 32 32"><use href="#i-wave"/></svg></div><div><b>5　'+name+'</b><p>'+
-      (has?(padActive?'召唤到身边 · Y 骑乘 · 按住 RT 喷火':touchUI?'召唤后靠近骑乘 · 按住攻击喷火':'召唤到身边 · F 骑乘 · 按住左键喷火'):'爽打模式开启作弊后可召唤')+
+      (has?(padActive?'召唤到身边 · Y 骑乘 · 按住 RT 喷火':touchUI?'召唤后靠近骑乘 · 按住攻击喷火':'召唤到身边 · 靠近骑乘 · 按住左键喷火'):'爽打模式开启作弊后可召唤')+
       '</p></div><span>'+(active?'骑乘中':has?'召唤 →':'未解锁')+'</span></button>'
  }
  function bestSpot(){
@@ -68,7 +68,7 @@ const Firefriend=(()=>{
    for(let j=0;j<19;j++){let q=TAU*j/19;spark(V(x+cos(q)*1.94,y+.27,z+sin(q)*1.94),3.54,ruby)}
    tone(82,41,.88,.132,'triangle');hiss(712,155,.47,.28);
    [330,494,659].forEach((v,i)=>tone(v,v*1.007,.43,.055,'sine',i*.139));
-   toast(touchUI?'烬羽已回应 · 点骑乘':'烬羽已回应 · 靠近按 F 骑乘',2.81);syncUI()
+   toast(touchUI?'烬羽已回应 · 点骑乘':'烬羽已回应 · 靠近后按提示骑乘',2.81);syncUI()
  }
  function mount(c){
    c.a=c.initial??c.a;c.initial=null;c.airMix=0;c.body.flight=null;c.riseStart=sim;until=0;guard.rideHold=0;guard.newRide=null;
@@ -185,11 +185,16 @@ const Firefriend=(()=>{
       c.roar=sim+.267;hiss(1594,206,.401,.29);tone(98,42,.33,.106,'triangle');StreetRelations.report(g,true)
    }
    const struck=!!(front||block.o);
-   if(!struck||SchoolGuard.target(front?.n||block.o,p))return;
+   const edge=SchoolGuard.intercept(src,p,front?.n||block.o,c);
+   if(edge){
+     c.end=edge.p;c.fireBlocked=true;
+     trace(edge.from,edge.p,0xff8627,.135,.042);return
+   }
+   if(!struck)return;
    const r=4.35+sin(sim*8.12)*.32;
    let caught=0;
    for(const m of monsters){
-     if(m.dead||m.spawn>.24)continue;
+     if(m.dead||m.spawn>.24||SchoolGuard.target(m))continue;
      const q=enemyCenter(m),d=max(0,p.distanceTo(q)-m.radius);
      if(d<r||m===front?.n){
         wound(m,round((168+g.level*4.7)*(1-.38*clamp(d/r))),'dragonFire',false,p);caught++
@@ -244,7 +249,7 @@ const Firefriend=(()=>{
    if(vehicle)return;
    const c=parkedRigs.find(c=>c.wyrm&&!c.dead&&(!c.motorId||c.motorOwner===Online.me?.id));
    if(!c||blip(player,c)>71)return;
-   const p=projected(c.x,c.y+DragonArt.groundSize,c.z),txt=c===nearCar?(touchUI?'骑乘 · 烬羽':'F 骑乘 · 烬羽'):'烬羽　'+round(blip(player,c))+' m';
+   const p=projected(c.x,c.y+DragonArt.groundSize,c.z),txt=c===nearCar?(touchUI?'骑乘 · 烬羽':(typeof SceneKeys==='undefined'?'F':SceneKeys.label('ride','F'))+' 骑乘 · 烬羽'):'烬羽　'+round(blip(player,c))+' m';
    if(p.in&&p.y>58)worldText(txt,clamp(p.x,85,W-85),p.y,'#ffdb72',15);
    else offPin(c,player,'#ffb54a',.89,txt)
  }

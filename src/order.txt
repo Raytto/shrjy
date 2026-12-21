@@ -4,6 +4,7 @@ cdterrain
 roadreal
 core
 schoolSafety
+sceneKeys
 surface
 city
 fixtures

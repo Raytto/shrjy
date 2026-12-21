@@ -21,14 +21,25 @@ export default async function({srv,work,auth,launch,wait,snap,until,at,click,key
    click('.sms-close'),wait(230),peek,...open,
    peek,snap('unread'),click('[data-thread]'),wait(400),sheet,snap('thread'),
    click('#iosLink'),until(at('#atlasCanvas')),wait(750),snap('map'),click('#atlasClose'),...idle,
-   ...rejoin,...open,peek,snap('persisted'),key('P'),...idle,
+   ...rejoin,...open,peek,snap('persisted'),
+   // Browsing an undelivered event must neither mark a message read nor claim a second race invite.
+   click('.sms-catalog'),until(at('[data-thread="legou"]')),
+   '({catalog:[...document.querySelectorAll("[data-thread]")].map(b=>b.dataset.thread),club:document.querySelector("[data-thread=legou]").textContent})',
+   click('[data-thread="legou"]'),until(at('#iosLink[data-link="legou"]')),wait(300),snap('legou-thread'),
+   click('#iosLink'),until(at('#mapRaceSignup[data-race-signup="legou"]')),wait(500),snap('legou-map'),
+   '({clubMarker:document.getElementById("mapRaceSignup").dataset.raceSignup})',click('#atlasClose'),...idle,
    ...bubble,snap('second'),click('.sms-read'),until(at('#iosLink')),wait(350),sheet,snap('link'),
    '({link:document.getElementById("iosLink").dataset.link})',key('P'),...idle,wait(500),peek,
    ...rejoin,':viewport 844 390',...bubble,snap('small'),click('.sms-open'),until(at('#iosLink')),wait(430),
    '({link:document.getElementById("iosLink").dataset.link})',key('P'),...idle,peek,faults,...exit
  ],1440,810);
- const rows=log.split(/\r?\n/).filter(s=>s.startsWith('{')).map(s=>JSON.parse(s)).filter(s=>'stamp' in s||s.link);
- writeFileSync(join(work,'messages.json'),JSON.stringify({events,rows},null,2));
+ const notes=log.split(/\r?\n/).filter(s=>s.startsWith('{')).map(s=>JSON.parse(s));
+ const rows=notes.filter(s=>'stamp' in s||s.link);
+ const directory=notes.find(s=>s.catalog),marker=notes.find(s=>s.clubMarker);
+ writeFileSync(join(work,'messages.json'),JSON.stringify({events,rows,directory,marker},null,2));
+ assert.equal(directory.catalog.length,39);assert.equal(new Set(directory.catalog).size,39);
+ for(const [i,id] of [[0,'kart'],[8,'rush'],[37,'regatta'],[38,'legou']])assert.equal(directory.catalog[i],id);
+ assert.match(directory.club,/乐狗卡丁车场/);assert.equal(marker.clubMarker,'legou');
  const [empty,early,first,later,hidden,resume,off,unread,back,second,link,read,third,thirdLink,done]=rows;
  assert.deepEqual(empty.threads,[]);assert(!early.text&&!hidden.text&&!off.text&&!read.text&&!done.text);
  assert.deepEqual(unread.threads,['rush']);assert.equal(unread.unread,1);
@@ -41,8 +52,9 @@ export default async function({srv,work,auth,launch,wait,snap,until,at,click,key
    assert(channel(s.blue)[2]>channel(s.blue)[0]&&channel(s.red)[0]>channel(s.red)[2])
  }
  const got=events.filter(s=>s.op==='life.inbox');
- assert.equal(got.length,3);assert.equal(got[0].i,8);
- assert.equal(events.filter(s=>s.op==='life.read').length,3);
+ assert.deepEqual(got.map(s=>s.i),[8,37,31]);
+ assert.deepEqual([link.link,thirdLink.link],['regatta','hotpot']);
+ assert.deepEqual(events.filter(s=>s.op==='life.read').map(s=>s.i),[8,37,31]);
  assert(first.stamp>=6200&&first.stamp<12200);
  console.log('PASS inbox after login, view/body/close, map, pause without timeout, persistent reads and short screen',got.map(s=>s.i),first.stamp,work)
 }

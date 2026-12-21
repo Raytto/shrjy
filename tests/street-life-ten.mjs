@@ -16,7 +16,16 @@ function interactions(mode){
   const names=['bubble','plane','chair','week','holdLift','rice','sticks','sugar','badge','bottleTune'];
   const site=StreetPlay.site,summary={checks:[],frames:[],errors:[],ui:[],ledger:[Mahjong.money(guard),guard.emptyBottles||0,guard.kit?.rev||0,guard.xp||0]};
   function run(s=.08){for(let i=0;i<s;i+=.04)stepGame(min(.04,s-i))}
-  function event(code,down=true){dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{bubbles:true,cancelable:true,code:'Key'+code,key:code.toLowerCase()}))}
+  const pressed=new Map();
+  function event(code,down=true){
+    if(down&&(code==='E'||code==='F')){
+      const k=code.toLowerCase();
+      pressed.set(code,SceneKeys.label(StreetPlay.active(k)?'play-'+k:'main',code))
+    }
+    const physical=pressed.get(code)??code;
+    if(!down)pressed.delete(code);
+    dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{bubbles:true,cancelable:true,code:'Key'+physical,key:physical.toLowerCase()}))
+  }
   function tap(code,hold=.034){event(code);run(hold);event(code,false);run(.061)}
   function button(k){const el=document.querySelector('#streetPlay button[data-action='+k+']');el.click();run(.09)}
   function move(X,Y,Z,a,p=-.22){

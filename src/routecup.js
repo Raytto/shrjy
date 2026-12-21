@@ -74,7 +74,7 @@ const RouteCup=(()=>{
      const q=courses.at(-1),p=q.origin,stop=offset(p,-5.18),eye=offset(q.at(0),15);
      q.pin=districts.length;
      districts.push({id:q.pin,activity:true,name:name+' · 街头竞速',short:name,x:p.x,z:p.z,a:stop.x,b:stop.z,h:1.6,side:1,
-       u:invU(p.x),v:invV(p.z),shot:[eye.x,eye.z,15,p.x,p.z,1,52],hint:'开车进入发光起点，按 E 参加五人赛'})
+       u:invU(p.x),v:invV(p.z),shot:[eye.x,eye.z,15,p.x,p.z,1,52],hint:'开车进入发光起点，按提示参加五人赛'})
    };
    city('park','园区穿梭','软件园 D4　→　拓新东街　→　滨河路',1,-1,9);
    city('twins','双塔弯道','益州大道　→　吉泰路　→　天府三街',4,11,20)

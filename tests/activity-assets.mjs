@@ -30,7 +30,7 @@ const fixture=[
 export const {Circuits,GlobalTrack,RouteCup,rallyRoutes}=Function('CDRoads',fixture)(await onlineRoads());
 const tracks={};
 for(const q of [...Circuits.venues,GlobalTrack,...RouteCup.courses]){
- const route=!!q.gates,id=q.key||q.id||'global',kart=q===Circuits.kart;
+ const route=!!q.gates,id=q.key||q.id||'global',kart=Circuits.isKart(q);
  const length=q.length,stations=[],grid=[];
  const round=x=>Number(x.toFixed(3));
  const point=(p,d=0,s=0)=>[p.x+d*Math.cos(p.a),p.y,p.z+d*Math.sin(p.a),p.a,s].map(round);
@@ -70,6 +70,6 @@ for(const q of [...Circuits.venues,GlobalTrack,...RouteCup.courses]){
  tracks[id]={id,name:q.name||'环球飞环',route,w,length:round(length),zones,grid,stations,line};
  console.log(id,count,round(length),stations.length);
 }
-assert.deepEqual(Object.keys(tracks).sort(),['down','global','gp','kart','park','ringse','ringsw','twins','up']);
+assert.deepEqual(Object.keys(tracks).sort(),['down','global','gp','kart','legou','park','ringse','ringsw','twins','up']);
 const license='// Venue centre lines © OpenStreetMap contributors · ODbL 1.0 https://www.openstreetmap.org/copyright\n// Derived from ways 1265793625 and 1288845471. See tools/chengdu/circuit_lines.py. Ring sections follow CDRoads.';
 verify('race-tracks',license+'\nexport default {\n'+Object.keys(tracks).map(id=>'  '+id+':'+JSON.stringify(tracks[id])).join(',\n')+'\n};');

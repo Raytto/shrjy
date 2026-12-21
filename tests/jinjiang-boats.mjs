@@ -8,6 +8,7 @@ import {readFileSync,writeFileSync,mkdtempSync,mkdirSync,readdirSync} from 'node
 import {build,pack,unpack} from '../build.mjs';
 import {tmpdir} from 'node:os';
 import {Script} from 'node:vm';
+import {rideSteps} from './side-parking-online.mjs';
 const runtime=resolve(process.env.CWW_JOB_RUNTIME||tmpdir());
 const kinds=['kayak','speed','yacht'];
 function waterTest(){
@@ -29,12 +30,21 @@ function waterTest(){
    controller.buttons.forEach((b,i)=>{b.pressed=buttons.includes(i);b.value=Number(b.pressed)});
    Controller.poll(1/60)
  }
+ const rideLetter=()=>typeof SceneKeys==='undefined'?'F':SceneKeys.label('ride','F');
  const tap=code=>{
-   if(controller){poll([code==='KeyF'?3:11]);poll();return}
+   const ride=code==='ride';
+   if(controller){poll([ride?3:11]);poll();return}
    if(mobile){
-     const id=code==='KeyF'?'mobBoard':'camToggle';
-     pointer(id,'down',14);pointer(id,'up',14);$(id).click();
-   }else{key(code,true);key(code,false)}
+     const id=ride?'mobBoard':'camToggle';
+     pointer(id,'down',14);pointer(id,'up',14);$(id).click();return
+   }
+   if(ride){
+     shot();
+     const letter=rideLetter();
+     if(!/^[EFRTG]$/.test(letter))throw Error('Missing boat key '+boat.jinjiang);
+     code='Key'+letter
+   }
+   key(code,true);key(code,false)
  };
  const tick=n=>{for(let i=0;i<n;i++)stepGame(1/60,false)};
  const shot=()=>{closestActors();syncUI();display(.016);display(.016)};
@@ -73,9 +83,9 @@ function waterTest(){
     depth:player.depth,camera:modeCam,stored:parkedRigs.includes(boat),
     walked:drift(player,from),gear:JSON.stringify([guard.stock,guard.rides])===saved,
     title:$('hullName')?.textContent,hint:$('streetVerb')?.textContent,camLabel:$('camToggle')?.textContent,
-    prompts:[boat.name,'F 上艇　'+boat.name,boat.name+'受困 · 退回水面','已脱困 · '+boat.name+'已回到水面',
+    prompts:[boat.name,rideLetter()+' 上艇　'+boat.name,boat.name+'受困 · 退回水面','已脱困 · '+boat.name+'已回到水面',
       '先浮到水面再登船','请在岸边或浮到水面后登船','请靠近岸边或浮到水面后登船',
-      '轻点 W 划一桨 · A / D 转向 · F 下船','W / S 前进倒航 · 空格刹停 · F 下船',
+      '轻点 W 划一桨 · A / D 转向 · 按提示下船','W / S 前进倒航 · 空格刹停 · 按提示下船',
       '摇杆前进或转向 · 点离开下船'].map(s=>UI.text(s)),
     touchErrors:[...touchErrors],roadWheel:$('mobile').classList.contains('roadWheel'),
     viewport:[innerWidth,innerHeight],models:typeof JinjiangShapes!=='undefined',stageHint:gate||'',ready:!guard.awaitStart}
@@ -135,22 +145,22 @@ function waterTest(){
    return {...row('bank'),space:ahead(boat)}
  }
  function act(stage){
-   if(stage==='board'){tap('KeyF');tick(4)}
-   if(stage==='dock'){tap('KeyF');tick(35)}
+   if(stage==='board'){tap('ride');tick(4)}
+   if(stage==='dock'){tap('ride');tick(35)}
    if(stage==='swim'){
      const c=boat;
      const p={x:c.x-9*cos(c.a),y:c.y-.9,z:c.z-9*sin(c.a)};
      from=p;set(p,atan2(c.x-p.x,p.z-c.z),true);hold(75,'KeyW')
    }
-   if(stage==='afloat'){tap('KeyF');tick(4)}
+   if(stage==='afloat'){tap('ride');tick(4)}
    if(stage==='cruise'){hold(105,'KeyW')}
    if(stage==='chase'){tap('KeyX');hold(8,'KeyW')}
    if(stage==='turn'){tap('KeyX');hold(27,'KeyW','KeyA')}
    if(stage==='brake'){hold(138,'Space')}
    if(stage==='astern'){hold(55,'KeyS')}
-   if(stage==='exit'){hold(115,'Space');tap('KeyF');tick(55)}
-   if(stage==='reboard'){tap('KeyF');tick(3)}
-   if(stage==='final'){tap('KeyF');tick(13)}
+   if(stage==='exit'){hold(115,'Space');tap('ride');tick(55)}
+   if(stage==='reboard'){tap('ride');tick(3)}
+   if(stage==='final'){tap('ride');tick(13)}
    return row(stage)
  }
  function lakes(){
@@ -352,7 +362,7 @@ export default async function({srv,origin,work,auth,launch,wait,snap,until,fault
    if(owner?.started)samples.push([Date.now(),owner.x,owner.y,owner.z,owner.ride?.id??null,owner.cash,owner.stance||0,owner.hp])
  };
  const event=(key,down)=>'document.body.dispatchEvent(new KeyboardEvent("'+(down?'keydown':'keyup')+'",{code:"'+key+'",bubbles:true,cancelable:true}))';
- const press=k=>[event(k,1),event(k,0)];
+ const board=rideSteps(until,'上艇'),leave=rideSteps(until,'下船');
  const stop=(k,n)=>[event(k,1),wait(n),event(k,0)];
  const mark=stage=>['window.jjSteps.push({stage:"'+stage+'",time:Date.now(),name:document.getElementById("hullName").innerText,visible:!!document.getElementById("hullName").offsetWidth,action:document.getElementById("streetVerb").innerText})',snap(kind+'-'+stage)];
  const login=i=>auth(i).filter(s=>!s.startsWith(':grab '));
@@ -361,11 +371,11 @@ export default async function({srv,origin,work,auth,launch,wait,snap,until,fault
  // seconds. Test the normal reporting path without forcing extra updates.
  const checkpoint=ms=>wait(peer?5600:ms);
  const moves=[...login(4),'window.jjSteps=[]',...(peer?[other(2),wait(1600)]:[wait(750)]),...mark('bank'),
-  ...press('KeyF'),checkpoint(620),...mark('board'),...press('KeyF'),checkpoint(670),...mark('dock'),
-  ...press('KeyF'),checkpoint(370),event('KeyW',1),wait(1370),...mark('cruise'),event('KeyW',0),
+  ...board,checkpoint(620),...mark('board'),...leave,checkpoint(670),...mark('dock'),
+  ...board,checkpoint(370),event('KeyW',1),wait(1370),...mark('cruise'),event('KeyW',0),
   ...stop('KeyA',275),...stop('Space',1860),...(peer?[checkpoint(0)]:[]),...mark('brake'),
-  ...press('KeyF'),checkpoint(870),...mark('water'),...press('KeyF'),checkpoint(460),...mark('again'),
-  ...(warp?[wait(2270)]:[...press('KeyF'),checkpoint(730)]),...mark('outside'),'({jjTest:true,steps:window.jjSteps})',faults,...exit];
+  ...leave,checkpoint(870),...mark('water'),...board,checkpoint(460),...mark('again'),
+  ...(warp?[wait(2270)]:[...leave,checkpoint(730)]),...mark('outside'),'({jjTest:true,steps:window.jjSteps})',faults,...exit];
  const watch=[...login(2),other(4),'window.jjSeen=[]'];
  for(let i=1;i<=15;i++)watch.push(wait(886),
    'window.jjSeen.push({time:Date.now(),name:document.getElementById("onNames").innerText,rider:!!document.querySelector("#onNames .streetName[data-rider]")})',snap(kind+'-peer-'+i));

@@ -51,7 +51,7 @@ const RegattaArt=(()=>{
      const title=['Lotus Bridge','River Weave','Jinshang Sprint'][i];
      label(en?'SPEEDBOAT  /  '+title:q.name,450,48,en?48:57,white,592);
      const action=touchUI?(en?'Tap Interact to register':'走近后点互动报名'):
-       padActive?(en?'Interact to register':'走近后互动报名'):(en?'Approach and press E':'走近后按 E 报名');
+       padActive?(en?'Interact to register':'走近后互动报名'):(en?'Approach to sign up':'走近后按提示报名');
      label(action,450,114,38,'#74f7de',575);
      const {entry,rental,fee,prizes}=regattaRules();
      g.fillStyle=gold;g.fillRect(0,149,768,8);

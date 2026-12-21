@@ -122,7 +122,7 @@ export function worldBoss(ctx,{kinds,creatures,life,street,serial,reward}){
      for(const a of [p,...near]){
        if(aims.length===6)break;
        if(a.ride||a.hp<=0||Math.abs(a.y)>3.6||distance(a,n)>140||life.protectedNow(a,t)
-         ||ctx.ward?.hit(n,a)||!street.visible(n,a)||aims.some(([x,z])=>Math.hypot(a.x-x,a.z-z)<1.2))continue;
+         ||ctx.ward?.hit(n,a)||ctx.school?.hit(n,a)||!street.visible(n,a)||aims.some(([x,z])=>Math.hypot(a.x-x,a.z-z)<1.2))continue;
        aims.push([a.x,a.z])
      }
      if(aims.length){
@@ -136,7 +136,7 @@ export function worldBoss(ctx,{kinds,creatures,life,street,serial,reward}){
    const giant=n.role===1,skill=giant?moves[n.type]:null;
    const reach=giant?skill[3]:1.7+n.height*.44;
    const r=distance(n,p);
-   if(r>reach||n.swing>t||Math.abs(p.y)>4||!street.visible(n,p)||ctx.ward?.hit(n,p))return;
+   if(r>reach||n.swing>t||Math.abs(p.y)>4||!street.visible(n,p)||ctx.ward?.hit(n,p)||ctx.school?.hit(n,p))return;
    const wind=giant?skill[6]:520;
    const radius=giant?skill[4]:1.58;
    n.cast={x:p.x,y:p.y,z:p.z,radius,at:t+wind,wind,damage:giant?skill[5]:n.role?12:8};
@@ -150,12 +150,40 @@ export function worldBoss(ctx,{kinds,creatures,life,street,serial,reward}){
    }
    n.strike=false;n.swing=t+wind+(giant?skill[7]:1840)
  }
- function inside(q,p){
-   if(q.aims)return q.aims.some(([x,z])=>Math.hypot(x-p.x,z-p.z)<=q.radius);
-   if(!q.line)return distance(q,p)<=q.radius;
+ function lineContact(q,p){
    const [x,z,b,d]=q.line,dx=b-x,dz=d-z;
    const k=Math.min(1,Math.max(0,((p.x-x)*dx+(p.z-z)*dz)/(dx*dx+dz*dz||1)));
-   return Math.hypot(p.x-x-dx*k,p.z-z-dz*k)<=q.radius
+   return {x:x+dx*k,z:z+dz*k}
+ }
+ function inside(q,p){
+   if(q.aims)return q.aims.some(([x,z])=>Math.hypot(x-p.x,z-p.z)<=q.radius);
+   return distance(q.line?lineContact(q,p):q,p)<=q.radius
+ }
+ // Evaluate the frozen source and the ground mark at release and again at
+ // settlement. Overlapping circles can hit through any unobstructed mark.
+ // Outside every circle, keep the peer's motion-history verdict and check
+ // the nearest mark for obstruction instead of imposing a second range test.
+ function schoolStops(n,q,p){
+   const s=ctx.school;
+   if(!s)return false;
+   if(s.hit(n,p))return true;
+   if(!q.aims){
+     if(s.hit(n,q)||s.hit(q,p))return true;
+     if(!q.line)return false;
+     // The moth's lateral sweep can clip a corner even when both direct
+     // rays are clear. Check only the part leading to this contact.
+     const a=lineContact(q,p);
+     return s.hit(q,a)||s.hit(a,p)
+   }
+   let nearest=Infinity,blocked=false;
+   for(const [x,z] of q.aims){
+     const d=(x-p.x)**2+(z-p.z)**2;
+     if(d>=nearest&&d>q.radius**2)continue;
+     const a={x,z},stop=s.hit(n,a)||s.hit(a,p);
+     if(!stop&&d<=q.radius**2)return false;
+     if(d<nearest){nearest=d;blocked=!!stop}
+   }
+   return blocked
  }
  // Only a released cast can grant a receiver a single yes/no decision.
  // The room owns the source, damage, order and grace interval. Keep the
@@ -173,7 +201,7 @@ export function worldBoss(ctx,{kinds,creatures,life,street,serial,reward}){
      }
      if(v.hit==null)break;
      list.shift();
-     if(v.hit){
+     if(v.hit&&!schoolStops(v.source,v.cast,p)){
        p.mobGrace=v.at+700;
        life.hurt(p,v.damage,v.source,t)
      }
@@ -197,20 +225,26 @@ export function worldBoss(ctx,{kinds,creatures,life,street,serial,reward}){
    if(t<q.at)return;
    n.cast=null;
    if(ctx.ward?.inside(q)||ctx.ward?.hit(n,q))return;
+   if(q.aims&&ctx.school){
+     // The event can open during wind-up. Cancel only affected marks.
+     q.aims=q.aims.filter(([x,z])=>!ctx.school.hit(n,{x,z}));
+     if(!q.aims.length)return;
+     [q.x,q.z]=q.aims[0]
+   }else if(ctx.school?.hit(n,q))return;
    const blast={t:'field.blast',unit:n.id,x:q.x,z:q.z,y:q.y,r:q.radius,line:q.line,aims:q.aims};
    const source={x:n.x,y:n.y,z:n.z};
    for(const p of near){
      if(p.nodeHits===true){
-       if(t<(p.mobGrace||0)||!eligible(p,t)){ctx.send(p,blast);continue}
+       if(t<(p.mobGrace||0)||!eligible(p,t)||schoolStops(source,q,p)){ctx.send(p,blast);continue}
        const event=++nextBlast;
        if(!pending.has(p))pending.set(p,[]);
-       pending.get(p).push({event,unit:n.id,at:t,source,damage:q.damage,ws:p.ws,shift:p.shift});
+       pending.get(p).push({event,unit:n.id,at:t,source,cast:q,damage:q.damage,ws:p.ws,shift:p.shift});
        ctx.send(p,{...blast,event,at:t,origin:[source.x,source.y,source.z]});
        continue
      }
      if(distance(n,p)<165)ctx.send(p,blast);
      if(p.ride||p.hp<=0||life.protectedNow(p,t)||t<(p.mobGrace||0)||Math.abs(q.y-p.y)>3.6||!inside(q,p)||
-       ctx.ward?.hit(n,p)||street.blocked(p.x,p.z,p.y,-.05)||!street.visible(n,p))continue;
+       ctx.ward?.hit(n,p)||schoolStops(n,q,p)||street.blocked(p.x,p.z,p.y,-.05)||!street.visible(n,p))continue;
      p.mobGrace=t+700;
      life.hurt(p,q.damage,n,t)
    }
@@ -238,11 +272,11 @@ export function worldBoss(ctx,{kinds,creatures,life,street,serial,reward}){
      // Opening a floating inventory cannot erase a live pack or reset its
      // health. Keep pursuing while read-only. Fire and melee stay gated by
      // field.mjs, and spawn / track protection is always respected.
-     const reading=p.reading&&c.mode===2&&!(p.invuln>t)&&!ctx.ward?.inside(p);
+     const reading=p.reading&&c.mode===2&&!(p.invuln>t)&&!ctx.ward?.inside(p)&&!ctx.school?.inside(p);
      if(p.ride||!reading&&life.protectedNow(p,t)||Math.abs(p.y)>5||street.blocked(p.x,p.z,p.y,-.05))continue;
      const pursuit=c.mode===2,provoked=pursuit&&p.id===c.focus&&t-c.hit<8000;
      if(d>(provoked?220:pursuit?110:s.count?28:13))continue;
-     if(!pursuit&&(!street.visible(c.lead,p)||ctx.ward?.hit(c.lead,p)))continue;
+     if(!pursuit&&(!street.visible(c.lead,p)||ctx.ward?.hit(c.lead,p)||ctx.school?.hit(c.lead,p)))continue;
      const rank=provoked?-1:d;
      if(rank<best){best=rank;target=p}
    }

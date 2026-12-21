@@ -6,13 +6,20 @@ function checkTakeover({draw,expect,stand,tap}){
   expect(!vehicle&&!Takeover.active(),'Takeover trial must start on foot');
   const original={...player},pref=followBack,before={...stats},created=[],actors=[];
   const advance=seconds=>{for(let k=0;k<round(seconds*60);k++)simulate(1/60)};
-  function takeKey(c){
-    if(c.style!==1&&c.style!==37)return tap('KeyF');
-    // Passenger taxis use F to ride and Shift+F for driver takeover.
-    expect(MotorNet.curb.eligible(c),'Expected seated taxi with a free passenger seat');
-    for(const type of ['keydown','keyup'])window.dispatchEvent(new KeyboardEvent(type,{
-      code:'KeyF',shiftKey:true,bubbles:true,cancelable:true
-    }))
+  function takeKey(c,isolated=false){
+    // A real player sees the new target before pressing a key. The shortcut
+    // router deliberately consumes a press if its last painted target changed.
+    closestActors();draw();
+    expect(boardingTarget()===c,'Other vehicle selected '+c.style);
+    const ride=SceneKeys.label('ride','F');
+    const taxi=c.style===1||c.style===37;
+    expect(/^[EFRTG]$/.test(ride),'Missing boarding shortcut '+c.style);
+    if(isolated)expect(ride==='E','Expected E for primary vehicle action, got '+ride);
+    if(!taxi)return tap('Key'+ride);
+    expect(MotorNet.curb.eligible(c)&&boardingVerb(c)==='坐车','Expected a taxi with a free passenger seat');
+    const rob=SceneKeys.label('rob','R');
+    expect(isolated?rob==='F':/^[FRTG]$/.test(rob)&&rob!==ride,'Invalid taxi shortcuts '+[ride,rob]);
+    tap('Key'+rob)
   }
   function make(id,occupied=true,side=-1,z=.36){
     const x=RoadReal.avenueX(155)+7.935;
@@ -29,14 +36,14 @@ function checkTakeover({draw,expect,stand,tap}){
   }
   try{
     const empty=make(4,false);
-    board(empty);expect(vehicle===empty&&!Takeover.active(),'Empty vehicles must keep immediate boarding');
+    takeKey(empty,true);expect(vehicle===empty&&!Takeover.active(),'Empty vehicles must keep immediate boarding');
     expect(stats.jacked===before.jacked,'Empty vehicle counted as an occupied takeover');
     drop(empty);
     let count=0;
     for(const [id,third,side,z] of [[2,true,-1,.2],[1,true,-1,.2],[0,false,1,.3],[8,true,1,-2.4],[20,false,-1,.12],[21,true,-1,.1],[15,true,-1,.2],[22,true,1,.22],[23,true,-1,.17],[32,true,1,.11],[33,true,-1,.08]]){
       followBack=third;restorePerspective(null);
       const c=make(id,true,side,z),driver=c.driver,score0=stats.jacked;
-      if(id===1)takeKey(c);else board(c);
+      if(id===1||id===2)takeKey(c,true);else board(c);
       expect(!vehicle&&Takeover.involves(c)&&driver.seated,'Occupied board skipped approach '+id);
       let open=0,moved=0,frames=0,observed=0;
       const start={...player};
@@ -94,8 +101,11 @@ function checkTakeover({draw,expect,stand,tap}){
     const door=c.door,at={...player};
     paused=true;try{advance(.32)}finally{paused=false}
     expect(Takeover.active()&&door===c.door&&blip(player,at)<.0001,'Pause advanced the exchange');
-    tap('KeyF');
-    expect(!Takeover.active()&&!vehicle&&c.driver===n&&n.seated&&stats.jacked===j,'F cancellation must retain the original driver');
+    draw();
+    const cancel=SceneKeys.label('ride','F');
+    expect(cancel==='E','Expected E to cancel the exchange, got '+cancel);
+    tap('Key'+cancel);
+    expect(!Takeover.active()&&!vehicle&&c.driver===n&&n.seated&&stats.jacked===j,'E cancellation must retain the original driver');
     takeKey(c);advance(.09);jump();
     expect(!Takeover.active()&&!vehicle&&player.vy>0&&c.driver===n,'Jump failed to interrupt');
     player.ground=true;player.vy=0;player.y=c.y;

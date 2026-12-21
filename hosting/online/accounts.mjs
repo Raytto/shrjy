@@ -12,7 +12,7 @@ import {reviewStreetText,publicPlayerName} from './chat-filter.mjs';
 export function fault(note,status=400,extra={}){ return Object.assign(new Error(note),{status,extra}); }
 export const deviceSeconds=400*86400;
 export const secret=()=>randomBytes(32).toString('base64url');
-export const full='人数已满60人，请重新进入 Online 排队';
+export const full='请重新进入联机模式排队';
 const phoneOf=value=>{
  const phone=typeof value==='string'?value.replace(/^\+86/,'').trim():'';
  if(!/^1[3-9][0-9]{9}$/.test(phone))throw fault('请输入正确的 11 位手机号码');

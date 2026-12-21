@@ -1,4 +1,4 @@
-// Stage entry uses the actual district placement, F/E key paths and menu.
+// Stage entry uses the actual district placement, displayed boarding and signup keys and menu.
 // Production never gets an autopilot. The full runs below only push the pad.
 function checkRouteCup({draw,expect,tap,click}){
  beginGame(false,0,true);closeSheet(false);leaveLook(false);setHour(12.25,true);
@@ -20,13 +20,13 @@ function checkRouteCup({draw,expect,tap,click}){
    const walk=q.ring&&q.id!==q.stageId;
    if(!walk){
      expect(nearCar?.stageCar===(q.stageId||q.id)&&blip(nearCar,player)<3.1,'Warp did not reach the staged vehicle at '+q.name);
-     tap('KeyF');stepGame(.13)
+     draw();tap('Key'+SceneKeys.label('ride','F'));stepGame(.13)
    }
    draw();
    const prior=vehicle,view=followBack;
    expect((walk||prior)&&(q.ring?RouteCup.near()?.ring:RouteCup.near()===q)&&!$('cupInvite').hidden&&
      $('cupInvite').textContent.includes(q.label||q.name),'Missing roadside sign-up');
-   tap('KeyE');
+   tap('Key'+SceneKeys.label('race','E'));
    expect(gate==='cup'&&$('sheet').textContent.includes(q.name),'Route menu');
    if(q.ring){
       act(q.id);

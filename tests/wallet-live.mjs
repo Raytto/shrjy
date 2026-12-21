@@ -1,6 +1,8 @@
 // SHRJY_FIXTURE=tests/wallet-live.mjs node tests/online-game.mjs custom
 // Only the disposable loopback server observes these markers. Wallet changes
 // go through its regular ledger, batch clock and socket delivery.
+import {skipFee} from '../hosting/online/motor-market.mjs';
+import {rideSteps} from './side-parking-online.mjs';
 import assert from 'node:assert/strict';
 export default async function wallet({srv,work,auth,launch,wait,click,key,snap,until,at,sheet,faults,exit}){
  const {ctx}=srv.r,seen=[];
@@ -22,7 +24,7 @@ export default async function wallet({srv,work,auth,launch,wait,click,key,snap,u
    if(p.cash<target)ctx.earn(p,target-p.cash,'本地余额回归');
    else if(p.cash>target)assert(ctx.pay(p,p.cash-target,'本地余额回归'));
    seen.push(p.cash)
-   if(cab&&target===500)p.ws.terminate()
+   if(cab&&target===skipFee)p.ws.terminate()
  };
  const tap=s=>[until(at(s)),click(s),wait(170)],act=k=>tap('[data-act="'+k+'"]');
  const now='document.querySelector("#onContent")';
@@ -42,13 +44,13 @@ export default async function wallet({srv,work,auth,launch,wait,click,key,snap,u
        mark(1),tiers('low','余额不足'),same,sheet,snap('low-tiers'),
        mark(850),tiers('ok','叫车'),same,sheet,snap('high-tiers'),
        ...tap('[data-mn="book"][data-ref="0"]'),until(at('#mn-dash')+'.innerText.includes("坐车")'),wait(450),
-       key('F'),until(at('#mn-dash')+'.innerText.includes("司机送往")'),wait(300),
+       ...rideSteps(until,'坐车'),until(at('#mn-dash')+'.innerText.includes("司机送往")'),wait(300),
        key('K'),until(at('[data-mn="pay"]')),sheet,
-       mark(499),until(at('[data-mn="pay"]:disabled')+'&&'+at('[data-skip-note]')+'.textContent.includes("余额不足")'),same,sheet,snap('low-skip'),
-       mark(500),until(at('[data-mn="pay"]:enabled')+'&&'+at('[data-skip-note]')+'.textContent.includes("一起到达")&&'+at('.mn-card [data-cost-state="ok"]')),same,sheet,snap('restored-skip'),
+       mark(skipFee-1),until(at('[data-mn="pay"]:disabled')+'&&'+at('[data-skip-note]')+'.textContent.includes("余额不足")'),same,sheet,snap('low-skip'),
+       mark(skipFee),until(at('[data-mn="pay"]:enabled')+'&&'+at('[data-skip-note]')+'.textContent.includes("一起到达")&&'+at('.mn-card [data-cost-state="ok"]')),same,sheet,snap('restored-skip'),
        ...tap('[data-mn="resume"]'),wait(300),faults,...exit
      ],1280,800);
-     assert.deepEqual(seen,[1,850,499,500]);
+     assert.deepEqual(seen,[1,850,skipFee-1,skipFee]);
      assert.deepEqual(requests,['motor.book','motor.board']);
      assert.equal(recovered,1);
      console.log('Taxi wallet + reconnect passed',seen,requests,recovered);return

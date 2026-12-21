@@ -2,7 +2,7 @@
     draw();
     expect($('splash').hidden&&gate==='pause'&&paused&&freeCursor&&guard.awaitStart,'Desktop must wait for a start gesture');
     expect($('playNow').textContent.includes('点击开始游戏'),'Missing desktop start');
-    const signature='powered by GPT6.3<br>designed by PP ,海盗 ,LYH ,Dafei ,Alan';
+    const signature='powered by GPT6.3<br>designed by PP, DM, WH, 海盗, LYH, Dafei, Alan';
     expect(document.querySelector('#splash .loadCredit')?.innerHTML===signature,'Missing loading credits');
     function credits(){
        const lines=$('sheet').querySelectorAll('.pausePanel .loadCredit');

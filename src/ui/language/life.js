@@ -3,13 +3,13 @@ lex(`
 赚钱|Earn
 晚风|Evening Breeze
 晚风舞厅|Evening Breeze Dance Hall
-商场一楼 · 穿过灯带，走到舞伴身边按 E 加入|Ground floor · Walk past the lights and press E by your partner
-乐斗卡丁车 · 园区车友会|Ledo Kart Club · Park Run
+商场一楼 · 穿过灯带，走到舞伴身边按提示加入|Ground floor · Walk past the lights and follow the prompt beside your dance partner
+乐狗卡丁车 · 园区车友会|Legou Kart Club · Park Run
 卡丁车手说，园区穿梭只缺你一个。|The kart crew is one driver short.
-小车手们今天换场地。D4 出发，穿过拓新东街跑到滨河路。开车到发光的起点，按 E 就能参加五人赛。|A change of pace today. Drive from D4 to Binhe Road via Tuoxin East Street. Press E at the glowing grid to join five drivers.
+小车手们今天换场地。D4 出发，穿过拓新东街跑到滨河路。开车到发光的起点，按提示就能参加五人赛。|New route today! Start at D4 and take Tuoxin East Street to Binhe Road. Follow the prompt at the glowing start line to enter the five-driver race.
 公园网球搭子|Tennis Club
 带拍子不用，带点反应速度来。|We have the rackets. Bring your reflexes.
-空场按 E，可以找路人练拍，也能等朋友。落点在左边时用右手打反手，记得真的挥拍哈。|Press E on court for a local rival or wait for a friend. When the ring moves left, line up a backhand and swing.
+空场按提示，可以找路人练拍，也能等朋友。落点在左边时用右手打反手，记得真的挥拍哈。|Follow the prompt on an empty court to practice with a local or wait for a friend. If you're right-handed, use a backhand for balls on your left. Remember to swing!
 公园老将群|Park Ping-Pong
 有个大爷说他不会打。你信不信？|Grandpa says he’s a beginner. Believe him?
 球台旁等你。别光看着球，先横移迎上去。手腕一压，擦着网过，大爷就开始找眼镜了。|Step across to meet the ball and guide the return with a quick stroke. Make it skim the net and watch Grandpa reach for his glasses.
@@ -23,6 +23,7 @@ lex(`
 刚才喊得最响的人又排了一次队。|The loudest rider just got back in line.
 站台在儿童乐园里。两圈螺旋拧在一起，坐稳再看谁喊得大声。|Look for the platform in the playground. Take a seat for the twin spirals.
 人民公园 · 碰碰车|Park Bumper Cars
+玩碰碰车|Ride bumper cars
 五块钱，一分钟。拐角那台最会躲。|One minute for ¥5. Watch that corner!
 进场选台碰碰车，方向打满绕着边儿走，小心对面突然倒车。|Pick a car and sweep around the rail. The other drivers know how to reverse, too.
 少城码头|Shaocheng Pier
@@ -45,7 +46,7 @@ lex(`
 涮火锅，毛肚肥牛随你夹，香菜放不放？|Hotpot! Tripe or beef? Want cilantro in the sauce?
 街边摊、公园小锅和一楼店里都有座。挑毛肚或肥牛下锅，绿格提起，蘸油碟再吃。试试毛肚七上八下，老板有彩蛋！|Grab a stool at a cart, in a park or in a ground-floor restaurant. Dip tripe or beef, lift in the green zone and try your sauce. Eight dips with seven lifts in between unlock a tripe bonus!
 标记附近的火锅桌|Mark a nearby hotpot table
-乐狗招募组|Ledo Careers
+乐狗招募组|Legou Careers
 工位给你留着，今天来试一天？|We've saved you a desk. Try a shift today?
 先看看离办公室有多远。到软件园 D4 打卡，找张空工位坐下，把手上的活儿做完再领工资。|Check your commute, clock in at Software Park D4, take a free desk and finish the work to get paid.
 蛋烘糕摊主|Pancake Vendor
@@ -184,7 +185,7 @@ P 关闭|P to close
 可标记路线或先看打车报价|Set a route or get a taxi quote
 重新连接|Reconnecting
 联机游玩，一起赛车、对战|Race and battle together online
-单机游玩，可开作弊，无限弹药，直接解锁巨龙|Play solo · Cheats unlock infinite ammo and a dragon
+单机游玩，打卡专用，可开作弊，无限弹药，直接解锁巨龙|Solo sightseeing · Cheats unlock infinite ammo and a dragon
 战场单排（还没打磨）|Solo battle (work in progress)
 工位里的 Claude Code 暂不可用。|Claude Code is locked on this work PC.
 它先下班了。|It clocked out early.
@@ -258,6 +259,7 @@ lex(`
 购物 → 买房 → 查看房源|Shop → Buy home → Listings
 前往 · 跟随箭头|Go · Follow the arrow
 十陵 · 超音速卡丁车场|Shiling Supersonic Karts
+从软件园 D4 往南走，沿河边的坡道就能进场。七台卡丁车跑三圈，过第一个发夹弯前记得松油门！|Head south from Software Park D4 and take the riverside ramp onto the track. Seven karts, three laps. Ease off the gas before the first hairpin!
 新赛道开张，老板已经套了我两圈。|New track. The boss has lapped me twice.
 新赛道开张！三圈，七台车，等你一个。老板已经套了我两圈，我还在看免责协议。|Three laps. Seven karts. One seat left. I'm still reading the waiver and the boss has lapped me twice.
 在地图上标记赛场|Pin the track

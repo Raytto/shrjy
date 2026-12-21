@@ -10,7 +10,7 @@ const category=id=>drivingProfiles[id]?.kart?'kart':isBike(id)?'bike':id===22?'f
 const words=(zh,en)=>window.parkLanguage.en?en:zh;
 const names={formula:['F1 方程式','Formula'],sport:['跑车','GT'],bike:['摩托车','Moto'],kart:['卡丁车','Kart'],road:['街车','Road cars']};
 const classTitle=k=>words(...names[k]);
-const callSign=q=>words(q.name,q===Circuits.gp?'Tianfu Circuit':'Shiling Karts');
+const callSign=q=>words(q.name,q===Circuits.gp?'Tianfu Circuit':q.key==='legou'?'Legou Karting Circuit':'Shiling Karts');
 const trimName=id=>carNames[id].split(' · ')[0];
 const specText=id=>{
  const f=drivingProfiles[id],drive=words(f.layout==='RWD'?'后驱':f.layout==='FWD'?'前驱':'四驱',f.layout);
@@ -139,7 +139,7 @@ function classRival(q,style,i){
  return [name,id,color,(1+(speed-1)*spread)*pace[difficulty]]
 }
 function driveCircuitBot(r,p,t){
- const q=r.circuit,f=p.car.def,plan=Circuits.profile(q,f),s=p.progress,corner=q.curve(s),kart=q===Circuits.kart;
+ const q=r.circuit,f=p.car.def,plan=Circuits.profile(q,f),s=p.progress,corner=q.curve(s),kart=Circuits.isKart(q);
  const w=limit(p),cap=brain(r,p,t,corner,w);
  const grip=plan.weather();
  const target=min(cap,plan.speed(s+p.speed*.16)*p.pace*grip);

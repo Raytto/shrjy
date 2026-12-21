@@ -129,6 +129,7 @@ const OrbWild=(()=>{
      if(!n.wind){
        const from=enemyCenter(n),p=V(n.tx,n.ty+.67,n.tz);
        n.hit=.29;n.cool=2.45;n.think=0;
+       if(SchoolGuard.crossing(from,p))return;
        if(n.air)trace(from,p,0xffb04e,.21,.064);
        ring(p,1.08,0xffc369,.22);
        if(canSee&&hypot(c.x-n.tx,c.z-n.tz)<1.38&&d<reach+.87&&sight(from,p)){
@@ -192,7 +193,7 @@ const OrbWild=(()=>{
    n.a+=ang(n.a,yaw)*min(1,dt*11);
    if(d>range||n.cool>0||n.spawn>.08)return;
    const from=enemyCenter(n),to=enemyCenter(t);
-   if(!sight(from,to)){n.target=null;n.cool=.32;return}
+   if(!sight(from,to)||SchoolGuard.crossing(from,to)){n.target=null;n.cool=.32;return}
    n.hit=.28;n.cool=ranged?1.41:1.12;
    const damage=n.kind==='fish2'?11:ranged?8:n.kind==='slime'?7:9;
    if(ranged)trace(from,to,n.color,.18,.052);

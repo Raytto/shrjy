@@ -62,5 +62,5 @@ const RideEvents=(()=>{
  /* @include vehicles/jobs/cabin.js */
  /* @include vehicles/jobs/guidance.js */
  const busy=c=>!!trip&&trip.c===c;
- return {tick,draw,hud,tags,map,key,clear,busy};
+ return {tick,draw,hud,tags,map,key,sceneKeys,clear,busy};
 })();

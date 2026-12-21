@@ -74,7 +74,7 @@ function useAt(x,y,alt=false){
  if(cool>0||paused||director||RaceProtection.banned())return;
  if(vehicle){const ray=sight(x,y);if(!castPulse(ray.p,0,5.25,!ray.o,ray.o))return;afterShot();cool=.61;return}
  const r=sight(x,y);
- if(tool===3){bop(r.o?.type==='citizen'?r.o:null);cool=.32;return}
+ if(tool===3){if(!SchoolGuard.banned(player)){bop(r.o?.type==='citizen'?r.o:null);cool=.32}return}
  if(tool===2){makeBlock(r,alt);cool=.19;return}
  // The vortex can also be cast into empty space. Only an actual contact
  // in the game world creates the pull, including in third person.

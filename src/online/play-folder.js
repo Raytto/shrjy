@@ -3,7 +3,7 @@
 const leisure={
   parkRides:[[1670,1672],'人民公园的两种开法。坐上小龙滑车绕一圈，或自己开碰碰车。','Ride the coaster or drive a bumper car in People’s Park.'],
   rowing:[[1673],'在少城码头挑一艘木船。四人船也能一个人划，记得左右换桨。','Find a raft or a wooden boat. You can row a four-seater solo, too.'],
-  tennis:['tennis','走进球场按 E，和路人打，或等另一名玩家加入。','Press E on court. Play a local or wait for another player.'],
+  tennis:['tennis','走进球场按提示操作，可以和路人打，也能等另一名玩家加入。','Follow the court prompt. Play a local or wait for another player.'],
   beach:['beach','江滩双人沙排 · 在球边加入，空位由电脑补齐。移动接球，压进内圈打出好球。','Jiangtan doubles. Join at the ball. Bots fill open spots. Run into the small ring for a strong return.'],
   playFish:['fish','选一处水边，走近就能选钓鱼或打水漂。','Pick a waterside spot to fish or skip stones.'],
   pool:['pool','选一家球馆，进店靠近球桌，瞄准再出杆。','Choose a venue, approach a table and line up your shot.'],

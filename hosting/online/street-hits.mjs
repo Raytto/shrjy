@@ -24,7 +24,12 @@ export function streetHits(ctx,{free,views,creatures,life,damage,camps,street,ki
  function complete(b,v,t){
    if(!matches(v,b.d))return;
    discard(b);
-   if(v[9]>0&&eligible(b,t))life.accept(b.p,b.q,b.d[2],v[9]/1000,t)
+   if(v[9]<=0||!eligible(b,t))return;
+   // Use the room's original muzzle and impact, never a position from
+   // the returning peer. The bell or either player can move mid-flight.
+   const d=b.d;
+   life.accept(b.p,b.q,d[2],v[9]/1000,t,{x:d[6],y:d[7],z:d[8]},
+     b.radius?{x:d[3],y:d[4],z:d[5]}:null)
  }
  function decision(q,m,t){
    const v=m.v;
@@ -72,11 +77,12 @@ export function streetHits(ctx,{free,views,creatures,life,damage,camps,street,ki
        // checks on this one mixed pair only, never scan the street again.
        life.resolve(p,life.rivals(p,m,k,radius,t,q),t);continue
      }
+     if(ctx.school?.inside(q)||ctx.school?.hit(p,q)||radius&&ctx.school?.hit(m,q))continue;
      const d=[5,m.stroke,k,m.x,m.y,m.z,p.x,p.y,p.z,p.a,p.shift,mode,warp,step];
      const list=table(q),id=key(p,m.stroke),prior=list.get(id);
      if(list.size>=48&&!prior)continue;
      if(prior)discard(prior);
-     const b={p,q,key:id,d,from:p.ws,to:q.ws,ride:q.ride,again:t+185,end:t+900};
+     const b={p,q,key:id,d,radius,from:p.ws,to:q.ws,ride:q.ride,again:t+185,end:t+900};
      list.set(id,b);waiting.add(b);
      if(prior?.v&&prior.p===p&&prior.to===q.ws&&prior.from===p.ws&&prior.end>=t&&matches(prior.v,d))complete(b,prior.v,t);
      else if(!sent(m,q))retry(b)
@@ -90,7 +96,7 @@ export function streetHits(ctx,{free,views,creatures,life,damage,camps,street,ki
    const view=views.get(p);if(!view)return;
    for(const id of new Set([direct,...splash])){
      const n=creatures.get(id);
-     if(!n||!view.ids.has(id)||ctx.ward?.inside(n)||ctx.school?.hit(p,n))continue;
+     if(!n||!view.ids.has(id)||ctx.ward?.inside(n)||ctx.school?.hit(p,n)||radius&&ctx.school?.hit(m,n))continue;
      if(fist){
        if(ctx.ward?.stop(p,n))continue;
        if(n.camp!=null){life.shoot(p,t);p.firedAt=t;p.firedGun=null}
@@ -109,7 +115,8 @@ export function streetHits(ctx,{free,views,creatures,life,damage,camps,street,ki
      const height=n.height??kinds[n.kind][2],dy=y-n.y-(n.air??(n.kind==='moth'?2.4:0));
      const dist=Math.hypot(x-n.x,z-n.z,Math.max(0,-dy,dy-height));
      const direct=m.hit===n.id&&dist<height+1.4;
-     if((!direct&&(!radius||dist>radius))||distance(n,p)>220||ctx.ward?.inside(n)||ctx.ward?.hit(m,n)||ctx.school?.hit(m,n))continue;
+     if((!direct&&(!radius||dist>radius))||distance(n,p)>220||ctx.ward?.inside(n)||ctx.ward?.hit(m,n)||
+       ctx.school?.hit(m,n)||ctx.school?.hit(p,n))continue;
      if(n.camp!=null&&!street.visible({x:p.x,y:p.y+1.36,z:p.z},{x:n.x,y:n.y+n.air+height*.5,z:n.z}))continue;
      if(!n.elite&&(k==='glaze'||k==='bolt'))n.stop=t+700;
      damage(n,p,Math.round(power*(direct?1:.58)*camps.scale(n,k)),t);

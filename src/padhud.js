@@ -187,7 +187,8 @@ const PadHud=(()=>{
      return 'RT 加速　LT 刹车或倒车　A 手刹　'+(race?'X 复位':'停车 A + LT 瞄准　Y 下车')
    }
    if(shootout&&str.includes('换工具'))return '右摇杆瞄准　RT 蓄力投篮　LB / RB 换工具离场';
-   if(str.includes('Shift + 1 / 2 / 3'))return 'LB + RB 选择伙伴　RT 放出';
+   if(str.includes('[ / ]')||str.includes('Shift + 1 / 2 / 3'))
+     return window.parkLanguage.en?'LB + RB Cycle companions　RT Deploy':'LB + RB 选择伙伴　RT 放出';
    return str.replace(/Shift\s*\+\s*[123]/g,'LB + RB').replace(/Shift\s*\+\s*V/g,'→')
      .replace(/WASD|A\s*\/\s*D/g,'左摇杆').replace(/鼠标/g,'右摇杆')
      .replace(/左键/g,car?'RB':'RT').replace(/右键/g,'LT')

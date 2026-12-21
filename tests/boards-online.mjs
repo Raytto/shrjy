@@ -31,7 +31,7 @@ export default async function({srv,work,auth,launch,wait,snap,until,at,click,fil
    click(selector),wait(130)];
  const leave=[click('#onHang'),wait(400),at('.quickCursor [data-go="resume"]')+'?.click()||true',wait(260),
    at('.quickCursor [data-go="unlocked"]')+'?.click()||true',wait(240),until('!'+at('#onMobile')+'.hidden')];
- const offer=at('#streetAction[data-key=E]:not([hidden]) #streetVerb');
+ const offer=at('#streetAction[data-action=main]:not([hidden]) #streetVerb');
  const hasBoard=until(offer+'?.textContent.includes("留言木牌")');
  const hasText=s=>until(at('#boardList')+'?.textContent.includes('+JSON.stringify(s)+')');
  const first='三楼窗边的玉兰开了，<b>上来看看</b>。',other='我去买两杯茶，你先占个位置。';

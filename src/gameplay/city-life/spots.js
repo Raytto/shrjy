@@ -31,7 +31,13 @@ function exclusions(){
    reserve(p.x,p.z,3.3);reserve(p.px,p.pz,3.5)
  }
  for(const p of MetroMap.stops)for(const e of p.exits)reserve(e.x,e.z,12);
- for(const m of districts){reserve(m[2],m[3],6.7);reserve(m[4],m[5],6.7)}
+ for(const m of districts){
+   reserve(m[2],m[3],6.7);reserve(m[4],m[5],6.7);
+   if(m.regatta||m.venue==='legou'){reserve(m.x,m.z,6.7);reserve(m.a,m.b,6.7)}
+ }
+ // Keep both the D4 kart ramp and the pedestrian crossing at its foot
+ // clear of mobile vendors, spare stools and street furniture.
+ for(let z=264;z<=344;z+=8)reserve(-204,z,8.4);
  for(const m of parkDestinations.concat(CDPlaces.marks)){reserve(m.a,m.b,6.7);reserve(m.x,m.z,5.2)}
  for(const site of [[64,278],[-101,-2067],[-814,-3184],[-873,-4595],[-975,-11808],[-857,-12758],
                     [-551,-1090],[-629,-7183],[703,-12485]])reserve(...site,18);

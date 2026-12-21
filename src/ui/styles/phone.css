@@ -283,6 +283,56 @@ body.padMode #sheet.phone .onApps .ds-tile.padFocus{outline-offset:-1px;box-shad
 #sheet #phoneSettings section button[aria-pressed=true]{color:#b5ffe8;background:#153e40;border-color:#7fdfc8}
 #sheet #phoneSettings section button[aria-pressed=true]:after{content:'✓';font-weight:800}
 #phoneSettings .leaveRun{margin-top:8px}
+/* Keep the time picker inside the phone's own width and scroll area.
+   The centre stripe stays put while either numeric column turns. */
+#phoneSettings #soloClock{margin-top:6px;min-width:0;--row:38px;--edge:2}
+#phoneSettings #soloClockValue{margin-left:auto;color:#9cebd8;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
+#phoneSettings #soloClockOpen::after{content:"";width:6px;height:6px;margin:0 4px;border:solid #add4e1;border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}
+#phoneSettings #soloClockOpen[aria-expanded=true]::after{transform:rotate(45deg)}
+#phoneSettings #soloClockPanel:not([hidden]){display:grid;gap:7px;padding:8px;margin-top:3px;background:#0a1a2bcc;border:1px solid #a1c8e22b;border-radius:13px}
+#phoneSettings .clockWheels{
+ display:grid;grid-template-columns:1fr auto 1fr;position:relative;align-items:center;
+ color:#ecf7ff;font-size:clamp(22px,8.9cqw,32px);font-weight:500;font-variant-numeric:tabular-nums
+}
+#phoneSettings .clockWheels::before{
+ content:"";position:absolute;inset-inline:0;top:50%;transform:translateY(-50%);height:var(--row);
+ border-radius:9px;background:#bbdded24;box-shadow:inset 0 0 0 1px #bfe8ff10;pointer-events:none
+}
+#phoneSettings .clockWheels>b{font-size:.9em;font-weight:500;line-height:1;color:#dbf9f5;align-self:center;padding-bottom:.1em}
+#phoneSettings .clockWheels [role=spinbutton]{
+ min-width:0;position:relative;box-sizing:border-box;cursor:grab;touch-action:none;user-select:none;
+ overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;scrollbar-width:none;
+ height:calc((1 + 2 * var(--edge)) * var(--row));padding-block:calc(var(--row) * var(--edge));
+ scroll-snap-type:y mandatory;scroll-behavior:auto;text-align:center;line-height:var(--row);
+ -webkit-mask-image:linear-gradient(transparent,#0009 20%,#000 40% 60%,#0009 80%,transparent);
+ mask-image:linear-gradient(transparent,#0009 20%,#000 40% 60%,#0009 80%,transparent)
+}
+#phoneSettings .clockWheels [role=spinbutton]::-webkit-scrollbar{display:none}
+#phoneSettings .clockWheels [role=spinbutton]:focus-visible{outline:2px solid #79e0c6;outline-offset:-2px;border-radius:10px}
+#phoneSettings .clockWheels [role=spinbutton].dragging{scroll-snap-type:none;cursor:grabbing}
+#phoneSettings .clockWheels span{
+ display:block;height:var(--row);line-height:var(--row);scroll-snap-align:center;pointer-events:none;
+ color:#a7bfd3;transform:scale(.9);font-size:inherit;font-weight:inherit
+}
+#phoneSettings .clockWheels span.selected{color:#fbffff;font-weight:650;transform:none}
+#phoneSettings #soloClockPreview{color:#bdd8ea;line-height:1.35;text-align:center;font-size:13px;font-variant-numeric:tabular-nums}
+#phoneSettings #soloClockPreview:is([data-day=tomorrow],[data-day=unavailable]){color:#ffd286;font-weight:650}
+#phoneSettings .clockActions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:6px}
+#sheet #phoneSettings #soloClock .clockActions button{justify-content:center;text-align:center;padding:6px 3px;border-radius:9px;font-size:clamp(13px,4.5cqw,16px)}
+#sheet #phoneSettings #soloClockApply:not(:disabled){background:var(--ui-primary);color:var(--ui-on-action);box-shadow:var(--ui-lift);border-color:#ffe395;font-weight:800}
+#sheet #phoneSettings #soloClockApply:active:not(:disabled){box-shadow:none}
+#sheet #phoneSettings #soloClockApply:disabled{opacity:.72}
+@media(max-height:570px) and (orientation:landscape){
+ #phoneSettings #soloClock{--row:33px;--edge:1}
+ #phoneSettings #soloClockPanel:not([hidden]){padding:5px;gap:4px}
+ #phoneSettings #soloClockPreview{font-size:12px}
+ #sheet #phoneSettings #soloClock .clockActions button{min-height:42px}
+}
+@media(max-height:357px) and (orientation:landscape){
+ #phoneSettings #soloClock{--row:27px}
+ #phoneSettings #soloClockPanel:not([hidden]){padding:3px;gap:2px}
+ #sheet #phoneSettings #soloClock .clockActions button{min-height:36px}
+}
 #sheet #phoneSettings .leaveRun button{color:#ffd1bf;background:#402c38}
 @media(orientation:landscape) and (max-height:430px){
  #sheet #phoneSettings section button{padding:7px 8px;min-height:38px}

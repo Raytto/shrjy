@@ -2,7 +2,7 @@
 // through the hand, air, a dog's mouth and back. No inventory or rewards.
 ;(()=>{
  const {arm,disk,hand,oval}=ParkBits,ground={x:0,y:0,z:0};
- const px=h=>h.X??h.x,pz=h=>h.Z??h.z,py=h=>h.up??h.y;
+ const px=h=>h.headX??h.X??h.x,pz=h=>h.headZ??h.Z??h.z,py=h=>h.up??h.y;
  const gap=(h,p)=>hypot(px(h)-p.x,pz(h)-p.z);
  const activePet=(q,h)=>q.pets.some(v=>v.h===h);
  function floorOf(x,y,z,r=.18){
@@ -34,7 +34,9 @@
    q.chase=null
  }
  function resetPets(q){
-   freeDog(q);q.offerAt=null;q.pat=null;q.lock=null;q.disc=null;
+   freeDog(q);q.pet=q.invite=null;
+   if(badge){badge.pet=null;badge.hidden=true}receiver=null;
+   q.offerAt=null;q.pat=null;q.lock=null;q.disc=null;
    q.flying=q.focusWho=q.lastFoot=null;q.lift=0;q.followThrough=0;q.touching=0;
    q.pets.length=q.discs.length=0
  }
@@ -59,7 +61,7 @@
    rest(q,blip(q.offerAt,at)>12.19||!corridor(p,at)?p:at)
  }
  // Test the whole short reach, also on release. Looking around a corner
- // or holding F while moving cannot pull a prop through a thin fence.
+ // or holding the action while moving cannot pull a prop through a thin fence.
  function armClear(p,x,z,r=.127){
    const d=hypot(x-p.x,z-p.z),steps=ceil(d/.221);
    for(let j=1;j<=steps;j++){
@@ -70,22 +72,23 @@
  }
  function reach(q,p,h,o){
    const d=gap(h,p);
-   if(d>1.72||abs(py(h)-p.y)>.64||h.fetch||h.carried)return;
+   if(d>2.6||abs(py(h)-p.y)>.64||h.fetch)return;
    const dot=((px(h)-p.x)*sin(p.a)-(pz(h)-p.z)*cos(p.a))/max(.01,d);
-   if(d>.62&&dot<.11)return;
-   if(!armClear(p,px(h),pz(h)))return;
+   if(d>1.1&&dot<.06||!armClear(p,px(h),pz(h)))return;
    const rank=d-.39*dot;
-   if(rank<q.petRank){q.petRank=rank;q.pet=h;q.patch=o}
+   if(d<=1.9){
+     if(rank<q.petRank){q.petRank=rank;q.pet=h;q.patch=o}
+   }else if(rank<q.inviteRank){q.inviteRank=rank;q.invite=h}
  }
  function survey(q,p){
    q.pets.length=q.discs.length=0;
-   q.pick=q.pet=q.patch=null;q.petRank=Infinity;
+   q.invite=q.pick=q.pet=q.patch=null;q.petRank=q.inviteRank=Infinity;
    let closest=1.87;
    CityLife.pet.each((h,n,o)=>{
      if(gap(h,p)>19||abs(p.y-py(h))>4)return;
      q.pets.push({h,n,o});
      reach(q,p,h,o);
-     if(blip(o,p)>15)return;
+     if(h.carried||blip(o,p)>15)return;
      const d=patch(o);
      if(!d||q.discs.includes(d))return;
      q.discs.push(d);
@@ -110,12 +113,67 @@
    }
    if(q.pat&&(!free()||p.stool||!activePet(q,q.pat)||gap(q.pat,p)>2.68||
      q.pet!==q.pat&&!armClear(p,px(q.pat),pz(q.pat)))){q.pat=null;q.touching=0}
+   // Do not let a loose disc win over another activity. A real pet or
+   // a prop already in hand keeps its prompt as the group walks past.
+   q.priority=q.disc||q.touching?2:q.pet?0.51:-.69;
    if(q.pet&&!q.disc&&!q.lock){q.x=px(q.pet);q.z=pz(q.pet);q.y=py(q.pet)}
    else if(q.pick&&!q.lock&&!q.disc){q.x=q.pick.disc.x;q.z=q.pick.disc.z;q.y=q.pick.disc.y}
    else {q.x=p.x;q.z=p.z;q.y=p.y}
  }
  function inHand(q){
    return !!q.disc&&!q.flying&&q.chase?.phase!=='back'&&q.chase?.phase!=='out'
+ }
+ const petName=h=>h.id>=4?['摸摸猫','Pet cat']:['摸摸狗','Pet dog'];
+ let badge,receiver;
+ function hint(q){
+   const h=q.pet||q.invite;
+   if(!h||q.disc||q.touching||q.lock||!free()||player.stool||pressedKey||
+      q.pet&&(current?.q!==q||!active('f'))||!q.pet&&current&&current.q!==q){
+     if(badge)badge.hidden=true;return
+   }
+   const mark=projected(px(h),py(h)+(h.carried?1.48:h.cat?.92:1.09),pz(h));
+   // A cat at the player's feet can be below a level first-person view.
+   // Keep a low prompt only for a real target in front of the player.
+   if(!mark.in){
+     const forward=(px(h)-player.x)*sin(player.a)-(pz(h)-player.z)*cos(player.a);
+     if(!q.pet||modeCam||forward<=0||mark.y<H*.98||mark.x<0||mark.x>W){
+       if(badge)badge.hidden=true;return
+     }
+   }
+   if(!badge){
+     badge=document.createElement('button');badge.type='button';
+     badge.id='petHello';badge.translate=false;
+     badge.append(document.createElement('span'));
+     // The button survives a trip to the main menu. Look up the new
+     // site after every reset instead of keeping a previous game alive.
+     badge.onpointerdown=e=>{e.stopPropagation();receiver=e.button===0?badge.pet:null};
+     badge.onpointercancel=()=>{receiver=null};
+     badge.onclick=e=>{
+       e.preventDefault();e.stopPropagation();
+       const live=site('pet');
+       if(!badge.hidden&&live?.pet&&live.pet===badge.pet&&(!e.detail||receiver===live.pet)&&
+         current?.q===live&&active('f')&&!pressedKey)tap('f');
+       receiver=null
+     };
+     $('battle').appendChild(badge)
+   }
+   const name=lang(petName(h));
+   const code=padActive?'Y':touchUI?'':mapped()?SceneKeys.label('play-f',''):'F';
+   const caption=q.pet?(code?code+' ':'')+name:lang(['靠近','Move closer · '])+name;
+   badge.pet=h;if(badge.disabled!==!q.pet)badge.disabled=!q.pet;
+   write(badge.firstElementChild,caption);
+   // Leave clear space for the reticle, owner dialogue and action bar.
+   const edge=window.parkLanguage.en?91:54;
+   const x=clamp(mark.x,edge,W-edge);
+   const bottom=max(83,H-(touchUI?155:193));
+   let y=clamp(mark.y-7,82,bottom);
+   const feed=$('onToasts');
+   if(feed?.childElementCount&&abs(x-W*.5)<edge+165){
+     const at=H*.4;
+     if(y<at+48&&y>at-42*feed.childElementCount)y=min(bottom,at+48)
+   }
+   badge.style.left=round(x)+'px';badge.style.top=round(y)+'px';
+   if(badge.hidden)badge.hidden=false
  }
  function offer(q,p){
    if(q.disc){
@@ -130,7 +188,7 @@
    if(!h&&!d&&!q.touching)return;
    if(!h&&!d)return {hint:q.title,hands:true};
    const cat=h?.id>=4;
-   const label=h?(cat?['摸摸猫','Pet cat']:['摸摸狗','Pet dog']):['捡飞盘','Pick up disc'];
+   const label=h?petName(h):['捡飞盘','Pick up disc'];
    const extra=h&&d,ready=extra&&held(q,'f')>=.44;
    const owner=q.patch?.petSpeaker;
    const nativeE=owner&&CityLife.near?.()===q.patch.stop?['搭话','Chat']:null;
@@ -143,7 +201,7 @@
    q.pat=h;q.touching=.83;h.patUntil=sim+.94;h.greet=sim;
    if(h.id>=4)h.callAt=sim+.076;
    const owner=q.pets.find(v=>v.h===h)?.n;
-   const words=h.id>=4?['它把脑壳往手心里拱了拱。','A soft head bump.']:['给你搭了个爪爪。','A paw in your hand.'];
+   const words=h.mode==='dogPack'?['它探出头来蹭了蹭你的手。','A little nose nuzzles your hand.']:h.id>=4?['它把脑壳往手心里拱了拱。','A soft head bump.']:['给你搭了个爪爪。','A paw in your hand.'];
    if(!owner||!say(q,owner,words))note(q,words,1.52);
    hiss(972,476,.125,.038)
  }
@@ -154,7 +212,7 @@
    const t=held(q,'f'),u=clamp((.36-q.followThrough)/sweep),out=u*u*(3-2*u);
    const wind=inHand(q)&&t>0?clamp(t/.63):q.followThrough>0?q.castWind*(1-out):0;
    const cast=out*clamp(q.followThrough/(.36-sweep)),pat=q.touching/.83;
-   if(pat>0)return [.212,-.165-.09*sin(PI*pat),.496+.071*sin(6*PI*pat)];
+   if(pat>0)return [.212,(q.pat?.carried?.246:-.165)-.09*sin(PI*pat),.496+.071*sin(6*PI*pat)];
    if(eye){
      const a=clamp((player.p||0)-.328+.134*wind+.192*cast,-1.23,-.194);
      const span=.782-.137*wind+.151*cast;
@@ -203,8 +261,8 @@
    const who=q.pet||q.pick?.disc;
    if(q.focusWho!==who&&framed===q)framed=framing=null;
    q.focusWho=who;
-   const angle=q.pet?.cat?-clamp(atan2(1.29,max(.32,gap(q.pet,p)-.22))+.115,.81,1.19):
-     q.pet?-.988:-.94;
+   const angle=q.pet?.carried?-clamp(atan2(.7,max(.36,gap(q.pet,p)))+(q.pet.mode==='hug'?.247:.085),.36,.986):
+     q.pet?.cat?-clamp(atan2(1.29,max(.32,gap(q.pet,p)-.22))+.115,.81,1.19):q.pet?-.988:-.94;
    focus(q,angle);q.lock={pet:q.pet,pick:q.pick}
  }
  function corridor(a,b){
@@ -256,7 +314,7 @@
      q.offerAt=o;q.disc=o.disc;q.lift=1;q.touching=0;
      sfx('swing',.13,p);return
    }
-   if(h&&activePet(q,h)&&gap(h,p)<1.93&&!h.carried&&armClear(p,px(h),pz(h)))pet(q,h)
+   if(h&&activePet(q,h)&&!h.fetch&&gap(h,p)<2.12&&abs(py(h)-p.y)<=.64&&armClear(p,px(h),pz(h)))pet(q,h)
  }
  function chase(q,dt,p){
    const c=q.chase,h=c.h,back=c.phase==='back';
@@ -392,7 +450,7 @@
    if(typeof CityLife==='undefined'||!CityLife.pet)return;
    register({id:'pet',x:0,y:0,z:0,r:2.32,range:22,priority:-.69,pets:[],discs:[],throws:0,returns:0,
      title:['公园里的新朋友','A new park friend'],touching:0,lift:0,followThrough:0,
-     follow:survey,enabled:q=>q.pets.length>0||!!q.disc,near:offer,act:pointer,release,pose,
+     hint,follow:survey,enabled:q=>q.pets.length>0||!!q.disc,near:offer,act:pointer,release,pose,
      reset:resetPets,draw,update:step})
  })
 })();

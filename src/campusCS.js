@@ -120,5 +120,5 @@ const CampusCS=(()=>{
  /* @include gameplay/campus-cs/ui.js */
  /* @include gameplay/campus-cs/controls.js */
  /* @include gameplay/campus-cs/scene.js */
- return {site,open,active:()=>!!round,signed:()=>!!status.signed,receive,peer,reset,resume,draw,paint,pad,key,frame}
+ return {site,open,active:()=>!!round,signed:()=>!!status.signed,receive,peer,reset,resume,draw,paint,pad,key,sceneKeys,frame}
 })();

@@ -1,5 +1,7 @@
 // Run via SHRJY_FIXTURE=tests/expansion-online.mjs and
 // node tests/online-game.mjs custom [metro|gas|ev]. Loopback test accounts.
+import {rideSteps} from './side-parking-online.mjs';
+import {promptSteps} from './motor-prompt.mjs';
 import {stationPath} from './metro-path.mjs';
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
@@ -92,8 +94,8 @@ export default async function({srv,work,auth,launch,wait,snap,until,at,click,key
     const pick=(cmd,n)=>click('[data-mn="'+cmd+'"]'+(n==null?'':'[data-ref="'+n+'"]'));
     const hud=at('#mn-dash')+'.innerText';
     const script=[...auth(idx),wait(560),...press('P'),until(at('#onContent')),click('[data-app="garage"]'),pick('inspect',style),pick('order'),
-      wait(970),...press('F'),until(hud+'.includes("驾驶")'),snap(kind+'-lane'),
-      key('W'),wait(750),up('W'),brake,wait(1700),brake.replace('keydown','keyup'),snap(kind+'-stop'),...press('E'),
+      wait(970),...rideSteps(until,'驾驶'),until(hud+'.includes("驾驶")'),snap(kind+'-lane'),
+      key('W'),wait(750),up('W'),brake,wait(1700),brake.replace('keydown','keyup'),snap(kind+'-stop'),...promptSteps(until,'#mn-dash [data-mn="visit"]'),
       until(at('[data-mn="fill"]')),sheet,snap(kind+'-quote'),pick('fill'),wait(1200),snap(kind+'-paid'),faults,...exit];
     await launch(kind,script,1110,650);
     const {motor:log,samples}=current,visits=samples.filter(s=>s[3]===0),first=visits[0],last=visits.at(-1);

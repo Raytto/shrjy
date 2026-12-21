@@ -241,7 +241,7 @@ function fixture(plan,oldStops){
    key('ShiftRight',true);
    validate(Subway.locateFloor().zone==='entry','entrance vestibule');
    $('metroGo').click();
-   const inside=march('KeyW',true,round(5265/5.68)),floor=Subway.locateFloor();
+   const inside=march('KeyW',true,round(100*(-16-Subway.locateFloor().z)/footPace(true))),floor=Subway.locateFloor();
    validate(floor.zone==='platform'&&abs(floor.z+16)<.2&&abs(floor.y-1.65)<.02,'concourse '+JSON.stringify(floor));
    const wait=march(enter,true,2600,train);
    validate(train()&&name()===stops[from].name,'did not board '+name());
@@ -255,7 +255,7 @@ function fixture(plan,oldStops){
    validate(train()&&name()===stops[to].name,'arrival '+name());
    march(leave,true,250,()=>!train());
    validate(!train()&&name()===stops[to].name,'did not alight '+name());
-   march(leave,true,76);
+   march(leave,true,round(100*abs(Subway.locateFloor().x)/footPace(true)));
    const exits=stops[to].exits,idx=exits.findIndex(q=>q.code===k);
    for(let j=0;j<exits.length&&!$('metroGate').textContent.includes(k+'口');j++)$('metroGate').click();
    validate($('metroGate').textContent.includes(k+'口'),'gate '+$('metroGate').textContent);

@@ -69,11 +69,12 @@ function outings(){
  function press(k='e',t=.02,method=touchUI?'touch':'keys'){
    const b=$('streetPlay')?.querySelector('[data-action="'+k+'"]');
    check(b&&!b.hidden&&StreetPlay.active(k),'missing '+k+' at '+[player.x,player.z]+' '+$('streetPlay')?.textContent);
+   const physical=b.firstElementChild.textContent;
    const send=down=>{
      if(method==='touch'){
        b.dispatchEvent(new PointerEvent('pointer'+(down?'down':'up'),{pointerId:7,pointerType:'touch',bubbles:true,cancelable:true}))
      }else if(method==='pad')StreetPlay[down?'down':'up'](k,'pad');
-     else dispatchEvent(new KeyboardEvent('key'+(down?'down':'up'),{code:'Key'+k.toUpperCase(),cancelable:true}))
+     else dispatchEvent(new KeyboardEvent('key'+(down?'down':'up'),{code:'Key'+physical,cancelable:true}))
    };
    send(true);step(t);send(false);step(.067)
  }
@@ -192,7 +193,10 @@ function outings(){
    const q=StreetPlay.site('tin'),can=q.tins[0],full=q.tins[1],get=()=>StreetKick.states.get(can.id);
    const hit=()=>{
      if(touchUI)$('streetKick')?.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:21,pointerType:'touch'}));
-     else {for(const type of ['keydown','keyup'])dispatchEvent(new KeyboardEvent(type,{code:'KeyF',cancelable:true}))}
+     else {
+       const code='Key'+SceneKeys.label('kick','F');
+       for(const type of ['keydown','keyup'])dispatchEvent(new KeyboardEvent(type,{code,cancelable:true}))
+     }
    };
    if(!n){place('tin',-3.54,0,-.54,HPI);step(.27,true)}
    if(n===1){hit();step(.218,true)}
@@ -276,9 +280,10 @@ function outings(){
      }
    }
    if(n===3){
-     dispatchEvent(new KeyboardEvent('keydown',{code:'KeyE',cancelable:true}));step(.76);
+     const code='Key'+SceneKeys.label('play-e','E');
+     dispatchEvent(new KeyboardEvent('keydown',{code,cancelable:true}));step(.76);
      dispatchEvent(new Event('blur'));
-     dispatchEvent(new KeyboardEvent('keyup',{code:'KeyE',cancelable:true}));step(.17)
+     dispatchEvent(new KeyboardEvent('keyup',{code,cancelable:true}));step(.17)
    }
    if(n===4){jump(-165,191,13);step(.19,true)}
    const ink=StreetPlay.site('ink'),leaf=StreetPlay.site('stalk');
@@ -291,7 +296,10 @@ function outings(){
      const btn=$('streetPlay').querySelector('[data-action="e"]');
      if(touchUI)for(const type of ['pointerdown','pointerup'])
        btn.dispatchEvent(new PointerEvent(type,{pointerId:34,pointerType:'touch',bubbles:true,cancelable:true}));
-     else for(const type of ['keydown','keyup'])dispatchEvent(new KeyboardEvent(type,{code:'KeyE',cancelable:true}))
+     else {
+       const code='Key'+btn.firstElementChild.textContent;
+       for(const type of ['keydown','keyup'])dispatchEvent(new KeyboardEvent(type,{code,cancelable:true}))
+     }
    }
    function arrive(third=0){
      modeCam=third;

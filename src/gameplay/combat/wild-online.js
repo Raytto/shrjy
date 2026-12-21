@@ -57,7 +57,7 @@ function animate(n,c,dt){
     // The target confirms its own exposure on the physical client mesh.
     // The room still checks the locked point, life, shift and deadline.
     if(!vehicle&&!player.swim&&!player.fly&&Online.connected&&Online.me.hp>0&&
-      hypot(c.x-n.tx,c.z-n.tz)<1.39&&sight(enemyCenter(n),V(c.x,c.y+.89,c.z)))
+      hypot(c.x-n.tx,c.z-n.tz)<1.39&&!SchoolGuard.crossing(n,c)&&sight(enemyCenter(n),V(c.x,c.y+.89,c.z)))
       Online.send({t:'field.wildReply',id:n.den,swing:r.swing})
   }
 }
@@ -68,7 +68,7 @@ function proposal(k,p,target,rival){
   if(radius)for(const n of list){
     if(!n.den||n.dead||n.den===direct)continue;
     const v=enemyCenter(n);
-    if(v.distanceTo(p)<radius+n.radius&&sight(p,v)&&exposed(n))wild.push(n.den)
+    if(v.distanceTo(p)<radius+n.radius&&!SchoolGuard.crossing(p,v)&&sight(p,v)&&exposed(n))wild.push(n.den)
   }
   return wild.length?{mainWild:direct,wild}:null
 }

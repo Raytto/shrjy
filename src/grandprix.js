@@ -11,9 +11,13 @@ const GrandPrix=(()=>{
  const pits=[[-902,-3009,0],[-898,-3009,0],[-894,-3009,0],[-890,-3009,0]], rentals=new Map();
  const invite=document.createElement('button');
  invite.id='cupInvite';invite.hidden=true;invite.type='button';document.body.append(invite);
+ function signup(){
+   choice=-1;
+   const q=RouteCup.near();if(q)RouteCup.menu(q);else if(near())menu()
+ }
  invite.addEventListener('click',()=>{
-   bootSound();choice=-1;
-   const q=RouteCup.near();if(q)RouteCup.menu(q);else menu()
+   if(typeof SceneKeys!=='undefined'&&SceneKeys.enabled())return SceneKeys.invoke('race');
+   bootSound();signup()
  });
  let choice=-1,oldView=false,record=0,visible=false;
  // Appended after metro and court pins so existing travel IDs never change.
@@ -23,7 +27,7 @@ const GrandPrix=(()=>{
  function index(){
   if(pinId>=0)return;
   pinId=districts.length;
-  districts.push({id:pinId,name:'环球飞环 · 双层赛车场',short:'环球飞环',x:-875,z:-3040,a:-896,b:-3004,h:1.46,side:-1,u:invU(-875),v:invV(-3040),shot:[-744,-2847,121,-865,-3100,3,52],hint:'停车区按 F 上车，再按 E 报名两圈赛'});
+  districts.push({id:pinId,name:'环球飞环 · 双层赛车场',short:'环球飞环',x:-875,z:-3040,a:-896,b:-3004,h:1.46,side:-1,u:invU(-875),v:invV(-3040),shot:[-744,-2847,121,-865,-3100,3,52],hint:'在停车区按提示上车，选择报名两圈赛'});
  }
  const road=c=>c&&!c.dead&&!c.rig&&c.def&&cars.includes(c);
  const styles=()=>Array.from(new Set([road(vehicle)?vehicle.style:2,20,21,2]));
@@ -51,9 +55,11 @@ const GrandPrix=(()=>{
   const q=RouteCup.near(),venue=Circuits.near(),show=!gate&&!mutedUI&&!hudPause&&(q||near());
   if(show){
    const trial=Circuits.practice();
-   const msg=trial?(padActive?'→ ':touchUI?'':'E ')+words('选车 / 参赛','Cars / Race'):(padActive?'→ 报名':touchUI?'点击报名':'E 报名')+(venue?'　'+callSign(venue):q?'　'+(q.label||q.name)+'　·　5 人竞速':'　环球飞环　·　2 圈 / 9 人');
-   const label=q?.water?(padActive?'→ ':touchUI?'':'E ')+words('快艇报名','Boat race')+'　·　'+q.name:
-     typeof Online!=='undefined'&&Online.active?(padActive?'→ ':touchUI?'点击':'E ')+'赛车报名　·　'+(venue?.name||q?.label||q?.name||'环球飞环'):msg;
+   const letter=typeof SceneKeys==='undefined'?'E':SceneKeys.label('race','E');
+   const key=padActive?'→ ':touchUI||!letter?'':letter+' ';
+   const msg=trial?key+words('选车 / 参赛','Cars / Race'):(touchUI&&!padActive?'点击报名':key+'报名')+(venue?'　'+callSign(venue):q?'　'+(q.label||q.name)+'　·　5 人竞速':'　环球飞环　·　2 圈 / 9 人');
+   const label=q?.water?key+words('快艇报名','Boat race')+'　·　'+q.name:
+     typeof Online!=='undefined'&&Online.active?(touchUI&&!padActive?'点击':key)+'赛车报名　·　'+(venue?.name||q?.label||q?.name||'环球飞环'):msg;
    if(invite.textContent!==label)invite.textContent=label
   }
   invite.classList.toggle('testInvite',!!Circuits.practice());
@@ -140,6 +146,9 @@ const GrandPrix=(()=>{
   if(race?.cup)quit(false);
   if(!q&&!styles().includes(style))style=styles()[0];
   const car=q?rent(q,style):getCar(style);
+  // Returning the previous loaner can post a dismount tip. Clear it
+  // together with the arrival banner before displaying the lights.
+  if(typeof GameTips!=='undefined')GameTips.reset();
   meeting=q;choice=style;perspective(car);car.circuitTest=null;
   const field=q?.field||9,track=q||GlobalTrack;
   // A city bus can occupy the driver's existing grid box on the ring.
@@ -200,7 +209,7 @@ const GrandPrix=(()=>{
   const p=race.me;
   // Stay on this deck and never advance the timing sensor by resetting.
   p.d=0;
-  for(let spot of (race.circuit===Circuits.kart?[0,1.97,-1.97]:[0,3,-3,5,-5]))if(race.riders.every(o=>o===p||o.finish!=null||abs(separation(o.progress,p.progress))>(p.car.def.d+o.car.def.d)*.5+.6||abs(o.d-spot)>width(o)+width(p)+.3)){p.d=spot;break}
+  for(let spot of (Circuits.isKart(race.circuit)?[0,1.97,-1.97]:[0,3,-3,5,-5]))if(race.riders.every(o=>o===p||o.finish!=null||abs(separation(o.progress,p.progress))>(p.car.def.d+o.car.def.d)*.5+.6||abs(o.d-spot)>width(o)+width(p)+.3)){p.d=spot;break}
   stagePlayer(p);syncHero(race);driveCam=p.car.a;lookFree=0;rush=shaking=0;player.p=-.214;sfx('place')
  }
  function separation(a,b){
@@ -233,7 +242,7 @@ const GrandPrix=(()=>{
    if(diff>0&&diff<6.8+long&&abs(gap)<span+.1)cap=min(cap,max(5,q.speed-2))
   }
   if(clearance)dest=clearance.dir>0?max(dest,clearance.edge):min(dest,clearance.edge);
-  if(r.circuit===Circuits.kart)dest=dest*.58;
+  if(Circuits.isKart(r.circuit))dest=dest*.58;
   p.lane=clamp(dest,-widthLimit+.46,widthLimit-.46);
   p.lat=damp(p.lat,clamp((p.lane-p.d)*2.15,-7,7),6,t);
   return cap
@@ -357,6 +366,6 @@ const GrandPrix=(()=>{
   if(say)toast('已离开'+label+(c.regatta?'':'，继续驾驶'))
  }
  function reset(){quit(false);meeting=null;choice=-1;invite.hidden=true;visible=false}
- return {hud,menu,near,key,park,tick,reset,quit,recover,index,perspective,getCar,
+ return {hud,menu,near,signup,key,park,tick,reset,quit,recover,index,perspective,getCar,
    stagePlayer,syncHero,get pinId(){return pinId}}
 })();

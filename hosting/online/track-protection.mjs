@@ -27,22 +27,31 @@ export default function createWard(ctx){
    if(!inside(p,.1))return p;
    // An outward normal can point into the river or off a high bridge. Pick
    // a shoulder checked against the actual walking and driving surfaces.
-   let nearest=null,best=Infinity;
+   let nearest=null,best=Infinity,crowded=null,space=-1,backup=Infinity;
    const car=margin>=4;
    for(const [id,{q}] of live){
      if(!here(q,p,.1))continue;
      for(const [x,y,z,wide] of exits[id]){
        if(car&&!wide)continue;
-       let d=(x-p.x)**2+(z-p.z)**2+3*(y-p.y)**2;
+       const d=(x-p.x)**2+(z-p.z)**2+3*(y-p.y)**2;
        if(d>=best||inside({x,y,z},car?2.95:.68))continue;
+       // A close but occupied shoulder must never beat a free dry one.
+       // Several sampled poses can describe the same parking space.
+       let gap=1;
        for(const other of ctx.players.values()){
-         if(other===p||other.ride?.id===p.id||Math.abs(y-other.y)>2.6)continue;
-         if((x-other.x)**2+(z-other.z)**2<(car||other.ride?26:1.52)){d+=car?1800:130;break}
+         if(other===p||other.ride&&other.ride.id===p.id||Math.abs(y-other.y)>2.6)continue;
+         const distance=(x-other.x)**2+(z-other.z)**2,need=car||other.ride?26:1.52;
+         if(distance<need)gap=Math.min(gap,distance/need)
        }
-       if(d<best){best=d;nearest={x,y,z}}
+       if(gap===1){best=d;nearest={x,y,z}}
+       else if(!nearest&&(gap>space||gap===space&&d<backup)){
+         // When every dry slot is busy, maximize clearance before
+         // considering distance. Never choose unchecked water instead.
+         space=gap;backup=d;crowded={x,y,z}
+       }
      }
    }
-   if(nearest)return nearest;
+   if(nearest||crowded)return nearest||crowded;
    for(const {q} of live.values()){
      const at=q.out(p.x,p.y,p.z,margin);
      if(!inside(at,.4))return at

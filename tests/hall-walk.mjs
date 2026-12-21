@@ -55,8 +55,14 @@ function discoTest(){
     player.p=.024;return photo('enter')
   }
   function turn(){
-    key('KeyE');key('KeyE',false);simulate(1/60);
-    key('KeyF');key('KeyF',false);simulate(1/60);
+    for(const [id,base] of [['play-e','E'],['play-f','F']]){
+      // Joining changes the available moves. Show the new offer before spinning.
+      syncUI();display(1/60);
+      const letter=typeof SceneKeys==='undefined'?base:SceneKeys.label(id,base);
+      if(!/^[EFRTG]$/.test(letter))throw Error('Missing dance action '+id);
+      const code='Key'+letter;
+      key(code);key(code,false);simulate(1/60)
+    }
     return photo('join')
   }
   function floor(){

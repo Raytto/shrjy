@@ -104,7 +104,7 @@ function probe(follow,diagnose,fence){
        key('KeyS',false);key('ShiftLeft',false);
        const near=Subway.near();
        if(near?.i!==3||near?.j!==2)throw Error('different gate');
-       window.footSamples={sample,modeCam,unlockedChoice,pans,gl:renderer.getContext().getError()};
+       window.footSamples={sample,modeCam,unlockedChoice,pans,runSpeed:footPace(true),gl:renderer.getContext().getError()};
        return
      }
      requestAnimationFrame(tick)
@@ -144,7 +144,8 @@ const samples=data.slice(2),summary={
 };
 writeFileSync(join(folder,'summary.json'),JSON.stringify(summary,null,2));
 console.log(JSON.stringify(summary));
-assert(summary.body[3]<.25,'body discontinuity');
+// 30 Hz samples include vertical motion on the 45% stair ramps.
+assert(summary.body[3]<Math.hypot(1,.45)*result.runSpeed/30+.04,'body discontinuity');
 assert(summary.mouth<.75,'camera jump at mouth');
 assert(summary.camera[3]<1,'camera jump');
 assert(run.stdout.includes('Check [[],'));

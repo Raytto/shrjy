@@ -38,8 +38,10 @@ function harborMarks(){
  const dist=blip(player,r);
  if(dist>28)return;
  const q=projected(r.x,r.y+2.07,r.z);
+ const letter=padActive?'Y':typeof SceneKeys==='undefined'?'F':SceneKeys.label('ride','F');
+ const ship=letter?letter+' 上艇':'快艇';
  if(nearCar===r&&(!q.in||q.y<91||q.y>H*.64)){
     const right=ang(player.a,atan2(r.x-player.x,player.z-r.z))>0;
-    worldText((right?'':'← ')+(touchUI?'快艇':'F 上艇')+(right?' →':''),right?W-71:71,H*.39,'#99ffef',13)
- }else if(q.in&&q.y>92&&q.y<H*.64)worldText(nearCar===r?(touchUI?'点上艇':'F 上艇'):'◆ 快艇 '+round(dist)+' m',clamp(q.x,56,W-56),q.y-(W<H&&!nearCar?22:5),'#99ffef',13)
+    worldText((right?'':'← ')+(touchUI?'快艇':ship)+(right?' →':''),right?W-71:71,H*.39,'#99ffef',13)
+ }else if(q.in&&q.y>92&&q.y<H*.64)worldText(nearCar===r?(touchUI?'点上艇':ship):'◆ 快艇 '+round(dist)+' m',clamp(q.x,56,W-56),q.y-(W<H&&!nearCar?22:5),'#99ffef',13)
 }

@@ -14,6 +14,14 @@ window.streetLab=(()=>{
    dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code,bubbles:true,cancelable:true}))
  };
  const tap=(code='KeyE')=>{key(code);key(code,false)};
+ function mainKey(){
+   const letter=touchUI||padActive?'E':SceneKeys.label('main','E');
+   ok(/^[EFRTG]$/.test(letter),'missing street action '+stationPrompt());
+   const node=$('streetAction');
+   if(!touchUI&&!padActive&&!node.hidden&&node.dataset.action==='main')
+     ok(node.dataset.key===letter&&$('streetButton').textContent===letter,'street action shortcut mismatch');
+   tap('Key'+letter)
+ }
  const weather=(w,h,frozen=true)=>{
    BasinRain.choose(w);setHour(h,frozen);daylight();display(.012)
  };
@@ -37,6 +45,7 @@ window.streetLab=(()=>{
    }
    const button=$('streetAction');
    if(!button.hidden&&button.classList.contains('cityOffer')){
+     ok(button.dataset.action==='main','street offer must target the station');
      const box=button.getBoundingClientRect();
      ok(box.left>=-.51&&box.right<=W+.51&&box.top>=-.51&&box.bottom<=H+.51,'off-screen action '+[box.left,box.right,box.top,box.bottom])
    }
@@ -70,13 +79,54 @@ window.streetLab=(()=>{
  function find(k){
    return groups().filter(o=>o.kind===k&&!(k==='plant'&&o.solo)).sort((a,b)=>blip(a,player)-blip(b,player))[0]
  }
+ // A tier 3 device streams only nine groups. Real residents, pets and carts
+ // share those slots. Check adjoining blocks instead of assuming one camera
+ // always sees the entire cast. Never inject a group or adjust the budget.
+ function scout(area,ready,description){
+   if(ready())return;
+   const [x,z,a]=places[area],seen=new Set(groups().map(g=>g.kind));
+   // D5 and the plant exchange both rotate between the two office blocks.
+   // After a long park visit the first corner can have neither pair.
+   const nearby=area==='alley'?[[-2051,-13966],[-2131,-13927]]:
+     area==='office'?[[-831,-1407],[-90,169],[-702,-1410],[-245,132],[-628,-1468],[-103,281]]:[];
+   const points=[[x,z],...nearby];
+   for(const r of [64,128,196]){
+     for(const [dx,dz] of [[-1,0],[-1,-1],[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1]])
+       points.push([x+r*dx,z+r*dz])
+   }
+   for(const [u,v] of points){
+     if(hypot(player.x-u,player.z-v)<2||overWater(u,v))continue;
+     const y=floorAt(u,.41,v,.23);
+     if(abs(y)>5||obAt(u,y+.04,v,.32,1.72,.12))continue;
+     jump(u,v,a);run(area==='office'?2.23:1.23,false);
+     for(const g of groups())seen.add(g.kind);
+     if(ready()){
+       (stats.scouts??=[]).push([description,num(u),num(v),num(sim)]);
+       return
+     }
+   }
+   throw Error('no '+description+' around '+area+' after nearby blocks: '+[...seen].join(','))
+ }
+ // Unloading and sitting are simulated for the full arrival. A parked
+ // trike is visible before its vendor can actually take an order.
+ function arrive(list){
+   const pending=()=>list.some(o=>o.entry&&!o.gone&&groups().includes(o));
+   for(let i=0;i<26&&pending();i++)run(.42,false);
+   display(.012);
+   for(const o of list)ok(groups().includes(o)&&!o.entry&&!o.pack&&!o.stop.o.dead,
+     'arrival failed '+[o.kind,o.key,o.entry?.age,o.gone])
+ }
  function view(k,d=3.5,b=.02,p=-.206,side=0){
+   if(which==='park'&&['sun','tent','mat','work'].includes(k))scout('park',()=>find(k),k);
+   if(which==='alley'&&k==='sugar')scout('alley',()=>find(k),k);
+   if(which==='office'&&(k==='d5'||k==='plant'))scout('office',()=>find(k),k);
    const g=typeof k==='string'?find(k):k;
    ok(g,'no '+k+' in '+which+': '+groups().map(o=>o.kind));
    current=g;
    const a=g.a+b;
    jump(g.x+d*sin(a)+side*cos(a),g.z+d*cos(a)-side*sin(a),-a,inGameTime(),p);
    ok(groups().includes(g),'group lost '+g.kind);
+   if(g.entry)arrive([g]);
    return g
  }
  function steer(a,p,seconds=.22){
@@ -95,16 +145,19 @@ window.streetLab=(()=>{
      acts:s.utterances,replies:s.replyCount,visits:s.passes,sky:num(uniforms.solar.value.y),
      text:!el.hidden?v?.text:null,edge:!el.hidden?el.dataset.edge:null,tag:!el.hidden?v?.k:null,
      action:$('streetAction').hidden?'':$('streetVerb').textContent,seat:player.stool?.p.streetScene?.kind,
+     actionId:$('streetAction').dataset.action,shortcut:$('streetAction').dataset.key,
      hour:num(inGameTime()),money:cost(),gl};
    shots.push(row);
    return row
  }
  function use(k,dt=.28){
-   const p=nearestStop();ok(p?.streetScene===current&&current.kind===k,'E precedence '+[k,p?.kind,stationPrompt()]);
-   const before=cost();tap();run(dt);
+   const p=nearestStop();ok(p?.streetScene===current&&current.kind===k,'station precedence '+[k,p?.kind,stationPrompt()]);
+   const before=cost();mainKey();run(dt);
    ok(before.join()===cost().join(),'account changed during '+k)
  }
  function first(){
+   scout('park',()=>find('sun')&&(find('tent')||find('mat')),'sun and picnic');
+   arrive([find('sun'),find('tent')||find('mat')]);
    const set=groups();ok(set.some(g=>g.sun),'sun events missing');
    ok(set.some(g=>g.people.some(n=>n.lie))&&set.some(g=>g.people.some(n=>n.courtSit)),'need lying and seated people');
    for(const g of set){
@@ -164,12 +217,15 @@ window.streetLab=(()=>{
  }
  function release(){
    const back=player.stool?.back;
-   tap();run(.31);ok(!player.stool&&hypot(back[0]-player.x,back[1]-player.z)<.55,'stand exit');
+   mainKey();run(.31);ok(!player.stool&&hypot(back[0]-player.x,back[1]-player.z)<.55,'stand exit');
    return state('exit')
  }
  function market(){
-   region('alley');const a=find('cake'),b=find('sugar');
+   region('alley');
+   scout('alley',()=>find('cake')&&find('sugar'),'cake and sugar');
+   const a=find('cake'),b=find('sugar');
    ok(a&&b,'expected two different stalls');
+   arrive([a,b]);
    view(a,2.24,.02,-.225);return state('market')
  }
  function cake(mode){
@@ -205,7 +261,7 @@ window.streetLab=(()=>{
    view('sugar',2.476,.017,-.214);
    // Each try is a normal interaction. Turn away to cancel non-dragons.
    for(let n=0;n<50;n++){
-     tap();run(.102,false);
+     mainKey();run(.102,false);
      ok(read().sugar.pending,'no order '+[stationPrompt(),player.wave,guard.hp,guard.phase,player.strike]);
      if(current.spin.index===0){
        run(.68);return state('spinner')
@@ -229,7 +285,7 @@ window.streetLab=(()=>{
      const b=$('streetSugar').querySelector('button'),r=b.getBoundingClientRect();
      ok(read().sugar.held===0&&!b.disabled&&r.width>=44&&r.height>=44,'no bite action '+r.width);
      ok(r.left>=0&&r.top>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,'offscreen bite action');
-     tap();run(.06);ok(current.spin===s&&!read().sugar.pending,'double delivery')
+     tap('KeyE');run(.06);ok(current.spin===s&&!read().sugar.pending,'double delivery')
    }
    return state('dragon-'+phase)
  }
@@ -252,26 +308,22 @@ window.streetLab=(()=>{
    steer(-current.a+(first?-.234:.234),-.203,.36);
    use('d5',.83);
    ok(current.offer?.which===(first?0:1)&&read().voice?.k===(first?'pitch':'order'),'wrong recipient');
-   ok($('streetAction').hidden||$('streetAction').dataset.key!=='E','hint blocks the menu');
+   ok($('streetAction').hidden||$('streetAction').dataset.action!=='main','hint blocks the menu');
    return state(first?'pitch':'order')
  }
  function response(which){
-   const first=read().voice,limit=first.end-sim;
+   const first=read().voice;
+   ok(first?.k===which&&first.n?.gathering===current,'missing first line from '+which+' pair');
+   const limit=first.end-sim;
    const ordinary=clamp(1.82+first.text.length*(window.parkLanguage.en?.031:.074),2.22,4.18);
    ok(abs(first.end-first.at-ordinary*1.5)<.001,'reading time '+which);
    ok(limit>0&&limit<6.28,'bounded first line '+which);
    run(limit+.39);
    const reply=read().voice;
-   ok(reply?.n!==first.n&&reply?.n.gathering===current&&reply.at>=first.end+.17,'missing reply '+which);
+   ok(reply?.k===which&&reply.n!==first.n&&reply.n?.gathering===current&&reply.at>=first.end+.17,'missing reply '+which);
    return state(which+'-reply')
  }
  function plant(){
-   // D4's quiet entrance and new grass events can displace the nearest
-   // two-person plant group. Look at adjacent real work blocks as well.
-   for(const [x,z] of [[-90,169],[-702,-1410],[-245,132],[-628,-1468],[-103,281],[-831,-1407]]){
-     if(find('plant'))break;
-     jump(x,z,0);run(2.23)
-   }
    view('plant',3.09,.015,-.221);use('plant',1.13);
    ok(current.people[1].pose==='measure'&&read().voice?.k==='rumor','tape measure');
    return state('plant')

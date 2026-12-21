@@ -6,7 +6,7 @@
     }
     const choose=what=>click(document.querySelector('[data-cup="'+what+'"]'));
     expect(GrandPrix.pinId>42 && districts[GrandPrix.pinId]?.short==='环球飞环','Append map pin after earlier destinations');
-    warpDistrict(GrandPrix.pinId);advance(10);tap('KeyF');advance(10);
+    warpDistrict(GrandPrix.pinId);advance(10);tap('Key'+SceneKeys.label('ride','F'));advance(10);
     expect(vehicle && GrandPrix.near(),'Driver in pit lane');
     tap('KeyE');expect(gate==='cup','Open race from car');
     choose('ride20');choose('start');

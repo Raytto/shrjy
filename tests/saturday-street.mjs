@@ -2,7 +2,7 @@
 // Place both players and move the carrier from D5 to D3. The rest uses the real button bindings,
 // hosted build, street socket, server timers and vehicle ownership rules.
 import assert from 'node:assert/strict';
-export default async function({srv,auth,launch,wait,snap,until,at,click,key,faults,exit}){
+export default async function({srv,auth,launch,wait,snap,until,at,faults,exit}){
  const {ctx}=srv.r,arrivals=[],states=[new Set(),new Set()],actions=[],receipts=[];
  let placed=false,team=false;
  const watch=(p,i)=>{
@@ -36,14 +36,21 @@ export default async function({srv,auth,launch,wait,snap,until,at,click,key,faul
  },50);
  const hud=at('#satHud'),shown=word=>until('!'+hud+'.hidden&&'+hud+'.innerText.includes('+JSON.stringify(word)+')');
  const press=word=>'Array.from('+hud+'.querySelectorAll("button")).find(b=>!b.hidden&&b.innerText.includes('+JSON.stringify(word)+')).click()';
- const primary=key('E'),up=primary.replace('keydown','keyup');
+ const button=at('#satHud [data-sat="0"]');
+ const shortcut=word=>until('!'+hud+'.hidden&&!'+button+'.hidden&&/^[EFRTG] /.test('+button+
+  '.innerText)&&'+button+'.innerText.includes('+JSON.stringify(word)+')');
+ // A fresh room snapshot can move the next shortcut before keyup arrives.
+ const send=down=>'(()=>{const b='+button+';'+(down?'b.keyHeld=b.innerText[0];':'')+
+  'const k=b.keyHeld;document.body.dispatchEvent(new KeyboardEvent("'+(down?'keydown':'keyup')+
+  '",{code:"Key"+k,key:k.toLowerCase(),bubbles:true,cancelable:true}))})()';
+ const primary=send(true),up=send(false);
  const done=[until(at('[data-sat=leave]')+'.hidden'),wait(280),faults,...exit];
- const first=[...auth(1),shown('E 捡锅'),wait(1200),snap('d5'),primary,up,shown('按住甩锅'),
+ const first=[...auth(1),shortcut('捡锅'),wait(1200),snap('d5'),primary,up,shortcut('按住甩锅'),
    wait(340),primary,wait(545),up,shown('复盘'),snap('pot'),
-   shown('E 拾回星期六'),primary,up,shown('折好日历'),press('折好日历'),shown('展开星期六'),
+   shortcut('拾回星期六'),primary,up,shown('折好日历'),press('折好日历'),shown('展开星期六'),
    snap('handover'),wait(650),press('借抓手车'),shown('放下日历'),wait(970),snap('van'),press('退出'),...done];
  const second=[...auth(2),shown('加入抢星期六'),press('加入抢星期六'),shown('退出'),
-   shown('E 揭下星期六'),wait(440),snap('tail'),primary,up,shown('放下日历'),wait(500),
+   shortcut('揭下星期六'),wait(440),snap('tail'),primary,up,shown('放下日历'),wait(500),
    press('放下日历'),shown('拾回星期六'),wait(2100),press('退出'),...done];
  try{
   await Promise.all([launch('cook',first,1080,620),launch('rider',second,844,390)]);

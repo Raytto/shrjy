@@ -1,6 +1,7 @@
 // Isolated, packed offline WebView2 game. The only setup actions place
 // the player alongside a legitimate street car and fund the test wallet.
 // Input, quote, driver, stop, installation, garage check and billing stay live.
+import {rideSteps} from './side-parking-online.mjs';
 import {build,pack,unpack} from '../build.mjs';
 import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
@@ -85,16 +86,16 @@ function home(){
  wait(210);steps.push('mobility.state("desktop")');
  tap('[data-app="garage"]')
 }
-function board(){
- if(touch)tap('#mobBoard',730);else {key('F');wait(790)}
+function board(verb){
+ if(touch)tap('#mobBoard',730);else {steps.push(...rideSteps(s=>':until '+s,verb));wait(790)}
 }
-snap('street');board();snap('wheel');home();snap('current');
+snap('street');board(style===15?'骑车':'驾驶');snap('wheel');home();snap('current');
 tap(mn('valetPlan'));snap('price');tap(mn('valet'),850);snap('meeting');
 const btn='#mn-dash '+mn('skip');on(btn);wait(930);snap('driving');
 if(skip){tap(btn);snap('skip');tap(mn('pay'))}
 wait(skip?520:7900);on('#bayRoom');snap('destination');
 tap(bayBtn('pick-4'));snap('paint');tap(bayBtn('pay'));snap('fitted');
-tap(bayBtn('exit'),550);board();home();tap(mn('garage'));snap('garage');
+tap(bayBtn('exit'),550);board('下车');home();tap(mn('garage'));snap('garage');
 console.log(out);
 function run(){
  if(folder)return readFileSync(join(out,'run.log'),'utf8');

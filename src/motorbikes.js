@@ -295,7 +295,7 @@ const Motorbikes=(()=>{
     const bend=back?-.171:tour?-.057-v*.11:-.594-v*.193;
     body.multiplyMatrices(root,trs(local,0,py,pz,1,1,1,0,bend,lean*1.49));
     const jacket=BModel.frame(body,0,91,0,0,0,PI).scale(V(.812,.835,.862));
-    art.torso(style,jacket,jacket,level);
+    art.torso(style,jacket,jacket,level,true);
     if(style.bag&&!back&&!c.passenger)art.backpack(style,jacket,level);
     // Retain the protective full-face helmet with the rider's colourway.
     const neck=V(0,.642,-.026).applyMatrix4(trs(local,0,py,pz,1,1,1,0,bend,lean*1.49));

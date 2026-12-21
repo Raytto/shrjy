@@ -276,7 +276,7 @@ const onboard={
 function vehicleHint(c){
  if(c.rig)return '';
  const v=onboard[c.style];if(!v)return '';
- return (touchUI?'按准星':c.style===14||c.style===9?'按住左键':'左键')+' · '+v[2]+(touchUI?'':'　F 下车')
+ return (touchUI?'按准星':c.style===14||c.style===9?'按住左键':'左键')+' · '+v[2]+(touchUI?'':typeof SceneKeys==='undefined'?'　F 下车':SceneKeys.label('ride','F')?'　'+SceneKeys.label('ride','F')+' 下车':'')
 }
 function serviceReadout(c){
  if(!c||c.rig||!onboard[c.style])return false;
@@ -320,7 +320,7 @@ function emergencyMedic(c){
 function specialAction(x,y){
  const c=vehicle;
  if(!c||c.rig||!onboard[c.style])return false;
- if((c.style===9||c.style===11)&&SchoolGuard.banned(c))return true;
+ if((c.style===9||c.style===10||c.style===11)&&SchoolGuard.banned(c))return true;
  if(c.specialReady>sim){cool=min(.054,c.specialReady-sim);return true}
  const v=onboard[c.style];cool=v[3];c.specialReady=sim+cool;c.action=1;
  const g=guard;
@@ -339,7 +339,7 @@ function specialAction(x,y){
     const p=V(c.x,c.y+1,c.z);
     blastAt(p,62+g.level*5.1,8.72,0x74eeff,'pulse');
     ring(p,16,0x7efcff,.661);ring(p,5,0xe8fbff,.482);
-    for(let n of monsters)if(!n.dead&&blip(n,c)<9.45+n.radius&&!n.captain){
+    for(let n of monsters)if(!n.dead&&blip(n,c)<9.45+n.radius&&!n.captain&&!SchoolGuard.target(n)){
        let d=max(.24,blip(c,n));n.kx=19*(n.x-c.x)/d;n.kz=19*(n.z-c.z)/d;n.frozen=.7;n.timer=max(n.timer,1)
     }
     for(let n of crowd)if(!n.seated&&blip(c,n)<9&&n.rescuedDown<=0){n.vital=n.life;n.wave=1}
@@ -352,8 +352,10 @@ function specialAction(x,y){
     const p=hit?hit.p:ray.p;
     const start=V(c.x+sin(c.a)*1.92,c.y+2.08,c.z-cos(c.a)*1.92);
     const time=clamp(start.distanceTo(p)/99,.165,.694);
-    if(!hit&&!ray.o)fadeCast(start,p,0x74ecff,weight,ray.d,time);
-    else podShots.push({start,p:start.clone(),end:p.clone(),time,life:time,h:0,weight,span:hit?.d??ray.d,tgt:hit?.n,hit:hit?.n||ray.o,heavy:true,shot:streetShot('shell'),dmg:g.rushMode?618:182+g.level*9,r:g.rushMode?10.2:7.3,c:0x74ecff});
+    const edge=SchoolGuard.intercept(start,p,hit?.n||ray.o,c);
+    if(edge)trace(edge.from,edge.p,0x74ecff,.135,.042);
+    else if(!hit&&!ray.o)fadeCast(start,p,0x74ecff,weight,ray.d,time);
+    else podShots.push({local:true,start,p:start.clone(),end:p.clone(),time,life:time,h:0,weight,span:hit?.d??ray.d,tgt:hit?.n,hit:hit?.n||ray.o,heavy:true,shot:streetShot('shell'),dmg:g.rushMode?618:182+g.level*9,r:g.rushMode?10.2:7.3,c:0x74ecff});
     glow(start,3.6,0x56faff,.27);sfx('pulse');shaking=.071;g.shots++;
     return true
  }
@@ -366,6 +368,7 @@ function digAction(c,t){
  if(!c.hasDug&&u>.478){
     c.hasDug=true;
     const p=Motor.tip(c);p.y+=.036;
+    if(SchoolGuard.intercept(c,p,null,null,c===vehicle))return;
     const n=strain(p,1.86,4.2,true);
     if(n){
       award(min(750,n*14),'挖掘');smoke(p.x,p.y+.41,p.z,0,1.06,0,2.54,1.13,0xcdaf8d,.51)

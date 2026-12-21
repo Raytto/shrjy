@@ -1,4 +1,5 @@
 // Two real clients, same bay. Only placement uses the test server.
+import {rideSteps} from './side-parking-online.mjs';
 import {strict as assert} from 'node:assert';
 import {join} from 'node:path';
 import {writeFileSync} from 'node:fs';
@@ -28,8 +29,7 @@ export default async function({srv,work,auth,launch,wait,key,until,at,snap,exit}
    if(users[0]?.ride?.id===ids[0])distance=Math.max(distance,Math.abs(users[0].x-initial[0][1]))
  },55);
  const up=k=>'document.body.dispatchEvent(new KeyboardEvent("keyup",{code:"Key'+k+'",key:"'+k.toLowerCase()+'",bubbles:true,cancelable:true}))';
- const press=k=>[key(k),wait(130),up(k)];
- function cycle(i){return launch('rider'+i,[...auth(i),until('document.body.innerText.includes("单车已就位")'),wait(590),snap('stand'+i),...press('F'),wait(930),at('#mn-dash')+'.innerText',snap('mount'+i),key('W'),wait(1670),up('W'),wait(400),...press('F'),wait(3200),snap('return'+i),...exit],900,540)}
+ function cycle(i){return launch('rider'+i,[...auth(i),until('document.body.innerText.includes("单车已就位")'),wait(590),snap('stand'+i),...rideSteps(until,'骑车'),wait(930),at('#mn-dash')+'.innerText',snap('mount'+i),key('W'),wait(1670),up('W'),wait(400),...rideSteps(until,'下车'),wait(3200),snap('return'+i),...exit],900,540)}
  try{
    await Promise.all([cycle(1),cycle(2)]);
    const end=ids.map(id=>zone.get(id));log('final',paired,[...seen],distance,end);

@@ -1,6 +1,7 @@
 ﻿// SHRJY_FIXTURE=tests/online-ride-lag.mjs node tests/online-game.mjs custom
 // Two local WebView2 renderers, normal input, a real loopback WebSocket
 // room and simulated SMS. Only this test build carries the frame recorder.
+import {rideSteps} from './side-parking-online.mjs';
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -139,11 +140,11 @@ export default async function({srv,work,auth,launch,wait,until,at,click,key,exit
  };
  const press=k=>[key(k),'document.body.dispatchEvent(new KeyboardEvent("keyup",{code:"Key'+k+'",key:"'+k.toLowerCase()+'",bubbles:true,cancelable:true}))'];
  const hud=at('#mn-dash')+'.innerText',both=until('window.rideQA.start>0');
- const finish=(ms,name)=>[both,wait(ms),snap(name), '({rideLag:rideQA.render})',...press('F'),wait(700),faults,...exit];
+ const finish=(ms,name)=>[both,wait(ms),snap(name), '({rideLag:rideQA.render})',...rideSteps(until,'下车'),wait(700),faults,...exit];
  const pilot=[...auth(6),until('/2\\s*人在线/.test(document.querySelector("#roundLabel").textContent)'),...press('P'),until(at('#onContent')),
    click('[data-app="garage"]'),click('[data-mn="shop"]'),click('[data-mn="inspect"][data-ref="28"]'),click('[data-mn="order"]'),
-   wait(800),...press('F'),...finish(17500,'driver-end')];
- const guest=[...auth(7),until(hud+'.includes("同乘")'),...press('F'),...finish(15800,'passenger-end')];
+   wait(800),...rideSteps(until,'驾驶'),...finish(17500,'driver-end')];
+ const guest=[...auth(7),until(hud+'.includes("同乘")'),...rideSteps(until,'坐车'),...finish(15800,'passenger-end')];
  try{
    const logs=await Promise.all([launch('pilot',pilot,1000,610),launch('guest',guest,960,585)]);
    [data.driver,data.rider]=logs.map(log=>JSON.parse(log.split(/\r?\n/).find(s=>s.startsWith('{"rideLag"'))).rideLag);

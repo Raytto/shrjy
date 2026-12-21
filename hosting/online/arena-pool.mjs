@@ -1,6 +1,7 @@
 // One admission line for Survival. Each departed aircraft takes a private
 // simulation with it. A later player cannot spawn into a running contest.
 import {waitingRoom} from './queue.mjs';
+import {legacyLook} from './character-wire.mjs';
 import {room,resumeMatches} from './room.mjs';
 import zone from './zone.mjs';
 import rubble from './rubble.mjs';
@@ -36,7 +37,7 @@ export function arenaPool(accounts,settings={}){
    const pong=()=>{ws.live=clock()};
    const error=()=>ws.terminate();
    const closed=code=>{clients.delete(ws);retries.delete(ws);if(ws.line)queue.closed(ws,code===1006||code===1005)};
-   const begin=clock();let budget=30,at=begin,identity=null;
+   const begin=clock();let budget=30,at=begin,identity=null,costumes=false;
    // Retry only the verified player's idempotent storage operation. Never
    // replay queue admission, a one-time login ticket or a socket handoff.
    const store=(action,success,n=0)=>{
@@ -52,14 +53,15 @@ export function arenaPool(accounts,settings={}){
      success(value)
    };
    const showProfile=(page,first=false)=>store(()=>publicRating(accounts.arena.profile(identity.id,page)),
-     history=>send({ws},{t:'arena.profile',...(first?{name:identity.name,avatar:identity.avatar,...(identity.look?{look:identity.look}:{})}:{}),history}));
+     history=>send({ws},{t:'arena.profile',...(first?{name:identity.name,avatar:identity.avatar,
+       ...(identity.look?{look:costumes?identity.look:legacyLook(identity.look)}:{})}:{}),history}));
    function attach(r,data,resume,m){
      clients.delete(ws);retries.delete(ws);
      ws.off('message',onMessage);ws.off('close',closed);ws.off('pong',pong);ws.off('error',error);
      r.socket(ws);
      // Identity is produced locally after verification. Never accept a
      // ticket-like profile object from the network, including on resume.
-     const join={t:'join',ver:1,zones:1,wire:m.wire,motion:m.motion,mesh:m.mesh,
+     const join={t:'join',ver:1,zones:1,costumes:costumes?1:0,wire:m.wire,motion:m.motion,mesh:m.mesh,
        ...(resume?{resume}:{ticket:{id:data.id,name:data.name,device:data.device,avatar:data.avatar,look:data.look,lookRev:data.lookRev,outfit:data.outfit}})};
      ws.emit('message',Buffer.from(JSON.stringify(join)),false);
      refresh()
@@ -88,6 +90,7 @@ export function arenaPool(accounts,settings={}){
        return
      }
      if(m.ver!==1||m.zones!==1)return reject(ws,'游戏版本更新了，请刷新页面');
+     if(!identity)costumes=m.costumes===1;
      const resumed=typeof m.resume==='string'&&m.resume.length===43;
      let r,data,resume;
      if(resumed){

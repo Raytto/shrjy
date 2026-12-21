@@ -137,8 +137,22 @@
      refresh();return true
    }
    function action(){
-     if(!panel||panel.hidden||gate||paused||Online.page||busy()||!held?.price)return false;
+     if(!panel||panel.hidden||gate||paused||Online.page||busy()||!held?.price||held.id!==vehicle?.motorId)return false;
      return call(held.price)
+   }
+   // Bind the shortcut to the same visible, actionable offer as the
+   // button. A different vehicle or a new quote needs a fresh keypress.
+   function offer(){
+     if(!Online.active||!Online.connected||!ready||!panel||panel.hidden||panel.disabled||
+        panel.dataset.stage!=='offer'||!held?.price||pending||gate||paused||hudPause||Online.page)return;
+     const d=mine()?.data;
+     if(!owner(d)||held.id!==d.id||held.price!==d.roadPrice||d.rescue||d.coasting||
+        abs(vehicle.sp)>1.6||d.fuel!==0&&d.hp!==0||d.roadPrice>Online.me.cash)return;
+     return d.id+'@'+d.roadPrice
+   }
+   function sceneKeys(add){
+     const key=offer(),car=vehicle;
+     if(key)add('rescue',30,()=>car===vehicle&&offer()===key&&action(),key,null,'道路救援')
    }
    function paint(d,time){
      const r=d.rescue,service=active(d),scene=nearby.get(d.id);
@@ -146,10 +160,15 @@
      const costNow=d.roadPrice||r?.price;
      const poor=Online.me.cash<costNow,stopped=!d.coasting&&abs(vehicle.sp)<=1.6;
      const title=txt('道路救援','Roadside assistance');
+     panel.disabled=stage!=='offer'||poor||!stopped||!!pending;
+     panel.dataset.stage=stage;panel.dataset.unit=scene?.lane?.load||'';
+     held={id:d.id,price:d.roadPrice};
+     panel.hidden=false;
      let value='',label='',command='',progress=-1;
      if(stage==='offer'){
        value=' · '+quote(costNow);
-       const hint=padActive?'→ · ':touchUI?'':'Shift + K · ';
+       const key=padActive||touchUI||panel.disabled?'':typeof SceneKeys==='undefined'?'E':SceneKeys.label('rescue','E');
+       const hint=padActive?'→ · ':key?key+' · ':'';
        command=hint+title;
        label=pending?.cmd==='rescue'?txt('正在联系救援车…','Requesting assistance…'):
          !stopped?txt('请停稳后呼叫','Stop before requesting'):
@@ -176,10 +195,6 @@
        panel.querySelector('output').textContent=progress+'%';
        panel.querySelector('b').style.width=progress+'%'
      }
-     panel.disabled=stage!=='offer'||poor||!stopped||!!pending;
-     panel.dataset.stage=stage;panel.dataset.unit=scene?.lane?.load||'';
-     held={id:d.id,price:d.roadPrice};
-     panel.hidden=false
    }
    function refresh(){next=0}
    function tick(){
@@ -231,5 +246,5 @@
      for(const s of nearby.values())ValetScene.release(s);
      ValetScene.reset();nearby.clear();held=null;last='';refresh();if(panel)panel.hidden=true
    }
-   return {init,observe,call,phone,action,refresh,tick,draw,handoff,reset,unit:id=>nearby.get(id)?.lane?.load||''}
+   return {init,observe,call,phone,action,sceneKeys,refresh,tick,draw,handoff,reset,unit:id=>nearby.get(id)?.lane?.load||''}
  })();

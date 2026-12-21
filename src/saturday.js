@@ -80,9 +80,9 @@ const Saturday=(()=>{
   if(car)releaseCar();
   return false
  }
- function down(i=0,source='keyboard',code=''){
+ function down(i=0,source='keyboard',code='',target=''){
   if(held)return held.source===source;
-  const q=picks()[i];if(!q)return false;
+  const q=picks()[i];if(!q||target&&sceneTarget(q)!==target)return false;
   if(q.a!=='throw'&&q.a!=='claw'){act(q.a);return true}
   held={...q,source,code,start:performance.now()};
   if(q.a==='throw'&&Online.active)Online.send({t:'saturday.hold'});
@@ -92,6 +92,22 @@ const Saturday=(()=>{
   if(held?.source!==source)return;
   const q=held;held=null;
   if(!act(q.a,(performance.now()-q.start)/1000)&&Online.active)Online.send({t:'saturday.cancel'})
+ }
+ // Room snapshots replace the scene object. Use the player's action, not
+ // its position in a changing list, to recognise a pending shortcut.
+ function sceneTarget(q){
+  const target=q.a==='local'?(external()?.active?.()||q.label):q.a;
+  return 'sat:'+id()+':'+target
+ }
+ function sceneKeys(add,ctx){
+  const list=picks();
+  for(let i=0;i<list.length&&i<3;i++){
+   const q=list[i],target=sceneTarget(q);
+   const invitation=q.a==='join'||!mine()&&q.a==='bike';
+   const source={},hold=q.a==='throw'||q.a==='claw';
+   add('sat-'+i,(invitation?90:12)+i,e=>!e.repeat&&down(i,source,'',target),target,
+     hold?e=>{if(held?.source===source){if(e)release(source);else cancel()}}:null,translated(q.label))
+  }
  }
  // Use the same decision for the visible shortcut and the keyboard event.
  // A real pan or loose sheet wins over greetings. The area-wide invitation
@@ -119,6 +135,7 @@ const Saturday=(()=>{
   let i;
   if(e.code==='Backquote'||e.code==='Semicolon')i=e.code==='Semicolon'?2:e.shiftKey?1:0;
   else{
+   if(typeof SceneKeys!=='undefined'&&SceneKeys.enabled())return false;
    if(e.shiftKey||!['KeyE','KeyF','KeyR','KeyT','KeyG'].includes(e.code))return false;
    const list=picks();
    i=hotkeys(list).indexOf(e.code);
@@ -170,7 +187,7 @@ const Saturday=(()=>{
  /* @include gameplay/saturday-art.js */
  /* @include gameplay/saturday-language.js */
  /* @include gameplay/saturday-ui.js */
- return {reset,leave,tick,draw,paint,key,usesE,down,release,cancel,horn,receive,open,
+ return {reset,leave,tick,draw,paint,key,sceneKeys,usesE,down,release,cancel,horn,receive,open,
   dragonRoar(){
    if(s.pot.mode!=='dragon')return 0;
    const age=s.time-s.pot.since;

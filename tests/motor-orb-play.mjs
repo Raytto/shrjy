@@ -1,6 +1,7 @@
 // Local-only loopback, two real WebView2 clients. Set ORB_STYLE=18,19,25,15...
 // to repeat with a garage aircraft, a street limousine or a two-wheeler.
 // Spawn one ordinary object in the room. Only the success roll is fixed.
+import {rideSteps} from './side-parking-online.mjs';
 import {inspectedRoom} from './homes-hosted.mjs';
 import orbs from '../hosting/online/orbs.mjs';
 import {join} from 'node:path';
@@ -77,7 +78,7 @@ export default async function({srv,work,auth,launch,wait,snap,until,key,faults,e
  const script=[...login(1),wait(540),q+'aim()',wait(470),snap('vehicle-before'),hit,wait(770),read('spinning'),snap('vehicle-spin'),
    wait(1850),read('caught'),snap('vehicle-caught'),until(probe+'.item==='+style),wait(650),q+'aim(true)',wait(440),hit,
    wait(1200),read('released'),snap('vehicle-release'),until(probe+'.count===1&&'+probe+'.item===null'),
-   key('W'),wait(advance),up('W'),wait(220),key('F'),up('F'),wait(800),read('board'),snap('vehicle-board'),
+   key('W'),wait(advance),up('W'),wait(220),...rideSteps(until,fly?'登机':style===15?'骑车':'驾驶'),wait(800),read('board'),snap('vehicle-board'),
    key('W'),wait(1300),up('W'),wait(470),read('driving'),snap('vehicle-drive'),
    // Mesh clients send a much later durable position than the one their
    // neighbour already sees. Keep driving long enough for that checkpoint.

@@ -42,7 +42,7 @@ function checkRaceDrive({draw,expect,stand,tap,click}) {
   expect(player.walking&&abs(walk-1.8)<.02,'W alone must walk');
   key('ShiftLeft');key('ShiftLeft',true,{repeat:true});
   const run=pace();
-  expect(!player.walking&&abs(run-5.68)<.02,'Hold Shift to run');
+  expect(!player.walking&&abs(run-8.52)<.02,'Hold Shift to run');
   key('ShiftRight');key('ShiftLeft',false);
   expect(abs(pace()-run)<.02,'Right Shift remains held');
   key('ShiftRight',false);

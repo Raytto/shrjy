@@ -142,7 +142,7 @@ kicks=(()=>{
      const d=hypot(dx,dz),dot=(dx*sin(a)-dz*cos(a))/max(.01,d);
      const close=p.ball?2.13:1.81;
      if(d>close||dot<(d<.77?-.57:.26))continue;
-     // Keep F for a car when the player is looking over a can, towards
+     // Keep the car in focus when the player looks over a can towards
      // its door. Looking at the near object deliberately takes precedence.
      if(p.o?.tiles&&!FlipSites.aimed(p))continue;
      if(priority&&!FlipSites.aimed(p))continue;
@@ -347,18 +347,20 @@ function paint(){
   if(!button){
     button=document.createElement('button');button.type='button';button.id='streetKick';
     button.innerHTML='<kbd></kbd><span></span>';
-    button.onpointerdown=e=>{e.stopPropagation();e.preventDefault();kickOne('foot')};
-    button.onclick=e=>{if(!e.detail)kickOne('foot')};
+    const act=()=>typeof SceneKeys!=='undefined'&&SceneKeys.enabled()?SceneKeys.invoke('kick'):kickOne('foot');
+    button.onpointerdown=e=>{e.stopPropagation();e.preventDefault();act()};
+    button.onclick=e=>{if(!e.detail)act()};
     document.body.append(button)
   }
-  const key=padActive?'Y':touchUI?'':'F';
+  const key=padActive?'Y':touchUI?'':typeof SceneKeys==='undefined'?'F':SceneKeys.label('kick','F');
+  if(!key&&!padActive&&!touchUI&&p.pitch&&nearPitchBall()===p.pitch){button.hidden=true;return}
   const air=p.y-player.y>.58&&p.rest===false;
   const label=air?lang('空中补踢','Volley'):p.ball?lang('踢足球','Kick ball'):lang('踢罐子','Kick can');
   if(button.firstChild.textContent!==key)button.firstChild.textContent=key;
   if(button.lastChild.textContent!==label)button.lastChild.textContent=label;
   if(button.firstChild.hidden!==!key)button.firstChild.hidden=!key;
   if(button.hidden)button.hidden=false;
-  const stop=$('streetAction'),anchor=stop?.dataset.key==='E'&&!stop.hidden&&stop.getBoundingClientRect();
+  const stop=$('streetAction'),anchor=stop?.dataset.action==='main'&&!stop.hidden&&stop.getBoundingClientRect();
   const q=projected(p.x,p.y+.35,p.z);
   const w=button.offsetWidth*.5,h=button.offsetHeight*.5;
   const dx=w+9,dy=h+9;

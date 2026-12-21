@@ -8,6 +8,46 @@ const {abs,hypot,min,max,round,sign}=Math;
 const clamp=(n,a=0,b=1)=>max(a,min(b,n));
 const soft=v=>{const k=clamp(v);return k*k*(3-2*k)};
 const doorAt=z=>round(z/8)*8;
+test('running down the stairs and along either side of the island never snaps the shoulder past a column',()=>{
+ const file=path=>readFileSync(new URL('../src/'+path,import.meta.url),'utf8');
+ const concourse=file('city/metro/concourse.js');
+ const speed=runInNewContext(file('motion.js').match(/^const footPace=.+$/m)[0]+'\nfootPace(true)');
+ // Align station and world axes. The origin and boom are the normal
+ // upright third-person rig, with the staircase tilt and floor settling.
+ const s={world:{x:0,y:0,z:0,c:-1,u:0},ride:null,trains:[{dir:-1},{dir:1}]};
+ const mix=(a,b,k)=>a+(b-a)*k;
+ const [fit,probe,level]=runInNewContext(concourse.slice(0,concourse.indexOf('function vending('))+
+   code+';[fitBoom,cameraSpace,levelAt]',{s,abs,min,max,clamp,mix,soft,doorAt,doorway:()=>false});
+ function trace(hz,x,heading,start,end,phase){
+   const dt=1/hz,step=speed*dt*heading;
+   const path=[];
+   for(let z=start+step*phase;heading*(end-z)>0;z+=step)path.push(z);
+   // Reverse the walk with the same view, as in metro-continuity.mjs.
+   path.push(...path.slice(0,-1).reverse());
+   let feet=level(x,start),slope=start< -21?-.218:0,previous;
+   s.boomGap=5;
+   for(const z of path){
+     const y=level(x,z);
+     slope=mix(slope,z< -21?-.218:0,1-Math.exp(-7.1*dt));
+     feet=clamp(mix(feet,y,1-Math.exp(-15*dt)),y-.16,y+.05);
+     const pitch=-.105+slope,pos={x,y:feet+1.407,z};
+     const boom={x:-1.16*heading,y:1.06-4.27*Math.sin(pitch),z:-4.27*Math.cos(pitch)*heading};
+     fit(pos,boom);
+     const len=hypot(boom.x,boom.y,boom.z),dir={x:boom.x/len,y:boom.y/len,z:boom.z/len};
+     const d=clamp(probe(pos,dir,len+.24,dt)-.24,0,len);
+     const eye=[x+d*dir.x,pos.y+d*dir.y,z+d*dir.z];
+     const delta=previous?hypot(...eye.map((v,i)=>v-previous[i])):0;
+     if(!(delta<1&&d>0))assert.fail(JSON.stringify({hz,x,heading,z,phase,delta,d}));
+     previous=eye
+   }
+ }
+ for(const hz of [30,60])for(const phase of [0,.5]){
+   for(const x of [-1.46,-1.15,-.92])trace(hz,x,1,-26,-15.8,phase);
+   for(const x of [-1.74,-1.15,0,1.15,1.74])for(const heading of [1,-1])
+     trace(hz,x,heading,-20*heading,20*heading,phase)
+ }
+});
+
 test('open train doors · continuous lateral shoulder path in both directions',()=>{
  const s={world:{x:0,z:0,y:0,c:-1,u:0,a:Math.PI},ride:null,trains:[{dir:-1,z:0},{dir:1,z:0}]};
  const ctx={s,sign,abs,max,min,soft,mix:(a,b,k)=>a+(b-a)*k,clamp,scannerZ:-54,streetFloor:9,hallFloor:4.95,doorAt,

@@ -1,6 +1,7 @@
 // SHRJY_FIXTURE=tests/atlas-taxi.mjs node tests/online-game.mjs fixture [phone|wide|landscape]
 // Runs against an isolated street server. Normal and reduced-balance accounts,
 // no teleport or mocked fare.
+import {rideSteps} from './side-parking-online.mjs';
 import assert from 'node:assert/strict';
 
 function install(){
@@ -65,7 +66,7 @@ export default async function({srv,auth,launch,wait,snap,until,at,click,key,faul
      snap('tiers-'+mode),click('#onHang'),gone('#onContent'),wait(500),
      ...open,...list,site(86005),ready,wait(210),'taxiTest.read(true)',gone('#atlasCanvas'),
      until(at('#mn-dash')+'.innerText.includes("接客")'),until(at('#mn-dash')+'.innerText.includes("坐车")'),snap('driver-'+mode),wait(360),
-     key('F'),until(at('#mn-dash')+'.innerText.includes("司机送往")'),
+     ...rideSteps(until,'坐车'),until(at('#mn-dash')+'.innerText.includes("司机送往")'),
      until('!'+voice+'.hidden&&'+voice+'.dataset.tone==="ride"'),
      voice+'.textContent','taxiTest.check('+voice+'.textContent.includes("'+title+'"),"wrong passenger title")',
      snap('riding-'+mode),until('!'+at('#mn-dash [data-mn="skip"]')),wait(440),

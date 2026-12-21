@@ -4,6 +4,32 @@
 
 [破坏、堆积与施工](rubble.md) 另列原件切分、双端同步、区域接管、断线恢复和局部施工的专项命令。双端脚本使用 Node.js 24 和联机服务目录已有的 `ws` 依赖。地图落点、行车辨识度与复活点见[天府大道沿线地标](avenue.md)和[成都医院](hospitals.md)。
 
+## 3.4.0 输入、街区和四中
+
+先选一个新的可写测试目录，设置 `CWW_JOB_RUNTIME` 保存截图、日志、临时浏览器配置和测试数据库。`SHRJY_HOST` 指向离线文件宿主 `previewHost.exe`，`SHRJY_QA_HOST` 指向网址宿主 `qaHost.exe`。两种入口分别检查本机文件和受支持的网站。联机专项先在 `hosting/online` 运行 `npm ci`。循环测试用隔离账号和模拟短信，同一时间只跑一组图形用例。
+
+以下示例在独立的 PowerShell 会话运行，`$html` 为已构建的离线文件路径。`SHRJY_PACKAGE` 为网站构建目录，需要同级的同名追加 `.json` 的版本清单。循环内三项使用本机回环服务。
+
+```powershell
+$hash=(Get-FileHash -Algorithm SHA256 -LiteralPath $html).Hash.ToLowerInvariant()
+node tests/legou-laps.mjs $env:SHRJY_HOST "--html=$html" "--sha256=$hash"
+node tests/solo-clock-play.mjs $env:SHRJY_HOST "--html=$html" "--sha256=$hash"
+node tests/school-hoops-live.mjs $env:SHRJY_HOST "--html=$html"
+foreach ($fixture in 'entry-to-school','online-login-view','online-cap') {
+    $env:SHRJY_FIXTURE="tests/$fixture.mjs"
+    node tests/online-game.mjs custom
+    if ($LASTEXITCODE) { throw $fixture }
+}
+Remove-Item Env:\SHRJY_FIXTURE
+```
+
+- [从入口走到四中](entry-to-school.mjs) 只通过玩家可见的控件操作。检查作者顺序、入口文案、正常登录不展示人数、手机调时和地图传送。登录专项另测中英文、已有账号和满员排队。
+- [单人滚轮](solo-clock-play.mjs) 可加 `--en` 和 `--touch`。验证跨日、取消、固定昼夜、未完成订单和校园保护。两个相同的时分按同一分钟处理。
+- [投篮](school-hoops-live.mjs) 在八个篮筐投球。键盘操作读取当前字母，抬起其他键应保留蓄力。联机用 `node tests/school-hoops-online.mjs "--html=$html"`。
+- [摸摸猫狗](pet-neighbours.md) 用键盘和触屏分别检查五类随行动物、两种散养动物、主人对话、标签点击、飞盘和重进。联机测试使用独立回环账号。
+- [自动阵雨](rain-frequency.test.mjs) 在单人和联机分别比较 100 个原雨次，校验手动覆盖、跨日和重连。
+- [乐狗卡丁](legou-laps.mjs) 从场地报名跑完三圈。恢复或变更附近场地时，一并检查码头、摊位、锦江快艇、行人和街车的入口。
+
 ## 2.9.0 街景、地铁、工作和手机
 
 [实机证据与版本校验](release-2.9.0.md) · [反馈图摘要与专项脚本索引](first-round.md) · [双层站厅](metro-passage.md) · [驾驶与上班](touch-and-workday.md) · [双指瞄准](mobile-sight.md)
@@ -170,8 +196,8 @@ node tests/online-game.mjs custom
 node tests/online-game.mjs custom mobile
 ```
 
-- 网约车在本地注入购车预算和交付车位，后续由用户界面接单、按 F 上车、J 查看订单，用 W、S 实驾，核对乘客座位、钱包与 1 份回执。实景站点脚本检查所有道路支撑和人行侧。另有订单、乘客标记的单元测试。
-- 可把 SHRJY_FIXTURE 换成同目录里的 street-maintenance、street-economy、street-profile、street-hud、street-controls、online-pvp、gear-ui、motor-shared、motor-walk 或 online-cap 对应的 .mjs 文件，逐个运行 custom。维护测试模拟跨过预计时刻，核对顺延、刷新和重新登录后的余额。
+- 网约车在本地注入购车预算和交付车位，后续由用户界面接单、按现场提示键上车、J 查看订单，用 W、S 实驾，核对乘客座位、钱包与 1 份回执。实景站点脚本检查所有道路支撑和人行侧。另有订单、乘客标记的单元测试。
+- 可把 SHRJY_FIXTURE 换成同目录里的 street-maintenance、street-economy、street-profile、street-hud、street-controls、online-pvp、gear-ui、motor-shared、motor-walk、online-login-view 或 online-cap 对应的 .mjs 文件，逐个运行 custom。维护测试模拟跨过预计时刻，核对顺延、刷新和重新登录后的余额。
 - `node tests/online-capacity.mjs --sixty` 只压测本地隔离服务。60 个模拟连接不能代表 60 名异地玩家的设备与网络。使用在线容量脚本时记录房间、交通、区域通信和第 61 人排队情况。
 
 ## 2.3.0 · 界面、赛车、摊位和过江

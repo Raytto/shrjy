@@ -12,7 +12,7 @@ import {characterFields as catalog,validCharacter} from '../hosting/online/chara
 const maxRow=[1,...Object.values(catalog).map(f=>f.values.length-1)];
 const minRow=maxRow.map((_,i)=>i===0?1:0);
 class Tab extends EventEmitter {
- constructor(r,join){super();this.readyState=1;this.bufferedAmount=0;this.received={};r.socket(this);this.write('join',{ver:1,...join})}
+ constructor(r,join){super();this.readyState=1;this.bufferedAmount=0;this.received={};r.socket(this);this.write('join',{ver:1,costumes:1,...join})}
  send(raw){const m=JSON.parse(raw);this.received[m.t]=m}
  write(t,args){this.emit('message',Buffer.from(JSON.stringify({t,...args})),false)}
  close(){if(this.readyState===1){this.readyState=3;this.emit('close',1006)}}

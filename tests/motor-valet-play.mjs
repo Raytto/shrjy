@@ -1,5 +1,6 @@
 // Windows WebView2 and a private localhost room. Use an actual signed-in
 // street driver and passenger transfer. Only seed the garage and pickup pad.
+import {rideSteps} from './side-parking-online.mjs';
 import assert from 'node:assert/strict';
 import {join} from 'node:path';
 import {writeFileSync} from 'node:fs';
@@ -41,7 +42,7 @@ export default async function({srv,work,auth,launch,wait,snap,until,at,click,key
       {x:q.x-50*Math.sin(q.a),y:0,z:q.z+50*Math.cos(q.a),a:q.a};
     try{
       const log=await launch(trip,[...auth(skip?5:trip==='drive'?6:2),wait(260),
-        ...garage,mn('inspect',style),mn('order'),wait(720),...unlock,...press('F'),wait(660),snap(trip+'-road'),
+        ...garage,mn('inspect',style),mn('order'),wait(720),...unlock,...rideSteps(until,'驾驶'),wait(660),snap(trip+'-road'),
         ...garage,shown('[data-mn="current"]'),sheet,snap(trip+'-current'),mn('valetPlan'),wait(480),
         sheet,snap(trip+'-quote'),shown('[data-mn="valet"]'),mn('valet'),wait(350),...unlock,
         wait(870),dash,at('#mn-dash')+'.dataset.approach||"waiting"',snap(trip+'-scooter'),
@@ -51,8 +52,11 @@ export default async function({srv,work,auth,launch,wait,snap,until,at,click,key
         snap(trip+'-bay'),wait(2600),click('[data-bay="exit"]'),wait(480),...unlock,dash,snap(trip+'-wheel'),faults,...exit],1160,705);
       const req=events.filter(e=>e[0]==='motor.valet'),end=events.filter(e=>e[0]==='motor.workshop');
       assert.equal(req.length,1);assert.equal(end.length,1);
-      assert.match(log,/途中跳过另付\s*¥\s*100(?!\d)/);
-      assert.match(log,/跳过行驶过程\s*\+\s*¥\s*100(?!\d)/);
+      // WebView serializes each innerText as a JSON string, including the
+      // line break between the dashboard button and its price.
+      const visible=log.split(/\r?\n/).filter(line=>line.startsWith('"')).map(line=>JSON.parse(line));
+      assert(visible.some(text=>/途中跳过另付\s*¥\s*100(?!\d)/.test(text)),'Wrong quote for the skip fee');
+      assert(visible.some(text=>/跳过行驶过程\s*\+\s*¥\s*100(?!\d)/.test(text)),'Wrong dashboard skip fee');
       assert.equal(end[0][1],req[0][1]);assert.equal(end[0][2],site.id);assert.equal(end[0][4],0);
       assert.ok(log.includes('可用 ¥'+end[0][6].toLocaleString('zh-CN')));
       assert(end[0][5]<83&&end[0][5]>0);

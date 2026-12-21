@@ -62,10 +62,10 @@ export function wildlife(ctx,{life,street,free,creatures,kinds,damage}){
    for(const p of ctx.players.values())if(free(p)&&near(p,n))ctx.send(p,packet)
  }
  function visible(a,b){
-   return !ctx.ward?.hit(a,b)&&street.visible(a,b)
+   return !ctx.ward?.hit(a,b)&&!ctx.school?.hit(a,b)&&street.visible(a,b)
  }
  function accessible(p,n,limit){
-   if(!n||!n.hp||!free(p)||p.reading||ctx.ward?.inside(p)||ctx.ward?.inside(n))return false;
+   if(!n||!n.hp||!free(p)||p.reading||ctx.ward?.inside(p)||ctx.ward?.inside(n)||ctx.school?.inside(p))return false;
    const a=eye(p),b=centre(n),d=dist(p,n);
    if(d>limit||Math.abs(a.y-b.y)>Math.min(limit,64))return false;
    if(!p.ride&&d>3.8&&(n.x-p.x)*Math.sin(p.a)-(n.z-p.z)*Math.cos(p.a)<d*.57)return false;
@@ -119,15 +119,17 @@ export function wildlife(ctx,{life,street,free,creatures,kinds,damage}){
  // The inventory module checks slots, consumes a ball and settles exactly
  // one of these two closures during the same room action. Never give loot
  // or kill credit for removing an otherwise healthy street patrol.
- function orbTarget(p,m,t){
+ function orbTarget(p,m,t,protectedTarget=null){
    if(!free(p)||p.ride||p.reading||!user.has(p))return null;
    const a=target(m.type,m.id,t);
-   if(!a||Math.hypot(dist(p,a.pos),eye(p).y-centre(a.pos).y)>33||!accessible(p,a.pos,33))return null;
+   if(!a||Math.hypot(dist(p,a.pos),eye(p).y-centre(a.pos).y)>33)return null;
+   if(ctx.school?.inside(p)||ctx.school?.hit(p,a.pos))return protectedTarget;
+   if(!accessible(p,a.pos,33))return null;
    const {n,wild,top}=a,[id,name,color]=cards[n.kind];
    let live=true;
    function consume(){
      if(!live)return false;
-     live=false;return target(m.type,m.id,t)?.n===n
+     live=false;return target(m.type,m.id,t)?.n===n&&!ctx.school?.inside(p)&&!ctx.school?.hit(p,n)
    }
    return {item:{id,name,color,kind:n.kind,group:'mob'},chance:.66+.29*(1-Math.min(1,n.hp/top)),
      take(){
@@ -165,7 +167,7 @@ export function wildlife(ctx,{life,street,free,creatures,kinds,damage}){
    const a=s.pets.find(q=>q.id===m.allyId);
    if(!a||t<a.next)return;
    const b=target(m.type,m.id,t);
-   if(!b||ctx.ward?.inside(b.pos))return;
+   if(!b||ctx.ward?.inside(b.pos)||ctx.school?.inside(p)||ctx.school?.hit(p,b.pos))return;
    const ranged=a.kind==='moth'||a.kind==='fish1'||a.kind==='fish2',pos={x:m.ax,y:m.ay,z:m.az};
    if(![pos.x,pos.y,pos.z].every(Number.isFinite)||
      dist(pos,a.home)>18.5||Math.abs(pos.y-a.home.y)>4||
@@ -236,6 +238,7 @@ export function wildlife(ctx,{life,street,free,creatures,kinds,damage}){
      const w=n.wind;
      if(!w||m.swing!==w.id||n.target!==p||p.shift!==w.shift||t<w.due-80||t>w.due+760)return;
      n.wind=null;n.cool=t+2210;
+     if(ctx.school?.inside(p)||ctx.school?.hit(n,w)||ctx.school?.hit(n,p))return;
      if(dist(p,w)<1.39&&dist(p,n)<n.reach+.87&&Math.abs(p.y-w.y)<1.18&&
        !life.protectedNow(p,t)&&!ctx.ward?.inside(n)&&visible(centre(n),eye(p))){
        life.hurt(p,n.harm,n,t)
@@ -272,7 +275,7 @@ export function wildlife(ctx,{life,street,free,creatures,kinds,damage}){
      refresh(n,t);
      const p=n.target;
      if(p&&(!free(p)||p.ride||p.reading||ctx.players.get(p.id)!==p||t>n.until||
-       dist(n.home,p)>38||Math.abs(n.y-p.y)>3.1||life.protectedNow(p,t))){
+       dist(n.home,p)>38||Math.abs(n.y-p.y)>3.1||life.protectedNow(p,t)||ctx.school?.inside(p)||ctx.school?.hit(n,p))){
        n.target=n.wind=null
      }
      const current=new Set();

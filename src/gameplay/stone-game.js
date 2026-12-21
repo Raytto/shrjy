@@ -1,10 +1,21 @@
-// Both activities use the bank chosen by Angling.near. Fishing keeps E,
-// the existing thumb interaction, the ring click and the right D-pad.
+// Fishing and skipping stones share the bank chosen by Angling.near.
+// Only the desktop hints follow the current scene's key assignments.
 const Skipping=(()=>{
  const lang=(zh,en)=>window.parkLanguage.en?en:zh;
  const mark='<svg viewBox="0 0 32 24" aria-hidden="true"><ellipse cx="15" cy="18" rx="13" ry="4"/><path d="M9 17q6 3 12 0M4 13Q13-6 19 12Q25 4 30 12"/><ellipse cx="18.5" cy="12" rx="3" ry="1.7" fill="currentColor"/></svg>';
  const pole='<svg viewBox="0 0 32 24" aria-hidden="true"><path d="M3 22 18 3 25 3 25 15q0 7-6 4l-1-4 3 1M18 3 12 5 4 13"/><circle cx="10" cy="16" r="3"/></svg>';
  let choices=null,view='',best=0,owner=null;
+ function sceneKeys(add,ctx){
+   if(ctx.stop?.kind!=='fish'||!ctx.guard||ctx.guard.ended||ctx.guard.awaitStart||ctx.vehicle||
+      gate||paused||hudPause||Online.arena)return;
+   // The aim point is re-created as the tide or view changes.
+   add('skip-stone',26,e=>!e.repeat&&ctx.guard===guard&&enter(),'skip-stone',null,lang('打水漂','Skip stones'))
+ }
+ function shortcut(id,fallback,pad){
+   if(padActive)return pad;
+   if(touchUI)return '';
+   return typeof SceneKeys==='undefined'?fallback:SceneKeys.label(id,fallback)
+ }
  function offer(p){
    if(!p||p.kind!=='fish'||gate||paused||Online.arena||!guard||guard.ended||guard.awaitStart){
      if(choices&&!choices.hidden)choices.hidden=true;
@@ -15,6 +26,10 @@ const Skipping=(()=>{
      $('battle').append(choices);
      choices.addEventListener('click',e=>{
        const b=e.target.closest('button');if(!b||gate||nearestStop()?.kind!=='fish')return;
+       if(typeof SceneKeys!=='undefined'&&SceneKeys.enabled?.()){
+         const id=b.id==='shoreBoat'?'ride':b.id==='shoreFish'?'main':'skip-stone';
+         return SceneKeys.invoke(id)
+       }
        bootSound();
        if(b.id==='shoreBoat'){
          const c=boardingTarget();
@@ -25,13 +40,15 @@ const Skipping=(()=>{
      })
    }
    const c=nearCar?.parkId&&boardingTarget(),raft=c?.parkId&&!c.dead?c.jinjiang:'';
-   const mode=(padActive?'pad':touchUI?'touch':'keys')+window.parkLanguage.en+raft;
+   const fish=shortcut('main','E','→'),skip=shortcut('skip-stone','F','L3 + →');
+   const ride=raft?shortcut('ride','R','Y'):'';
+   const mode=[window.parkLanguage.en,raft,fish,skip,ride].join('|');
    if(view!==mode){
      view=mode;
-     const hot=(key,button)=>padActive||!touchUI?'<kbd>'+(padActive?button:key)+'</kbd>':'';
-     choices.innerHTML='<button type="button" id="shoreFish">'+pole+lang('钓鱼','Fish')+hot('E','→')+'</button>'+
-       '<button type="button" id="shoreSkip">'+mark+lang('打水漂','Skip stones')+hot('Shift + E','L3 + →')+'</button>'+
-       (raft?'<button type="button" id="shoreBoat">'+(raft==='raft'?lang('上木筏','Raft'):lang('上船','Rowboat'))+hot('F','Y')+'</button>':'')
+     const hot=key=>key?'<kbd>'+key+'</kbd>':'';
+     choices.innerHTML='<button type="button" id="shoreFish">'+pole+lang('钓鱼','Fish')+hot(fish)+'</button>'+
+       '<button type="button" id="shoreSkip">'+mark+lang('打水漂','Skip stones')+hot(skip)+'</button>'+
+       (raft?'<button type="button" id="shoreBoat">'+(raft==='raft'?lang('上木筏','Raft'):lang('上船','Rowboat'))+hot(ride)+'</button>':'')
    }
    choices.hidden=false;
    return true
@@ -226,5 +243,5 @@ const Skipping=(()=>{
    CityLife.stoneFans.clear();owner=null;best=0
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&game?.stone)cancel(game.stone)});
- return {enter,step,offer,pad,key,cancel,release,clear,offered:()=>!!choices&&!choices.hidden}
+ return {enter,step,offer,pad,key,cancel,release,clear,sceneKeys,offered:()=>!!choices&&!choices.hidden}
 })();

@@ -73,7 +73,7 @@ function checkGamepad(ops){
        packet();return player.x-x
     };
     const creep=move(.45,false),walk=move(1,false),run=move(1,true);
-    expect(creep>.25&&creep<walk*.6&&abs(walk-1.24)<.07&&abs(run-3.93)<.08,'Analogue walk/run '+[creep,walk,run]);
+    expect(creep>.25&&creep<walk*.6&&abs(walk-1.24)<.07&&abs(run-walk*8.52/1.8)<.08,'Analogue walk/run '+[creep,walk,run]);
     const yaw=player.a;packet([],[0,0,.095,.064],45);
     expect(abs(player.a-yaw)<.00001,'Right dead zone');
     const p=player.p;packet([],[0,0,1,-.58],24);packet();

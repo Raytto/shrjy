@@ -101,7 +101,7 @@ function beltPick(k,quiet=false,fromPack=false,mode=''){
    if(!g.firstAid&&!g.rushMode){Pack.refresh(g);AutoEquip.cancel()}
    return
  }
- if(vehicle&&k!==0&&k!==2){toast(touchUI?'请先下车，再使用工具':'先按 F 下车，再使用工具');return}
+ if(vehicle&&k!==0&&k!==2){toast(touchUI?'请先下车，再使用工具':'请先下车，再使用工具');return}
  if(k===2&&!hasNova(g)&&g.trial<1){
     g.trialGuide=g.phase==='ready';
     if(playing(g))toast('重炮子弹用完了。击败蛛后，拾取金箱就能解锁无限重炮。',3);

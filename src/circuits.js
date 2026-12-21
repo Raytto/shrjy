@@ -2,8 +2,7 @@
 // the same metre coordinates. South is +Z. No steering is applied here.
 const Circuits=(()=>{
  /* @include city/circuit-lines.js */
- // Both timing lines face south. Tianfu is east of the Longquan ridge.
- // The separate kart club is in Shiling on Chengluo Road.
+ // The two eastern grids face south. The park grid on the river faces east.
  const gp={key:'gp',name:'成都天府国际赛道',short:'天府赛车场',title:'TIANFU   /   GRAND PRIX',width:7.5,run:6.2,
    ox:34409,oz:5300,level:8.02,steps:7,accent:0x31e2d1,laps:2,field:9,choices:[22,2,5,6,29,28,20,21],
    entry:[34460,5376,8],arrival:[34433,5363,8],box:[34434,5300,8],
@@ -14,11 +13,26 @@ const Circuits=(()=>{
    entry:[8155,-11738,.08],arrival:[8133,-11660,.28],box:[8140,-11696.42,.28],
    bounds:[7862,-11838,8176,-11577],apron:[8128.22,-11712,8144,-11646],
    turns:[78,178,238,335,404,526,602,796,902,983,1135,1196,1266,1287]};
+ const legou={key:'legou',name:'乐狗卡丁车场',short:'乐狗卡丁车',title:'LEGOU   /   KART CLUB',width:3.55,run:1.48,
+   ox:-200,oz:353,level:.72,steps:2.3,accent:0xffb52e,laps:3,field:7,choices:[23,32,33],
+   entry:[-204,278,.13],arrival:[-193,344.79,.72],box:[-217.42,341.12,.72],shore:270,accessWidth:10.4,
+   bounds:[-247,270,-129,416],apron:[-229.5,338.6,-184.5,348.1],turns:[53,79,106,138,168,190,226,254]};
+ const isKart=q=>q===kart||q===legou;
  const within=(x,z,[left,top,right,bottom],r=0)=>x>=left-r&&x<=right+r&&z>=top-r&&z<=bottom+r;
- const here=(x,z)=>x>34150?within(x,z,gp.bounds)?gp:null:x>7860&&within(x,z,kart.bounds)?kart:null;
+ const inLegou=(x,z)=>within(x,z,legou.bounds);
+ const here=(x,z)=>x>34150?within(x,z,gp.bounds)?gp:null:x>7860?within(x,z,kart.bounds)?kart:null:
+    x<0&&inLegou(x,z)?legou:null;
  const inBounds=(x,z)=>!!here(x,z);
  const kartAccess=(x,z)=>within(x,z,[8150,-11761,8160,-11667])||within(x,z,[8136,-11668,8159,-11654]);
- const venues=[kart,gp],tile=(x,z)=>floor(x/28)*10000+floor(z/28);
+ const legouAccess=(x,z)=>z>=legou.shore&&z<=legou.oz-8&&abs(x-legou.entry[0])<=legou.accessWidth*.5;
+ // A bounding box includes the open channel and the undersides of the
+ // breakable spans. Only the remaining pavement can host a driver.
+ function onLegou(x,y,z){
+   if(!inLegou(x,z)||y<-.15||y>legou.level+1.2)return false;
+   const level=deckBrowser(x,z,legou.level+.04);
+   return level>0&&y>=level-.17&&y<=level+1.2
+ }
+ const venues=[kart,gp,legou],tile=(x,z)=>floor(x/28)*10000+floor(z/28);
  function sample(q,raw,smoothing,target){
    const route=raw.map(([x,z])=>[x+q.ox,z+q.oz]);
    const samples=[],vertices=[],tiles=new Map();
@@ -35,7 +49,7 @@ const Circuits=(()=>{
    };
    // Smooth surveyed short segments as a closed line. Even the slow
    // hairpins have tangent-continuous steering, shoulders and guardrails.
-   const N=samples.length,reach=q===gp?24:26;
+   const N=samples.length,reach=q===gp?24:q===legou?30:26;
    for(let i=0;i<N;i++){
      const at=samples[i];let u=0,v=0,weight=0;
      const sigma=smoothing;
@@ -104,14 +118,17 @@ const Circuits=(()=>{
       s+=step
    }
    path.push({...path[0],s:length});
-   const curve=s=>{const h=q===kart?2.3:6;return ang(at(s-h).a,at(s+h).a)/(h*2)};
+   const curve=s=>{const h=isKart(q)?2.3:6;return ang(at(s-h).a,at(s+h).a)/(h*2)};
    Object.assign(q,{at,near,curve,path,length,plans:new Map()});
  }
  sample(gp,tianfuLine,10.2,3263.728);
  sample(kart,shilingLine,3.65);
+ // The original authored park layout is independent of the surveyed lines.
+ sample(legou,[[0,0],[55,0],[64,5],[63,14],[57,18],[15,18],[8,23],[8,31],[17,36],[27,36],[34,41],[33,51],[25,55],
+   [-11,55],[-20,50],[-19,41],[-7,32],[-8,22],[-14,18],[-28,24],[-36,21],[-40,13],[-37,4],[-31,0],[0,0]],4.5);
  function surface(x,y,z,wheel=null){
    const q=here(x,z);
-   if(!q)return '';
+   if(!q||q===legou&&(z<legou.oz-5.5||!onLegou(x,y,z)))return '';
    const p=q.near(x,y,z,true);if(!p||abs(y-p.y)>1.2)return '';
    const d=abs(p.d);if(d>q.width+q.run+.3)return '';
    if(d>q.width+.26)return 'gravel';
@@ -130,7 +147,7 @@ const Circuits=(()=>{
  // authority and downforce. Different classes get different approach speeds.
  function profile(q,f){
    if(q.plans.has(f))return q.plans.get(f);
-   const n=ceil(q.length/(q===kart?1:3.6)),ds=q.length/n;
+   const n=ceil(q.length/(isKart(q)?1:3.6)),ds=q.length/n;
    const v=new Float32Array(n),corner=new Float32Array(n);
    for(let i=0;i<n;i++){
      const bend=corner[i]=q.curve(i*ds),curvature=abs(bend),g=f.mu*9.81;
@@ -149,10 +166,10 @@ const Circuits=(()=>{
    const guide=(s,m)=>{
       const grip=weather();
       let best=Infinity,bend=0,dist=0;
-      const start=index(s),span=q===kart?57:310;
+      const start=index(s),span=isKart(q)?57:310;
       for(let j=0;j*ds<span;j++){
          const idx=(start+j)%n;
-         if(abs(corner[idx])<(q===kart?.039:.0055))continue;
+         if(abs(corner[idx])<(isKart(q)?.039:.0055))continue;
          if(v[idx]<best){best=v[idx];dist=j*ds;bend=corner[idx]}
          if(j*ds>dist+ds*3)break
       }
@@ -175,24 +192,30 @@ const Circuits=(()=>{
      g.save();g.lineCap='round';g.lineJoin='round';
      const [u,v,U,V]=q.apron;
      g.fillStyle='#8fb1bb';g.fillRect(u,v,U-u,V-v);
+     if(q===legou)g.fillRect(q.entry[0]-q.accessWidth*.5,q.shore,q.accessWidth,v-q.shore);
      const w=q.width*2;
      g.lineWidth=w+4/scale;g.strokeStyle='#0a2238';g.stroke(q.outline);
      g.lineWidth=w+1.4/scale;g.strokeStyle=colour;g.stroke(q.outline);
      g.lineWidth=max(w-2.7/scale,1);g.strokeStyle='#426171';g.stroke(q.outline);
-     g.fillStyle='#fff';g.fillRect(q.ox-q.width,q.oz-1.34/scale,w,2.68/scale);
+     g.fillStyle='#fff';
+     if(q===legou)g.fillRect(q.ox-1.34/scale,q.oz-q.width,2.68/scale,w);
+     else g.fillRect(q.ox-q.width,q.oz-1.34/scale,w,2.68/scale);
      g.beginPath();g.arc(q.entry[0],q.entry[1],5.4/scale,0,TAU);g.fillStyle=colour;g.fill();
      g.restore()
    }
  }
- function index(){
+ // The original landmark IDs include tennis and the southern Line 1 stops.
+ // Append the river circuit only after those have been indexed.
+ function index(southReady=false){
    for(const q of venues){
-     if(q.pin!=null)continue;
+     if(q.pin!=null||q===legou&&!southReady)continue;
      const [x,z,y]=q.arrival;q.pin=districts.length;
      districts.push({id:q.pin,name:q.name,short:q.short,activity:true,venue:q.key,x:q.ox,z:q.oz,a:x,b:z,h:y+1.3,side:-1,
        u:invU(q.ox),v:invV(q.oz),feet:y,
-       aliases:q===gp?['F1','天府国际赛车场','成都赛车场','方程式','大奖赛','简阳赛车场','大车赛道','天府赛道','黄楝坪路888号','黄楠坪路888号','汽车赛道']:['超音速国际卡丁车公园','十陵卡丁车场','成洛路700号','龙泉驿卡丁车','卡丁车赛道'],
-       shot:q===gp?[34155,5293,707,34391,5335,8,63]:[8245,-11457,185,8008,-11701,0,53],
-       hint:'步行或驾车靠近起点，按 E 选择赛车'});
+       aliases:q===legou?['乐狗卡丁车','D4卡丁车','软件园卡丁车','水上卡丁车','Legou Karts']:
+         q===gp?['F1','天府国际赛车场','成都赛车场','方程式','大奖赛','简阳赛车场','大车赛道','天府赛道','黄楝坪路888号','黄楠坪路888号','汽车赛道']:['超音速国际卡丁车公园','十陵卡丁车场','成洛路700号','龙泉驿卡丁车','卡丁车赛道'],
+       shot:q===legou?[-267,291,55.72,-195,377,2.72,55]:q===gp?[34155,5293,707,34391,5335,8,63]:[8245,-11457,185,8008,-11701,0,53],
+       hint:'步行或驾车靠近起点，按提示选择赛车'});
      quickStops.push([q.pin,q.short])
    }
  }
@@ -200,8 +223,9 @@ const Circuits=(()=>{
  // Its clock is suspended until the driver leaves the venue or gets out.
  function practice(c=vehicle){
    if(!c?.circuitTest||race||!guard||guard.ended||c.dead||c.rig||viewer||director)return;
-   const q=c.circuitTest===gp.key?gp:kart;
-   if((within(c.x,c.z,q.apron,4)||q===kart&&kartAccess(c.x,c.z))&&abs(c.y-q.level)<3)return q;
+   const q=venues.find(v=>v.key===c.circuitTest);
+   if(!q||q===legou&&(c.swim||c.fly||!onLegou(c.x,c.y,c.z)))return;
+   if((within(c.x,c.z,q.apron,4)||isKart(q)&&(q===legou?legouAccess:kartAccess)(c.x,c.z))&&abs(c.y-q.level)<3)return q;
    const h=q.near(c.x,c.y,c.z,true);
    if(h&&h.distance<q.width+q.run+3)return q
  }
@@ -210,19 +234,24 @@ const Circuits=(()=>{
    const trial=practice(c);if(trial)return trial;
    if(kartAccess(c.x,c.z)&&abs(c.y-kart.level)<2.5)return kart;
    for(const q of venues){
+      if(q===legou){
+         if(c.swim||c.fly||!onLegou(c.x,c.y,c.z))continue;
+         if(legouAccess(c.x,c.z))return q
+      }
       for(const [x,z,y] of [q.arrival,q.entry,q.box,[q.ox,q.oz,q.level]]){
-        if(abs(c.y-y)<4.5&&hypot(c.x-x,c.z-z)<(q===kart?15:32))return q
+        if(abs(c.y-y)<4.5&&hypot(c.x-x,c.z-z)<(isKart(q)?15:32))return q
       }
       if(within(c.x,c.z,q.apron)&&abs(c.y-q.level)<3)return q
    }
  }
  function map(line,X,Z){
    for(const q of venues){
-     line([[X(q.entry[0]),Z(q.entry[1])],[X(q.entry[0]),Z(q.arrival[1])],[X(q.arrival[0]),Z(q.arrival[1])]],'#95a7aa',1.65);
+     line([[X(q.entry[0]),Z(q.shore??q.entry[1])],[X(q.entry[0]),Z(q.arrival[1])],[X(q.arrival[0]),Z(q.arrival[1])]],'#95a7aa',1.65);
      const points=q.path.map(p=>[X(p.x),Z(p.z)]);
      line(points,'#102137',q===gp?4:2.6);line(points,q===gp?'#5bf6d4':'#ffbc43',q===gp?2.15:1.55)
    }
  }
+ /* @include city/legou-kart.js */
  /* @include city/motorsport.js */
- return {venues,gp,kart,near,practice,profile,surface,build,map,radar,index,park,beacon,grid,inBounds,buildSteps}
+ return {venues,gp,kart,legou,isKart,inLegou,onLegou,near,practice,profile,surface,build,map,radar,index,park,beacon,grid,inBounds,buildSteps}
 })();

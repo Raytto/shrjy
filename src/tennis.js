@@ -40,8 +40,8 @@ const Tennis=(()=>{
  function index(){
     if(districts.some(d=>d.sportsSpot))return;
     for(const [id,u,v,dx,dz,name,short,hint] of [
-      [27,1608,692,0,5.4,'软件园 D7 南侧 · 篮球场','D7 篮球场','南北向球场，走进场内按 E 开球'],
-      [48,1596,931,0,9.1,'桂溪公园东园 · 球场','桂溪球场','按 E 打网球，北边还有篮球和乒乓球']
+      [27,1608,692,0,5.4,'软件园 D7 南侧 · 篮球场','D7 篮球场','南北向球场，走进场内按提示开球'],
+      [48,1596,931,0,9.1,'桂溪公园东园 · 球场','桂溪球场','按提示打网球，北边还有篮球和乒乓球']
     ]){
       const [x,z]=gp(id,u,v);
       districts.push({id:districts.length,sportsSpot:true,name,short,x,z,a:x+dx,b:z+dz,h:1.6,side:1,u:invU(x),v:invV(z),shot:[x+15,z+17,19,x,.6,z-5,55],hint})

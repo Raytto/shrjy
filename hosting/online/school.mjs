@@ -98,7 +98,7 @@ export default function school(ctx){
  function denied(p){
    if(!active()||!occupant(p))return false;
    const t=ctx.clock();
-   if(!(noticeAt.get(p)>t)){noticeAt.set(p,t+850);ctx.notice(p,'这里不能使用武器')}
+   if(!(noticeAt.get(p)>t)){noticeAt.set(p,t+850);ctx.notice(p,'神秘力量正在保护学生')}
    return true
  }
  return {allowed,observe,denied,

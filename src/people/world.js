@@ -20,14 +20,33 @@ const People=(()=>{
  }
  const commuter=BModel.style(WardrobeB.identity({hat:0,hair:3,top:1,glasses:1,legs:1}),{coat:0x28bf98,bag:0x365475});
  Object.assign(commuter,{skin:0xf5b57e,hair:0x36263c,pants:0x18253c});
- function citizen(o){
+ // A leased pedestrian keeps its walkId when it changes owner. In solo
+ // mode an object pool slot gets a different wardrobe on its next outing.
+ // Both keys survive a round trip through the existing citizen portrait.
+ function streetAnimal(o,s,key,stamp,job,r){
+   if(o.type!=='citizen'||job!==-1||r||o.streetLook)return;
+   const i=WardrobeB.seed('street-animal:'+(typeof key==='string'?key:stamp))(150);
+   if(i<3)return {...s,hat:WardrobeB.costumes[i][0]}
+ }
+ // Check temporary duties only for the rare matching outfit. No changes
+ // to saved clothing or simulation state when a walker takes a seat.
+ function walking(o,look,covered){
+   if(covered||o.seated||o.pooled||o.guest||o.mate||o.racket||o.courtPass||o.courtSit||
+      o.streetTask||o.walkHome||o.walkFriend||o.gathering||o.playScale||o.role===6||
+      o.streetDriver||o.driver||o.paidCab||o.student||o.uniform||o.police||o.medic||
+      o.outfit||o.hat!=null||o.band||o.helmet||o.jobStyle!=null)return look.s;
+   const native=o.partner?.native&&o.orbKey&&!o.orbEcho&&o.partner.id==='walker';
+   if(!native&&(o.partner||o.styleId!=null||!(o.extra||o.roadWalk||o.walkKind)))return look.s;
+   return look.animal
+ }
+ function citizen(o,covered){
    if(o.partner&&!o.partner.native&&o.partner.id==='coder')return {...commuter,bag:0};
    const key=o.styleId??o.walkId??o.id??0;
    const job=o.jobStyle??(o.courier?2:o.vendor?3:o.work?(o.role===0||o.role===3?0:1):-1);
    const r=typeof NeighTalk!=='undefined'?NeighTalk.role(o):'';
    const stamp=[key,job,o.role??0,o.variant??0,o.palette,o.hair,o.skin,o.pants].join('/')+(r?'/'+r:'')+(o.streetLook?'/'+o.streetLook:'');
    const old=styles.get(o);
-   if(old?.stamp===stamp)return old.s;
+   if(old?.stamp===stamp)return old.animal?walking(o,old,covered):old.s;
    const spec=WardrobeB.generate(stamp,job);
    if(o.courier||o.variant===3&&job!==9){spec.hat=1;spec.cap=0}
    if(o.variant===1&&!o.work&&!o.courier&&job!==9)spec.glasses=3;
@@ -50,10 +69,11 @@ const People=(()=>{
      if(o.partner.id==='walker'){s.hat=2;s.cap=0xe2ab55}
    }
    if(o.streetLook&&typeof ChengduDress!=='undefined')ChengduDress.fit(s,o.streetLook);
-   styles.set(o,{stamp,s});return s
+   const look={stamp,s,animal:streetAnimal(o,s,key,stamp,job,r)};
+   styles.set(o,look);return look.animal?walking(o,look,covered):s
  }
  function of(o,hero=o===player,wear=hero?guard?.kit?.wear:o.outfit,arena=false){
-   const human=hero||o.streetPeer||o.racket?.side===1||o.characterId!=null;
+   const human=hero||o.streetPeer||o.racket?.side===1||o.characterId!=null||o.character;
    let base;
    if(human){
       const raw=o.character?shape(o.character):o.characterId!=null?initial(o.characterId):neutral;
@@ -64,7 +84,7 @@ const People=(()=>{
       base.large=wear?.bag==='trail';
       if(wear?.head&&!arena){base.hat=1;base.cap=OutfitTone[wear.head]??base.cap}
       if(arena)base.hat=0;
-   }else base=citizen(o);
+   }else base=citizen(o,arena||wear?.head);
    if(o.hitFlash)base={...base,coat:0xffb19b};
    return base
  }

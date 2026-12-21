@@ -61,6 +61,16 @@ if(street){
   take('track',[97.3,49.9,0],[26.1,-20,0.17],15+37.1/60);
   take('gate',[41.36,99.44,0],[41.84,89.08,3.05],4+57.1/60);
   take('gate-morning',[40.72,99.91,0],[41.33,89.08,3.41],8.04);
+  if(process.argv.includes('--details')||process.argv.includes('--porch')){
+    // Cross the street for the pair of trees and the full green roof.
+    // On the return, face the visitor sitting by the west column.
+    take('porch-pair',[39.97,106.32,0],[39.48,88.92,3.67],14.76);
+    take('porch-noon',[42.88,105.64,0],[39.09,89.24,3.54],14.16);
+    take('porch-west',[37.66,105.52,0],[39.35,89.37,3.54],15.67);
+    take('porch-seat',[39.80,98.42,0],[38.10,92.41,2.67],14.61,true);
+    take('porch-phone',[37.10,96.80,0],[38.1,92.52,1.68],11.03,false,4);
+    take('porch-eaves',[40.22,99.49,0],[39.65,89.08,4.36],14.49);
+  }
   // Normal right-button framing, with the player's HUD and aiming reticle.
   take('towers',[88.45,-2.38,0],[31.75,6.3,10.51],10.13,true);
   take('cheer',[-11.89,-15.34,14.74],[2.65,14.6,9.2],13.236);
@@ -88,7 +98,12 @@ for(const row of frames){
     else assert.equal(row.caption,'','inside the building');
   }
   if(row.tag==='track')assert.match(row.geo,/30\.6541°N\s+104\.0563°E/);
-  if(!street&&!row.tag.startsWith('gate'))assert.equal(row.place,'石室中学（四中）',row.tag+' address');
+  if(row.tag.startsWith('porch-')){
+    const [u,v]=row.from;
+    assert.ok(Math.abs(u-41.3)<4.3&&v>=96&&v<=107&&row.id===69,'Wenmiao gate approach '+row.tag);
+    assert.match(row.geo,/30\.65\d{2}°N\s+104\.05\d{2}°E/);
+    assert.equal(row.aim,row.tag==='porch-seat')
+  }else if(!street&&!row.tag.startsWith('gate'))assert.equal(row.place,'石室中学（四中）',row.tag+' address');
   if(row.tag.startsWith('gate'))assert.match(row.geo,/30\.6540°N\s+104\.0556°E/);
   if(row.tag==='towers')assert(row.aim&&Math.abs(row.fov-42)<.01);
   if(row.tag==='cheer')assert(Math.abs(row.world[1]-14.74)<.01,'fifth-floor gallery');

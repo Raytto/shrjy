@@ -322,7 +322,7 @@
        viewCamera(.016);syncUI();
        tip(window.parkLanguage.en?
          touchUI?'Free drive · Push the stick up':'Free drive · W accelerate · X view · F exit':
-         touchUI?'自驾漫游 · 按油门起步 · 自动挑战暂停':'自驾漫游 · W 加速 · X 视角 · F 下车');
+         touchUI?'自驾漫游 · 按油门起步 · 自动挑战暂停':'自驾漫游 · W 加速 · X 视角 · 按提示下车');
        return true
      }
      return false

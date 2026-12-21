@@ -275,8 +275,8 @@ test('a lost connection during settlement replays the final result once with no 
 });
 function newRace(track,n=2,laps=1){
  const w=world(n,150);
- const {clubs,ringCourses}=w.people[0].inbox.clubs;
- const c=clubs.concat(ringCourses).find(v=>v.id===track);
+ const {clubs,ringCourses,kartCourses}=w.people[0].inbox.clubs;
+ const c=clubs.concat(ringCourses,kartCourses).find(v=>v.id===track);
  const room=w.createRoom({kind:'race',track,style:c.styles[0],laps});
  let seq=0;
  function drive(p,x,y,z,a,revision=0){
@@ -350,7 +350,7 @@ test('no start before green, no finish claim, recovery invalidates queued motion
  assert.equal(q.activity,null);assert.equal(q.cash,30)
 });
 for(const id of Object.keys(tracks))test('validated timing stations, money and exit · '+id,()=>{
- const laps=id==='kart'?3:id==='gp'?2:1;
+ const kartRace=id==='kart'||id==='legou',laps=kartRace?3:id==='gp'?2:1;
  const {people,room,drive,q,send,tick,app,ctx}=newRace(id,4,laps);
  tick(4100);
  for(let lap=0;lap<laps;lap++)for(const [i,[x,y,z,a]] of q.stations.entries()){
@@ -358,7 +358,7 @@ for(const id of Object.keys(tracks))test('validated timing stations, money and e
    const rows=people.map(p=>[p.x,p.y,p.z,p.a]);
    const steps=Math.max(1,...rows.map(([u,v,w])=>Math.ceil(Math.hypot(x-u,y-v,z-w)/6)));
    for(let h=1;h<=steps;h++){
-     tick(id==='kart'?225:100);
+     tick(kartRace?225:100);
      for(const [j,p] of people.entries()){
        const src=rows[j];
        drive(p,...src.map((v,k)=>v+(target[k]-v)*h/steps))
@@ -544,9 +544,10 @@ test('Ring heats require a selected direction and keep separate five-seat grids 
 });
 test('solo races fill the grid without creating players, expire and release their venue before results close',()=>{
  const {app,people:[p,q],ctx,send,tick}=world(2,150);
- for(const c of p.inbox.clubs.clubs.concat(p.inbox.clubs.ringCourses)){
+ const {clubs,ringCourses,kartCourses}=p.inbox.clubs;
+ for(const c of clubs.concat(ringCourses,kartCourses)){
    const course=tracks[c.id];
-   assert.equal(c.cap,c.route?5:c.id==='kart'?7:8);
+   assert.equal(c.cap,c.route?5:c.id==='kart'||c.id==='legou'?7:8);
    assert.equal(c.limits.length,c.route?1:3);
    assert(c.currentStyles.includes(28)&&c.currentStyles.includes(20)&&!c.currentStyles.includes(8));
    for(const [i,limit] of c.limits.entries()){

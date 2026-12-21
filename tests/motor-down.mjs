@@ -1,6 +1,7 @@
 // SHRJY_FIXTURE=tests/motor-down.mjs node tests/online-game.mjs custom
 // Local test only. Seed a car, deliver a knockout at a known instant and
 // replay the room's hospital warp so the real client must clear its seat.
+import {rideSteps} from './side-parking-online.mjs';
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -40,9 +41,10 @@ export default async function({srv,work,auth,launch,wait,snap,until,at,click,key
  const press=c=>[key(c),up(c)];
  const hud=at('#mn-dash');
  const play=[...auth(5),...press('P'),until(at('#onContent')),click('[data-app="garage"]'),click('[data-mn="shop"]'),
-  click('[data-mn="inspect"][data-ref="28"]'),click('[data-mn="order"]'),wait(860),...press('F'),
+  click('[data-mn="inspect"][data-ref="28"]'),click('[data-mn="order"]'),wait(860),...rideSteps(until,'驾驶'),
   until(hud+'.innerText.includes("驾驶")'),snap('driving'),until(hud+'.hidden'),snap('down'),
-  ...press('F'),wait(2500),snap('returned'),key('W'),wait(620),up('W'),wait(420),faults,...exit];
+  // Neither the primary action nor the old boarding key may claim a car while down.
+  ...press('E'),...press('F'),wait(2500),snap('returned'),key('W'),wait(620),up('W'),wait(420),faults,...exit];
  try{
    await launch('motor-down',play);
    const fainted=records.filter(row=>row[0]>=downAt&&row[0]<revivedAt);

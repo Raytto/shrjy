@@ -83,10 +83,19 @@ const BasinRain=(()=>{
    const x=floor(obj.x-wx),z=floor(obj.z-wz);
    return x<0||x>=tile||z<0||z>=tile||columns[x+tile*z]<=obj.y+ey
  }
+ // Keep one complete shower out of each pair. A room used to replay
+ // one shower every 360 s, whereas solo uses a continuous 267 s wave.
+ function rainPhase(time,room){
+   const seconds=room?time%daySeconds:time;
+   const wave=seconds+8*sin(seconds*.02);
+   if(room)return time<daySeconds?0:wave;
+   const pair=wave%(2*267);
+   return pair<267?0:pair-267
+ }
  function update(){
-   // Keep the same weather phase for late joiners and across a roof wait.
-   const seconds=Online.active?((Online.hour+16)%24)*(daySeconds/24):sim;
-   const p=camera.position,auto=(seconds+8*sin(seconds*.02))%267;
+   const room=Online.active,time=room?Online.weatherSeconds:sim;
+   const seconds=room?time%daySeconds:time;
+   const p=camera.position,auto=rainPhase(time,room);
    const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
    const pulse=smooth((auto-98)/9)*(1.-smooth((auto-138)/8));
    const sun=gate==='home'||director||viewer;

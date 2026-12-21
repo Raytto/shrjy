@@ -1,4 +1,5 @@
 function cancelInput(){
+ if(typeof SceneKeys!=='undefined')SceneKeys.cancel();
  if(gate==='workshop')MotorNet.workshop.throttle(false);
  if(typeof StreetPlay!=='undefined')StreetPlay.cancel();
  Leisure.release();
@@ -14,6 +15,7 @@ function suspendInput(){
 }
 addEventListener('blur',suspendInput);
 addEventListener('keyup',e=>{
+ if(typeof SceneKeys!=='undefined'&&SceneKeys.up(e))return;
  if(e.code==='KeyW'&&gate==='workshop')MotorNet.workshop.throttle(false);
  if(typeof StreetPlay!=='undefined'&&(e.code==='KeyE'||e.code==='KeyF'))StreetPlay.up(e.code==='KeyE'?'e':'f')
 });
@@ -26,9 +28,11 @@ addEventListener('keydown',e=>{
    if(!e.repeat&&(e.code==='Escape'||e.code==='KeyH')){e.preventDefault();MotorNet.workshop.leave()}
    return
  }
- if((cursorPanel||locked||requesting||denied)&&mouseDetached()&&/^(Key[WASDEFJKQZRCXVYBNT]|Shift(Left|Right)|Space|Arrow.+)$/.test(e.code)){
+ if((cursorPanel||locked||requesting||denied)&&mouseDetached()&&/^(Key[WASDEFJKQZRCXVYBNTG]|Shift(Left|Right)|Space|Arrow.+)$/.test(e.code)){
    e.preventDefault();reconcileCapture();return
  }
+ if(e.isComposing||e.target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)&&!gate)return;
+ if(typeof SceneKeys!=='undefined'&&SceneKeys.key(e)){e.preventDefault();return}
  if(BottleFlip.key(e))return;
  if(CakeCart.key(e))return;
  if(PebbleGame.key(e))return;
@@ -55,9 +59,7 @@ addEventListener('keydown',e=>{
  if(!gate&&!paused&&k==='KeyK'&&raceDriving()){
    e.preventDefault();if(!e.repeat)RaceProtection.banned();return
  }
- if(!gate&&!paused&&!e.repeat&&((e.shiftKey&&k==='KeyF'&&MotorNet.curb.take())||
-    (!Online.active&&k==='KeyK'&&vehicle&&MotorNet.curb.action()))){e.preventDefault();return}
- if(!gate&&!paused&&!e.repeat&&e.shiftKey&&k==='KeyE'&&Angling.stones.enter()){e.preventDefault();return}
+ if(!gate&&!paused&&!e.repeat&&!Online.active&&k==='KeyK'&&vehicle&&MotorNet.curb.action()){e.preventDefault();return}
  if(exploreKeys(e,k)||modeKey(e,k))return;
  if(!paused&&k==='Space'&&Leisure.current()&&Leisure.exercise(player.stool.mode)){
    e.preventDefault();if(!e.repeat)Leisure.press('space',true);return

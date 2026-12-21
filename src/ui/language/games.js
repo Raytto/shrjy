@@ -10,8 +10,9 @@ Online|Online
 单人爽打无需登录，推荐横屏游玩。|Solo Rampage needs no sign-in. Landscape works best.
 按 Enter 进入联机，按 ↓ 选择单人爽打。|Enter for online play · ↓ for Solo Rampage
 进入蓉城|Joining Chengdu
-正在查询在线人数…|Checking availability…
-已为你留位，正在读取本机登录…|Spot reserved. Checking saved sign-in…
+正在连接…|Connecting…
+正在读取本机登录…|Checking saved sign-in…
+请在 2 分钟内获取验证码|Request a code within 2 min.
 未能读取本机登录，请返回重试。|Could not restore sign-in. Go back and try again.
 手机号登录|Sign in by phone
 中国大陆手机号|Mainland China mobile number
@@ -47,8 +48,8 @@ Online|Online
 霓虹侠客|Neon Hero
 芙蓉访客|Hibiscus Visitor
 熊猫饲养员|Panda Keeper
-当前在线人数过多，正在排队中|Online is busy. You're in line.
-有空位时将自动继续，等候期间无需发短信。请留在此页，返回将退出队列。|Stay on this page. You will join automatically when a spot opens. No SMS needed while waiting. Going back leaves the queue.
+正在排队进入|You're in line.
+轮到你时会自动继续，等候期间无需发短信。请留在此页，返回将退出队列。|Stay on this page. Sign-in will continue automatically when it's your turn. No SMS needed while waiting. Going back leaves the queue.
 离开队列，进入单人爽打|Leave queue for Solo Rampage
 返回模式选择？|Return to mode selection?
 本局单人爽打的场景变化和装备将重置，Online 存档会保留。|This resets the current solo world and gear. Your online save is kept.
@@ -80,7 +81,7 @@ Online|Online
 网络连接已断开|Network disconnected.
 街区正在更新，请稍后再登录|The street is updating. Sign in again shortly.
 战绩服务暂时繁忙，请稍后再试|Match history is busy. Try again shortly.
-人数已满60人，请重新进入 Online 排队|All 60 places are taken. Open Online to join the queue.
+请重新进入联机模式排队|Reopen Online to join the queue.
 已重连 · 继续游玩|Back online · Resume play
 已离开 Online|Left Online
 退出账号失败，请检查网络后重试|Sign-out failed. Check your connection and try again.
@@ -544,6 +545,7 @@ lex(`
 请找一块平坦的地面|Find flat ground
 这里有东西|Something is in the way
 麻将桌已摆好|Table placed
+靠近后按提示入座或收回|Approach and follow the prompt to sit or pick up the table
 靠近点入座或收回|Walk up to play or retrieve
 入座或收回|Play or retrieve
 麻将桌已收回背包|Table returned to bag
@@ -771,6 +773,9 @@ lex(`
 南侧|South
 篮球场|Basketball court
 南北向球场|N–S court
+南北向球场，走进场内按提示开球|North–south court. Step onto the court and follow the prompt to start.
+按提示打网球，北边还有篮球和乒乓球|Follow the prompt to play tennis. Basketball and table tennis are to the north.
+进场按提示打网球|Step onto the court and follow the prompt to play tennis.
 走进场内按|Step onto court and press
 和路人打网球|Play a local at tennis
 北边还有篮球和乒乓球|Basketball and ping-pong to the north

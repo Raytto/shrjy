@@ -28,6 +28,14 @@ const BModel=(()=>{
  const clamp=(v,l=0,h=1)=>min(h,max(l,v));
  const tone=(c,k)=>((clamp((c>>16)*k,0,255)|0)<<16)|((clamp((c>>8&255)*k,0,255)|0)<<8)|(clamp((c&255)*k,0,255)|0);
  const colour=WardrobeB.colour;
+ // A costume is an outfit layer, not a different skeleton. Keep the face,
+ // glasses and haircut in the saved style but draw only the plush head.
+ const suits=[
+   {fur:0xee782e,shade:0x993c25,cream:0xffebc2,lining:0xffb07a,eye:0x382237,pad:0xad483c},
+   {fur:0xeae7fa,shade:0xb7a4d6,cream:0xfff9ef,lining:0xfe9bb8,eye:0x48284c,pad:0xed849d},
+   {fur:0xf3be7a,shade:0x764134,cream:0xffefd0,lining:0xe79076,eye:0x351e2b,pad:0xb35344}
+ ];
+ const suit=s=>s.hat>=4&&s.hat<=6&&!s.helmet&&!s.band?suits[s.hat-4]:null;
  function style(s,extras={}){
    const skin=colour(s,'skin'),hair=colour(s,'dye'),coat=extras.coat??colour(s,'coat'),pants=colour(s,'pants'),shoe=extras.shoe??colour(s,'shoes');
    const trim=[4,7,8,9].includes(s.coat)?navy:white;
@@ -39,7 +47,104 @@ const BModel=(()=>{
     transform(local,x,y,z,w,h,d,pitch,roll,yaw);
     emit(g,world.multiplyMatrices(f,local),c)
   };
+  function mask(s,f,t,opts,p){
+   const h=put(f),{fur,shade,cream,lining,eye}=p,fox=s.hat===4,bunny=s.hat===5,dog=s.hat===6;
+   const {lod=0,expression='',offset=0,tucked=false}=opts,fine=!lod,far=lod>1;
+   const happy=['wave','chat','photo','hi','smile','laugh','dance'].includes(expression);
+   const alarm=['panic','shield','down','hurt','punch','attack'].includes(expression);
+   const blink=opts.blink||(t+offset)%3.93<.101||expression==='down';
+   const twitch=far||tucked?0:sin(t*4.2+offset)*(happy?.086:.037);
+   const w=fox?482:bunny?464:474;
+   h(0,9,-7,w,421,430,fur,far?1:2);
+   if(!far){
+     h(0,-96,154,fox?393:348,185,143,cream,2);
+     h(0,-93,-204,fox?310:222,117,51,cream,2);
+     h(0,-140,-225,142,44,25,s.cap);
+     if(dog){
+       h(-107,29,192,182,201,61,0xab613c,2,.16);
+       h(15,138,202,63,147,35,cream,2,-.16)
+     }
+   }
+   for(const q of sides){
+     if(fox){
+       // Rotated, nested bevels leave a dark pointed rim from either side.
+       const d=tucked?146:216,ear=put(frame(f,q*(tucked?142:153),tucked?188:243,-24,
+         tucked?-.43:-.04,q*(-.13+twitch),q*.12));
+       ear(0,0,0,d,d,tucked?99:131,shade,1,PI/4);
+       if(!far){
+         ear(0,-11,35,d*.89,d*.89,92,fur,1,PI/4);
+         ear(0,-17,79,d*.59,d*.59,33,lining,1,PI/4);
+         if(fine)ear(0,-23,94,d*.32,d*.32,18,cream,1,PI/4);
+         h(q*197,-73,25,155,111,273,cream,2,q*.49);
+         h(q*189,-23,1,131,83,215,fur,2,q*.28)
+       }
+     }else if(bunny){
+       // Fold the ears over the crown in a cabin, under the normal cap line.
+       const ear=put(frame(f,q*100,164,-28,tucked?-1.18:q*.055,
+         q*(tucked?-.28:q>0?-.31:-.107)+twitch,q*.08));
+       const len=tucked?155:q>0?254:303;
+       ear(0,len*.5,0,133,len+35,114,fur,far?1:2);
+       if(!far){
+         ear(0,len,0,128,104,120,fur,3,0,PI/2);
+         ear(0,len*.58,55,79,len*.88,27,lining,2);
+         if(fine)ear(0,len,54,78,25,69,lining,3,0,PI/2);
+         if(q>0)ear(0,85,2,144,33,125,s.cap);
+         h(q*163,-77,58,151,163,258,cream,2,-q*.19)
+       }
+     }else{
+       const ear=put(frame(f,q*205,146,-2,.088,q*(q>0?.27:.16)+twitch,q*.34));
+       const c=q<0?shade:0xb76638;
+       ear(0,-75,0,133,q>0?253:286,161,c,far?1:2);
+       if(!far){
+         ear(0,-83,77,82,168,26,lining,2);
+         ear(0,-174,41,122,82,113,c,2,q*.16);
+         if(fine&&q>0){
+           for(const a of sides){
+             ear(29+a*29,-57,98,46,50,25,cream);
+             ear(29,-57+a*29,98,50,46,25,cream)
+           }
+           ear(29,-57,114,40,40,22,gold)
+         }
+         h(q*188,-78,78,106,164,186,cream,2,-q*.17)
+       }
+     }
+     const x=q*(fox?105:bunny?96:101),y=bunny?9:16,z=dog&&q<0?225:212;
+     const wink=blink||expression==='laugh'||happy&&q>0&&sin(t*3+offset)>.85;
+     h(x,y,z,fox?68:64,wink?13:fox?66:78,far?19:28,eye,far?0:2,q*(wink?.11:fox?.144:0));
+     if(fine){
+       if(!wink){
+         h(x-10,y+15,z+16,20,20,9,0xfaffff);
+         h(x+11,y-13,z+16,10,10,7,bunny?0xffb6ca:0xffcc78)
+       }
+       h(x,alarm?98:84,z+2,61,15,19,dog&&q<0?cream:eye,1,q*(alarm?.36:happy?-.19:fox?.12:-.08));
+       h(q*143,-46,224,53,19,12,bunny?0xff9ab0:0xf59878,1,q*.09)
+     }
+   }
+   if(far){h(0,-85,210,233,120,67,cream);h(0,-56,243,60,37,19,bunny?p.pad:eye);return}
+   if(fine&&fox){
+     // A split ginkgo fan and short stem on the forehead.
+     for(const q of sides)h(q*19,159,209,46,48,21,0xffdc58,2,q*-.57);
+     h(0,131,216,10,34,15,0xffed90,1,.14)
+   }
+   const front=bunny?259:dog?302:285,open=alarm||happy||expression==='talk';
+   h(0,-87,front-49,dog?212:bunny?155:191,bunny?104:133,98,cream,2);
+   h(0,-55,front+6,bunny?45:dog?78:61,bunny?30:43,34,bunny?p.pad:eye,2);
+   if(!fine)return;
+   h(-10,-46,front+24,14,8,5,0xffebda);
+   h(0,-85,front+4,9,26,12,eye);
+   for(const q of sides)h(q*23,alarm?-103:-98,front+4,51,12,13,eye,1,q*(alarm?-.24:.24));
+   if(open||dog){
+     const dy=expression==='talk'?abs(sin(t*10))*16:0;
+     h(0,-117,front+4,71,34+dy,15,eye,2);
+     if(!alarm)h(0,-131,front+13,44,30+dy,14,0xf56e82,2)
+   }else if(bunny)for(const q of sides)h(q*10,-114,front+8,18,23,12,0xffffff)
+  }
   function head(s,f,t,opts={}){
+   if(s.hat>=4&&s.hat<=6){
+     const p=suit(s);
+     if(p&&!opts.covered&&!opts.helmet&&(opts.cap??s.hat)===s.hat)return mask(s,f,t,opts,p);
+     s={...s,hat:0,hairId:2}
+   }
    const {skin,hair,hairId:cut,glasses,sex}=s,{lod=0,helmet=false,expression='',cap=helmet?0:s.hat}=opts;
    const h=put(f),face=s.face,hairTone=tone(hair,1.29),fine=!lod,round=face===5,sharp=face===4;
    const w=(round?451:sharp?410:face===2?419:434)-(sex?9:0);
@@ -173,13 +278,35 @@ const BModel=(()=>{
      if(face===3&&fine)h(0,-135,209,88,22,11,hair)
    }
   }
-  function torso(s,f,pelvis=f,lod=0){
+  function tail(s,pelvis,lod,t,p){
+   const {fur,cream}=p,base=s.bag?-181:s.hat===4?-54:-86;
+   const tip=put(frame(pelvis,0,base,-144,0,0,s.hat===5?0:-.43+.11*sin(t*3.8)));
+   if(s.hat===5){
+     tip(0,-8,-89,176,152,168,cream,lod?1:3,0,PI/2);
+     if(!lod)tip(0,4,-142,137,91,124,0xfffdff,3,0,PI/2)
+   }else if(s.hat===4){
+     tip(0,-24,-76,119,111,176,fur,1,0,-.41);
+     tip(0,-68,-203,171,151,231,fur,lod?1:2,0,-.11);
+     tip(0,-54,-333,137,125,146,cream,lod?1:2,0,.42)
+   }else{
+     tip(0,-27,-109,105,93,232,fur,1,0,-.31);
+     tip(54,-48,-219,154,97,111,p.shade,lod?1:2,0,0,.47);
+     tip(121,4,-197,94,129,98,cream,lod?1:2,-.51,.53)
+   }
+  }
+  function torso(s,f,pelvis=f,lod=0,tucked=false,t=0){
    const b=put(f),hip=put(pelvis),{coat,top,pants,trim}=s;
    const cut=lod?1:2,wide=s.sex?514:535;
    b(0,201,0,wide,545,342,coat,cut);
    hip(0,-98,0,s.sex?461:474,166,323,pants,1);
    b(0,-41,0,s.sex?477:492,69,352,top===1||top===3?tone(coat,.8):navy);
    b(0,426,36,218,126,247,top===1||top===3?s.skin:navy);
+   const p=suit(s);
+   if(p){
+     b(0,450,20,339,131,337,s.cap);
+     if(!lod)b(0,368,193,73,75,24,s.hat===5?p.lining:gold,2,.785);
+     if(!tucked&&lod<2)tail(s,pelvis,lod,t,p)
+   }
    if(lod>1){if(top!==1)b(0,191,172,32,401,21,trim);return}
    if(top!==1&&top!==3&&top!==5){
     b(0,-39,180,106,57,20,steel);b(0,-39,193,63,29,11,white)
@@ -263,6 +390,16 @@ const BModel=(()=>{
   }
   function palm(s,f,q,lod=0){
     const a=put(f);
+    const p=suit(s);
+    if(p){
+      a(0,0,0,170,159,188,p.cream,lod?1:2);
+      if(!lod){
+        a(-q*74,6,52,57,87,76,p.fur);
+        a(0,9,94,71,54,11,p.pad);
+        for(let j=-1;j<=1;j++)a(j*41,-39+abs(j)*7,94,26,28,11,p.pad)
+      }
+      return
+    }
     a(0,0,0,170,159,188,s.glove?navy:s.skin,lod?1:2);
     if(!lod)a(-q*74,6,52,57,87,76,s.glove?steel:s.skin)
   }
@@ -327,8 +464,8 @@ const BModel=(()=>{
     const breath=sin(t*2.32+offset);
     const chest=frame(seat,0,breath*4-14*shock,shock*31,.051+shock*.12-recline,lean*.11,lean*.08);
     const skull=frame(chest,0,694-recline*85,14+recline*450,nod-.04+breath*.009+recline,roll-lean*.23,yaw);
-    torso(s,chest,seat,lod);
-    head(s,skull,t,{lod,offset,expression:shock>.26?'hurt':'',blink:shock>.72});
+    torso(s,chest,seat,lod,true);
+    head(s,skull,t,{lod,offset,tucked:true,expression:shock>.26?'hurt':'',blink:shock>.72});
     if(lod>1)return;
     if(belt){
        const b=put(chest);

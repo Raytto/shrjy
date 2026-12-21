@@ -1,5 +1,6 @@
 // SHRJY_FIXTURE=tests/motor-shared.mjs node tests/online-game.mjs custom (local WebView2).
 // Seed one demo account and place two players beside the purchased car. Movement and seats use real clients.
+import {rideSteps} from './side-parking-online.mjs';
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -32,11 +33,11 @@ export default async function({srv,work,auth,launch,wait,snap,until,at,click,key
  const has=(sel)=>until('Boolean('+at(sel)+')');
  const hud=at('#mn-dash')+'.innerText';
  const start=[...auth(6),until('/2\\s*人在线/.test(document.querySelector("#roundLabel").textContent)'),...press('P'),has('#onContent'),click('[data-app="garage"]'),click('[data-mn="shop"]'),tap('inspect',28),
-   tap('order'),wait(790),snap('ready-car'),...press('F'),wait(500),hud,snap('first-ride'),
+   tap('order'),wait(790),snap('ready-car'),...rideSteps(until,'驾驶'),wait(500),hud,snap('first-ride'),
    until(hud+'.includes("2/4")'),snap('sharing'),key('W'),wait(2400),up('W'),hud,snap('driving'),
-   wait(1600),...press('F'),wait(700),faults,...exit];
- const rider=[...auth(7),until(hud+'.includes("同乘")'),snap('friend'),...press('F'),wait(870),hud,snap('passenger'),
-   ...press('X'),wait(1300),snap('car-outside'),wait(1000),...press('F'),wait(800),faults,...exit];
+   wait(1600),...rideSteps(until,'下车'),wait(700),faults,...exit];
+ const rider=[...auth(7),until(hud+'.includes("同乘")'),snap('friend'),...rideSteps(until,'坐车'),wait(870),hud,snap('passenger'),
+   ...press('X'),wait(1300),snap('car-outside'),wait(1000),...rideSteps(until,'下车'),wait(800),faults,...exit];
  try{
    await Promise.all([launch('driver',start,1100,680),launch('companion',rider,1024,630)]);
    const d=n.reduce((r,q)=>Math.max(r,Math.hypot(n[0][1]-q[1],n[0][2]-q[2])),0);

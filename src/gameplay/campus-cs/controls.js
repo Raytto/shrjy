@@ -14,8 +14,18 @@ function confirmExit(flag){
 function leave(){
  if(round)send('leave',{id:round.id})
 }
+// This opens the ordinary registration page. Only its explicit payment
+// button can spend coins. A signed player away from the gate uses the phone.
+function sceneKeys(add,ctx){
+ if(!ctx.guard||ctx.vehicle||round||!nearby())return;
+ add('cs-signup',17,e=>{
+  if(e.repeat||ctx.guard!==guard||round||!nearby())return false;
+  open();return true
+ },site,null,gateVerb())
+}
 function key(e){
- if(nearby()&&e.code==='Backquote'&&!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+ if(e.code!=='Backquote'||typeof SceneKeys!=='undefined'&&SceneKeys.enabled())return false;
+ if(!e.repeat&&!e.altKey&&!e.ctrlKey&&!e.metaKey&&nearby()){
   e.preventDefault();open();return true
  }
  return false

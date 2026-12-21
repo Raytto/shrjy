@@ -119,11 +119,30 @@ function fitBoom(origin,boom){
      boom.y=mix(boom.y,2.154-y,mask*throat)
    }
  }
- // Ease around the next platform support before the ray meets the
- // column. Otherwise a single side-step loses a metre of boom.
+ // Looking along the platform, keep the shoulder inside the clear aisle
+ // instead of retracting past each support. The stair walls are narrower
+ // than the columns. Check both ends when the lens is still over a stair.
+ let aisle=0;
+ if(s&&!train&&u<2.61&&abs(z)<27&&abs(dz)>2.5){
+   const lane=(1-soft((u-1.75)/.86))*soft((abs(dz)-2.5)/1.16)*(1-soft((abs(z)-25)/2));
+   const room=z+20.78,edge=mix(1.41,1.63,soft((room+min(0,dz))/1.56));
+   dx=mix(dx,clamp(x+dx,-edge,edge)-x,lane);
+   // Backing up beside the stair rail, the ends can both be clear while
+   // the middle hits the wall. Ease in, then project the shoulder through
+   // the 1.55 m opening at the fraction room / -dz along the boom.
+   if(room>0&&room< -dz&&u>1.53){
+     dz=mix(dz,max(dz,-1.5*room-.36),lane*soft((u-1.53)/.1));
+     const side=Math.sign(x),through=max(0,u+max(0,u-1.55)*dz/max(.08,room));
+     dx=mix(dx,side*min(side*(x+dx),through)-x,lane)
+   }
+   // Start shortening before the shoulder leaves the aisle on the way
+   // to an open door. Let the doorway guide take over at 2.61 m.
+   aisle=lane*(1-soft((u-1.5)/.4))
+ }
+ // Ease around the next platform support before the ray meets the column.
  if(s&&!train&&u<4.16&&abs(z)<21.05&&abs(dz)>2.5){
    const offset=doorAt(z)-z;
-   const nearby=soft((abs(x+dx)-.76)/.91)*(1-soft((u-3.21)/.95))*(1-soft((abs(offset)-.78)/.85));
+   const nearby=(1-aisle)*soft((abs(x+dx)-.76)/.91)*(1-soft((u-3.21)/.95))*(1-soft((abs(offset)-.78)/.85));
    dz=mix(dz,clamp(dz,offset-3.09,offset+3.09),nearby)
  }
  boom.x=-b.c*dx+b.u*dz;boom.z=-b.u*dx-b.c*dz

@@ -148,7 +148,37 @@ function cancel(source){
  if(source===undefined)framing=null;
  if(pressedKey&&(source===undefined||pressedKey.source===source))finish(false)
 }
+function nativeAction(){
+ return current?.offer.nativeE&&!current.offer.e&&active()?lang(current.offer.nativeE):''
+}
+function nativeStop(){
+ if(!nativeAction())return null;
+ const q=current.q;
+ return q.patch?.stop||q.bench||q.stop||null
+}
+function sceneTarget(q){
+ // The same encounter can be reused for another dog or a nearby stall.
+ if(q.id==='pet')return q.disc||q.lock?.pet||q.pet||q.lock?.pick?.disc||q.pick?.disc||q;
+ return q.object||q.ride||q
+}
+function mapped(){return typeof SceneKeys!=='undefined'&&SceneKeys.enabled()}
+function invokeNative(){
+ if(mapped())SceneKeys.invoke('main');else streetKey(true)
+}
+function sceneKeys(add,ctx){
+ if(!active())return;
+ const {q,offer}=current,target=sceneTarget(q);
+ for(const k of ['e','f']){
+   if(!offer[k])continue;
+   // Keep the logical activity key even if its physical key moves. A late
+   // keyup from another device or a previous visit must not end this hold.
+   const source={};
+   add('play-'+k,k==='e'?10:11,e=>!e.repeat&&current?.q===q&&sceneTarget(q)===target&&down(k,source),target,
+     e=>e?up(k,source):cancel(source),lang(offer[k]))
+ }
+}
 function key(e){
+ if(mapped())return false;
  const k=e.code==='KeyE'?'e':e.code==='KeyF'?'f':null;
  if(!k||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.target?.isContentEditable||
     /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return false;
@@ -165,8 +195,9 @@ function controls(){
    b.type='button';b.dataset.action=k;b.innerHTML='<b></b><span></span>';
    b.onpointerdown=e=>{
      e.preventDefault();e.stopPropagation();
+     if(mapped()&&(e.ctrlKey||e.altKey||e.metaKey))return;
      if(k==='e'&&current?.offer.nativeE&&!current.offer.e&&active()&&e.button===0){
-       streetKey(true);return
+       invokeNative();return
      }
      if(e.button!==0||pressedKey||!active(k))return;
      if(e.isTrusted)b.setPointerCapture?.(e.pointerId);
@@ -176,8 +207,9 @@ function controls(){
    b.onpointercancel=b.onlostpointercapture=e=>cancel(e.pointerId);
    b.onclick=e=>{
      e.preventDefault();e.stopPropagation();
+     if(mapped()&&(e.ctrlKey||e.altKey||e.metaKey))return;
      if(!e.detail&&!e.pointerType){
-       if(k==='e'&&current?.offer.nativeE&&!current.offer.e&&active())streetKey(true);
+       if(k==='e'&&current?.offer.nativeE&&!current.offer.e&&active())invokeNative();
        else tap(k)
      }
    };
@@ -195,6 +227,7 @@ function mask(bits){
 function hide(){mask(0);if(hud&&!hud.el.hidden)hud.el.hidden=true}
 function write(node,str){if(node.textContent!==str)node.textContent=str}
 function paint(){
+ const pets=site('pet');pets?.hint?.(pets);
  if(typeof DanceHall!=='undefined')DanceHall.greet?.(current?.q.hallPartner&&active()?current.q:null);
  if(!active()){cancel();hide();return}
  if(!hud)controls();
@@ -204,10 +237,14 @@ function paint(){
  for(let i=0;i<2;i++){
    const k=i?'f':'e',b=actions[i],label=lang(offer[k]||(!i&&offer.nativeE));
    if(!label&&held(q,k)<0){if(!b.hidden)b.hidden=true;continue}
-   bits|=1<<i;stamp+=label;
+   const id=!i&&!offer.e&&offer.nativeE?'main':'play-'+k;
+   const old=padActive?(i?'Y':'→'):k.toUpperCase();
+   const letter=typeof SceneKeys==='undefined'?old:SceneKeys.label(id,old);
+   bits|=1<<i;stamp+=letter+label;
    if(b.hidden)b.hidden=false;
    b.classList.toggle('held',held(q,k)>=0);
-   write(b.firstElementChild,padActive?(i?'Y':'→'):k.toUpperCase());
+   if(b.firstElementChild.hidden!==!letter)b.firstElementChild.hidden=!letter;
+   write(b.firstElementChild,letter||'');
    if(label)write(b.lastElementChild,label)
  }
  mask(bits);

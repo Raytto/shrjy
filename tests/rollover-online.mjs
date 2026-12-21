@@ -2,6 +2,7 @@
 // Two real game clients in the same local room. Place only the initial
 // vehicle and the two avatars. Simulate an absent RTC path to inspect the
 // relayed wheel speed, brake and recovery on a stationary street vehicle.
+import {rideSteps} from './side-parking-online.mjs';
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -47,12 +48,12 @@ export default async function({srv,origin,work,auth,launch,wait,snap,until,at,cl
  const offered=at('#lapOps.rescue:not([hidden]) #lapBack');
  const standing=until('!'+offered),tipped=until('!!'+offered+'&&'+offered+'.innerText.includes("原地扶正")');
  const begin=i=>[...auth(i).filter(q=>!q.startsWith(':grab ')),peer,wait(1000)];
- const driver=[...begin(4),...tap('F'),tipped,...tap('X'),wait(1130),snap('idle'),
+ const driver=[...begin(4),...rideSteps(until,'驾驶'),tipped,...tap('X'),wait(1130),snap('idle'),
    key('W'),wait(850),snap('spin-a'),wait(173),snap('spin-b'),wait(1670),
    up('W'),key('S'),wait(580),snap('stopped'),up('S'),wait(470),
-   key('W'),wait(850),...tap('F'),up('W'),standing,wait(1760),snap('parked'),
-   ...tap('F'),tipped,wait(660),snap('reboard'),click('#lapBack'),standing,wait(910),snap('upright'),
-   ...tap('F'),wait(1100),faults,...exit];
+   key('W'),wait(850),...rideSteps(until,'下车'),up('W'),standing,wait(1760),snap('parked'),
+   ...rideSteps(until,'驾驶'),tipped,wait(660),snap('reboard'),click('#lapBack'),standing,wait(910),snap('upright'),
+   ...rideSteps(until,'下车'),wait(1100),faults,...exit];
  const observer=[...begin(5),...Array.from({length:13},(_,j)=>[wait(514),snap('remote-'+j)]).flat(),wait(3850),faults,...exit];
  try{
    await Promise.all([launch('driver',driver,1180,700),launch('observer',observer,1040,624)]);

@@ -253,7 +253,9 @@ export default function create(ctx){
    // Spectators and racers can see a shot terminate at the course barrier.
    for(const peer of ctx.players.values())if(peer!==p&&!peer.transit&&!peer.hidden&&!peer.disconnected&&(!p.nodeHits||h||!contacts.sent(m,peer))&&distance(peer,p)<230)
      send(peer,{t:'field.trace',slot:p.slot,x:h?.p.x??x,y:h?.p.y??y,z:h?.p.z??z,k});
-   if(h)return;
+   // The client can discard an impact, never authorise one. This also
+   // handles edge rounding and a shot made at the event's closing frame.
+   if(h||m.absorbed===true)return;
    p.absorbed=false;
    // Only the accepted, unobstructed shot can reach a remote building edge.
    p.firedPoint={x,y,z,shot:t};

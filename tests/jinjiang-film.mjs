@@ -15,13 +15,13 @@ assert.ok(['check','probe','movie'].includes(mode));
 const runtime=resolve(process.env.CWW_JOB_RUNTIME||tmpdir());
 const clips=[
   {kind:'kayak',at:[-64.29,393.2],time:13.51,n:480,keys:[
-    [0,223,'KeyW'],[52,52,'KeyX'],[64,86,'KeyC'],[151,177,'Space'],[240,240,'KeyF'],[247,479,'KeyW'],
+    [0,223,'KeyW'],[52,52,'KeyX'],[64,86,'KeyC'],[151,177,'Space'],[240,240,'ride'],[247,479,'KeyW'],
     [325,325,'KeyX']],stills:[21,56,73,105,123,155,193,227,286,317,348,392,438,479]},
   {kind:'yacht',at:[-36.09,391.95],time:19.65,n:252,keys:[
-    [0,0,'KeyF'],[5,251,'KeyW'],[10,24,'KeyA'],[107,107,'KeyX'],[177,191,'KeyD']],
+    [0,0,'ride'],[5,251,'KeyW'],[10,24,'KeyA'],[107,107,'KeyX'],[177,191,'KeyD']],
     stills:[2,34,66,99,122,150,179,210,251]},
   {kind:'speed',at:[-93.41,394.35],time:15.24,n:264,keys:[
-    [0,0,'KeyF'],[5,263,'KeyW'],[105,105,'KeyX'],[133,143,'KeyD'],[195,202,'KeyA']],
+    [0,0,'ride'],[5,263,'KeyW'],[105,105,'KeyX'],[133,143,'KeyD'],[195,202,'KeyA']],
     stills:[2,36,67,89,119,146,172,192,217,263]}
 ];
 function preview(clips,movie){
@@ -71,8 +71,17 @@ function preview(clips,movie){
    CDPlaces.update(x,z,y+2);
    for(let i=0;i<4;i++)JinjiangBoats.tick(1)
  }
+ function ride(){
+   // A probe may skip rendering many frames while approaching the boat.
+   // Refresh the real action without advancing the take's simulation clock.
+   closestActors();syncUI();display(dt);
+   const letter=typeof SceneKeys==='undefined'?'F':SceneKeys.label('ride','F');
+   test(/^[EFRTG]$/.test(letter),'missing boat action '+take.kind);
+   const code='Key'+letter;
+   emit(code,true);emit(code,false)
+ }
  function start(i){
-   if(vehicle){for(const row of take.keys)emit(row[2],false);emit('KeyF',true);emit('KeyF',false)}
+   if(vehicle){for(const row of take.keys)if(row[2]!=='ride')emit(row[2],false);ride()}
    take=clips[i];cursor=0;setHour(take.time,true);BasinRain.choose(1);
    set(-89,.03,349,0,false);
    c=parkedRigs.find(o=>o.jinjiang===take.kind&&hypot(o.x-take.at[0],o.z-take.at[1])<1);
@@ -126,6 +135,7 @@ function preview(clips,movie){
    const swim=take.kind==='kayak'&&i<240;
    clock=i/fps;
    for(const [first,last,code] of take.keys){
+     if(code==='ride'){if(i===first)ride();continue}
      if(i===first)emit(code,true);
      if(i===last)emit(code,false)
    }

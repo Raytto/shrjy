@@ -11,10 +11,10 @@
       expect(nearestStop()===p,'Cannot reach '+p.title+' at '+[p.px,p.pz]+' got '+nearestStop()?.title)
     };
     const use=p=>{
-      go(p);tap('KeyE');stepGame(.08);
+      go(p);draw();tap('Key'+SceneKeys.label('main','E'));stepGame(.08);
       expect(player.stool?.p===p,'Did not start '+p.title)
     };
-    const leave=()=>{tap('KeyE');expect(!player.stool,'Leave with E')};
+    const leave=()=>{draw();tap('Key'+SceneKeys.label('main','E'));expect(!player.stool,'Leave with E')};
     const drive=(k,n)=>{
       const pts=gym(k);
       expect(pts.length===n,'D4 '+k+' count');
@@ -60,15 +60,15 @@
     expect(g.energy===1&&Mahjong.money(g)===coins-2&&!Leisure.loose(),'Drink in hand');
     stepGame(2.07);
     expect(!player.stool&&Leisure.loose()===1&&nearestStop()?.kind==='empty','Bottle lands and has priority');
-    tap('KeyE');stepGame(.03);
+    draw();tap('Key'+SceneKeys.label('main','E'));stepGame(.03);
     expect(g.emptyBottles===1&&!Leisure.loose(),'Pick up once');
-    go(bins[0]);tap('KeyE');tap('KeyE');
+    go(bins[0]);draw();tap('KeyE');tap('KeyE');
     expect(!g.emptyBottles&&Mahjong.money(g)===coins-1,'One return, no duplication');
     // A normal wave remains live while the player uses city activities.
     go(gym('tread')[2]);acceptChallenge(true);
     const mob=spawnMob('pup',player.x+15,player.z+5);
     expect(playing(g)&&monsters.includes(mob)&&!mob.dead,'Wave with a real creature');
-    tap('KeyE');stepGame(.09);
+    draw();tap('KeyE');stepGame(.09);
     expect(player.stool?.mode==='tread'&&playing(g),'Exercise in active wave');leave();
     const court=courts.find(c=>c.hoops.some(h=>!h.pole.dead));
     stand(court.x,.05,court.z);cool=0;draw();

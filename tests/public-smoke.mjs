@@ -81,8 +81,8 @@ try {
  if(before)assert((log.includes('自由模式')||log.includes('个人探索')||log.includes('单人爽打'))&&log.includes('entered street'));
  else {
    assert(log.includes('tfgta.com'),'missing game address on mode picker');
-   assert(log.includes('模式选择\\nOnline\\n联机游玩，一起赛车、对战\\n单人爽打\\n单机游玩，可开作弊，无限弹药，直接解锁巨龙\\n吃鸡战场\\n战场单排（还没打磨）')&&log.includes('Beta\\n游戏设置'));
-   assert(log.includes('Choose a mode\\nOnline\\nRace and battle together online\\nSolo Rampage\\nPlay solo · Cheats unlock infinite ammo and a dragon\\nSurvival Match\\nSolo battle (work in progress)')&&log.includes('Beta\\nSettings'));
+   assert(log.includes('模式选择\\nOnline\\n联机游玩，一起赛车、对战\\n单人爽打\\n单机游玩，打卡专用，可开作弊，无限弹药，直接解锁巨龙\\n吃鸡战场\\n战场单排（还没打磨）')&&log.includes('Beta\\n游戏设置'));
+   assert(log.includes('Choose a mode\\nOnline\\nRace and battle together online\\nSolo Rampage\\nSolo sightseeing · Cheats unlock infinite ammo and a dragon\\nSurvival Match\\nSolo battle (work in progress)')&&log.includes('Beta\\nSettings'));
  }
  console.log(mode,JSON.stringify(info));
  if (!before) {

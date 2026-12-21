@@ -45,6 +45,9 @@ const OrbTeam=(()=>{
    }
    if(!request||m.seq!==request.seq||m.op!==request.op)return;
    const r=request;request=null;
+   if(r.op==='capture'&&m.result==='school'){
+     roll=null;SchoolGuard.hint();syncUI();return
+   }
    if(r.op==='supply'){
      if(m.result==='stock')collect(r.supply);
      else r.supply.age=-1.1;
@@ -359,7 +362,7 @@ const OrbTeam=(()=>{
    if(target&&!eligible(target))return result('miss',-1,p);
    const n=target?.n,type=target?.type||'miss';
    if(Online.active){
-     const m=type==='vehicle'?MotorNet.orbDescribe(n):type==='person'?
+     const m=type==='miss'?{x:p.x,y:p.y,z:p.z}:type==='vehicle'?MotorNet.orbDescribe(n):type==='person'?
        {person:target.person,peer:target.peer,x:n.x,y:n.y,z:n.z}:{id:type==='wild'?n.den:n?.id};
      if(!m||!send('capture',{...m,type},{target,p}))result('miss',-1,p);
      return
@@ -399,7 +402,7 @@ const OrbTeam=(()=>{
      base();guard.orbMode=count>0
    }
    Pack.refresh(guard);Pack.saveBelt(guard);
-   news(text('已放出 '+item.name+(item.group==='vehicle'?(touchUI?'　·　靠近上车':'　·　靠近按 F 上车'):''),
+   news(text('已放出 '+item.name+(item.group==='vehicle'?(touchUI?'　·　靠近上车':'　·　靠近后按提示上车'):''),
      'Released '+item.name))
  }
  function release(item,dst,index){
@@ -427,6 +430,7 @@ const OrbTeam=(()=>{
   if(!held()||gate||director||paused||cooldown>0||shot||request||roll?.show>.3||cool>0)return;
   const item=selected();
   if(!item){
+   if(typeof SchoolGuard!=='undefined'&&SchoolGuard.banned(player))return;
    if(!Pack.canGain(guard,'orb-'+next())){cool=.35;return}
    if(count<=0){toast('球用完啦！在路边寻找发光的精灵球');cool=.36;return}
   }
@@ -443,6 +447,8 @@ const OrbTeam=(()=>{
    const n=target?.n;
    if(n&&(n.captain||n.giant||n.dragon||n.wyrm)){toast('首领无法收服');cool=.42;return}
    if(!target&&end.distanceTo(src)>31)to=src.clone().addScaledVector(v,31)
+   const edge=typeof SchoolGuard!=='undefined'&&SchoolGuard.intercept(src,to,n,player);
+   if(edge){trace(edge.from,edge.p,aqua,.135,.042);cool=.21;return}
   }
   const life=clamp(src.distanceTo(to)/29,.285,.91),color=item?.color||aqua;
   const fxBall=flash('ball',src,color,life+.02);
@@ -473,9 +479,14 @@ const OrbTeam=(()=>{
     to.x=n.x;to.z=n.z;
     to.y=n.y+(target.type==='person'?.97:target.type==='vehicle'?(n.def?.h||1.65)*.5:(n.height||1.65)*.5)
    }
-   fxBall.x=mix(src.x,to.x,s);fxBall.z=mix(src.z,to.z,s);
-   fxBall.y=mix(src.y,to.y,s)+sin(s*PI)*min(1.36,life*1.42);
-   if(s>=1){
+   if(!item&&typeof SchoolGuard!=='undefined'&&SchoolGuard.crossing(src,to,0,s,fxBall,n,true,aqua)){
+    const i=fx.indexOf(fxBall);if(i>=0)fx.splice(i,1);
+    shot=roll=null;syncUI()
+   }else{
+    fxBall.x=mix(src.x,to.x,s);fxBall.z=mix(src.z,to.z,s);
+    fxBall.y=mix(src.y,to.y,s)+sin(s*PI)*min(1.36,life*1.42)
+   }
+   if(shot&&s>=1){
     if(!item&&target&&!shot.contact&&eligible(target)){
       shot.contact=true;
       roll={p:to,t:0,base:chance(target),end:null,show:0};

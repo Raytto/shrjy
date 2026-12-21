@@ -1,4 +1,4 @@
- let authId=0,proof='',nextCodeAt=0,rememberHere=true,waiting=null,roomCap=60;
+ let authId=0,proof='',nextCodeAt=0,rememberHere=true,waiting=null;
  const backBtn='<button class="onBack" id="onBack" type="button">'+pauseIcon('back')+' 返回</button>';
  function menu(g,refresh=false){
    if(inArena&&me)return Arena.pause(refresh);
@@ -65,11 +65,11 @@
  function queueView(q,m){
    if(!$('onQueuePosition')){
      const en=!!window.parkLanguage?.en;
-     authPage('当前在线人数过多，正在排队中',
+     authPage('正在排队进入',
        '<div class="onWait" role="status" aria-atomic="true" translate="no">'+
        '<span>'+(en?'Your position':'当前排在第')+' <b id="onQueuePosition"></b>'+(en?'':' 名')+'</span>'+
        '<span class="onLineSize" hidden>'+(en?'':'共 ')+'<strong id="onQueueSize"></strong> '+(en?'in line':'人排队')+'</span></div>'+
-       '<p class="onNote">有空位时将自动继续，等候期间无需发短信。请留在此页，返回将退出队列。</p>'+
+       '<p class="onNote">轮到你时会自动继续，等候期间无需发短信。请留在此页，返回将退出队列。</p>'+
        '<button id="onFree" type="button" class="onBtn">离开队列，进入单人爽打</button>');
      $('onTitle').closest('.onAuth').classList.add('onQueued');
      $('onFree').onclick=()=>{if(waiting===q){finish('');$('playNow')?.click()}}
@@ -95,7 +95,7 @@
      if(m.t==='maintenance'){finish('');window.parkOnline.maintenance?.(m);return}
      if(m.t==='bye')return finish(m.why);
      if(m.t!=='queue')return;
-     roomCap=m.cap;q.key=m.key;q.attempt=0;q.offer=m.ready?m:null;
+     q.key=m.key;q.attempt=0;q.offer=m.ready?m:null;
      if(!m.ready)return queueView(q,m);
      if(q.ticket)return enter(q.ticket);
      if(q.form){status('已恢复连接');return}
@@ -117,16 +117,16 @@
    StreetStart.start(inArena?'arena':'online');
    $('onToasts').replaceChildren();
    StreetStart.onNetwork?.(0);
-   authPage('进入蓉城','<div class="onNote">正在查询在线人数…</div>'+(inArena?'':StreetStart.entryProgress()));
+   authPage('进入蓉城','<div class="onNote">正在连接…</div>'+(inArena?'':StreetStart.entryProgress()));
    if(!inArena)StreetStart.report();
    const q=waiting={key:'',attempt:0};
    q.timer=setInterval(()=>linePulse(q),4500);
    lineConnect(q)
  }
  async function checkLogin(q){
-   const result=q.offer,link=q.ws;
+   const link=q.ws;
    q.checking=true;
-   const id=authPage('进入蓉城','<div class="onNote">已为你留位，正在读取本机登录…</div>'+(inArena?'':StreetStart.entryProgress()));
+   const id=authPage('进入蓉城','<div class="onNote">正在读取本机登录…</div>'+(inArena?'':StreetStart.entryProgress()));
    if(!inArena)StreetStart.report();
    const saved=await window.parkOnline.request('recall',{line:q.key,...(inArena?{arena:1}:{})});
    if(id!==authId||waiting!==q)return;
@@ -141,7 +141,7 @@
    }
    if(saved.ticket)return enter(saved.ticket);
    q.form=true;
-   const current=authPage('手机号登录','<p class="onNote">当前在线 '+result.players+' / '+result.cap+'　·　请在 2 分钟内获取验证码</p>'+
+   const current=authPage('手机号登录','<p class="onNote">请在 2 分钟内获取验证码</p>'+
      '<div id="onFields"><div><label for="onTel">中国大陆手机号</label><div class="onRow"><span class="onPrefix">+86</span><input type="tel" inputmode="numeric" id="onTel" maxlength="11" autocomplete="tel-national" placeholder="11 位手机号"></div></div>'+
      '<div><label for="onCode">短信验证码</label><div class="onRow"><input type="text" id="onCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位验证码"><button id="onSend" class="onBtn">获取验证码</button></div></div></div>'+
      '<p class="onNote">手机号只用于阿里云短信验证和匹配存档，不向其他玩家展示。</p>'+
@@ -220,7 +220,7 @@
    initLip();
    if(!WardrobeB.valid(me.look))return fitting||editCharacter();
    const photo='<svg class="bAvatar" viewBox="0 0 116 116" aria-hidden="true"><image width="116" height="116" href="'+CharacterView.portrait(People.of(player,true,{}),true)+'"/></svg>';
-   authPage('欢迎，<span translate="no">'+esc(me.name)+'</span>','<div class="onRow onProfile">'+photo+'<div><b>已连接 · <span id="onWelcomeCount">'+(peers.size+1)+'</span> / '+roomCap+'</b><p class="onNote">'+money(me.cash)+'　·　上次位置自动保存</p></div></div>'+
+   authPage('欢迎，<span translate="no">'+esc(me.name)+'</span>','<div class="onRow onProfile">'+photo+'<div><b>已连接</b><p class="onNote">'+money(me.cash)+'　·　上次位置自动保存</p></div></div>'+
     '<p class="onNote"><span id="onWelcomeKeys">'+openHint()+'</span>，在「找工作」里选「蓉城跑腿」接单赚钱，或约朋友赛车、打麻将。击退异兽后靠近光柱拾取装备。</p>'+
      '<p class="onNote">倒下后立即在最近医院恢复。枪保留，掉落四分之一现金及随机补给，15 分钟内所有人都能拾取。</p>'+
      '<button class="onBtn primary" id="onGo">进入街区</button>'+

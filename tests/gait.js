@@ -3,7 +3,7 @@ function checkGait({expect,draw,stand,tap,checkRampGait}){
  const c=courts[0];
  modeCam=1;
  function trial(axis,walk,rate){
-    stand(c.x-7,.02,c.z,HPI);
+    stand(c.x-7,floorAt(c.x-7,.02,c.z),c.z,HPI);
     const o=player;o.gait=null;
     pressed.clear();pressed.add(axis);if(!walk)pressed.add('ShiftLeft');
     let slip=0,phase=0,steps=0,delta=0,total=0,oldFeet=[];
@@ -22,7 +22,10 @@ function checkGait({expect,draw,stand,tap,checkRampGait}){
        oldFeet=feet.map(f=>({...f}));
        if(j===floor(.53*rate))draw()
     }
-    expect(abs(total-(walk?1.8:5.68)*(.98-1/15))<.06&&delta>1,'Forward stride: '+[walk,rate,total,delta]);
+    // Sum the damped velocity at the end of each frame, including launch.
+    const frames=ceil(.98*rate),decay=exp(-15/rate);
+    const duration=(frames-decay*(1-decay**frames)/(1-decay))/rate;
+    expect(abs(total-(walk?1.8:8.52)*duration)<.06&&delta>1,'Forward stride: '+[walk,rate,total,delta]);
     expect(slip<.0001&&abs(steps-phase)<.0001,'Foot slips '+slip);
     pressed.clear();for(let i=0;i<65;i++)controlHero(1/60);
     const rest=o.step;controlHero(1/60);

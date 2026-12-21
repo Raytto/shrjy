@@ -2,7 +2,7 @@
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -12,16 +12,22 @@ import { Script } from 'node:vm';
 import { build, unpack, pack, version } from '../build.mjs';
 import { sourceReader } from '../tools/sources.mjs';
 
-const names = ['startup', 'trafficShadows', 'ahead', 'reflections', 'slopes', 'comfort', 'entrance', 'camera', 'occlusion', 'controls', 'cockpit', 'courtyard', 'metro', 'placement', 'street', 'structure', 'pebblespots', 'pack', 'drops', 'challenge', 'clock', 'water', 'campus', 'leisure', 'streetMeal', 'jinjiang', 'languages', 'angling', 'cup', 'companions', 'arc', 'takeover', 'characters', 'gait', 'racedrive', 'routecup', 'pitgarage', 'venueaccess', 'motorsport', 'tyreforces', 'wheelpad', 'planters', 'teahouse', 'retailwest', 'fracture', 'landscape', 'bodies','sourcecut', 'solidroad', 'roadload', 'citymap', 'chengdu', 'citydrive', 'cityclear', 'southernRenewal', 'vehiclepieces', 'scenery', 'wingfall', 'orbcitizen', 'gamepad', 'padride', 'padactivities', 'crashimpact', 'fallimpact', 'touch'];
+const names = ['startup', 'trafficShadows', 'ahead', 'reflections', 'slopes', 'comfort', 'entrance', 'camera', 'occlusion', 'controls', 'cockpit', 'courtyard', 'metro', 'placement', 'street', 'structure', 'pebblespots', 'pack', 'drops', 'challenge', 'clock', 'water', 'campus', 'leisure', 'streetMeal', 'jinjiang', 'languages', 'angling', 'cup', 'companions', 'arc', 'takeover', 'characters', 'gait', 'racedrive', 'routecup', 'pitgarage', 'venueaccess', 'motorsport', 'tyreforces', 'wheelpad', 'planters', 'teahouse', 'retailwest', 'fracture', 'landscape', 'bodies','sourcecut', 'solidroad', 'roadload', 'citymap', 'chengdu', 'citydrive', 'cityclear', 'southernRenewal', 'vehiclepieces', 'scenery', 'wingfall', 'orbcitizen', 'gamepad', 'padride', 'padactivities', 'ridejobs', 'crashimpact', 'fallimpact', 'touch'];
 const { values, positionals } = parseArgs({
-  options: { host: {type: 'string'}, 'build-only': {type: 'boolean'} },
+  options: { host: {type: 'string'}, 'build-only': {type: 'boolean'}, html: {type:'string'}, sha256: {type:'string'} },
   allowPositionals: true,
 });
 for (const name of positionals) assert.ok(names.includes(name), 'Unknown scenario: ' + name);
 const selected = names.filter(n => !positionals.length || positionals.includes(n));
 const local = name => fileURLToPath(new URL(name, import.meta.url));
 const host = values.host ? resolve(values.host) : local('../tools/film/previewHost.exe');
-const html = build();
+// Pin the unmodified offline file before adding the in-page regression code.
+const frozen = values.html !== undefined;
+assert.equal(frozen, values.sha256 !== undefined, 'Use --html and --sha256 together');
+const source = frozen ? readFileSync(resolve(values.html)) : build();
+const digest = createHash('sha256').update(source).digest('hex');
+if (frozen) assert.equal(digest, values.sha256.toLowerCase(), 'Frozen HTML SHA-256 mismatch');
+const html = source.toString('utf8');
 const end = /\n\}\)\(\);<\/script>/g;
 assert.equal(unpack(html).match(end)?.length, 1, 'Expected a single game closure');
 const { read } = sourceReader(new URL('./', import.meta.url));
@@ -29,7 +35,8 @@ const harness = ['scenarios.js','cockpit.js','arc.js','takeover.js','characters.
 const subject = unpack(html).replace(end, suffix => '\n' + harness + suffix);
 const game = [...subject.matchAll(/<script>([\s\S]*?)<\/script>/gi)].at(-1)[1];
 new Script(game, {filename: 'regression.js'});
-console.log('Build', version(), createHash('sha256').update(html).digest('hex'));
+if (frozen) console.log('Frozen HTML', resolve(values.html), digest);
+else console.log('Build', version(), digest);
 if (values['build-only']) {
   console.log('Compiled test page only. No live scenarios ran.');
 } else {

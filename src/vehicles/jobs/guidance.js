@@ -127,15 +127,16 @@
     '#battle:has(#rideCall.routeOn:not([hidden])) #waveProgress{background:#65f0d1}'+
     '@media(max-width:950px){#battle #rideCall{padding:7px 9px;font-size:12px}}@media(max-height:530px),(max-width:650px){#battle #rideCall{font-size:11px;padding:6px 10px}}';
  document.head.appendChild(skin);
- bind('rideCall',action);
+ bind('rideCall',()=>touchUI||padActive?action():SceneKeys.invoke('ride-job'));
  function hud(){
     const role=can(),j=trip;
     const show=!!role&&!gate&&!paused&&!mutedUI;
     call.hidden=!show;if(!show)return;
     const live=j&&vehicle===j.c,want=live&&j.confirm>sim;
-    const v=padActive?'→ ':touchUI?'':guard.front>=0?'Shift+V ':'V ';
+    const letter=padActive?'→':touchUI?'':SceneKeys.label('ride-job','');
+    const v=letter?letter+' ':'';
     call.classList.toggle('routeOn',!!live);call.classList.toggle('wantsEnd',!!want);
-    put('rideCall',v+(live?want?'确认收车':'收车':role.call));
+    put('rideCall',v+jobLabel(role));
     if(!live)return;
     const seats=j.people.length;
     const number=(j.i+1)+' / '+j.route.length;
@@ -143,5 +144,5 @@
     const line=j.role.title+(j.k==='bus'&&seats?' · 在车 '+seats+' 人':party?' · '+party:' · '+jobLine(j));
     put('roundLabel',line);put('roundName',j.p.title);put('killcount',number);put('record',round(j.dist)+' m');
     fillID('waveProgress',(j.i+(j.loading?.86+.14*j.t/j.duration:.86*clamp(1-j.rem/max(1,j.length))))/j.route.length);
-    if(!freeCursor&&!rescuePrompt())put('promptBar',j.loading?hint(j)+'　交接后出发':j.k==='fire'?'瞄准火点持续喷水　'+(touchUI?'':v+'收车'):touchUI?'到点手刹停稳':'空格停稳　'+v+'收车　F 下车')
+    if(!freeCursor&&!rescuePrompt())put('promptBar',j.loading?hint(j)+'　交接后出发':j.k==='fire'?'瞄准火点持续喷水　'+(touchUI?'':v+jobLabel(role)):touchUI?'到点手刹停稳':'空格停稳　'+v+jobLabel(role)+(typeof SceneKeys==='undefined'?'　F 下车':SceneKeys.label('ride','F')?'　'+SceneKeys.label('ride','F')+' 下车':''))
  }

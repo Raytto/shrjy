@@ -4,14 +4,15 @@
    let enabled=false,solo=null,asking=null,shell=null,target=null,last='',refresh=0;
    const en=()=>window.parkLanguage.en;
    const text=(cn,english)=>en()?english:cn;
-   function eligible(c){
+   function passengerCab(c){
      if(!c||c.dead||c.motorId||c.rig||!c.driver?.seated||(c.style!==1&&c.style!==37)||
         c.trackCar||c.onlineRace||c.cupBot||c.response||c.passenger||c.hull<=0||c.motorEnergy===0||
         player.swim||abs(c.y-player.y)>1.27||abs(c.vy)>2.5||abs(c.roll||0)>1.25||race||director)return false;
      if(Online.active&&(!enabled||!ready||Online.arena||!c.streetId||busy()||Online.me?.activity||
        DriverDesk.job||booked()))return false;
-     return takeoverReady(c)
+     return true
    }
+   function eligible(c){return passengerCab(c)&&takeoverReady(c)}
    function waiting(){
      if(!vehicle)return null;
      if(!Online.active)return solo?.c===vehicle&&!solo.route?vehicle:null;
@@ -52,6 +53,12 @@
      else if(boardCar(c)){if(!Online.active){if(guard)rideReady();else syncUI()}}
      else return false;
      hide();return true
+   }
+   // The shared boarding verb already checked the water and door. Do not
+   // rescan actors while collecting keys, or switch to a new taxi on press.
+   function sceneKeys(add,c,verb){
+     if(verb!=='坐车'||vehicle||pending||!passengerCab(c)||!available()||blip(c,player)>6.71)return;
+     add('rob',61,()=>choose(true,c),c,null,'抢车')
    }
    function leave(c){
      if(!solo||c!==solo.c)return;
@@ -223,10 +230,22 @@
        tags=button('back',text('继续坐车','Keep riding'))+button('pay',text('确认跳过','Confirm'),!enough||pending)
      }else if(eligible(candidate)&&blip(candidate,player)<=6.71&&!pending){
        target=candidate;
-       const key=guard?'F':'E';
-       tags=button('rob',(padActive?'L3 + Y · ':touchUI?'':'Shift + F · ')+text('抢车','Take over'))+
-         button('ride',(padActive?'Y · ':touchUI?'':key+' · ')+text('坐车','Ride'))
+       const hint=(id,fallback,pad)=>{
+         if(padActive)return pad+' · ';
+         if(touchUI)return '';
+         const key=typeof SceneKeys==='undefined'?fallback:SceneKeys.label(id,fallback);
+         return key?key+' · ':''
+       };
+       const ride=button('ride',hint('ride','F','Y')+text('坐车','Ride'));
+       const rob=button('rob',hint('rob','R','L3 + Y')+text('抢车','Take over'));
+       tags=touchUI||padActive?rob+ride:ride+rob
      }else{hide();return}
+     // Waiting for a destination and a local passenger trip both hide
+     // the ordinary dashboard. Keep the same dismount key in this panel.
+     if(!asking&&!touchUI&&!padActive&&(waitingHere||local&&vehicle===solo.c)){
+       const key=typeof SceneKeys==='undefined'?'F':SceneKeys.label('ride','F');
+       if(key)title+=' · '+key+' '+text('下车','Get out')
+     }
      const html=(title?'<span>'+title+amount+'</span>':'')+tags;
      if(last!==html){shell.innerHTML=html;last=html}
      shell.dataset.mode=target?'near':local?'local':'wait';
@@ -272,7 +291,7 @@
        #streetRide:not([hidden])[data-mode=local]>span{flex:initial;padding:0 4px}
        #streetRide button{padding:7px 16px;border-radius:11px;min-height:40px;
          background:#20384c;color:white;border:1px solid #63819b;font:inherit;cursor:pointer;touch-action:manipulation}
-       #streetRide button:last-child{color:#132334;background:linear-gradient(150deg,#ffdc84,#f7ba54);border-color:#ffe9ae}
+       #streetRide button:last-child:not([data-curb=rob]),#streetRide button[data-curb=ride]{color:#132334;background:linear-gradient(150deg,#ffdc84,#f7ba54);border-color:#ffe9ae}
        #streetRide button:disabled{opacity:.48}
        body:has(#sheet:not([hidden])) #streetRide:not([hidden]){display:none}
      `;
@@ -290,6 +309,6 @@
      if(solo)leave(solo.c);
      enabled=false;refresh=0;hide()
    }
-   return {enable:x=>{enabled=x===1},eligible,waiting,boardCar,take:()=>choose(true),leave,quote,start,ask,action,
+   return {enable:x=>{enabled=x===1},eligible,waiting,boardCar,take:()=>choose(true),sceneKeys,leave,quote,start,ask,action,
      init,tick,reset,hide,drive}
  })();

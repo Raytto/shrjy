@@ -5,7 +5,7 @@ const RaceWard=(()=>{
  const cache=new WeakMap(),trials=new WeakMap();
  // These millimetre-rounded samples are also the online timing line.
  function line(q){
-   const n=ceil(q.length/(q.key==='kart'?1.5:3));
+   const n=ceil(q.length/(q.key==='kart'||q.key==='legou'?1.5:3));
    const path=q.gates?q.line:Array.from({length:n+1},(_,i)=>q.at(q.length*i/n));
    // JSON has one zero. Remove the local negative zero as well.
    return path.map(p=>[p.x,p.y,p.z,p.a].map(v=>Number(v.toFixed(3))+0))
@@ -15,7 +15,7 @@ const RaceWard=(()=>{
  function span({id,w}){
    switch(id){
      case 'gp':return w+6.2+1;
-     case 'kart':return w+1.48+.92;
+     case 'legou':case 'kart':return w+1.48+.92;
      case 'global':return w+1.3;
      case 'up':case 'down':return max(w,8.23)+.97;
      default:return w+1.05
@@ -23,7 +23,7 @@ const RaceWard=(()=>{
  }
  function volumes(track,widths){
    const {id,line:points}=track,last=points.length-1,r=span(track);
-   const boxes=[],arch=id==='kart'?4.9:id==='gp'||id==='global'?7.8:0;
+   const boxes=[],arch=id==='kart'||id==='legou'?4.9:id==='gp'||id==='global'?7.8:0;
    const path=points.map(([x,y,z,a],k)=>{
      const l=points[max(0,k-1)],h=points[min(last,k+1)];
      const d=Number.isFinite(a)?a:Math.atan2(h[0]-l[0],l[2]-h[2]);

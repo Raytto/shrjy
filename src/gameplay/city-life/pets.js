@@ -50,7 +50,7 @@ const PetCircle=(()=>{
  function each(fn){
    for(const o of groups)if(o.walk&&!o.gone&&!o.entry&&!o.pack)for(const n of o.people){
      const h=n.hound;
-     if(h&&!h.carried&&!n.streetDown&&!n.captured&&!n.dead&&!n.down&&!n.pooled)fn(h,n,o)
+     if(h&&!n.streetDown&&!n.captured&&!n.dead&&!n.down&&!n.pooled)fn(h,n,o)
    }
    for(const h of yards)fn(h,null,h)
  }
@@ -280,7 +280,14 @@ const StreetPets=(()=>{
          n.hound=null;continue
        }
        const h=n.hound??=companion(n,o);
-       if(h.carried){h.x=n.x;h.z=n.z;h.up=n.y;h.a=n.a}
+       if(h.carried){
+         h.x=n.x;h.z=n.z;h.up=n.y;h.a=n.a;
+         // Save the reach point before drawing. Interaction must also
+         // work at low render rates and on the first frame after arrival.
+         const arm=h.mode==='hug',side=arm?.163:0,along=arm?.371:-.434;
+         h.headX=n.x+cos(n.a)*side+sin(n.a)*along;
+         h.headZ=n.z-sin(n.a)*side+cos(n.a)*along
+       }
        else leash(n,o,h,now,dt);
        call(h,h.x,h.up,h.z)
      }

@@ -465,7 +465,7 @@
    return !npcWet
  }
  function seatVerb(c,d){
-   if(!c||c.dead||abs(player.y-c.y)>3.3)return '';
+   if(!c||c.dead||abs(player.y-c.y)>3.3||typeof acrossKartDeck==='function'&&acrossKartDeck(c))return '';
    if(c.jinjiang)return '上艇';
    if(c.cupBot||c.onlineRace||c.trackCar||c.style===31||!catalog.has(c.style))return '';
    if(!c.motorId){

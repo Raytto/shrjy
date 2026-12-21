@@ -127,7 +127,7 @@ const AtlasPlaces=(()=>{
      const old=districts.find(d=>d.sportsSpot&&d.short==='桂溪球场'&&hypot(d.x-c.x,d.z-c.z)<2);
      if(old){const p=byId.get(old.id);p.kind='tennis';p.alive=live;return}
      const label=c.title+' · 网球 '+(i+1)+' 号场';
-     extra(1250+i,'tennis',label,label,c.x,c.z,a,b,'进场按 E 打网球',live).yaw=-c.a
+     extra(1250+i,'tennis',label,label,c.x,c.z,a,b,'进场按提示打网球',live).yaw=-c.a
    });
    let repeated=0;
    courts.forEach((c,i)=>{

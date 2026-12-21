@@ -15,7 +15,21 @@ function observe(){
    if(hold)keys.add(k);else keys.delete(k);
    document.body.dispatchEvent(new KeyboardEvent(hold?'keydown':'keyup',{code:'Key'+k,key:k.toLowerCase(),bubbles:true,cancelable:true}))
  };
- window.tapRide=k=>{key(k,true);key(k,false);return true};
+ window.ridePrompt=action=>{
+   const verb=action==='main'?/玩碰碰车|Ride bumper cars/:/下车|退场|Get out|Exit/;
+   const selectors=['#streetAction:not([hidden])[data-action="'+action+'"]','#nearbyActions:not([hidden]) [data-action="'+action+'"]'];
+   for(const node of document.querySelectorAll(selectors.join(','))){
+     const letter=node.querySelector('kbd')?.innerText.trim();
+     if(node.offsetHeight&&verb.test(node.innerText)&&/^[EFRTG]$/.test(letter))return letter
+   }
+   const line=document.querySelector('#promptBar')?.innerText||'';
+   return verb.test(line)&&line.match(/(?:^|\s|·)([EFRTG])\s+(?:玩碰碰车|Ride bumper cars|下车|退场|Get out|Exit)/)?.[1]||''
+ };
+ window.tapRide=action=>{
+   const k=window.ridePrompt(action);
+   if(!k)throw Error('Missing bumper prompt for '+action);
+   s[action+'Key']=k;key(k,true);key(k,false);return k
+ };
  WebSocket.prototype.send=function(v,...args){
    if(!s.installed){
      s.installed=true;
@@ -71,10 +85,10 @@ export default async function run({srv,work,auth,launch,wait,snap,until,at,fault
  }
  const both=until(at('#roundLabel')+'.textContent.includes("2 人在线")');
  const install='('+observe.toString().replace(/\r?\n/g,' ')+')()';
- const script=i=>[install,...auth(i),both,wait(i===1?480:2000),snap('gate-'+i),'tapRide("E")',
+ const script=i=>[install,...auth(i),both,wait(i===1?480:2000),until('!!ridePrompt("main")'),snap('gate-'+i),'tapRide("main")',
    wait(620),'rideStatus',until('rideStatus.seat>=0||rideStatus.error'),wait(2550),snap('ride-'+i),'rideStatus',
    wait(6100),snap('chase-'+i),
-   ...(quick||i===2?['tapRide("F")']:[wait(51000)]),
+   ...(quick||i===2?[until('!!ridePrompt("ride")'),'tapRide("ride")']:[wait(51000)]),
    until('rideStatus.done||rideStatus.error'),wait(520),'rideStatus',snap('exit-'+i),faults,...exit];
  try{
    const results=await Promise.all([launch('first',script(1),1260,720),launch('second',script(2),1066,640)]);

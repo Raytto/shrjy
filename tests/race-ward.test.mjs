@@ -8,7 +8,7 @@ import tracks from '../hosting/online/race-tracks.mjs';
 import server from '../hosting/online/race-ward.mjs';
 const client=Function(readFileSync(new URL('../src/raceward.js',import.meta.url),'utf8')+'\nreturn RaceWard;')();
 const {sin,cos,hypot,abs}=Math;
-const guard={kart:6.72,gp:14.0,global:8.5,park:5.6,twins:5.6,up:8.47,down:8.47,ringse:6.79,ringsw:6.79};
+const guard={kart:6.72,legou:5.27,gp:14.0,global:8.5,park:5.6,twins:5.6,up:8.47,down:8.47,ringse:6.79,ringsw:6.79};
 const close=(a,b)=>assert(abs(a-b)<1e-7,[a,b].join(' / '));
 for(const q of [...Circuits.venues,GlobalTrack,...RouteCup.courses]){
  const id=q.key||q.id||'global',t=tracks[id],r=guard[id],w=server.from(t);

@@ -29,7 +29,7 @@ function menu(m){
      mode==='full'?tr('球场使用中','Court in use'):tr('正在连接球场…','Connecting…');
   const note=open?(ping?tr('每局 11 分，领先两分获胜。每两分换发，10 平后每分换发。','First to 11, win by two. Switch serve every two points, then every point at 10 all.'):
     tr('0 / 15 / 30 / 40，平分后须连得两分。发球失误可以再发一次。','0 / 15 / 30 / 40. Win by two after deuce. Two service attempts.')):
-    wait?tr('另一位玩家在这片场地按 E 即可加入。','A player can press E here to join.'):
+    wait?tr('另一位玩家在这片场地按提示即可加入。','Another player can join at this court.'):
     join?tr('对方已选好局数，加入后立即开打。','Join to start with the selected number of games.'):
     mode==='full'?tr('当前比赛结束后，可立即在这里开局。','You can start here when this match ends.'):'';
   const back=padActive?'B':touchUI?'×':'Esc';

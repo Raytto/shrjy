@@ -131,6 +131,7 @@ lex(`
 点调度可再呼叫|Tap Call to summon again
 可再调度|Ready to call
 已停在屋顶|Parked on roof
+靠近后按提示再登机|Approach and use the key shown to board again
 靠近点登机|Approach and tap Board
 再登机|Board again
 已返回地面|Back on land
@@ -377,6 +378,9 @@ lex(`
 龙盘|Dragon token
 锁|Lock
 轻点召唤|Tap to summon
+轻点召唤，走近后点骑乘|Tap to summon, then approach and tap Mount
+点击召唤，走近后按提示骑乘|Click to summon, then approach and use the key shown to mount
+请先下车，再使用工具|Get out before using a tool
 走近后点骑乘|Approach and tap Mount
 点击召唤|Click to summon
 走近后按|Approach and press
@@ -461,6 +465,7 @@ lex(`
 天龙需要一片空地|Dragon needs open space
 到开阔处再按|Find open ground and press
 烬羽已回应|Emberwing is coming
+靠近后按提示骑乘|Approach and use the key shown to mount
 上推起飞|Push up to take off
 按住攻击释放龙息|Hold attack for dragon breath
 起飞|Take off

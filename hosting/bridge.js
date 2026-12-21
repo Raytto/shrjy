@@ -2,7 +2,14 @@
 const parkMotion=motionCodec();
 window.parkOnline=Object.freeze({
  maintenance:m=>parkUpdate.maintenance(m),
- // One local solo preference, independent of accounts and game saves.
+ // Local cosmetic preferences. They never read or write a signed-in player.
+ soloLook(row){
+   try{
+     const key='shrjy.solo.look.B1';
+     if(row===undefined)return JSON.parse(localStorage.getItem(key));
+     localStorage.setItem(key,JSON.stringify(row));return true
+   }catch{return false}
+ },
  soloBoost(enabled){
    try{
      const key='shrjy.solo.boost';

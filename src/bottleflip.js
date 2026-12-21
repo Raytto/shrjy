@@ -43,7 +43,20 @@ const BottleFlip=(()=>{
    const empty=Leisure.loose()&&Leisure.nearestBottle(null,-Infinity,0);
    return empty||FlipSites.find()
  }
- function extra(){const target=extraTarget();if(!target)return false;open(target);return true}
+ // Borrowing an empty bottle remains distinct from picking it up. A
+ // regular drink needs no second shortcut when it is already the main action.
+ function alternate(p,stop){return p&&(p.kind==='empty'||p!==stop)?p:null}
+ function extraLabel(p){return p.kind==='empty'?lang('扔空瓶','Flip empty bottle'):lang('扔瓶子','Flip bottle')}
+ function extra(expected){
+   const target=extraTarget();
+   if(!target||expected&&(target!==expected||!alternate(target,nearestStop())))return false;
+   open(target);return true
+ }
+ function sceneKeys(add,ctx){
+   if(!ctx.guard||ctx.vehicle)return;
+   const p=alternate(extraTarget(),ctx.stop);
+   if(p)add('flip-extra',27,e=>!e.repeat&&ctx.guard===guard&&extra(p),p,null,extraLabel(p))
+ }
  function start(s,phase){s.phase=phase;s.t=0;FlipPanel.paint(s)}
  function grip(s,p=s.power){
    return {x:-.354-.117*p,y:.435-.105*p+.004*sin(sim*3.4),z:.036,a:-.143-.314*p,pitch:0}
@@ -240,7 +253,7 @@ const BottleFlip=(()=>{
      const p=extraTarget();
      if(closest&&!mutedUI&&stationClear(closest)&&dist>.36)
        InteractFX.spot(closest.x,closest.base,closest.z,player.a,.219,p===closest,clamp((6.25-dist)/2.3),true);
-     FlipPanel.offer(p&&(p.kind==='empty'||nearestStop()!==p)?p:null)
+     FlipPanel.offer(p&&alternate(p,nearestStop()))
    }else FlipPanel.offer(null)
  }
  function pad(held,tap){
@@ -253,10 +266,7 @@ const BottleFlip=(()=>{
  function key(e){
    if(e.altKey||e.ctrlKey||e.metaKey)return false;
    const k=e.code;
-   if(!game||gate!=='bottle'){
-     if(k!=='KeyE'||!e.shiftKey||e.repeat||!extra())return false;
-     e.preventDefault();return true
-   }
+   if(!game||gate!=='bottle')return false;
    if(k==='Tab'){
      e.preventDefault();
      const active=[...$('flipStage').querySelectorAll('button:not(:disabled)')];
@@ -282,6 +292,6 @@ const BottleFlip=(()=>{
  addEventListener('blur',()=>cancel());
  document.addEventListener('visibilitychange',()=>{if(document.hidden)cancel()});
  return {tick,draw,eye,pad,open,reset,near:FlipSites.find,sites:FlipSites.sites,aimed:FlipSites.aimed,
-   kicks,holding:b=>gate==='bottle'&&game?.source.o===b,extra,key,applaud:FlipSound.cheer}
+   kicks,holding:b=>gate==='bottle'&&game?.source.o===b,extra,sceneKeys,key,applaud:FlipSound.cheer}
 })();
 const StreetKick=BottleFlip.kicks;

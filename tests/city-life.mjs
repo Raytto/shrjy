@@ -1,16 +1,26 @@
-// node tests/city-life.mjs <previewHost.exe> [visits|day|seated|rain|office|stalls|neighbors|sugar|bench] [width] [height] [en]
+// node tests/city-life.mjs <previewHost.exe> [visits|day|seated|rain|office|stalls|neighbors|sugar|bench] [width] [height] [en] [--html=game.html --sha256=...]
 import {build,unpack,pack} from '../build.mjs';
 import {spawnSync} from 'node:child_process';
 import {readFileSync,writeFileSync,mkdirSync,mkdtempSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
+import {parseArgs} from 'node:util';
 import assert from 'node:assert/strict';
-const [host='tools/film/previewHost.exe',act='visits',w='1600',h='900',locale]=process.argv.slice(2);
+const {positionals,values}=parseArgs({allowPositionals:true,options:{html:{type:'string'},sha256:{type:'string'}}});
+const [host='tools/film/previewHost.exe',act='visits',w='1600',h='900',locale]=positionals;
+const frozen=values.html!==undefined;
+assert.equal(frozen,values.sha256!==undefined,'Use --html and --sha256 together');
+const source=frozen?readFileSync(resolve(values.html)):build();
+const digest=createHash('sha256').update(source).digest('hex');
+if(frozen){
+ assert.equal(digest,values.sha256.toLowerCase(),'Frozen HTML SHA-256 mismatch');
+ console.log('Frozen HTML',resolve(values.html),digest)
+}
 const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'street');
 mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,act+'-')),file=join(dir,'world.html'),plan=join(dir,'steps.txt');
-const game=unpack(build()),end='\n})();</script>';
+const game=unpack(source.toString('utf8')),end='\n})();</script>';
 const stage=readFileSync(new URL('./city-life-stage.js',import.meta.url),'utf8');
 const page=game.replace(end,()=>stage+end);
 assert.notEqual(page,game);
@@ -93,7 +103,7 @@ if(fail.length){
 }
 const a=output.find(s=>s?.end===true);
 assert.ok(a&&!a.gl&&!a.paused&&!a.gate);
-writeFileSync(join(dir,'summary.json'),JSON.stringify({hash,...a},null,1));
+writeFileSync(join(dir,'summary.json'),JSON.stringify({hash,sourceSha256:digest,...a},null,1));
 if(act!=='day'&&act!=='rain'&&act!=='market')assert(a.actions.length>1);
 for(const shot of a.shots){
  assert.equal(shot.gl,0,shot.name);

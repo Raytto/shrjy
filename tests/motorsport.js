@@ -571,7 +571,7 @@ function checkVenueAccess({draw,expect,tap,click}){
     tap('KeyE');click($('sheet').querySelector('[data-cup="try"]'));draw();
     pad.y=-1;for(let i=0;i<55;i++)simulate(1/60);pad.y=0;
     expect(Circuits.practice()===Circuits.kart&&vehicle.sp>2&&guard.time===t&&guard.phase===inProgress,'Late test drive interrupted');
-    tap('KeyF');simulate(1/60);
+    draw();tap('Key'+SceneKeys.label('ride','F'));simulate(1/60);
     expect(!vehicle&&guard.time>t&&guard.phase===inProgress,'Failed to resume challenge after leaving practice');
     return {passes,walked,levels:[...levels],restored:inProgress}
  }finally{

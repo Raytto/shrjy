@@ -48,7 +48,7 @@ function placeItem(r,alt=false){
    for(let i=0;i<5;i++)tone([262,349,392,523,784][i],[262,349,392,523,784][i],.36,.059,'sine',i*.083);
    beltPick(0,true);cool=.24
  }
- toast(a.name+(a.kind==='plan'?' · 建造完成':touchUI?' · 靠近点'+(a.id===15?'上艇':a.id>=16?'登机':'上车'):' · 靠近按 F 驾驶'),2.25);syncUI()
+ toast(a.name+(a.kind==='plan'?' · 建造完成':touchUI?' · 靠近点'+(a.id===15?'上艇':a.id>=16?'登机':'上车'):' · 靠近后按提示驾驶'),2.25);syncUI()
 }
 function takeParked(c){
  if(c.dead||vehicle||blip(player,c)>7.6)return;

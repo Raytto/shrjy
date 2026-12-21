@@ -265,10 +265,10 @@ const Takeover=(()=>{
    const headTurn=hero?.183*p.latch:-.424*sin(PI*ease(u,.182,.38));
    const style=People.of(o,hero),art=People.art;
    if(!first){
-     art.torso(style,torso);
+     art.torso(style,torso,torso,0,true);
      if(style.bag&&p.seat<.76)art.backpack(style,torso);
      head.multiplyMatrices(torso,trs(localFrame,0,.694,0,1,1,1,headTurn,-pitch*.64-.08*(p.surprise||0)));
-     art.head(style,head,sim,{expression:p.surprise>.1?'panic':'',offset:hero?.3:1.7})
+     art.head(style,head,sim,{expression:p.surprise>.1?'panic':'',offset:hero?.3:1.7,tucked:!d.bike&&!!(p.seat||p.duck)})
    }
    for(const q of [-1,1]){
      const shoulder=V(.337*q,.35,0);

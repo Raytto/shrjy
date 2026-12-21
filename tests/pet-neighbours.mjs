@@ -1,7 +1,7 @@
-// node tests/pet-neighbours.mjs <previewHost.exe|--prepare> keys|touch|both [fetch|friends]
+// node tests/pet-neighbours.mjs <previewHost.exe|--prepare> keys|touch|both [all|fetch|friends] [--html=game.html]
 // Disposable packed build. Follow the actual game input path. Audio is rendered offline.
 import {build,pack,unpack} from '../build.mjs';
-import {mkdtempSync,mkdirSync,writeFileSync,statSync} from 'node:fs';
+import {mkdtempSync,mkdirSync,readFileSync,writeFileSync,statSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
@@ -9,16 +9,20 @@ import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 
 function petProbe(mode){
-  const touch=mode==='touch',summary={mode,checks:[],errors:[],frames:[]};
-  let o,q,disc,owner,shown=-Infinity;
+  const touch=mode==='touch',summary={mode,checks:[],errors:[],frames:[],prompts:[],inputs:[]};
+  let o,q,disc,owner,loose,shown=-Infinity;
   const ledger=()=>[Mahjong.money(guard),guard.emptyBottles||0,guard.kit?.rev||0,guard.xp||0];
   const check=(ok,label)=>{(ok?summary.checks:summary.errors).push(label)};
   const dump=CityLife.petTest;
   function start(){
     capturing=true;soundOn=false;beginGame(false,0,true);closeSheet(false);leaveLook(false);resumeUnlocked();
     Object.assign(guard,{touring:true,nextIn:null,learn:false});
-    BasinRain.choose(1);setHour(13,true);clearButtons();modeCam=0;
+    BasinRain.choose(1);setHour(13,true);clearButtons();
     touchPinned=touchUI=touch;mouseMode=!touch;
+    // Both passes share one profile. Return via the actual camera control
+    // so the follow preference and the active street camera stay in sync.
+    if(followBack)$('camToggle').click();
+    check(!followBack&&modeCam===0,'start on foot in first person');
     window.parkLanguage.set(touch);syncUI();daylight();display(.011);run(.13);
     q=StreetPlay.site('pet');summary.ledger=ledger();
     const gl=renderer.getContext(),info=gl.getExtension('WEBGL_debug_renderer_info');
@@ -73,25 +77,86 @@ function petProbe(mode){
   function key(k,down){
     dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{bubbles:true,cancelable:true,code:'Key'+k.toUpperCase(),key:k}))
   }
+  let physical;
   function event(k,type){
-    if(!touch)return key(k,type==='down');
+    // A teleport or a simulated step can select a new animal. Let the
+    // game paint its full input snapshot before sampling the visible key.
     if(type==='down')render();
     const b=document.querySelector('#streetPlay button[data-action='+k+']');
-    if(!b||b.hidden||$('streetPlay').hidden)throw Error('No touch button '+k);
+    const shown=b&&!b.hidden&&!$('streetPlay').hidden;
+    if(!touch){
+      if(type==='down'){
+        const id=StreetPlay.active(k)?'play-'+k:'main';
+        const label=SceneKeys.label(id);
+        if(k==='f'&&(!shown||id!=='play-f'))throw Error('No pet button');
+        if(!/^[EFRTG]$/.test(label)||shown&&(b.firstElementChild.hidden||b.firstElementChild.textContent!==label))
+          throw Error('Unpainted '+id+' shortcut '+label);
+        physical=label.toLowerCase();
+        summary.inputs.push([sim,id,label,shown?b.lastElementChild.textContent:''])
+      }
+      key(physical,type==='down');
+      if(type!=='down')physical=null;
+      return
+    }
+    if(!shown)throw Error('No touch button '+k);
     const r=b.getBoundingClientRect();
     check(r.height>=42&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===b,'touch '+k+' '+type);
-    b.dispatchEvent(new PointerEvent('pointer'+type,{bubbles:true,cancelable:true,pointerId:43,pointerType:'touch',button:0}))
+    if(type==='down')summary.inputs.push([sim,k,'touch',b.lastElementChild.textContent]);
+    b.dispatchEvent(new PointerEvent('pointer'+type,{bubbles:true,cancelable:true,pointerId:43,pointerType:'touch',button:0,
+      clientX:r.x+r.width/2,clientY:r.y+r.height/2}))
   }
   function tap(k,hold=.052){
     event(k,'down');run(hold);event(k,'up');run(.068)
+  }
+  const location=h=>({x:h.headX??h.X??h.x,z:h.headZ??h.Z??h.z});
+  const species=h=>h.mode||(h.cat?'looseCat':'looseDog');
+  function hello(h,near){
+    render();
+    const box=$('petHello'),span=box?.querySelector('span'),r=span?.getBoundingClientRect();
+    const verb=touch?(h.cat?'Pet cat':'Pet dog'):(h.cat?'摸摸猫':'摸摸狗');
+    const code=near&&!touch?SceneKeys.label('play-f'):'';
+    const expected=near?(touch?'':code+' ')+verb:(touch?'Move closer · ':'靠近')+verb;
+    const title=span?.innerText.trim(),d=blip(location(h),player);
+    const label=species(h)+(near?' near':' approach');
+    summary.prompts.push({label,d,expected,title,code,cam:modeCam,at:r&&[r.left,r.top,r.right,r.bottom]});
+    check(near?d<=1.9:d>1.9&&d<=2.6,'range '+label);
+    check(box?.matches('button')&&box.pet===h&&box.disabled===!near&&!box.hidden&&r?.width>0&&r.height>0&&r.top>=-.5&&r.bottom<=H+.5&&r.left>=-.5&&r.right<=W+.5&&
+      getComputedStyle(span).visibility!=='hidden'&&title===expected,'visible '+label+' '+expected+' got '+title);
+    if(near){
+      const b=$('streetPlay')?.querySelector('button[data-action=f]');
+      check(q.pet===h&&q.pets.some(v=>v.h===h)&&StreetPlay.inspect().selected===q&&StreetPlay.active('f'),'selected '+label);
+      check(b&&!b.hidden&&!$('streetPlay').hidden&&b.lastElementChild.textContent===verb&&
+        (touch||/^[EFRTG]$/.test(code)&&b.firstElementChild.textContent===code),'button matches '+label);
+      if(!touch&&StreetPlay.nativeAction())check(SceneKeys.label('main')&&SceneKeys.label('main')!==code,'distinct talk and pet '+label)
+    }else check(q.pet!==h,'distant pet waits for approach '+label)
+  }
+  function stroke(h,n,badge=false){
+    const before=[n?.petLine,n?.smallTalk,q.disc,q.throws,q.returns];
+    hello(h,true);
+    const id=species(h)+(badge?' by label':'');
+    if(badge){
+      const b=$('petHello'),r=b.getBoundingClientRect(),x=r.x+r.width/2,y=r.y+r.height/2;
+      const hit=document.elementFromPoint(x,y);
+      if(!b.contains(hit)||b.disabled)throw Error('Unreachable pet label '+id+' at '+[x,y]);
+      const args={pointerId:53,pointerType:touch?'touch':'mouse',clientX:x,clientY:y,button:0,bubbles:true,cancelable:true,detail:1};
+      for(const type of ['pointerdown','pointerup','click'])hit.dispatchEvent(new PointerEvent(type,args));
+      summary.inputs.push([sim,'petHello',args.pointerType,b.innerText]);
+      run(.12)
+    }else tap('f');
+    run(.19);render();
+    check(q.pat===h&&q.touching>0&&h.patUntil>sim&&!!h.crown&&
+      Number.isFinite(h.crown.x+h.crown.y+h.crown.z)&&h.crown.y>player.y+.16,'pat '+id);
+    check(n?.petLine===before[0]&&n?.smallTalk===before[1]&&q.disc===before[2]&&q.throws===before[3]&&q.returns===before[4],
+      'no chat or disc while petting '+id);
+    if(h.carried)check(!h.fetch&&h.crown?.y>n.y+.75&&blip(h.crown,location(h))<.37,'carried head position '+id)
   }
   function pat(n,cat){
     const h=n.hound;
     move(h.x+.98*sin(h.a),h.z+.98*cos(h.a),h,-.812,n.y+.031);
     check(q.pet===h&&!h.carried&&h.cat===cat,'aim '+h.mode);
-    tap('f');run(.19);render();
-    check(q.pat===h&&q.touching>0&&h.patUntil>sim&&!!h.crown,'pat '+h.mode);
+    stroke(h,n);
     if(cat){
+      if(!h.qaEyes)throw Error('cat eyes missing after pat');
       const eye=h.qaEyes.clone().project(camera);
       const x=(1+eye.x)*W*.5,y=(1-eye.y)*H*.5;
       const top=$('streetPlay').getBoundingClientRect().top;
@@ -107,7 +172,8 @@ function petProbe(mode){
     const r=el?.getBoundingClientRect();
     const item={name,gl,stage,shells,voice:voice&&[voice.k,voice.text],at:[player.x,player.y,player.z,player.a,player.p],
       view:[W,H],tier:budget.tier,calls:renderer.info.render.calls,roles:o?.people.map(n=>n.hound?.mode),
-      hud:el&&!el.hidden?el.innerText:null,throws:q.throws,returns:q.returns};
+      hud:el&&!el.hidden?el.innerText:null,hello:$('petHello')&&!$('petHello').hidden?$('petHello').innerText:null,
+      throws:q.throws,returns:q.returns};
     check(!gl,'GL '+name);
     if(!el?.hidden&&r)check(r.left>=-.51&&r.right<=W+.51&&r.top>=0&&r.bottom<=H+.51,'visible controls '+name);
     if(name==='catPack'||name==='dogPack')check(shells>=1,'shell '+name);
@@ -116,12 +182,15 @@ function petProbe(mode){
   function ownerAt(i,kind){
     owner=visit(i);
     const h=owner.hound,d=kind==='hug'?1.7:-1.42;
-    move(owner.x+d*sin(owner.a),owner.z+d*cos(owner.a),owner,kind==='hug'?-.438:-.598,owner.y+.036);
-    check(h.mode===kind&&h.carried&&q.pet!==h&&!q.pets.some(v=>v.h===h),'carried, no petting '+kind);
-    check(o.petSpeaker===owner&&CityLife.near()===o.stop,'speaker '+kind)
+    move(owner.x+d*sin(owner.a),owner.z+d*cos(owner.a),location(h),kind==='hug'?-.438:-.598,owner.y+.036);
+    const side=(player.x-owner.x)*sin(owner.a)+(player.z-owner.z)*cos(owner.a);
+    check(h.mode===kind&&h.carried&&side*d>0&&Number.isFinite(h.headX+h.headZ),'carried side '+kind);
+    check(o.petSpeaker===owner&&CityLife.near()===o.stop,'speaker '+kind);
+    stroke(h,owner)
   }
   function talk(chat){
-    const before=CityLife.inspect().utterances;
+    const before=CityLife.inspect().utterances,until=owner.hound.patUntil,disc=q.disc;
+    render();
     if(touch){
       const b=$('streetPlay')?.querySelector('button[data-action=e]');
       if(b&&!b.hidden&&!$('streetPlay').hidden)tap('e');
@@ -137,7 +206,65 @@ function petProbe(mode){
     }else tap('e');
     const {voice,utterances}=CityLife.inspect();
     check(utterances>before&&voice?.n===owner&&voice.priority===2&&(voice.k==='pet')===chat,
-      (chat?'pet chat ':'ordinary chat ')+owner.hound.mode)
+      (chat?'pet chat ':'ordinary chat ')+owner.hound.mode);
+    check(owner.hound.patUntil===until&&q.disc===disc,'chat did not pet or take disc '+owner.hound.mode)
+  }
+  // Search ordinary yards, never inject an animal or its interaction.
+  // Pick a dry, clear approach before looking at which actions are offered.
+  function yard(cat){
+    const stops=[null,...dump.anchors.slice(4).map(b=>[b.x+8,b.z+7]),[-531,-2589],[-961,-4468],
+      [-182,-271],[-1130,-9529],[-2104,-14002],[-169,298],[-1624,-12790],[-1652,-12829],[-725,-2418]];
+    for(const stop of stops){
+      if(stop){
+        const [x,z]=stop;
+        move(x,z,{x,z:z-1});run(1.87)
+      }
+      for(const h of dump.yards){
+        if(h.cat!==cat||h.fetch||h.patUntil>sim)continue;
+        const {x,z}=location(h);
+        for(let i=0;i<12;i++){
+          const a=i*TAU/12,dx=sin(a),dz=cos(a);
+          let clear=true;
+          for(const t of [.3,.6,.9,1.2,1.5,1.8,2,2.27]){
+            const X=x+t*dx,Z=z+t*dz,y=floorAt(X,h.y+.34,Z,.26);
+            if(!Number.isFinite(y)||abs(y-h.y)>.12||overWater(X,Z)||obAt(X,y+.06,Z,.31,1.79,.08)){clear=false;break}
+          }
+          if(!clear)continue;
+          CityLife.pet.each(other=>{
+            if(other!==h&&blip(location(other),{x:x+2.27*dx,z:z+2.27*dz})<2.86)clear=false
+          });
+          if(clear)return {h,dx,dz}
+        }
+      }
+    }
+    throw Error('Missing clear approach to a real loose '+(cat?'cat':'dog'))
+  }
+  function approachLoose(cat){
+    const third=!cat;
+    if(!!modeCam!==third){
+      if(touch)$('camToggle').click();else{key('x',true);key('x',false)}
+      run(.4)
+    }
+    check(modeCam===+third&&followBack===third,'camera for loose '+(cat?'cat':'dog'));
+    loose=yard(cat);o=null;
+    const {h,dx,dz}=loose,b=location(h);
+    move(b.x+2.27*dx,b.z+2.27*dz,b,-.498,h.y+.035);
+    check(dump.yards.includes(h)&&!h.carried,'real yard '+species(h));
+    hello(h,false);
+    const before=h.patUntil;
+    $('petHello').click();
+    check(h.patUntil===before&&q.pat!==h&&!q.lock&&!q.disc,'distant label cannot pat or pick up '+species(h))
+  }
+  function patLoose(){
+    const {h,dx,dz}=loose,b=location(h);
+    move(b.x+.83*dx,b.z+.83*dz,b,-.881,h.y+.034);
+    check(dump.yards.includes(h),'same yard '+species(h));
+    stroke(h,null);
+    run(.97);
+    const again=location(h);
+    move(again.x+.83*dx,again.z+.83*dz,again,-.881,h.y+.034);
+    check(dump.yards.includes(h)&&!q.pat&&!(h.patUntil>sim),'previous pat ended '+species(h));
+    stroke(h,null,true)
   }
   const tasks={
     group(){
@@ -159,7 +286,8 @@ function petProbe(mode){
       move(disc.x,disc.z+.92,disc,-.924,o.y+.033);run(.095);
       check(q.pick===o&&StreetPlay.inspect().selected===q,'find disc');
       tap('f',.533);run(.239);
-      check(q.disc===disc&&q.offerAt===o&&!q.flying,'pick up original disc')
+      check(q.disc===disc&&q.offerAt===o&&!q.flying,'pick up original disc');
+      render();check(!$('petHello')||$('petHello').hidden,'no pet label while holding disc')
     },
     windup(){
       player.a=.61;player.p=-.4;run(.44);
@@ -201,9 +329,15 @@ function petProbe(mode){
     mixed(){
       visit(5);check(o.people.map(n=>n.hound.mode).join(',')==='dog,cat,dog','mixed group')
     },
+    catApproach(){approachLoose(true)},
+    looseCat:patLoose,
+    dogApproach(){approachLoose(false)},
+    looseDog:patLoose,
     leave(){
-      move(o.x+51,o.z+19,o,-.078);run(.211);
+      const last=o||loose.h;
+      move(last.x+51,last.z+19,last,-.078);run(.211);render();
       check(!q.disc&&!q.lock&&!q.touching&&!q.chase&&StreetPlay.inspect().selected!==q,'leave park');
+      check(!$('petHello')||$('petHello').hidden,'no pet label after leaving');
       check(JSON.stringify(ledger())===JSON.stringify(summary.ledger),'unchanged ledger');
       summary.restored=ledger()
     }
@@ -216,14 +350,15 @@ function petProbe(mode){
   start();return 'ready'
 }
 
-const [host,mode='keys',suite='all']=process.argv.slice(2);
+const [host,mode='keys',suite='all']=process.argv.slice(2).filter(s=>!s.startsWith('--html='));
+const file=process.argv.find(s=>s.startsWith('--html='))?.slice(7);
 assert(host&&['touch','keys','both'].includes(mode)&&['all','fetch','friends'].includes(suite));
 const fetch=['group','meet','dog','pickup','windup','throw','fetch','again','putDown'];
-const friends=['cat','catPack','catTalk','localTalk','hug','dogPack','dogTalk','mixed'];
+const friends=['cat','catPack','catTalk','localTalk','hug','dogPack','dogTalk','mixed','catApproach','looseCat','dogApproach','looseDog'];
 const names=[...(suite==='friends'?[]:fetch),...(suite==='fetch'?[]:friends),'leave'];
 const dir=process.env.CWW_JOB_RUNTIME||tmpdir();mkdirSync(dir,{recursive:true});
 const dest=mkdtempSync(join(dir,'pet-'+mode+'-'));
-const release=build(),code=unpack(release),end='\n})();</script>';
+const release=file?readFileSync(file,'utf8'):build(),code=unpack(release),end='\n})();</script>';
 const page=code.replace('return {tick,draw,reset,cheer,near,use,','return {petTest:StreetPets,tick,draw,reset,cheer,near,use,')
  .replace('if(action.patUntil>sim)(action.crown??=V())','if(action.patUntil>sim)(action.qaEyes??=V()).set(0,H,D+.013).applyMatrix4(head);if(action.patUntil>sim)(action.crown??=V())')
  .replace('return {reset,draw,lead,shadows,place,label,chat,farewell,tick}', 'return {meow,anchors,lines,yards,reset,draw,lead,shadows,place,label,chat,farewell,tick}')

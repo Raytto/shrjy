@@ -22,13 +22,13 @@ const DanceHall=(()=>{
    for(const r of rooms.values()){
      const title=r.theme.title,[x,z]=r.point(0,-r.d*.5),[a,b]=r.point(0,1.15);
      const pin=extra(1860+r.index,'dance',title+'舞厅',title,x,z,a,b,
-       '商场一楼 · 穿过灯带，走到舞伴身边按 E 加入',r.live,r.ground);
+       '商场一楼 · 穿过灯带，走到舞伴身边按提示加入',r.live,r.ground);
      const alt='Evening Breeze';
      const pick=(cn,en)=>({enumerable:true,configurable:true,get:()=>window.parkLanguage?.en?en:cn});
      Object.assign(pin,{yaw:r.angle,cityLandmark:true,feet:r.ground+.04,pitch:.04,shot:[a,b,r.ground+1.97,x,z,r.ground+1.62,70],
        aliases:[title,alt,'舞厅','双人舞',r.name]});
      Object.defineProperties(pin,{name:pick(pin.name,alt+' Dance Hall'),short:pick(title,alt),
-       hint:pick(pin.hint,'Ground floor · Walk past the lights and press E by your partner')})
+       hint:pick(pin.hint,'Ground floor · Walk past the lights and follow the prompt by your partner')})
    }
  }
  return {fit,mount,wire,hero,leases,greet,inspect:()=>({rooms,dancing,spots:spots?.mesh.count||0})}

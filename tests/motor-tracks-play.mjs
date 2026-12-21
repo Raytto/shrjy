@@ -1,6 +1,7 @@
 // Two live clients, temporary loopback only. The test seeds a wallet and
 // places both players on a clear stretch of road. UI and network code are
 // unchanged. No substitute garage records or fabricated steering packets.
+import {rideSteps} from './side-parking-online.mjs';
 import {inspectedRoom} from './homes-hosted.mjs';
 import {byStyle} from '../hosting/online/motor-market.mjs';
 import {writeFileSync} from 'node:fs';
@@ -51,10 +52,10 @@ export default async function({srv,work,auth,streetPhone,launch,wait,snap,until,
    at('.quickCursor [data-go="resume"]')+'?.click()||true',wait(250),
    at('.quickCursor [data-go="unlocked"]')+'?.click()||true',wait(120),until(probe+'.count===1&&'+probe+'.gate===""')];
  const script=[...login(1),...garage,click('[data-mn="shop"]'),click('[data-mn="pick"][data-ref="3"]'),...order('buy'),
-   wait(700),read('delivered'),...press('F'),wait(640),read('seat'),until(probe+'.own'),read('before'),
+   wait(700),read('delivered'),...rideSteps(until,'驾驶'),wait(640),read('seat'),until(probe+'.own'),read('before'),
    key('D'),wait(2140),read('turn'),snap('tracks-turn'),up('D'),wait(850),read('paused'),wait(2500),read('checkpoint'),
    key('W'),wait(1550),up('W'),wait(200),read('go'),key('S'),wait(460),up('S'),wait(580),read('brake'),
-   ...press('F'),wait(820),read('left'),faults,...exit,wait(500),
+   ...rideSteps(until,'下车'),wait(820),read('left'),faults,...exit,wait(500),
    click('#joinOnline'),until(at('#onGo')),click('#onGo'),...streetPhone(),wait(550),
    ...garage,wait(350),snap('tracks-garage'),...order('redelivery'),wait(550),read('back'),faults,...exit];
  const witness=[...login(2),until(probe+'.count===1'),read('peer-before'),until(probe+'.left>.5&&'+probe+'.right<-.5'),

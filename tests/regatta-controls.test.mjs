@@ -64,7 +64,7 @@ test('grid colours stay distinct across heats, without retaining an active boat'
  }
 });
 for(const q of regattaTracks())test(q.id+' – left and right turns through all water gates at variable HUD refresh rates',()=>{
- for(const hz of [10,20,30,60])for(const slot of [0,1,2]){
+ for(const hz of [10,20,30,60])for(const slot of q.grid.keys()){
    const book=notes(q),[x,y,z,a]=q.grid[slot];
    const c={x,y,z,a,sp:0,speed:0,jinjiang:'speed'},steering={turn:0,slide:0};
    const keys=new Set(),drive=helm(book,(key,on)=>on?keys.add(key):keys.delete(key));

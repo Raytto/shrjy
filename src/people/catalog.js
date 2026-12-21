@@ -11,6 +11,7 @@ const WardrobeB=(()=>{
    let x=17;for(const c of String(key))x=(Math.imul(x,31)+c.charCodeAt(0))>>>0;
    return n=>{x=(x+0x6D2B79F5)|0;let t=Math.imul(x^x>>>15,x|1);t^=t+Math.imul(t^t>>>7,t|61);return ((t^t>>>14)>>>0)%n}
  }
+ const costumes=[[4,'银杏狐','Ginkgo Fox'],[5,'月白兔','Moon Rabbit'],[6,'花耳犬','Patch Pup']];
  const looks=[
   ['园区守护',{}],
   ['开发同事',{sex:0,face:3,hair:3,hat:0,glasses:1,top:2,coat:1,legs:1,shoes:1}],
@@ -41,5 +42,5 @@ const WardrobeB=(()=>{
   return s
  }
  const colour=(s,k)=>fields[k].colors[s[k]];
- return {fields,keys,identity,looks,encode,decode,valid,generate,jobs,colour,seed}
+ return {fields,keys,identity,looks,costumes,encode,decode,valid,generate,jobs,colour,seed}
 })();

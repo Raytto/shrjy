@@ -3,6 +3,7 @@ function vehicleSpeed(c){return c.rig?abs(c.sp||0):hypot(c.sp||0,c.slip||0)}
 function speedKmh(mps){return round(mps*3.6)}
 function reverseGear(c){return c.sp<=-.5/3.6}
 function syncUI(){
+ if(typeof SceneKeys!=='undefined')SceneKeys.invalidate();
  $('hud').classList.toggle('touch',touchUI);
  RoadTouch.sync();
  $('hud').hidden=!!director||mutedUI;

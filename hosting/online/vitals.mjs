@@ -107,7 +107,7 @@ export function vitals(ctx,{field,status,street,free,fall}){
    remember(p,t)
  }
  function protectedNow(p,t){
-   return ctx.ward?.inside(p)||p.invuln>t||(p.reading&&t-(p.firedAt||0)>10000&&t-p.lastHit>10000)
+   return ctx.ward?.inside(p)||p.invuln>t||(p.reading&&t-(p.firedAt||0)>10000&&t-p.lastHit>10000)||ctx.school?.inside(p)
  }
  function rivals(p,m,k,radius,t,only){
    const {x,y,z}=m;
@@ -129,7 +129,8 @@ export function vitals(ctx,{field,status,street,free,fall}){
        if(other.ride||d>3.25||Math.abs(v.y-p.y)>1.86||d>.84&&x*Math.sin(p.a)-z*Math.cos(p.a)<d*.27)continue
      }
      if(!street.visible(ray,pt)||ctx.ward?.hit(ray,pt)||ctx.school?.hit(ray,pt)||
-        radius&&(ctx.ward?.hit(m,pt)||ctx.school?.hit(m,pt)))continue;
+        radius&&(ctx.ward?.hit(m,pt)||ctx.school?.hit(m,pt))||
+        v!==other&&(ctx.school?.hit(ray,other)||radius&&ctx.school?.hit(m,other)))continue;
      const cover=ctx.modules.motor?.cover?.(p,other)??1;
      if(!cover||protectedNow(other,t)){
        if(direct&&t>(p.nextTip||0)){p.nextTip=t+2200;notice(p,'对方当前受保护')}
@@ -142,8 +143,11 @@ export function vitals(ctx,{field,status,street,free,fall}){
  }
  // The recipient checked contact on its own client. This transaction
  // owns armour, protection, the approved weapon table and hospital state.
- function accept(p,other,k,f,t){
-   if(!free(p)||!free(other)||!Object.hasOwn(pvp,k)||ctx.school?.hit(p,other)||ctx.school?.inside(other))return;
+ function accept(p,other,k,f,t,origin=p,impact=null){
+   if(!free(p)||!free(other)||!Object.hasOwn(pvp,k)||ctx.school?.hit(p,other)||ctx.school?.inside(other)||
+     p.ride&&ctx.school?.inside(p)||
+     (p.x!==origin.x||p.z!==origin.z)&&ctx.school?.hit(origin,other)||
+     impact&&(ctx.school?.hit(origin,impact)||ctx.school?.hit(impact,other)))return;
    const cover=ctx.modules.motor?.cover?.(p,other)??1;
    if(!cover||protectedNow(other,t)){
      if(t>(p.nextTip||0)){p.nextTip=t+2200;notice(p,'对方当前受保护')}

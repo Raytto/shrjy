@@ -116,3 +116,35 @@
 .bStage .bIdentity svg{width:clamp(30px,6vh,48px)}
 .bStage .bIdentity span:last-child{font-size:10px;color:#b3e1ef}
 .bStage .bIdentityTitle{left:auto;right:3%;max-width:65px;text-align:center}
+
+/* Keep the four identities on one row. Only the tab content scrolls. */
+.bStudio .bCostumes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-bottom:14px}
+.bStudio .bCostumes .bCaption{grid-column:1/-1;margin:0}
+#sheet .bStudio .bCostumes button,.bStudio .bCostumes button{position:relative;flex-direction:column;gap:4px;padding:5px 2px;min-height:48px}
+.bStudio .bCostumes svg{width:32px;height:32px;stroke:none}
+.bStudio .bCostumes button[aria-pressed=true]:after{content:"";position:absolute;right:6px;top:5px;width:5px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.bStudio .bCostumes span,.bStudio .bField[data-field-key=hat] button{min-width:0;max-width:100%;overflow-wrap:anywhere;text-align:center}
+.bStudio :is(#bOpt-hat-4,#bOpt-hat-5,#bOpt-hat-6) .bMini>i{transform:none;background-position:center}
+/* Leave the outer edges clear for the tail when turning sideways. */
+.bStudio[data-form=animal] .bStage{container:animal-stage / size}
+.bStudio[data-form=animal] .bStage :is(.bIdentity,.bIdentityTitle){width:44px;padding:2px;gap:2px;font-size:10px;text-align:center}
+.bStudio[data-form=animal] .bIdentity{left:1%}
+.bStudio[data-form=animal] .bIdentityTitle{right:1%}
+.bStudio[data-form=animal] .bIdentity svg{width:32px;height:32px}
+.bStudio[data-form=animal] .bStage:has(#bZoom[aria-pressed=true]) :is(.bIdentity,.bIdentityTitle){display:none}
+@container animal-stage (max-width:260px) and (min-height:460px){
+ .bStage :is(.bIdentity,.bIdentityTitle){top:54px;transform:none}
+}
+@container animal-stage (max-width:260px) and (height<460px){
+ .bStage :is(.bIdentity,.bIdentityTitle){display:none}
+}
+@media(max-width:759px),(max-height:560px){
+ .bStudio .bCostumes{gap:4px;margin-bottom:9px}
+ #sheet .bStudio .bCostumes button,.bStudio .bCostumes button{padding:4px 1px;gap:3px;font-size:12px}
+ .bStudio .bCostumes svg{height:26px;width:26px}
+}
+@media(max-height:450px),(max-width:375px) and (max-height:610px){
+ .bStudio .bCostumes .bCaption{display:none}
+ .bStudio .bCostumes svg{height:22px;width:22px}
+ #sheet .bStudio .bCostumes button,.bStudio .bCostumes button{padding-block:2px;gap:2px}
+}

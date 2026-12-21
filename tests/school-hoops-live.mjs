@@ -13,8 +13,18 @@ import {build,pack,unpack} from '../build.mjs';
 export function installHoops(){
   const need=(ok,msg)=>{if(!ok)throw Error(msg)};
   const list=()=>courts.filter(c=>c.courtY!=null).flatMap(c=>c.hoops.map(h=>({c,h,id:1200+courts.indexOf(c)})));
-  const key=down=>document.body.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',
-    {code:'KeyE',key:'e',bubbles:true,cancelable:true}));
+  let heldCode='';
+  const send=(down,code)=>document.body.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',
+    {code,key:code[3].toLowerCase(),bubbles:true,cancelable:true}));
+  function key(down){
+    if(down){
+      const letter=SceneKeys.label('main');
+      need(!heldCode&&SceneKeys.enabled()&&/^[EFRTG]$/.test(letter),'Missing basketball action');
+      heldCode='Key'+letter
+    }
+    send(down,heldCode);
+    if(!down)heldCode=''
+  }
   const mouse=down=>(down?canvas:window).dispatchEvent(new MouseEvent(down?'mousedown':'mouseup',
     {button:0,bubbles:true,cancelable:true}));
   const touch=down=>$('mobTalk').dispatchEvent(new PointerEvent(down?'pointerdown':'pointerup',
@@ -85,7 +95,13 @@ export function installHoops(){
     if(method==='touch')need($('mobTalk').textContent===(window.parkLanguage.en?'Shoot':'投篮'),'Shoot button label');
     const press=method==='touch'?touch:method==='mouse'?mouse:method==='controller'?v=>packet(v?7:-1):key;
     press(true);
-    need(q.hold===(method==='touch'?'pad32':method),'No charge '+i+' '+q.hold);
+    const source=q.hold;
+    if(method==='KeyE'){
+      need(heldCode===method&&source&&typeof source==='object'&&q.clock===0,'No key charge '+i);
+      // Releasing another physical key must not end a shot.
+      send(false,heldCode==='KeyF'?'KeyE':'KeyF');
+      need(q.hold===source&&!q.b&&q.tries===0,'Unrelated key released shot '+i)
+    }else need(source===(method==='touch'?'pad32':method),'No charge '+i+' '+source);
     let t=0;
     while(q.clock<2.17){
       const b=courtLaunch(q);need(b.h===h,'Wrong hoop '+i);
@@ -94,12 +110,13 @@ export function installHoops(){
       courtTick(.001)
     }
     need(q.clock<2.17,'Arc out of range '+i);
-    current={i,id,c,h,q,method,press,shots,clip};
+    current={i,id,c,h,q,method,press,shots,clip,source};
     paint();
     return {tag:'aim',i,id,method,en:window.parkLanguage.en,prompt,seconds:q.clock,flight:t}
   }
   function release(){
     const {i,id,c,h,q,method,press,shots,clip}=current;
+    need(shootout===q&&q.hold===current.source&&!q.b,'Lost charge '+i);
     press(false);const b=q.b;
     need(b?.h===h&&q.tries===1&&!q.hold,'No release '+i);
     for(let j=0;j<260&&!b.resolved;j++)courtTick(1/60);

@@ -17,7 +17,15 @@ const JinjiangBoats=(()=>{
  function banks(x,z,a,r,index){
    for(const side of [-1,1]){
      const u=cos(a)*side,v=sin(a)*side;
-     berths.push({x:x+u*r,z:z+v*r,u,v,a,side,kind:kinds[(index+(side>0?1:0))%3]})
+     const q={x:x+u*r,z:z+v*r,u,v,a,side,kind:kinds[(index+(side>0?1:0))%3]};
+     // The D4 ramp splits the north bank. Point its eastern speedboat
+     // away from the ramp. Move the western pair together past the pits
+     // so that the yacht has room to leave without hitting the kayak.
+     if(side>0&&q.x> -261&&q.x< -166&&q.z>301&&q.z<350){
+       q.departure=q.x< -204?a-.128:a+PI+.128;
+       if(q.x< -204){q.x+=sin(a)*30;q.z-=cos(a)*30}
+     }
+     berths.push(q)
    }
  }
  function trace(row,spacing,index){
@@ -163,19 +171,20 @@ const JinjiangBoats=(()=>{
        if(water(px+u*d,pz+v*d))lo=d;else hi=d
      }
      const ashore=bank(px+u*(hi+1.1),pz+v*(hi+1.1));if(!ashore)continue;
-     const a=q.lake?atan2(-u,v)+(kind==='kayak'?.39:-.39):q.a+(side<0?PI:0)-.128;
+     const a=q.departure??(q.lake?atan2(-u,v)+(kind==='kayak'?.39:-.39):q.a+(side<0?PI:0)-.128);
      for(const extra of [0,1.06]){
        const r=lo-b.w*.5-2.28-extra,x=px+u*r,z=pz+v*r;
        if(!clear(x,z,a,b)||!water(x+sin(a)*9,z-cos(a)*9))continue;
-       if(q.lake){
-         if(abs(x-567)<14&&abs(z+1506)<29||abs(x+6)<28&&abs(z-15319)<15)continue;
+       if(q.lake||q.departure!=null){
+         if(q.lake&&(abs(x-567)<14&&abs(z+1506)<29||abs(x+6)<28&&abs(z-15319)<15))continue;
          // Deep enough to paddle away, and enough stopping room under
          // power. Skip pocket coves, roads, low bridges and isolated pools.
          let open=true;
-         for(let d=5;d<=(kind==='speed'?42:22);d+=4){
+         const limit=q.lake?(kind==='speed'?42:22):26;
+         for(let d=q.lake?5:2;d<=limit;d+=q.lake?4:2){
            if(!clear(x+sin(a)*d,z-cos(a)*d,a,b)){open=false;break}
          }
-         if(!open||parkedRigs.some(o=>o.jinjiang&&!o.dead&&close(o,{x,z},48)))continue
+         if(!open||q.lake&&parkedRigs.some(o=>o.jinjiang&&!o.dead&&close(o,{x,z},48)))continue
        }
        const h=currentAt(x,z).h;
        if(abs(h-ashore.y)>1.45||obAt(x,h+.13,z,1,5.95))continue;
@@ -241,7 +250,7 @@ const JinjiangBoats=(()=>{
    if(!tips.has(c.jinjiang)){
      tips.add(c.jinjiang);
      toast(c.name+' · '+(padActive?PadHud.boatHelp(c):touchUI?'摇杆前进或转向 · 点离开下船':
-        c.jinjiang==='kayak'?'轻点 W 划一桨 · A / D 转向 · F 下船':'W / S 前进倒航 · 空格刹停 · F 下船'),2.65)
+        c.jinjiang==='kayak'?'轻点 W 划一桨 · A / D 转向 · 按提示下船':'W / S 前进倒航 · 空格刹停 · 按提示下船'),2.65)
    }
    return true
  }

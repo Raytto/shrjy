@@ -1,5 +1,6 @@
 // SHRJY_FIXTURE=tests/motor-walk.mjs node tests/online-game.mjs custom
 // A new account walks to a local taxi then rides the full route. No test funds or manual warps.
+import {rideSteps} from './side-parking-online.mjs';
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -27,8 +28,8 @@ export default async function({srv,work,auth,launch,wait,snap,until,at,click,key
     ...auth(3),...press('P'),has('#onContent'),click('[data-app="taxi"]'),tap('map'),has('#atlasCanvas'),click('[data-site="86005"]'),wait(290),
     has('#atlasFare[data-state="ready"]:not([hidden])'),sheet,snap('fare'),
     '(()=>{const b=document.querySelector("#atlasFare"),r=b.getBoundingClientRect();if(!b.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))throw Error("hidden fare");const price=+b.querySelector("[data-cost-state]").dataset.cost;b.click();b.click();return {quoted:price}})()',
-    wait(780),snap('arrival'),hud,key('W'),until(hud+'.includes("F 坐车")'),up('W'),wait(150),
-    hud,snap('walked'),...press('F'),wait(680),hud,snap('aboard'),
+    wait(780),snap('arrival'),hud,key('W'),rideSteps(until,'坐车')[0],up('W'),wait(150),
+    hud,snap('walked'),...rideSteps(until,'坐车'),wait(680),hud,snap('aboard'),
     wait(5900),snap('trip'),wait(5200),hud,snap('arrived'),faults,...exit ];
  try{
    const log=await launch('walkin',tests);

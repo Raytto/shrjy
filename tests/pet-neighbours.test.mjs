@@ -261,20 +261,45 @@ for(const hz of [24,60,120])test('One disc follows the throw, retrieval, moving 
  hold('e');assert(!q.disc&&!q.flying&&o.disc===first);advance(3.4,hz);
  assert(!q.chase&&o.people.every(n=>!n.hound.fetch));assert.deepEqual(sent,[])
 });
-test('Ground cats and dogs accept pats. The pet in a carrier or in arms has no touch target',()=>{
+test('Walkers, cradled cats and both carriers accept pats at the head',()=>{
  for(const i of [0,1,2,3,4]){
    const {g,o,q,api,go,frame,hold,advance,speech}=outing(i);
    const n=o.people[1],h=n.hound;
-   go(h.x,h.z+.73);
    if(h.carried){
-     assert(!q.pets.some(v=>v.h===h));assert.notEqual(q.pet,h);
-     continue
-   }
+     const dir=h.mode==='hug'?1:-1;
+     go(h.headX+dir*.79*Math.sin(n.a),h.headZ+dir*.79*Math.cos(n.a),dir>0?-n.a:Math.PI-n.a);
+     assert(q.pets.some(v=>v.h===h));assert(!h.fetch)
+   }else go(h.x,h.z+.73);
    assert.equal(q.pet,h);assert.match(api.offer().f[1],h.cat?/cat/:/dog/);
    hold('f');assert(q.pat===h&&q.touching>0&&h.patUntil>g.sim&&api.pose());
-   frame();assert(h.crown?.y>.28);assert.equal(speech.at(-1)?.k,'pet');advance(1.01);assert(!q.pat);
+   frame();assert(h.crown?.y>.28);assert.equal(speech.at(-1)?.k,'pet');
+   if(h.carried){
+     assert(h.crown.y>n.y+.95);assert(Math.hypot(h.crown.x-h.headX,h.crown.z-h.headZ)<.27)
+   }
+   advance(1.01);assert(!q.pat);
    if(h.cat)assert(g.ac.currentTime>2)
  }
+});
+test('Walk up, turn sideways, pat and back out. A fence cancels even a held key',()=>{
+ const {g,S,api,advance}=setup();g.play=true;
+ const h={x:0,y:0,z:0,X:0,Z:0,A:0,a:0,id:4,key:42,t:0,cat:true,callAt:99};
+ S.yards.push(h);
+ function stand(d,angle=0){
+   Object.assign(g.player,{x:h.X,z:h.Z+d,p:-.4,a:angle});
+   api.tick(.016)
+ }
+ const q=()=>api.site('pet');
+ stand(2.7);assert(!q().invite&&!q().pet);
+ stand(2.4);assert(q().invite===h&&!q().pet);
+ stand(1.85);assert(q().pet===h&&!q().invite);
+ stand(1,Math.PI/2);assert.equal(q().pet,h);
+ stand(.83);assert(api.down('f'));
+ const ob=g.obAt;g.obAt=()=>true;
+ stand(.84);assert(!q().pet&&!q().invite);
+ api.up('f');assert(!q().pat);
+ g.obAt=ob;stand(.84);
+ assert(api.down('f'));assert(api.up('f'));assert(q().pat===h);
+ g.gate='phone';advance(.1);assert(!api.active()&&!q().pat)
 });
 test('Off-leash cats keep their own patch and never chase a disc',()=>{
  const {g,S,api,advance,tones}=setup();g.play=true;

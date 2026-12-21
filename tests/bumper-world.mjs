@@ -27,7 +27,9 @@ function exercise(){
          name:AtlasPlaces.site(1672)?.name,cash:Online.solo?.cash,ok:!obAt(player.x,player.y,player.z,.35,1.73,.28)}
      }
      if(q===1){
-       tap('KeyE');trigger('KeyW');run(81);lift('KeyW');draw();
+       const key=!hud.hidden&&hud.dataset.action==='main'?hud.dataset.key:SceneKeys.label('main');
+       if(!/^[EFRTG]$/.test(key))throw Error('Missing bumper admission key');
+       tap('Key'+key);trigger('KeyW');run(81);lift('KeyW');draw();
        const s=state();
        return {q,car:vehicle?.style,active:vehicle?.bumperRide,where:pos(),actors:s.cars.length,gas:s.cars[0].vz,hit:s.cars[0].hit,cash:Online.solo?.cash,street:cars.includes(vehicle),gate}
      }

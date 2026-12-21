@@ -2,7 +2,7 @@ import tracks from './race-tracks.mjs';
 import {regattaTracks} from './regatta-tracks.mjs';
 import {regattaRules} from './regatta-rules.mjs';
 import {raceContacts} from './race-contact.mjs';
-import {raceLimits,pilot,rivals,cross,progress,speedLimit,prize} from './activity-pace.mjs';
+import {raceLimits,pilot,rivals,cross,progress,speedLimit,prize,kartTrack} from './activity-pace.mjs';
 import {verifyDrive,checkTicket} from './race-proof.mjs';
 
 // A grid car is a temporary replica. A street model is allowed only after
@@ -17,8 +17,8 @@ export const regattas=channels.map(q=>({
 }));
 export const clubs=Object.values(tracks).map(q=>({
  id:q.id,name:q.name,route:q.route,km:q.length/1000,cap:q.grid.length,zones:q.zones,
- limits:raceLimits(q),currentStyles:q.id==='kart'?[...road,23,32,33]:q.id==='gp'?[...road,22]:road,
- styles:q.id==='kart'?[23,32,33]:q.id==='gp'?[22,2,5,6,29,28,20,21,0,4,3]:[2,5,6,20,21]
+ limits:raceLimits(q),currentStyles:kartTrack(q)?[...road,23,32,33]:q.id==='gp'?[...road,22]:road,
+ styles:kartTrack(q)?[23,32,33]:q.id==='gp'?[22,2,5,6,29,28,20,21,0,4,3]:[2,5,6,20,21]
 }));
 const quantize=v=>Math.round(v*100)/100;
 const roundAngle=a=>Math.round(a*1000)/1000;

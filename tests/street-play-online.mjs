@@ -1,6 +1,7 @@
 // Isolated hosted build with the normal loopback server and an inspection
 // bridge. Initial position, weather and a car already owned by this temporary
 // account are fixtures. Interactions come through the usual input listeners.
+// Run this file directly so inspectedRoom can inject guide into the test build.
 import {inspectedRoom} from './homes-hosted.mjs';
 import {touchVisit} from './touch-visit.mjs';
 import {join} from 'node:path';
@@ -30,6 +31,11 @@ function guide(){
    const sorted=[...l].sort((a,b)=>a-b);
    return [sorted.length,...[.5,.95,.99,1].map(p=>Math.round((sorted[Math.ceil(p*sorted.length)-1]||0)*100)/100)]
  };
+ function promptKey(button,action){
+   if(!button||button.hidden||!button.offsetHeight||!SceneKeys.enabled())return '';
+   const label=button.firstElementChild,code=label.textContent;
+   return !label.hidden&&/^[EFRTG]$/.test(code)&&SceneKeys.label(action)===code?code:''
+ }
  const v=window.outing={
    stats:()=>({cpu:meter(totals),interval:meter(frames)}),
    at:id=>Online.connected&&Online.active&&StreetPlay.inspect().selected?.id===id&&
@@ -49,9 +55,20 @@ function guide(){
    site:q,done:true,
    down:(code,on)=>document.body.dispatchEvent(new KeyboardEvent(on?'keydown':'keyup',
      {code:'Key'+code,key:code.toLowerCase(),bubbles:true,cancelable:true})),
+   kick:()=>{
+     const physical=promptKey($('streetKick'),'kick');
+     if(!physical||!v.can())return false;
+     v.down(physical,true);v.down(physical,false);return true
+   },
    hold:(code,duration)=>{
-     if(!v.done||!StreetPlay.active(code.toLowerCase()))return false;
-     const from=sim,button=$('streetPlay').querySelector('[data-action="'+code.toLowerCase()+'"]');
+     const action=code.toLowerCase();
+     if(!v.done||!StreetPlay.active(action))return false;
+     const from=sim,button=$('streetPlay')?.querySelector('[data-action="'+action+'"]');
+     if(!button||button.hidden)return false;
+     // Read the painted binding once. Keep that same physical key through
+     // release even when the other action disappears during the hold.
+     const physical=touchUI?'':promptKey(button,'play-'+action);
+     if(!touchUI&&!physical)return false;
      if(touchUI){
        const r=button.getBoundingClientRect();
        const visible=button.offsetHeight>=41&&r.top>=0&&r.left>=0&&r.bottom<=innerHeight&&
@@ -60,7 +77,7 @@ function guide(){
      }
      const emit=pressed=>touchUI?
        button.dispatchEvent(new PointerEvent(pressed?'pointerdown':'pointerup',
-         {pointerId:11,pointerType:'touch',cancelable:true,bubbles:true})):v.down(code,pressed);
+         {pointerId:11,pointerType:'touch',cancelable:true,bubbles:true})):v.down(physical,pressed);
      v.done=false;
      emit(true);
      function end(){
@@ -142,7 +159,7 @@ export default async function fixture({srv,origin,auth,sms,work,launch,wait,snap
    ...tap('F'),condition('drain','caught&&!outing.site("drain").stranded'),...log('drain','boat'),
    ...move('saddle',-.53,'saddle0'),...tap('F',.103),condition('saddle0','wet===0'),...log('saddle0'),
    ...move('tin',-.54,null),until('outing.can()'),
-   ...(touch?[until(at('#streetKick:not([hidden])')),click('#streetKick')]:['outing.down("F",true)','outing.down("F",false)']),
+   ...(touch?[until(at('#streetKick:not([hidden])')),click('#streetKick')]:[until('outing.kick()')]),
    condition('tin','count>=1'),...log('tin'),wait(1090),
    ...move('tail',-.221),...tap('F'),condition('tail','eyes'),wait(735),
    ...tap('E',.14),condition('tail','mouth===1'),wait(685),...log('tail','car'),

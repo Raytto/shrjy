@@ -1,6 +1,7 @@
 // SHRJY_FIXTURE=tests/motor-energy.mjs node tests/online-game.mjs custom
 // A tiny tank in a private localhost garage. Drive, coast and refill through
 // the regular WebView client and room, with the fake SMS provider in online-game.
+import {rideSteps} from './side-parking-online.mjs';
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -35,7 +36,7 @@ export default async function({srv,work,auth,launch,wait,snap,until,at,click,key
    style=id;boarded=false;
    const label=mode==='ev'?'电量':'油量';
    const actions=[...auth(k),wait(460),...press('P'),until(at('#onContent')),click('[data-app="garage"]'),mn('inspect',id),mn('order'),
-     wait(840),...press('F'),until(hud+'.includes("驾驶")'),until(warning+'.innerText.includes("'+label+'过低")'),
+     wait(840),...rideSteps(until,'驾驶'),until(hud+'.includes("驾驶")'),until(warning+'.innerText.includes("'+label+'过低")'),
      snap(mode+'-low'),key('W'),until(warning+'.innerText.includes("'+label+'耗尽")'),
      snap(mode+'-coasting'),wait(3600),up('W'),snap(mode+'-empty'),...press('X'),wait(1850),snap(mode+'-parked'),
      '({blocked:document.body.innerText.includes("车辆受困"),state:'+warning+'.innerText})',

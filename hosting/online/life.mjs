@@ -60,7 +60,7 @@ const arrive=(p,pos,h=3.3)=>Math.hypot(p.x-pos[0],p.z-pos[2])<=h&&Math.abs(p.y-p
 const available=p=>p.started&&p.hp>0&&!p.ride&&!p.activity&&!p.transit&&!p.disconnected&&!p.hidden;
 // First 31 catalogue entries retain their persisted bit indices. Newer
 // entries use a flag on the receipt and can only be read after delivery.
-const lastInvitation=37;
+const lastInvitation=38;
 const state=p=>p.data.life??={homes:[],read:0,called:0,round:0,shifts:0,work:null};
 const groundOK=(ctx,k,l)=>Number.isInteger(k)&&blocks[k]&&l>=0&&l<(ctx.modules.rubble?.levels?.(k)??blocks[k][3]);
 // Validate the physical building, oriented footprint and storey at the last

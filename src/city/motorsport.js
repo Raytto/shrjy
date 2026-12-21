@@ -18,7 +18,7 @@ function tyreWall(c){
 }
 function panel(p,b,width,tag,ext=.03,col=asphalt){
  const dx=b.x-p.x,dz=b.z-p.z,dh=b.y-p.y,L=hypot(dx,dz),co=dx/L,si=dz/L,
-  x=(b.x+p.x)/2,z=(b.z+p.z)/2,y=(b.y+p.y)/2,a=-atan2(si,co),s=L+2*ext,h=tag==='kart'?.28:.65;
+  x=(b.x+p.x)/2,z=(b.z+p.z)/2,y=(b.y+p.y)/2,a=-atan2(si,co),s=L+2*ext,h=tag==='kart'||tag==='legou'?.28:.65;
  const o=anchor(null,'bridge',x,y-h/2,z,abs(co)*s+abs(si)*width,h+abs(dh),abs(si)*s+abs(co)*width,col);
  o.top=y;o.deck=true;o.via=tag;roadProfile(o,co,si,s,width,h,dh/L);
  form(o,x,y-h/2,z,s*hypot(1,dh/L),h,width,col,1,a,0,atan2(dh,L),s*.18,width*.18);
@@ -36,18 +36,19 @@ function strip(o,p,b,d,y,h,width,c,tex=0,solid=false){
  form(o,X,Y,Z,hypot(L,dh)+.036+width*abs(ang(p.a,b.a))*.57,h,width,c,tex,a,0,atan2(dh,L));
  return o
 }
-// The timing line at each real venue runs from north to south. Cross-track
-// is X, the grandstand is west and the pit lane is east. The public road
-// at Tianfu passes beneath the straight at Z=5064, with no support in it.
+// The public road at Tianfu passes beneath the straight at Z=5064.
+// The eastbound river circuit has its own apron north of the grid.
 function* spans(q){
  const big=q===gp,w=q.width,wide=w+q.run,kerb=big?.88:.46;
  for(let i=1;i<q.path.length;i++){
    if(i%32===0)yield;
    const p=q.path[i-1],b=q.path[i],da=ang(p.a,b.a);
    const o=panel(p,b,2*wide+.4,q.key,.031+wide*abs(da)*.53);
+   if(q===legou&&i%5===0)legouPier(p.x,p.y,p.z,p.a,8.38);
    const straight=p.s<q.length*.5?p.s:p.s-q.length;
    for(const side of [-1,1]){
-     const pit=side===-1&&(big?straight> -111&&straight< -72||straight>56&&straight<95:straight> -19&&straight<22);
+     const pit=side===-1&&(big?straight> -111&&straight< -72||straight>56&&straight<95:
+         q===legou?abs(straight)<16:straight> -19&&straight<22);
      const edge=w*side,outer=wide*side,kerbColor=i%2?red:ivory;
      strip(o,p,b,side*(w-kerb-.119),.018,.026,.156,ivory);
      if(pit)continue;
@@ -58,14 +59,14 @@ function* spans(q){
        strip(o,p,b,edge+side*2.26,.038,.03,.12,ivory)
      }
      const h=big?1.03:.575;
-     const colour=big?(i%8<4?navy:0x244b66):(floor(p.s/4)%2?0x166aba:ivory);
+     const colour=big?(i%8<4?navy:0x244b66):q===legou?(floor(i/3)%2?red:ivory):(floor(p.s/4)%2?0x166aba:ivory);
      const rail=strip(null,p,b,outer,h*.5,h,big?.49:.385,colour,0,true);
-     if(!big){
+     if(!big&&q!==legou){
        const x=p.x+outer*cos(p.a),z=p.z+outer*sin(p.a),n=max(1,round(rail.ow/.62));
        kartWalls.push({rail,x,z,n,colour,dx:(b.x+outer*cos(b.a)-x)/n,dz:(b.z+outer*sin(b.a)-z)/n})
      }
      rail.via=q.key;
-     strip(rail,p,b,outer,h+.034,.09,big?.508:.408,big?(i%9?mint:ivory):colour,7);
+     strip(rail,p,b,outer,h+.034,.09,big?.508:.408,big?(i%9?mint:ivory):q===legou?navy:colour,7);
      if(big){
        const X=p.x+outer*cos(p.a),Z=p.z+outer*sin(p.a);
        form(rail,X,p.y+1.87,Z,.148,1.94,.142,steel);
@@ -134,7 +135,7 @@ function startLine(q){
    for(const j of [-1,1])form(board,X+f*j,p.y+.042,Z-.61,.13,.032,1.29,ivory)
  }
 }
-function grid(q,i){return q===kart?-2.35-floor(i/2)*4.8-i%2*1.5:-5-floor(i/2)*8.85-i%2*1.83}
+function grid(q,i){return isKart(q)?-2.35-floor(i/2)*4.8-i%2*1.5:-5-floor(i/2)*8.85-i%2*1.83}
 function guardRun(x,z,X,Z,h,col,cap){
  const a={x,y:h,z,a:0},b={x:X,y:h,z:Z,a:0};
  const rail=strip(null,a,b,0,.412,.824,.34,col,0,true);
@@ -255,8 +256,14 @@ function raiseBanner({text,x,y,z,w,h,yaw,accent}){
 function* buildSteps(){
  for(const {m} of decals)if(m){scene.remove(m);m.material.map.dispose();m.geometry.dispose();m.material.dispose()}
  decals.length=kartWalls.length=0;
+ clearLegou();
  for(const q of venues){
    yield* spans(q);
+   if(q===legou){
+     legouStart(q);yield;
+     legouPaddock(q);yield;
+     legouStand(q);continue
+   }
    startLine(q);yield;
    paddock(q);yield;
    yield* grandstand(q)
@@ -267,19 +274,20 @@ function park(){
  const saved=seed;
  for(const q of venues){
    q.rental=new Map();q.slots=[];
-   const big=q===gp,line=big?[22,2,5,6,20,21,29,28,27,26,24,25,31,30,7,4,0,1,3]:[23,32,33,23,32];
+   const big=q===gp,river=q===legou,yaw=river?PI:-HPI;
+   const line=big?[22,2,5,6,20,21,29,28,27,26,24,25,31,30,7,4,0,1,3]:[23,32,33,23,32];
    for(let i=0;i<line.length;i++){
      const id=line[i],f=drivingProfiles[id];
-     const x=big?q.ox+34:q.box[0],z=big?q.oz-80+i*5:q.box[1]+(i-2)*3.04;
-     const c=addCar(x,z,-HPI,f.color??[0x2f487e,0xffc449,0xd3313e][id]??0x9ce6dc,id,false,false);
+     const x=big?q.ox+34:q.box[0]+(river?(i-2)*3.04:0),z=big?q.oz-80+i*5:q.box[1]+(river?0:(i-2)*3.04);
+     const c=addCar(x,z,yaw,f.color??[0x2f487e,0xffc449,0xd3313e][id]??0x9ce6dc,id,false,false);
      if(!big)c.color=[red,mint,0xffc415,0x62b4ef,ivory][i];
      c.y=contactY(x,z,q.level);c.circuitPit=q.key;
      c.pitSpace={x,z,y:c.y,a:c.a};q.slots.push(c.pitSpace);
      if(!q.rental.has(id))q.rental.set(id,c)
    }
    for(let i=0;i<(big?6:4);i++){
-      const x=big?q.ox+34:q.box[0],z=big?q.oz+15+i*5:q.oz+3+i*3.04;
-      q.slots.push({x,z,a:-HPI,y:contactY(x,z,q.level)})
+      const x=big?q.ox+34:river?q.ox+3+i*3.04:q.box[0],z=big?q.oz+15+i*5:river?q.box[1]:q.oz+3+i*3.04;
+      q.slots.push({x,z,a:yaw,y:contactY(x,z,q.level)})
    }
  }
  seed=saved
@@ -293,7 +301,7 @@ function guideLine(q,r){
  if(!h||!r&&h.distance>q.width+.1)return;
  const s=h.s;
  if(abs(ang(c.a,h.a))>1.33)return;
- const karting=q===kart,plan=profile(q,c.def),wet=plan.weather();
+ const karting=isKart(q),plan=profile(q,c.def),wet=plan.weather();
  const step=karting?4.4:11.8,length=karting?6:10,w=karting?.64:1.122;
  const start=floor(s/step)+2,v=abs(c.sp);
  for(let i=0;i<length;i++){
@@ -319,15 +327,20 @@ function beacon(){
  }
  const track=race?.circuit,guide=track||practice();
  if(guide)guideLine(guide,race);
- if(track&&race.time<1.15&&abs(c.z-track.oz)<120){
+ if(track&&race.time<1.15&&abs(track===legou?c.x-track.ox:c.z-track.oz)<120){
     // The five lamps and the cockpit share one start clock. Reuse the
     // city's emissive batch. Broken fixtures cannot leave floating lights.
     const ready=race.countdown<=0,n=ready?5:min(5,1+floor((3-race.countdown)*5/3));
     for(let i=0;i<n;i++){
        const {a,x,y,z}=track.signals[i];if(a.dead)continue;
        const shade=ready?0x69ff88:0xff2416;
-       drops.add(trs(m1,x,y,z-.067,.341,.341,.045),shade,7);
-       if(camera.position.z<z)billboard(x,y,z-.126,1.19,shade,.66,3)
+       if(track===legou){
+         drops.add(trs(m1,x-.067,y,z,.045,.341,.341),shade,7);
+         if(camera.position.x<x)billboard(x-.126,y,z,1.19,shade,.66,3)
+       }else{
+         drops.add(trs(m1,x,y,z-.067,.341,.341,.045),shade,7);
+         if(camera.position.z<z)billboard(x,y,z-.126,1.19,shade,.66,3)
+       }
     }
  }
  if(!guard||race||guide||director||viewer)return;

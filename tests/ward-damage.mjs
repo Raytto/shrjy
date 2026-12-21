@@ -15,6 +15,12 @@ function exercise(){
  const tap=code=>{
    for(const type of ['keydown','keyup'])window.dispatchEvent(new KeyboardEvent(type,{code,bubbles:true,cancelable:true}))
  };
+ const action=(id,base)=>{
+   closestActors();syncUI();draw();
+   const letter=typeof SceneKeys==='undefined'?base:SceneKeys.label(id,base);
+   if(!/^[EFRTG]$/.test(letter))throw Error('Missing race action '+id);
+   tap('Key'+letter)
+ };
  const ready=()=>{
    beginGame(false,0,true);closeSheet(false);leaveLook(false);BasinRain.choose(1);
    guard.touring=true;guard.nextIn=1020;guard.learn=false;setHour(13,true)
@@ -52,9 +58,8 @@ function exercise(){
      const street=!!q.gates,id=q.key||q.id||'global';
      ready();warpDistrict(q===GlobalTrack?GrandPrix.pinId:q.pin??districts.find(k=>k.short.includes(q.name)).id);
      for(let j=0;j<11;j++)simulate(dt);
-     draw();
-     if(street||q===GlobalTrack){tap('KeyF');for(let j=0;j<9;j++)simulate(dt);draw()}
-     tap('KeyE');check(gate==='cup',id+' opening '+gate);
+     if(street||q===GlobalTrack){action('ride','F');for(let j=0;j<9;j++)simulate(dt)}
+     action('race','E');check(gate==='cup',id+' opening '+gate);
      if(q.ring)$('sheet').querySelector('[data-stage="'+id+'"]').click();
      const el=$('sheet').querySelector(street?'[data-stage="start"]':'[data-cup="start"]');
      check(el&&!el.disabled,id+' start button');

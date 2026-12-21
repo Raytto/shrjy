@@ -310,6 +310,7 @@ const BoardNet=(()=>{
  function punch(o,v,limit){
    const hit=clip(o,v,{d:limit},.22);
    if(!hit.o||blip(player,signs.get(hit.o.id))>3.6)return false;
+   if(SchoolGuard.intercept(player,hit.p,signs.get(hit.o.id)))return true;
    if(send({t:'field.punch',board:hit.o.id}))ring(hit.p,.9,0xffdfac,.19);
    return true
  }

@@ -19,7 +19,7 @@
      '<div id="bMount"></div><button type="button" id="onGo" translate="no" class="onBtn primary">'+tr('保存并进入街区','Save and enter')+'</button>');
    $('bMount').parentElement.classList.add('bRoom');
    const editor=mountCharacter($('bMount'),original,!!window.parkLanguage?.en);
-   $('bMount').querySelector('.bStage').insertAdjacentHTML('beforeend','<aside class="bIdentity" translate="no">'+avatar(hero.avatar)+'<span>'+tr('街坊头像','Friends icon')+'</span><span>'+tr('列表与手机','Phone & list')+'</span></aside><b class="bIdentityTitle" translate="no">'+tr('街区形象<br>场景内','In town · 3D')+'</b>');
+   $('bMount').querySelector('.bStage').insertAdjacentHTML('beforeend','<aside class="bIdentity" translate="no">'+avatar(hero.avatar)+'<span>'+tr('街坊头像','Friends icon')+'</span><span>'+tr('手机列表','Phone & list')+'</span></aside><b class="bIdentityTitle" translate="no">'+tr('街区形象<br>场景内','In town · 3D')+'</b>');
    const go=$('onGo'),back=$('onBack');
    const state=fitting={editor,pending:null,timer:0};
    if(returning)back.onclick=()=>{if(!state.pending){endFitting();ready()}};

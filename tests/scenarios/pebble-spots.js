@@ -2,7 +2,7 @@
 function pebblespots(){
   const start=()=>{stand(-122.00569335,0,75.68148354);player.p=-.69;sim+=.15;draw()};
   start();
-  const grass=nearestStop(),visible=()=>!$('streetAction').hidden&&$('streetAction').dataset.key==='E';
+  const grass=nearestStop(),visible=()=>!$('streetAction').hidden&&$('streetAction').dataset.action==='main';
   expect(grass?.kind==='pebble'&&!grass.rubble&&visible()&&stationLabel()==='抓石子','D3 grass prompt '+stationPrompt());
   const list=PebbleSpots.around(),id=list.find(p=>blip(p,grass)<.05)?.key;
   expect(Number.isFinite(id)&&list.every(p=>p.rocks.length>=5&&p.rocks.length<=8&&!overWater(p.x,p.z)&&!ranStep(p.x,p.z)&&

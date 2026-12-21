@@ -61,9 +61,9 @@ function followups(touch){
    StreetPlay.paint();
    const b=$('streetPlay')?.querySelector('[data-action="'+k+'"]');
    require(!keyHeld&&b&&!b.hidden&&StreetPlay.active(k),'missing '+k+' at '+$('streetPlay')?.textContent);
-   const at=touch?target(b):null;
-   if(touch)pointer(b,true,at);else key(k,true);
-   keyHeld=()=>touch?pointer(b,false,at):key(k,false)
+   const at=touch?target(b):null,physical=b.firstElementChild.textContent.toLowerCase();
+   if(touch)pointer(b,true,at);else key(physical,true);
+   keyHeld=()=>touch?pointer(b,false,at):key(physical,false)
  }
  function release(){
    require(keyHeld,'no action held');keyHeld();keyHeld=null;advance(.067)
@@ -75,7 +75,7 @@ function followups(touch){
      const b=$('streetAction');
      require(!b.hidden&&b.dataset.key==='E','native seat button missing');
      target(b);b.click()
-   }else{key('e',true);key('e',false)}
+   }else{const k=SceneKeys.label('main','E').toLowerCase();key(k,true);key(k,false)}
    advance(.31)
  }
  const can=()=>StreetKick.states.get(site('tin').tins[0].id);
@@ -85,7 +85,7 @@ function followups(touch){
    if(touch){
      require(b&&!b.hidden,'kick control missing');
      const at=target(b);pointer(b,true,at);pointer(b,false,at)
-   }else{key('f',true);key('f',false)}
+   }else{const k=SceneKeys.label('kick','F').toLowerCase();key(k,true);key(k,false)}
  }
  function aim(){
    const q=site('tin'),b=can();

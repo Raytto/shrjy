@@ -114,9 +114,10 @@ export function motorOrb(ctx,{cars,ownerCar,garage,stats,empty,aiding,add,remove
    const c=roadRow(row);
    return inReach(p,c)?{c,owned:false,street:m.street,zone:true,row}:null
  }
- function orbTarget(p,m,t){
+ function orbTarget(p,m,t,protectedTarget=null){
    const target=find(p,m);if(!target)return null;
    const {c,street,owned:mine}=target;
+   if(ctx.school?.inside(p)||ctx.school?.hit(p,c))return protectedTarget;
    const item=orbItem({group:'vehicle',style:c.style,...stats(c),owned:mine,street,
      ...(c.sessionKit?{color:c.sessionKit.baseColor}:{})});
    if(!item)return null;
@@ -124,7 +125,8 @@ export function motorOrb(ctx,{cars,ownerCar,garage,stats,empty,aiding,add,remove
    return {item,chance:mine?1:light(c.style)?.83:sport(c.style)?.65:.77,
      take(){
        const now=find(p,m);
-       if(taken||!now||now.owned!==mine||now.street!==street||now.zone!==target.zone||
+       if(taken||!now||ctx.school?.inside(p)||ctx.school?.hit(p,now.c)||
+          now.owned!==mine||now.street!==street||now.zone!==target.zone||
           (now.zone?now.row!==target.row:now.c!==c))return false;
        taken=true;
        // The caller commits the slot and the garage in the same save.

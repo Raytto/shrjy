@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {touchVisit} from './touch-visit.mjs';
-export default async function ten({srv,work,origin,sms,auth,launch,wait,snap,until,at,click,key,sheet,faults,exit}){
+export default async function ten({srv,work,origin,sms,auth,launch,wait,snap,until,at,click,sheet,faults,exit}){
   assert.equal(new URL(origin).hostname,'127.0.0.1');
   const touch=process.argv[3]==='touch';
   const {ctx}=srv.r;
@@ -41,11 +41,23 @@ export default async function ten({srv,work,origin,sms,auth,launch,wait,snap,unt
     '(()=>{window.arrived="";fetch("/test-spot/'+name+'").then(s=>s.text()).then(s=>window.arrived=s);return true})()',
     until('window.arrived==="'+name+'"'),wait(360),...(label?[seen(label),text]:[])
   ];
-  const up=k=>'document.body.dispatchEvent(new KeyboardEvent("keyup",{code:"Key'+k+'",key:"'+k.toLowerCase()+'",bubbles:true,cancelable:true}))';
+  // E/F here name the two activity buttons. Read their displayed desktop
+  // bindings, and keep the original physical key through a prompt change.
+  function pcTap(action,d){
+    const selector=action==='main'?
+      '#streetAction:not([hidden])[data-action="main"] kbd,#nearbyActions:not([hidden]) [data-action="main"] kbd':
+      button(action)+' > b';
+    const shown='(()=>{const b='+at(selector)+';return b&&!b.hidden&&b.offsetHeight&&/^[EFRTG]$/.test(b.textContent)?b.textContent:""})()';
+    const press='(()=>{const k=window.__tenCode='+shown+';if(!k)throw Error("lost '+action+' prompt");'+
+      'document.body.dispatchEvent(new KeyboardEvent("keydown",{code:"Key"+k,key:k.toLowerCase(),bubbles:true,cancelable:true}));return k})()';
+    const release='(()=>{const k=window.__tenCode;delete window.__tenCode;'+
+      'document.body.dispatchEvent(new KeyboardEvent("keyup",{code:"Key"+k,key:k.toLowerCase(),bubbles:true,cancelable:true}));return k})()';
+    return [until('!!'+shown),press,wait(d),release,wait(226)]
+  }
   const finger=(k,phase)=>'(()=>{const b='+at(button(k))+',r=b.getBoundingClientRect();'+
     'b.dispatchEvent(new PointerEvent("pointer'+phase+'",{pointerId:7,pointerType:"touch",button:0,'+
     'bubbles:true,cancelable:true,clientX:r.x+r.width/2,clientY:r.y+r.height/2}));return true})()';
-  const tap=(k,d=96)=>!touch?[key(k),wait(d),up(k),wait(226)]:
+  const tap=(k,d=96)=>!touch?pcTap(k,d):
     d===96?[until(at(button(k))),click(button(k)),wait(226)]:
     [until(at(button(k))),finger(k,'down'),wait(d),finger(k,'up'),wait(226)];
   const size='(()=>[...document.querySelectorAll("#streetPlay button:not([hidden])")].every(b=>{const r=b.getBoundingClientRect();return r.top>=0&&r.left>=0&&r.bottom<=innerHeight&&r.right<=innerWidth&&r.height>=42&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest("button")===b}))()';
@@ -60,7 +72,7 @@ export default async function ten({srv,work,origin,sms,auth,launch,wait,snap,unt
     ...to('week','立起桌牌'),...tap('F'),...tap('E'),seen('再推一把'),...tap('F'),...tap('E'),
     seen('全立起来'),...tap('E'),...tap('F'),...tap('E'),seen('安稳'),snap('week'),
     ...to('door','按住开门'),...tap('F',2610),seen('我按到起'),snap('runner'),
-    ...(touch?[click('#mobTalk')]:tap('E',144)),
+    ...(touch?[click('#mobTalk')]:pcTap('main',144)),
     until(at('#sheet.parkLift:not([hidden]) [data-elev]:not([disabled])')),sheet,snap('lift'),
     click('#sheet.parkLift [data-elev]:not([disabled])'),wait(648),until('!'+at('#sheet.parkLift:not([hidden])')),
     wait(2130),snap('liftDown')

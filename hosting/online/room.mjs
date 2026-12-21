@@ -1,4 +1,5 @@
 import {secret,full} from './accounts.mjs';
+import {legacyCharacterPacket,saveCharacter} from './character-wire.mjs';
 import {waitingRoom} from './queue.mjs';
 import {chooseSpawn} from './spawns.mjs';
 import saturday from './saturday.mjs';
@@ -37,9 +38,13 @@ export function room(accounts,factories,options={}){
    const ws=p.ws;if(!ws||ws.readyState!==1)return;
    if(ws.bufferedAmount>1024*1024){ws.terminate();return}
    if(optional&&ws.bufferedAmount>65536)return;
-   ws.send(typeof m==='string'||m instanceof Uint8Array?m:JSON.stringify(m));
+   ws.send(typeof m==='string'||m instanceof Uint8Array?m:JSON.stringify(p.costumes?m:legacyCharacterPacket(m)));
  }
- function broadcast(m,except){const s=JSON.stringify(m);for(const p of players.values())if(p!==except)send(p,s)}
+ function broadcast(m,except){
+   const s=JSON.stringify(m),previous=legacyCharacterPacket(m);
+   const legacy=previous===m?s:JSON.stringify(previous);
+   for(const p of players.values())if(p!==except)send(p,p.costumes?s:legacy)
+ }
  function notice(p,text){send(p,{t:'notice',text:String(text).slice(0,180)})}
  function save(p){pending.add(p)}
  function checkpointDue(p,t){
@@ -198,6 +203,7 @@ export function room(accounts,factories,options={}){
    p.zones=m.zones===1;p.motion=p.zones&&m.motion===1;p.mesh=p.zones&&m.mesh===1;
    p.meshCity=!options.arena&&p.zones&&m.city===1;
    // Re-negotiate on every socket, including a resume with different code.
+   p.costumes=m.costumes===1;
    p.nodeHits=!!p.meshCity&&m.hits===1;
    p.canBoards=!options.arena&&m.boards===1;
    p.assetChanges=[];p.assetAt=t;p.firstFrame=true;p.zView=null;
@@ -281,7 +287,7 @@ export function room(accounts,factories,options={}){
      if(p.nextLook>t)return failed('busy');
      p.nextLook=t+600;
      try{
-       const result=accounts.characters.save(p.id,m.revision,m.parts);
+       const result=saveCharacter(accounts.characters,p,m);
        if(!result)return failed('invalid');
        Object.assign(p,result.stored);
        if(!result.ok)return failed('conflict');

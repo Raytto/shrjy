@@ -20,7 +20,7 @@ export function kickStage(){
      const {el,x,y}=at('streetKick');
      for(const action of ['down','up'])el.dispatchEvent(new PointerEvent('pointer'+action,
       {button:0,pointerType:'touch',pointerId:33,clientX:x,clientY:y,bubbles:true,cancelable:true}))
-   }else tap('KeyF');
+   }else {draw();tap('Key'+SceneKeys.label('kick','F'))}
    ok(S.states.has(entry),'missing hit '+entry+' '+gate);
    return S.states.get(entry)
  };
@@ -198,13 +198,13 @@ export function kickStage(){
      const q=window.bikeCheck.campus[0].rows[2];
      stand(q.x+1.58,.088,q.z,-HPI,-.38);stepGame(.13);closestActors();draw();
      const c=boardingTarget();
-     ok(c?.originRack===q.id&&!pick(),'F remains available at bike '+JSON.stringify([c?.originRack,q.id,present()]));
-     if(!handset)tap('KeyF');else click('mobBoard');
+     ok(c?.originRack===q.id&&!pick(),'Boarding remains available at bike '+JSON.stringify([c?.originRack,q.id,present()]));
+     if(!handset){draw();tap('Key'+SceneKeys.label('ride','F'))}else click('mobBoard');
      stepGame(.39);
      ok(vehicle===c&&c.style===15,'borrow bicycle from the roadside');
      const start=[c.x,c.z];pressed.add('KeyW');stepGame(1.1);pressed.delete('KeyW');stepGame(.28);
      const distance=hypot(c.x-start[0],c.z-start[1]);
-     if(!handset)tap('KeyF');else click('mobBoard');
+     if(!handset){draw();tap('Key'+SceneKeys.label('ride','F'))}else click('mobBoard');
      stepGame(.35);draw();
      ok(distance>.8&&!vehicle,'ride and dismount '+distance);
      return {...present(),distance:round2(distance),id:c.originRack}

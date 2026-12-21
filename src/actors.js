@@ -114,7 +114,7 @@ function personMesh(o,hero=false){
  if(o.playPitch)head.multiplyMatrices(M0,trs(localFrame,0,.695,0,1,1,1,0,o.playPitch));
  const matchOutfit=(hero||o.streetPeer)&&typeof ArenaLoot!=='undefined'&&ArenaLoot.cap(o,hero,M0,head);
  const style=People.of(o,hero,outfit,matchOutfit);
- art.torso(style,M0,pelvis,lod);
+ art.torso(style,M0,pelvis,lod,!!(sitting||pose||slide||sw||flying||o.down),sim);
  if(style.bag&&!matchOutfit)art.backpack(style,M0,lod);
  if(!matchOutfit&&flying)HeroLook.uniform(o,M0);
  if(props)workWear(o,M0);

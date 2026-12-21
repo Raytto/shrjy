@@ -38,6 +38,7 @@ const CDPlaces=(()=>{
      /* @include chengdu-map/places-schools-gallery.js */
      /* @include chengdu-map/places-schools-shouts.js */
      /* @include chengdu-map/places-schools-rooms.js */
+     /* @include chengdu-map/places-schools-doorman.js */
      /* @include chengdu-map/places-schools-garden.js */
      /* @include chengdu-map/places-schools-sports.js */
      /* @include chengdu-map/places-schools-roofs.js */
@@ -45,7 +46,7 @@ const CDPlaces=(()=>{
      /* @include chengdu-map/places-schools-hall.js */
      /* @include chengdu-map/places-schools-wenmiao.js */
      /* @include chengdu-map/places-schools-shuhua.js */
-     return {sections:schoolSteps,replaced,campusLot:key=>replaces.has(key),campusCount:replaces.size,drawMap,patch,trim,shadeTree,classroomStep,roofShape,tileRoof,fixture}
+     return {sections:schoolSteps,replaced,campusLot:key=>replaces.has(key),campusCount:replaces.size,drawMap,patch,trim,shadeTree,classroomStep,roofShape,tileRoof,fixture,doorman}
    })();
    const wen=(()=>{
      /* @include chengdu-map/places-wen.js */

@@ -70,6 +70,7 @@ window.runRegression = (() => {
   /* @include scenarios/startup.js */
 
   /* @include scenarios/entrance-and-camera.js */
+  /* @include scenarios/ride-jobs.js */
 
   /* @include scenarios/courtyard-and-metro.js */
 
@@ -108,7 +109,7 @@ window.runRegression = (() => {
   /* @include scenarios/traffic-ahead.js */
   /* @include scenarios/jinjiang.js */
   const cases = {
-    jinjiang, streetMeal, pebblespots,
+    jinjiang, streetMeal, pebblespots, ridejobs,
     ahead,
     roadload, citymap, chengdu, citydrive, cityclear,
     reflections, slopes, comfort, leisure, languages,

@@ -120,9 +120,13 @@ test('Jinjiang – missing the post requires a real return to the approach side'
  signup(p);tick(10000);tick(3010);
  const {room}=p.inbox.race;
  const move=(pt,options={})=>{tick(260);drive(p,pt,options);tick(100)};
- const begin=Math.round(q.grid[0][4]/q.length*(q.line.length-1))+1;
- for(let i=begin;i<=35;i++)move(from(q.line[i],0,Math.max(0,i-10)*.4));
- for(const d of [-4,-1,2,4])move(from(g,d,10));
+ // Drift outside the post before the first plane, independent of where
+ // the start grid sits along the river. Leave 8 m for the final approach.
+ const scale=(q.line.length-1)/q.length,begin=Math.round(q.grid[0][4]*scale)+1;
+ const end=Math.round((g[4]-8)*scale),side=g[5]+1;
+ assert(end>begin);
+ for(let i=begin;i<=end;i++)move(from(q.line[i],0,side*(i-begin)/(end-begin)));
+ for(const d of [-4,-1,2,4])move(from(g,d,side));
  assert.equal(p.inbox.field.rows[0][8],0);
  for(const side of [7,4,1,0])move(from(g,4,side));
  assert.equal(p.inbox.field.rows[0][8],0);

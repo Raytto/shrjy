@@ -248,7 +248,7 @@ const ActivityNet=(()=>{
  }
  function nearAction(){
    if(!Online.active||gate||Online.page||race||vehicle)return;
-   if(mine()&&!player.stool)return {open:mine().kind};
+   const r=mine();if(r&&!player.stool)return {open:r.kind,room:r.id};
    const seat=Angling.near();
    if(seat?.o?.mahjong)return {seat};
    const q=RouteCup.near();if(q)return {race:q.id};
@@ -278,7 +278,7 @@ const ActivityNet=(()=>{
      return
    }
    if(m.t==='activity.clubs'){
-     clubs=m.clubs.concat(m.ringCourses||[],m.regattas||[]);prizes=m.prizes;entry=m.entry;rental=m.rental??0;
+     clubs=m.clubs.concat(m.ringCourses||[],m.kartCourses||[],m.regattas||[]);prizes=m.prizes;entry=m.entry;rental=m.rental??0;
      matchLength=m.matchWindow||10000;waitBonus=m.waitBonus||60000;
      if(canShow()&&kind==='race')refresh();
      return
@@ -370,7 +370,7 @@ const ActivityNet=(()=>{
    return false
  }
  return {init,walletChanged,tick,draw,labels,join(){},receive,reset,open,event,table,nearAction,interact,key,recover,drive,rematch,racePeer:HeatNodes.peer,
-   canExtend:()=>!!matchUntil&&!extraTime&&performance.now()<matchUntil,
+   hintKeys,canExtend:()=>!!matchUntil&&!extraTime&&performance.now()<matchUntil,
    gathering:()=>mine()?.kind==='race'&&!mine()?.playing,
    ride(){if(race?.online)return true;if(mine()?.kind==='mahjong'&&!vehicle){open(mine().kind);return true}return false},
    racing:id=>race?.online?race.riders.some(p=>p.id===id&&!p.out):spectators.has(id)}

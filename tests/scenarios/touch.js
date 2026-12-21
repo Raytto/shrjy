@@ -41,7 +41,11 @@
     expect($('metroGate').textContent.includes('A口'),'Wrap to the first metro gate');
     Subway.reset();
     Subway.startAt({i:3,j:0});draw();
-    move(0,-1,52.65/footPace(true));
+    const toPlatform=52.65/footPace(true);
+    move(0,-1,toPlatform);
+    // The train timetable runs independently of the player's pace.
+    for(let i=round(toPlatform*100);i<927;i++)Subway.step(.01);
+    draw();
     expect(Subway.locateFloor().zone==='platform','Walk through station to platform');
     for(const id of ['metroExit','metroSouth','metroNorth','metroGo'])target(id);
     move(1,0,6.4);
@@ -51,7 +55,7 @@
     for(let i=0;i<1470;i++)Subway.step(.01);
     draw();
     expect(!$('metroExit').hidden&&$('metroName').textContent==='世纪城','Touch exit at destination');
-    click(target('metroExit').el);move(0,-1,.59);
+    click(target('metroExit').el);move(0,-1,abs(Subway.locateFloor().x)/footPace(true));
     expect(abs(Subway.locateFloor().x)<1.45,'Walk to central stairs');
     click(target('metroExit').el);move(0,-1,10);
     expect(!Subway.active()&&Subway.near()?.i===2,'Walk back up to the street by touch');

@@ -1,6 +1,8 @@
 function warnAt(n,x,y,z,r,t,damage,kind='impact',offset=0){
- const boss=n.kind==='king',loud=kind==='flare'||boss;
- hazards.push({n,x,y,z,r,t,life:t,left:t+offset,damage,kind,boss,loud,dead:false,src:enemyCenter(n),c:boss?0xff434d:kind==='spore'?0xff8c34:0xff6657})
+ const boss=n.kind==='king',loud=kind==='flare'||boss,src=enemyCenter(n);
+ // Keep the record for the callers that attach a block or a dragon muzzle.
+ const dead=SchoolGuard.crossing(src,{x,z});
+ hazards.push({n,x,y,z,r,t,life:t,left:t+offset,damage,kind,boss,loud,dead,src,c:boss?0xff434d:kind==='spore'?0xff8c34:0xff6657})
 }
 function windUp(n,t){
  if(ac&&soundOn)TownSound.wind(n);n.windTotal=n.wind=t;n.atk++;n.act='wait';
@@ -74,7 +76,8 @@ function beginAttack(n,c){
 function tickHazards(t,c){
  for(let i=hazards.length-1;i>=0;i--){
   const h=hazards[i],k=h.n.kind;
-  if(h.dead||h.n.dragon&&h.n.dead||h.n.dead&&!h.boss&&(h.kind==='bite'||h.left>h.life*.65)||h.n.frozen>.48&&h.kind==='bite'){
+  if(h.dead||h.n.dragon&&h.n.dead||h.n.dead&&!h.boss&&(h.kind==='bite'||h.left>h.life*.65)||h.n.frozen>.48&&h.kind==='bite'||
+     SchoolGuard.crossing(h.src||h.n,h,0,1,null,h.block)){
    hazards.splice(i,1);continue
   }
   h.left-=t;if(h.left>0)continue;
@@ -264,7 +267,7 @@ function creatureMotion(n,t,c){
 }
 function drawDanger(){
  for(const h of hazards){
-   if(h.left>h.life)continue;
+   if(h.dead||h.left>h.life)continue;
    const u=1-h.left/h.life;
    const y=h.y+.081,steps=h.boss?33:18;
    for(let i=0;i<steps;i++){

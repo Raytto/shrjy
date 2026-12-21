@@ -18,7 +18,7 @@
  }
  function picker(){
   const opt=(key,icon,label)=>'<button class="uiAlt" type="button" data-go="'+key+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h5m5 0h8M3 12h11m5 0h2M3 18h5m5 0h8"/><circle cx="10.5" cy="6" r="2"/><circle cx="16.5" cy="12" r="2"/><circle cx="10.5" cy="18" r="2"/></svg>'+label+'</button>';
-     const mode=(id,key,label,art)=>'<button id="'+id+'" class="modeEntry" type="button" data-go="'+key+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+art+'</svg><span>' +label+'<em>'+(id==='joinOnline'?'联机游玩，一起赛车、对战':id==='joinArena'?'战场单排（还没打磨）':'单机游玩，可开作弊，无限弹药，直接解锁巨龙')+'</em></span>'+(id==='joinArena'?'<small translate="no">Beta</small>':'')+'</button>';
+     const mode=(id,key,label,art)=>'<button id="'+id+'" class="modeEntry" type="button" data-go="'+key+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+art+'</svg><span>' +label+'<em>'+(id==='joinOnline'?'联机游玩，一起赛车、对战':id==='joinArena'?'战场单排（还没打磨）':'单机游玩，打卡专用，可开作弊，无限弹药，直接解锁巨龙')+'</em></span>'+(id==='joinArena'?'<small translate="no">Beta</small>':'')+'</button>';
      return '<div class="modeSelect"><header class="modeHeading"><span>守护软件园<small class="parkAddress" translate="no">tfgta.com</small></span><h2 id="pauseTitle">模式选择</h2></header><div class="modeList">'+
        mode('joinOnline','online','Online','<circle cx="9" cy="8" r="3.4"/><path d="M2.5 20v-1.4a6.5 5 0 0 1 13 0V20M15 5a3.2 3.2 0 0 1 0 6m2 3q5 1 4.5 6"/>')+
        mode('playNow','resume','单人爽打','<circle cx="12" cy="12" r="9"/><path d="m16 8-2.4 5.6L8 16l2.4-5.6Z"/>')+

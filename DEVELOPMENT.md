@@ -2,6 +2,12 @@
 
 **按功能改文件 · 按场景做回归 · 网站一个主脚本 · 离线一个 HTML**
 
+## 场景交互与人物移动
+
+PC 场景动作只在可操作时注册，按 **E、F、R、T、G** 连续分配。少一项就前移，不用 Shift 组合切换次选。键盘、点击、悬浮牌和价格用同一个目标。接入见 [SceneKeys](src/sceneKeys.js)、[按住与释放](src/input/scene-list.js) 和 [界面规范](UI-GUIDE.md)。测试覆盖物体变化、失焦、聊天、重复事件及手柄切换。
+
+基础步行每秒 1.8 米，跑步每秒 8.52 米。这个值已含相对旧版的 50% 提速。改动时按相同的平地时间复验距离，另核楼梯碰撞、手柄、触屏和联机远端步态，见[运动回归](tests/running-pace.test.mjs)。
+
 ## 3.4.0 城市生活与校区
 
 [本版玩法](docs/play.md) · [协作与测试](CONTRIBUTING.md) · [自建网站](docs/hosting.md) · [校园机位](tests/school-shots.md) · [羽毛球](tests/badminton.md) · [手机应用](src/online/phone-apps.js) · [互助下载](tests/peer-distribution.md)

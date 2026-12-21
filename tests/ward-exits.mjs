@@ -26,6 +26,33 @@ function sample(){
        const wide=!q.inside(x,v.y,z,3)&&RaceProtection.landing(x,z,v.y,2.94);
        row.push([x,round2(v.y),z,wide?1:0])
      }
+     // The original river kart club has an east-west pit, with water
+     // underneath. Test the actual apron, including parked karts.
+     if(id==='legou')for(let i=course.apron[0]+2;i<course.apron[2]-2;i+=1.32)for(const z of [340.7,343.3,345.5]){
+       const x=round2(i),v=RaceProtection.landing(x,z,course.level);
+       if(!v||abs(v.y-course.level)>.28||q.inside(x,v.y,z,.82))continue;
+       const wide=!q.inside(x,v.y,z,3)&&RaceProtection.landing(x,z,v.y,2.94);
+       row.push([x,round2(v.y),z,wide?1:0])
+     }
+     if(id==='legou'){
+       // At full occupancy several shoulder samples share the same car
+       // footprint. Add independent, dry spaces on both riverbanks.
+       const bays=[];
+       function take(x,z){
+         if(bays.some(([a,b])=>hypot(x-a,z-b)<5.4)||overWater(x,z))return;
+         const v=RaceProtection.landing(x,z,.55,2.94);
+         if(!v||v.y<-.08||v.y>1.15||q.inside(x,v.y,z,3.1))return;
+         if(cars.some(c=>!c.dead&&abs(c.y-v.y)<2&&hypot(x-c.x,z-c.z)<5.3))return;
+         row.push([x,round2(v.y),z,1]);bays.push([x,z])
+       }
+       for(const [a,b] of [[422,477],[315,225]]){
+         const initial=bays.length;
+         for(let z=a;z!==b&&bays.length-initial<16;z+=Math.sign(b-a)){
+           for(let i=0;i<12;i++)take(-231+7*i,z)
+         }
+       }
+       if(bays.length<12)throw Error('Missing independent Legou recovery bays '+bays.length)
+     }
      let last;
      for(const b of q.boxes){
        if(last&&hypot(b.x-last.x,b.z-last.z)<9)continue;

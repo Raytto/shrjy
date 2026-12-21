@@ -1,7 +1,46 @@
 // A local street run has the same device, purse and venues. Never put a
 // local identity into "me" or send single-player state to a street room.
 const soloProfiles=new WeakMap();
-let soloShown=null;
+let soloShown=null,localLook;
+function restoreSoloLook(){
+ if(localLook===undefined){
+   const row=window.parkOnline?.soloLook?.();
+   localLook=row&&WardrobeB.valid(row)?row:null
+ }
+ if(localLook)Object.assign(player,People.profile(localLook,2))
+}
+function editSoloLook(){
+ const owner=soloUser();
+ if(!owner?.hp||me||inArena||race||fitting)return;
+ const tr=localName,run=guard;
+ const original=WardrobeB.valid(player.character)?People.shape(player.character):WardrobeB.identity();
+ authPage('<span translate="no">'+tr('定制形象','Customize look')+'</span>',
+   '<div id="bMount"></div><button type="button" id="onGo" translate="no" class="onBtn primary">'+tr('换上这套','Wear this look')+'</button>');
+ $('bMount').parentElement.classList.add('bRoom');
+ const editor=mountCharacter($('bMount'),original,!!window.parkLanguage?.en);
+ const state=fitting={editor,solo:true};
+ const finish=save=>{
+   if(fitting!==state)return;
+   const row=save?editor.parts():null;
+   endFitting();
+   if(run!==guard||soloUser()!==owner||gate!=='auth')return;
+   let persisted=false;
+   if(save&&WardrobeB.valid(row)){
+     localLook=row.slice();restoreSoloLook();
+     persisted=window.parkOnline?.soloLook?.(localLook)===true
+   }
+   openMenu('main','solo-look');
+   if(save){
+     if(StreetStart.ready)display(.001);
+     const covered=guard.kit?.wear?.head&&People.shape(row).hat>=4;
+     const message=covered?tr('摘下头部装备即可显示动物头套','Remove your headgear to see the animal hood'):
+       persisted?tr('单人形象已保存在此设备','Solo look saved on this device'):tr('已换装，本页有效','Look applied for this tab');
+     tip(message)
+   }
+ };
+ $('onGo').onclick=()=>finish(true);
+ $('onBack').onclick=()=>finish(false)
+}
 function soloUser(){
  const g=guard;
  if(me||inArena||!g?.setting||g.awaitStart||g.ended||gate==='home')return null;
@@ -33,7 +72,7 @@ function localWallet(){
 function showSolo(u){
  if(u!==soloShown){
    soloWorkReset();soloShown=u;document.body.classList.toggle('soloStreet',!!u);
-   if(u){initLip();localShots=[]}
+   if(u){restoreSoloLook();initLip();localShots=[]}
    else if(!me)$('onMobile').hidden=true
  }
 }

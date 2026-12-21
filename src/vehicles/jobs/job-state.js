@@ -100,9 +100,17 @@
     stop();retired.length=shelters.length=0;refresh=0;badges.clear();history.length=0;serial=0;
     call.hidden=true
  }
- function key(shift=false){
-    if(gate||paused||!can()||guard.front>=0&&!shift)return false;
-    return action()
+ function key(){
+    return padActive&&action()
+ }
+ function jobLabel(role){
+    return trip&&trip.c===vehicle?trip.confirm>sim?'确认收车':'收车':role.call
+ }
+ function sceneKeys(add){
+    const role=can();if(!role)return;
+    // Keep exit available while picking up work. A change of driver,
+    // job or confirmation state invalidates an earlier keyboard prompt.
+    add('ride-job',65,action,trip?.c===vehicle?trip:vehicle,null,jobLabel(role))
  }
  function action(){
     const r=can();

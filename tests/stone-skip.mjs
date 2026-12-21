@@ -2,6 +2,7 @@
 // Only this throw-away page exposes the flight state for assertions.
 import {build,unpack,pack} from '../build.mjs';
 import {spawnSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {mkdirSync,mkdtempSync,readFileSync,writeFileSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
@@ -10,8 +11,8 @@ import assert from 'node:assert/strict';
 function stage(){
  const ok=(t,m)=>{if(!t)throw Error(m)};
  const state=()=>Angling.test().game;
- const input=(k,down,shiftKey=false)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code:k,shiftKey,bubbles:true,cancelable:true}));
- const tap=(k,shift=false)=>{input(k,true,shift);input(k,false,shift)};
+ const input=(k,down)=>window.dispatchEvent(new KeyboardEvent(down?'keydown':'keyup',{code:k,bubbles:true,cancelable:true}));
+ const tap=k=>{input(k,true);input(k,false)};
  const hit=(el)=>{
    const b=el.getBoundingClientRect(),n=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2);
    ok(b.left>=0&&b.right<=W+.2&&b.top>=0&&b.bottom<=H+.2&&b.height>=34&&el.contains(n),'hit '+el.id+' '+n?.id+' '+JSON.stringify(b));
@@ -26,8 +27,19 @@ function stage(){
  const results={sites:[],events:[],hands:[],audio:[]};
  const steps=(n,dt=1/60)=>{for(let i=0;i<n;i++)Angling.step(dt)};
  const draw=()=>display(.02);
+ function bankKey(id){
+   const letter=$(id).querySelector('kbd')?.textContent;
+   ok(/^[EFRTG]$/.test(letter),'bank shortcut '+id+' '+letter);
+   return 'Key'+letter
+ }
  const activate=()=>{
-   if(touch)$('shoreSkip').click();else tap('KeyE',true);
+   if(touch)$('shoreSkip').click();
+   else{
+     const skip=bankKey('shoreSkip'),fish=bankKey('shoreFish');
+     ok(skip!==fish&&(!$('shoreBoat')||new Set([fish,skip,bankKey('shoreBoat')]).size===3),'shared bank key');
+     results.events.push({fish,skip,ride:$('shoreBoat')&&bankKey('shoreBoat')});
+     tap(skip)
+   }
    ok(gate==='angling'&&state()&&$('stoneHud'),'stone game did not open '+JSON.stringify([gate,hudPause,paused,cursorPanel,armed,unlockedChoice,nearestStop()?.kind,player.x,player.z,player.y,guard.awaitStart]));
    hit($('stoneHold'));hit($('stoneBack'))
  };
@@ -60,7 +72,7 @@ function stage(){
    return {id,x:player.x,y:player.y,z:player.z,title:p.title,d:p.d}
  }
  function cast(){
-   if(touch)$('shoreFish').click();else tap('KeyE');
+   if(touch)$('shoreFish').click();else tap(bankKey('shoreFish'));
    ok(gate==='angling'&&$('fishHold')&&!state(),'normal fishing entrance');
    let held=false,prev=NaN;
    for(let i=0;i<1930&&$('fishActions').hidden;i++){
@@ -288,12 +300,18 @@ function stage(){
  }
  window.skipQA={visitUncle,profile,hail,comment,refreshBank,controller,listen,checkAudio,init,visit,each,preview,release,advance,contact,settle,retry,quit,cast,results}
 }
-const [exe='tools/film/previewHost.exe',w='1280',h='720',mode='full']=process.argv.slice(2);
+const args=process.argv.slice(2);
+const option=name=>args.find(k=>k.startsWith('--'+name+'='))?.slice(name.length+3);
+const frozen=option('html'),expected=option('sha256');
+const digest=html=>createHash('sha256').update(html).digest('hex');
+const stock=frozen?readFileSync(resolve(frozen),'utf8'):build(),hash=digest(stock);
+if(expected)assert.equal(hash,expected.toLowerCase(),'frozen game SHA256');
+const [exe='tools/film/previewHost.exe',w='1280',h='720',mode='full']=args.filter(k=>!k.startsWith('--'));
 const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'skip');mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'run-'));
 const end='\n})();</script>',expose='stones:Skipping,ghost(a)';
 const pad=readFileSync(new URL('./gamepad.js',import.meta.url),'utf8').split('function checkGamepad(')[0];
-let code=unpack(build());
+let code=unpack(stock);
 assert(code.includes(end)&&code.includes(expose));
 code=code.replace(expose,()=> 'test:()=>({game:game?.stone}),'+expose)
  .replace(end,()=>'\n'+pad+'\n('+stage.toString()+')();'+end);
@@ -315,6 +333,7 @@ const steps=[
  ...(mode==='probe'||mode==='full'?['skipQA.listen()',':until window.mixReady','skipQA.checkAudio()','skipQA.controller()']:[]),
  'JSON.stringify(skipQA.results)'
 ];
+writeFileSync(join(dir,'build.json'),JSON.stringify({originalHTML:hash,w,h,mode}));
 writeFileSync(join(dir,'game.html'),pack(code));writeFileSync(join(dir,'steps.txt'),steps.join('\n'));
 console.log(dir);
 const r=spawnSync(resolve(exe),['game.html','steps.txt',w,h,'profile'],
@@ -325,6 +344,7 @@ console.log(lines.map(x=>x.slice(0,254)).join('\n').slice(0,1850));
 const data=lines.find(s=>s.startsWith('"{'));
 let report;
 if(data){report=JSON.parse(JSON.parse(data));writeFileSync(join(dir,'report.json'),JSON.stringify(report,null,2))}
+if(frozen)assert.equal(digest(readFileSync(resolve(frozen))),hash,'source changed during run');
 assert.ifError(r.error);
 assert.equal(r.status,0);
 assert.ok(lines.some(x=>x==='Check [[],0]')&&!lines.some(x=>x.includes('ERROR'))&&report);

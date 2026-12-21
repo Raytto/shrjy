@@ -56,6 +56,7 @@ function hitRay(origin,v,limit,expand=0){
 function wound(n,amount,source='direct',crit=false,pt){
  if(n?.net)return;
  if(!n||n.dead||n.captured||n.ally||n.spawn>.24)return;
+ if(typeof SchoolGuard!=='undefined'&&SchoolGuard.target(n,pt))return;
  if(n.wild)return OrbWild.hurt(n,amount,source);
  const g=guard;
  if(n.kind==='king'){
@@ -142,7 +143,7 @@ function pulseGuard(){
  const R=8.2;g.pulse=7*g.coolFactor;g.safe=max(.89,g.safe);
  blastAt(p,26+g.level*4.6,R,0x70eaff,'pulse');
  for(const n of monsters){
-   if(n.dead||blip(n,c)>R+n.radius||n.kind==='king')continue;
+   if(n.dead||blip(n,c)>R+n.radius||n.kind==='king'||SchoolGuard.target(n))continue;
    const d=max(.1,blip(n,c));
    n.kx=(n.x-c.x)*14/d;n.kz=(n.z-c.z)*14/d;n.frozen=.93;n.wind=0;n.timer=1.12;
  }

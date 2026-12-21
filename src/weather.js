@@ -13,7 +13,37 @@ function setHour(hour=Math.random()*24,frozen=false){
  reflectDirty=shadowDirty=true
 }
 const daySeconds=360;
-function inGameTime(){if(Online.active)return Online.hour;return (skyTime.start+24+(skyTime.frozen?0:sim-skyTime.offset)*(24/daySeconds))%24}
+// Keep a single unwrapped local time for both the dial and calendar. A
+// subtraction of two fractional hours can otherwise miss an exact bell or
+// leave a cancelled event latched across midnight after using the phone.
+const dayTicks=daySeconds*1e6;
+function localDayTicks(){
+ const elapsed=skyTime.frozen?0:sim-skyTime.offset;
+ return Math.round((skyTime.start*(daySeconds/24)+elapsed)*1e6)
+}
+function inGameTime(){
+ if(Online.active)return Online.hour;
+ const t=localDayTicks()%dayTicks;
+ return (t<0?t+dayTicks:t)/(dayTicks/24)
+}
+// The phone only advances the local calendar. Never run a backlog of
+// physics, orders, cooldowns, deposits or messages while the player waits.
+const SoloClock=(()=>{
+ const available=()=>!Online.active&&!Online.arena&&!!Online.solo?.hp;
+ const minute=()=>Math.floor(inGameTime()*60+1e-9)%1440;
+ function advance(target){
+   if(!available()||!Number.isInteger(target)||target<0||target>=1440)return false;
+   const now=minute();
+   if(now===target)return true;
+   const tomorrow=target<now;
+   if(tomorrow)SchoolSafety.advanceDay();
+   setHour(target/60,skyTime.frozen);
+   SchoolSafety.tick();
+   if(typeof StreetStart!=='undefined'&&StreetStart.ready&&typeof display==='function')display(.001);
+   return true
+ }
+ return {available,minute,advance}
+})();
 // Hermite curves meet at the same speed. On the clock 05:00–21:00 is
 // daylight, with a long twilight at either end of the short dark arc.
 function solarHour(hour){
@@ -125,8 +155,8 @@ function daylight(){
  const q=round(night*24);
  if(s.night!==q){skylineDusk(night);s.night=q}
  paintLampAtlas(night);AvenueLights.tick(night);
- if(s.minute!==min(1439,floor(h*60+.00001))){
-    s.minute=min(1439,floor(h*60+.00001));
+ if(s.minute!==floor(h*60+1e-9)%1440){
+    s.minute=floor(h*60+1e-9)%1440;
     const part=skyPart(h),b=$('cityTime');
     b.textContent=(s.weather===1?'☂ ':s.weather===2?'❄ ':part===3?'☾ ':'☀ ')+minute(s.minute);b.className='sky'+part
  }

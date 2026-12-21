@@ -120,7 +120,7 @@ test('nearby invitations remain private, unique and bounded after resume and SQL
  const w=setup(t),a=await w.login(1),b=await w.login(2),cash=a.player.cash;
  const post=(peer,extra={})=>peer.write('life.inbox',{key:peer.state.key,i:13,minute:678,pin:1670,...extra});
  assert.deepEqual(a.state.post,[]);
- for(const bad of [{i:38},{i:-1},{i:.5},{i:'3'},{key:b.state.key},{minute:-1},{minute:1440},{pin:1e6},{pin:'text'}])post(a,bad);
+ for(const bad of [{i:39},{i:-1},{i:.5},{i:'3'},{key:b.state.key},{minute:-1},{minute:1440},{pin:1e6},{pin:'text'}])post(a,bad);
  a.presence(true);post(a);a.presence();
  assert.deepEqual(a.request('sync',{},'init').post,[]);
  post(a);post(a,{minute:10});post(a,{i:30,pin:null,minute:0});
@@ -813,12 +813,12 @@ test('loopback HTTP + WebSocket expose life in the production street module set 
 
 test('invitation read flags above the 31-bit mask survive a restart without changing old mail',async t=>{
  const w=setup(t),a=await w.login(1);
- a.request('read',{i:0});a.write('life.read',{i:32});
- for(const i of [31,32,36,37,38,37])a.write('life.inbox',{key:a.state.key,i,minute:675,pin:1900});
- assert.equal(a.request('sync',{},'init').post.length,4);
- assert.ok(!a.state.post[1].opened);
- for(const i of [31,36,37,31])a.request('read',{i});
+ a.request('read',{i:0});for(const i of [32,38])a.write('life.read',{i});
+ for(const i of [31,32,36,37,38,39,37,38])a.write('life.inbox',{key:a.state.key,i,minute:675,pin:1900});
+ assert.equal(a.request('sync',{},'init').post.length,5);
+ assert.ok(!a.state.post[1].opened&&!a.state.post[4].opened);
+ for(const i of [31,36,37,38,31,38])a.request('read',{i});
  assert.equal(a.state.read,1);w.restart();const b=await w.login(1);
- assert.deepEqual(b.state.post.map(d=>[d.i,!!d.opened]),[[31,true],[32,false],[36,true],[37,true]]);
+ assert.deepEqual(b.state.post.map(d=>[d.i,!!d.opened]),[[31,true],[32,false],[36,true],[37,true],[38,true]]);
  assert.equal(b.state.read,1)
 });

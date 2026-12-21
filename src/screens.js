@@ -3,6 +3,7 @@
 const quickStops=[[0,'软件园 D4'],[11,'皇庭国际'],[15,'环球中心'],[28,'西岭雪山'],[17,'天府一街'],[22,'马蹄莲桥']];
 const pauseIcons={
  travel:'<path d="M3 11 21 3l-8 18-2-8z"/>',
+ person:'<circle cx="12" cy="7.5" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2Z"/>',
  gamepad:'<path d="M7 6h10q3 0 4 4l1 6q0 5-4 2l-3-3H9l-3 3q-4 3-4-2l1-6q1-4 4-4Z"/><path d="M6 11h4M8 9v4m7-1h.3m2-2h.3"/>',
  controls:'<rect x="2" y="5" width="20" height="14" rx="3"/><path d="M6 9h.1m4 0h.1m4 0h.1m4 0h.1M6 12h.1m4 0h.1m4 0h.1m4 0h.1M8 15h8"/>',
  street:'<path d="M2 21h20M4 21V8l7-4v17m0-10 8-3v13M7.5 11v1m0 3v1m7.5-3v1m0 3v1"/>',
@@ -160,6 +161,7 @@ $('sheet').addEventListener('click',e=>{
  else if(action==='quit'&&Online.hosted&&!Online.active)Online.chooser();
  else if(action==='mode-pick'||action==='mode-confirm')Online.chooser(action==='mode-confirm');
  else if(action==='phone')Online.home();
+ else if(action==='solo-look')Online.editSoloLook();
  else if(action==='forget-login')Online.forgetLogin();
  else if(action==='disconnect'||Online.active&&['quit','restart'].includes(action))Online.logout();
  else if(action.startsWith('page-'))openMenu(action.slice(5),action==='page-main'?'page-'+pausePage:'');

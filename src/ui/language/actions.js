@@ -1,6 +1,7 @@
 // English UI · actions
 lex(`
 这里不能使用武器|Weapons cannot be used here
+神秘力量正在保护学生|A mysterious force is protecting the students
 比赛即将开始，已移到赛道外|Race starting soon. You’ve been moved off the track.
 已退赛，已移到赛道外|You’ve withdrawn from the race and been moved off the track.
 山路初行|On the mountain road
@@ -32,6 +33,29 @@ lex(`
 就在这儿下吧|Here is fine
 顺风车送达|Passenger dropped off
 已下车|Out of vehicle
+靠近后按提示上车|Approach and use the key shown to get in
+靠近点上车|Approach and tap Get in
+靠近车辆后按提示接管驾驶|Approach a vehicle and use the key shown to take the wheel
+靠近后按提示驾驶|Approach and use the key shown to drive
+自驾漫游 · W 加速 · X 视角 · 按提示下车|Free drive · W to accelerate · X to change view · Use the key shown to get out
+自驾漫游 · 按油门起步 · 自动挑战暂停|Free drive · Tap the gas to start · Automatic challenges paused
+跟车视角 · 按 X 进车内|Chase view · Press X for cabin view
+已进入车内 · 按 X 切到车外|Cabin view · Press X for chase view
+松开油门和刹车 · A / D 原地转向|Release the gas and brake · A / D to turn in place
+按提示下车|Use the key shown to get out
+按提示下车送达|Use the key shown to get out and drop off your passenger
+靠近行人后按提示打招呼|Approach someone and use the key shown to say hello
+按提示|Follow the prompt to
+再按提示|then follow the prompt to
+靠近后按提示|Approach and follow the prompt to
+走近后按提示|Approach and follow the prompt to
+取消接管|Cancel takeover
+查看活动|View event
+麻将|Mahjong
+插牌|Place sign
+踢罐子|Kick can
+踢足球|Kick ball
+打水漂|Skip stones
 点上车继续驾驶|Tap Get in to drive again
 可再次上车|You can get back in
 靠近车辆后点上车|Approach and tap Get in
@@ -323,6 +347,7 @@ lex(`
 再按|then press
 蜂蜜|Honey
 扫码成功|Unlocked
+扫码成功 · W / ↑ 加速骑行　按提示停车|Bike unlocked · W / ↑ to speed up · Use the key shown to park
 摇杆骑行|Stick to ride
 加速骑行|Pedal faster
 停车|Stop

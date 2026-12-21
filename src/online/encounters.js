@@ -75,13 +75,13 @@ const FieldNet=(()=>{
    }
    return nearest
  }
- function fire(k,p,target,rival){
+ function fire(k,p,target,rival,absorbed=false){
    if(Online.arena)return Arena.shot(k,p,target,rival);
    const seq=++serial;
-   const wildlife=typeof OrbWild!=='undefined'&&OrbWild.proposal?.(k,p,target,rival);
-   if(!send('shot',{gun:k,seq,rival,x:p.x,y:p.y,z:p.z,hit:target?.net?target.id:null,...wildlife}))return false;
+   const wildlife=absorbed?{absorbed:true}:typeof OrbWild!=='undefined'&&OrbWild.proposal?.(k,p,target,rival);
+   if(!send('shot',{gun:k,seq,rival:absorbed?null:rival,x:p.x,y:p.y,z:p.z,hit:!absorbed&&target?.net?target.id:null,...wildlife}))return false;
    queued.set(seq,k);localShot=seq;AutoEquip.shot(k,seq);
-   if(target?.net){guard.lastTarget=target;guard.tag=1.8;target.hurt=.12}
+   if(!absorbed&&target?.net){guard.lastTarget=target;guard.tag=1.8;target.hurt=.12}
    return true
  }
  function confirm(ack,refused=false){
@@ -405,7 +405,7 @@ const FieldNet=(()=>{
  function hud(g){
    if(Online.arena)return Arena.hud();
    const n=bag.kills||0,j=goal();
-   put('roundLabel','ONLINE   /   '+(Online.peers.size+1)+' 人在线');
+   put('roundLabel',gate==='auth'?'ONLINE':'ONLINE   /   '+(Online.peers.size+1)+' 人在线');
    put('killcount','× '+n);
    put('roundName',placeName(vehicle||player));
    StreetHud.task(j);

@@ -23,6 +23,7 @@ function grid(m){
  const course=RouteCup.courses.find(q=>q.id===m.track)||Regatta.get(m.track)||null;
  const circuit=Circuits.venues.find(q=>q.key===m.track)||null;
  if(!course&&!circuit&&m.track!=='global'){send('leave',{room:m.room});return}
+ if(typeof GameTips!=='undefined')GameTips.reset();
  const r=race={cup:true,online:true,course,circuit,row:{name:m.name},fee:m.fee,laps:m.laps,limit:m.limit,left:m.limit,solo:m.solo,
    riders:[],netId:m.room,netStart:performance.now()-m.elapsed,stations:m.stations,seq:0,revision:0,
    time:max(0,m.elapsed/1000),countdown:max(0,-m.elapsed/1000),started:m.elapsed>=0,finished:false,

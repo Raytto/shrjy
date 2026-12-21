@@ -26,6 +26,9 @@ function description(d){
 }
 const freeSlot=bag=>{const i=bag.slots.indexOf(null);return i<0?bag.slots.length:i};
 const fish={fish1:['泡泡鳐',0x43d7e7],fish2:['灯笼团子',0xffa64b]};
+// Distinguish a protected target from a stale ID without ever treating
+// it as an available capture. The client owns the single throttled hint.
+const protectedTarget=Symbol('school');
 export default function orbs(ctx,random=Math.random){
  const {modules,players,send,broadcast,clock}=ctx;
  const hidden=new Map(),casts=new WeakMap(),pickups=new WeakMap();
@@ -71,14 +74,17 @@ export default function orbs(ctx,random=Math.random){
  function person(p,m){
    const item=description(m.person);
    if(!item||!inRange(p,m,34)||hidden.has(item.key))return;
+   if(ctx.school?.hit(p,m))return protectedTarget;
    if(m.peer!=null){
      const u=players.get(m.peer);
      if(!u||p===u||u.transit||u.hp<=0||!inRange(p,u,34)||!inRange(u,m,4)||item.street||!item.echo)return;
+     if(ctx.school?.inside(u)||ctx.school?.hit(p,u))return protectedTarget;
      item.avatar=u.avatar;item.character=validCharacter(u.look)?u.look.slice():null;
      item.name=u.name.slice(0,12)
    }else if(!item.street){
      const row=modules.zone?.get(item.key.slice(6));
-     if(row&&(!inRange(p,{x:row[1],y:row[2],z:row[3]},36)||Math.hypot(m.x-row[1],m.z-row[3])>5))return
+     if(row&&(!inRange(p,{x:row[1],y:row[2],z:row[3]},36)||Math.hypot(m.x-row[1],m.z-row[3])>5))return;
+     if(row&&ctx.school?.hit(p,{x:row[1],y:row[2],z:row[3]}))return protectedTarget
    }
    return {item,chance:.81,take:()=>!hidden.has(item.key)}
  }
@@ -117,6 +123,8 @@ export default function orbs(ctx,random=Math.random){
      bag.slots[index]=null;commit(p);
      return reply('out',{index,item:{...item,allyId},dst:at})
    }
+   if(op==='capture'&&(ctx.school?.inside(p)||
+      m.type==='miss'&&[m.x,m.y,m.z].every(Number.isFinite)&&ctx.school?.hit(p,m)))return reply('school');
    if(!bag.count)return reply('empty');
    // The last empty ball gives up its own slot.
    if(bag.count>1&&!space(p.data.field))return reply('full');
@@ -126,9 +134,10 @@ export default function orbs(ctx,random=Math.random){
      target={chance:.81,take:()=>true,item:{group:'person',id:'coder',name:'程序员',echo:true,
        key:'crowd:nmetro',color:0x28bf98,street:false,look:[4,0,0,5,0xf5b57e,0x36263c,0x18253c,0,'',0]}}
    }else if(m.type==='person')target=person(p,m);
-   else if(m.type==='vehicle')target=modules.motor?.orbTarget?.(p,m,t);
-   else if(m.type==='wild'||m.type==='enemy')target=modules.field.orbTarget(p,m,t);
+   else if(m.type==='vehicle')target=modules.motor?.orbTarget?.(p,m,t,protectedTarget);
+   else if(m.type==='wild'||m.type==='enemy')target=modules.field.orbTarget(p,m,t,protectedTarget);
    else if(m.type!=='miss')return reply('miss');
+   if(target===protectedTarget)return reply('school');
    if(!target&&m.type!=='miss')return reply('miss');
    casts.set(p,t+480);
    if(!target||random()>=target.chance){

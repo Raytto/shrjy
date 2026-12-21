@@ -62,16 +62,16 @@ function clearSpot(x,z,rad=.65){
  }
  return [avenueX(z),clamp(z,north+5,coast-6)]
 }
-function rideKey(){
- if(typeof StreetPlay!=='undefined'&&StreetPlay.tap('f'))return;
+function rideKey(scene=false,target=null){
+ if(scene!==true&&typeof StreetPlay!=='undefined'&&StreetPlay.tap('f'))return;
  if(vehicle?.bumperRide)return BumperPark.leave();
- if(Online.active&&(ActivityNet.ride()||MotorNet.ride()))return;
+ if(Online.active&&((scene!==true&&ActivityNet.ride())||MotorNet.ride(target)))return;
  if(!guard)return;
  if(player.stool){standUp();return}
  if(Takeover.active())return Takeover.cancel(true);
  if(vehicle?.rig){if(!RigRide.exitKey(vehicle))returnRig();return}
- if(!vehicle){closestActors();if(!nearCar){openFleet();return}}
- board();
+ if(!vehicle&&!target){closestActors();if(!nearCar){openFleet();return}}
+ board(target);
  if(!Takeover.active())rideReady()
 }
 function rideReady(){
@@ -94,7 +94,7 @@ function returnRig(broken=false){
  if(c.wyrm){c.fireEnd=-1;c.airMix=0;toast(broken?'烬羽暂时离开 · 可重新召唤':parkedRigs.includes(c)?'已落地 · 靠近可再次骑乘':'天龙已收回 · 随时可以重新召唤');viewCamera(.04);syncUI();return}
  if(broken){if(c.rig&&!c.jinjiang&&typeof GarageWear!=='undefined')GarageWear.wreck(c);ring(V(c.x,c.y+1,c.z),5,0xfcb235,.46);sfx('impact');toast('载具损坏 · 已安全撤离')}
  else if(afloat)toast(parkedRigs.includes(c)?'已下水 · 游近可再登乘':c.park?'已下水 · 载具已收回':touchUI?'已下水 · 点调度可再呼叫':'已下水 · G 可再调度');
- else if(c.rig&&parkedRigs.includes(c)&&RigRide.read(c)?.resting)toast(touchUI?'已停在屋顶 · 靠近点登机':'已停在屋顶 · 靠近按 F 再登机');
+ else if(c.rig&&parkedRigs.includes(c)&&RigRide.read(c)?.resting)toast(touchUI?'已停在屋顶 · 靠近点登机':'已停在屋顶 · 靠近后按提示再登机');
  else toast('已返回地面');
  viewCamera(.04);syncUI()
 }
@@ -175,9 +175,11 @@ function fleetTick(t){
    if(i===2&&!c.wyrm&&c.shot<=0&&monsters.length){
     let n=closestEnemy(c,49);
     if(n){
-     c.shot=1.51;const point=enemyCenter(n);
-     trace(V(c.x,c.y+.2,c.z),point,0x72ebff,.22,.097);
-     wound(n,26+g.level*4,'rig',true);
+     c.shot=1.51;const point=enemyCenter(n),from=V(c.x,c.y+.2,c.z);
+     // The support turret aims itself. Never post a player warning for it.
+     const edge=SchoolGuard.intercept(from,point,n,null,false);
+     if(!edge||from.distanceTo(edge.p)>.001)trace(from,edge?.p||point,0x72ebff,.22,.097);
+     if(!edge)wound(n,26+g.level*4,'rig',true);
     }
    }
    if(boat&&!c.parkId&&c.jinjiang!=='kayak'&&abs(c.sp)>3&&rnd()<t*25){

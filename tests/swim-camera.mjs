@@ -223,7 +223,13 @@ function waterStage(){
        check(nearCar===boat&&player.swim,'boat not selected');
        break;
      case 'board':
-       if(touchUI)$('mobBoard').click();else tap('KeyF');
+       if(touchUI)$('mobBoard').click();
+       else{
+         closestActors();syncUI();display(1/30);
+         const letter=typeof SceneKeys==='undefined'?'F':SceneKeys.label('ride','F');
+         check(/^[EFRTG]$/.test(letter),'boarding key unavailable');
+         if(letter)tap('Key'+letter)
+       }
        tick(.28);
        check(vehicle?.jinjiang&&!player.swim&&player.depth==null,'boarding rejected');
        check($('camToggle').textContent.includes(window.parkLanguage.en?'Chase':'跟船'),'wrong chase label');

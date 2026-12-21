@@ -1,6 +1,7 @@
 // SHRJY_FIXTURE=tests/motor-map-play.mjs node tests/online-game.mjs custom [valet | range | pass]
 // Real WebView2, front door, room, guard, fare and wallet. The fixture
 // only supplies an owned vehicle, fuel, account balance and starting bay.
+import {rideSteps} from './side-parking-online.mjs';
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -44,13 +45,13 @@ export default async function({srv,work,auth,launch,wait,snap,until,at,click,key
    const tap='(()=>{const c=document.querySelector("#atlasCanvas"),r=c.getBoundingClientRect();for(const type of ["pointerdown","pointerup"])c.dispatchEvent(new PointerEvent(type,{pointerId:7,pointerType:"touch",isPrimary:true,button:0,bubbles:true,cancelable:true,clientX:r.left+r.width*.52,clientY:r.top+r.height*.51}));return true})()';
    try{
      const log=await launch(tag,[...auth(drive?2:3),...press('P'),shown('#onContent'),click('[data-app="garage"]'),
-       wait(160),mn('inspect',3),mn('order'),wait(700),...unlock,...press('F'),wait(690),dash,
+       wait(160),mn('inspect',3),mn('order'),wait(700),...unlock,...rideSteps(until,'驾驶'),wait(690),dash,
        ...(mountain?viaPhone:press('M')),shown('#atlasCanvas'),wait(290),at('#guideOpen:not([hidden]),#guideList:not([hidden])')+'?.click()||true',
        wait(220),destination,wait(1060),bubble,snap(tag+'-site'),ready,
        click('#mapPick'),tap,wait(1020),bubble,snap(tag+'-fare'),ready,
        '(()=>{const b=document.querySelector("#atlasFare");b.click();b.click();return true})()',
        until('!'+at('#atlasCanvas')),wait(390),...unlock,wait(780),dash,snap(tag+'-meet'),
-       ...(drive?[]:[until(dash+'.includes("坐车")'),...press('F'),wait(420)]),
+       ...(drive?[]:[until(dash+'.includes("坐车")'),...rideSteps(until,'坐车'),wait(420)]),
        shown('#mn-dash [data-mn="skip"]'),wait(1300),dash,snap(tag+'-route'),
        mn('skip'),wait(280),sheet,snap(tag+'-confirm'),mn('pay'),wait(890),dash,
        snap(tag+'-end'),...(drive?[wait(490),snap(tag+'-fold'),wait(750),snap(tag+'-away')]:[]),faults,...exit],1152,678);

@@ -2,6 +2,7 @@
 // Isolated WebView2 + loopback only. Park an unowned street car and fund
 // the fixture. Boarding, travel, fitting, sign-in and post-login garage
 // inspection use the normal game controls and room handlers.
+import {rideSteps} from './side-parking-online.mjs';
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -70,7 +71,7 @@ export default async function({srv,work,origin,auth,streetPhone,launch,wait,snap
  const plan=selector('valetPlan');
  const shots=['street','current','quote','approach','journey','shop','fitted','after-sign-in'];
  const handler='('+controls.toString().replace(/\r?\n/g,' ')+')('+touch+')';
- const drive=touch?tap('#mobBoard',920):[...press('F'),wait(920)];
+ const drive=touch?tap('#mobBoard',920):[...rideSteps(until,style===15?'骑车':'驾驶'),wait(920)];
  const close=touch?tap('#modeButton',480):[...press('H'),wait(470)];
  const logout=[...close,click('[data-go="disconnect"]'),until(at('#joinOnline')),wait(440)];
  try{
@@ -85,7 +86,7 @@ export default async function({srv,work,origin,auth,streetPhone,launch,wait,snap
      ...tap(bayButton('pick-4')),at('#bayMessage')+'.innerText',at('#bayTotal')+'.innerText',snap('order'),
      ...tap(bayButton('pay')),until(at('#bayMessage')+'.innerText.includes("已装临时车")'),
      at('#bayMessage')+'.innerText',at('#bayTotal')+'.innerText',snap('fitted'),...tap(bayButton('exit')),wait(530),
-     ...(touch?tap('#mobBoard',650):[...press('F'),wait(690)]),...logout,
+     ...(touch?tap('#mobBoard',650):[...rideSteps(until,'下车'),wait(690)]),...logout,
      click('#joinOnline'),until(at('#onGo')),click('#onGo'),...streetPhone(),wait(670),
      ...enable(),...phone(),...tap(selector('garage')),until(whole+'.includes("车库还没有车")'),
      whole,snap('after-sign-in'),'JSON.stringify(roadAudit.steps)',faults,click('#onHome'),...streetPhone(),...logout];

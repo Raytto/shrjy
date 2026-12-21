@@ -51,7 +51,8 @@ test('the three counters quote room fees, switch input prompts and never move th
  for(const q of courses){
    mock.player={...q.origin};labels.length=0;
    art.draw(courses,null);
-   assert.ok(labels.includes(q.name)&&labels.some(s=>s.includes('E 报名')));
+   assert.ok(labels.includes(q.name)&&labels.includes('走近后按提示报名'));
+   assert.ok(!labels.some(s=>s.includes('E 报名')));
    assert.ok(labels.some(s=>s.includes('20')&&s.includes('100')&&s.includes('¥120')));
    assert.ok(labels.some(s=>s.includes('¥500 / ¥300 / ¥100')));
    assert.deepEqual(spots.at(-1).slice(0,3),q.zones[0].slice(0,3));

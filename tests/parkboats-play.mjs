@@ -1,5 +1,7 @@
 // Disposable local two-player room. Only the starting locations are
-// seeded. Both players use ordinary F / W, actual WebSockets and WebView2.
+// seeded. Both players use the displayed boarding key and W, actual WebSockets and WebView2.
+import {promptSteps} from './motor-prompt.mjs';
+import {rideSteps} from './side-parking-online.mjs';
 import {inspectedRoom} from './homes-hosted.mjs';
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -39,14 +41,15 @@ export default async function({srv,work,auth,launch,wait,snap,until,key,faults,e
  const q='parkRoom.',probe=q+'read()',read=t=>q+'read("'+t+'")',up=k=>key(k).replace('keydown','keyup');
  const login=n=>[...auth(n).filter(s=>!s.startsWith(':grab ')),q+'start()',...(n===1?[wait(7250)]:[]),
    until(probe+'.peers>0&&'+probe+'.fleet===9'),read('ready'+n)];
- const seat=[key('F'),up('F')];
+ const seat=promptSteps(until,'#shoreBoat',waitFor=>rideSteps(waitFor,'上艇'));
+ const leave=rideSteps(until,'下船');
  const driver=[...login(1),...seat,wait(600),read('board1'),until(probe+'.crew===2'),wait(430),read('double'),
    key('W'),wait(2200),read('stroke'),snap('park-two'),up('W'),wait(400),read('glide'),
-   ...seat,wait(720),read('shore'),until(probe+'.crew===0'),read('empty'),faults,...exit];
+   ...leave,wait(720),read('shore'),until(probe+'.crew===0'),read('empty'),faults,...exit];
  const guest=[...login(2),until(probe+'.crew===1'),wait(250),read('before'),...seat,wait(620),read('board2'),
    until(probe+'.crew===2'),key('W'),wait(1830),read('passenger'),snap('park-guest'),up('W'),
    until(probe+'.seat===0'),read('helm'),key('W'),wait(1300),up('W'),read('go'),
-   ...seat,wait(550),read('left'),faults,...exit];
+   ...leave,wait(550),read('left'),faults,...exit];
  let rows=[];
  try{
    const pilot=launch('boat-pilot',driver,888,506);

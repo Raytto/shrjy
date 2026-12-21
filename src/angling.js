@@ -162,7 +162,7 @@ const Angling=(()=>{
   }
   install(a);
   g.mahjong--;g.planPick=0;g.placements++;beltPick(0,true);cool=.23;cityFeat('tableSet');syncUI();
-  sfx('chime');toast(touchUI?'麻将桌已摆好 · 靠近点入座或收回':'麻将桌已摆好 · 靠近按 E 入座或收回',2.85)
+  sfx('chime');toast(touchUI?'麻将桌已摆好 · 靠近点入座或收回':'麻将桌已摆好 · 靠近后按提示入座或收回',2.85)
  }
  function retrieve(p){
   const o=p.o,i=tables.indexOf(o);

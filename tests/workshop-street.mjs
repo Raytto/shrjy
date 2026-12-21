@@ -1,5 +1,6 @@
 // Windows WebView2 integration, local isolated account and WebSocket server.
 // SHRJY_FIXTURE=<absolute file path> node tests/online-game.mjs custom
+import {promptSteps} from './motor-prompt.mjs';
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {join} from 'node:path';
@@ -47,7 +48,7 @@ export default async function run({srv,work,launch,auth,streetPhone,at,click,key
   // enter from the road, exercising the independent on-site quotation.
   key('W'),wait(145),'document.body.dispatchEvent(new KeyboardEvent("keyup",{code:"KeyW",key:"w",bubbles:true}))',
   'document.body.dispatchEvent(new KeyboardEvent("keydown",{code:"Space",key:" ",bubbles:true}))',wait(720),
-  'document.body.dispatchEvent(new KeyboardEvent("keyup",{code:"Space",key:" ",bubbles:true}))',wait(540),snap('parking'),key('E'),wait(430),sheet,...hit(mn('bay')),has('#bayRoom'),...layout('drivein'),...leave,
+  'document.body.dispatchEvent(new KeyboardEvent("keyup",{code:"Space",key:" ",bubbles:true}))',wait(540),snap('parking'),...promptSteps(until,'#mn-dash [data-mn="visit"]'),wait(430),sheet,...hit(mn('bay')),has('#bayRoom'),...layout('drivein'),...leave,
   ...garage,sheet,snap('booked'),...hit('#onHang'),...street,...exit,wait(430),faults,
   click('#joinOnline'),has('#onGo'),click('#onGo'),...streetPhone(),wait(700),
   ...garage,...visit,...layout('restored'),...leave,...exit,wait(390),faults];

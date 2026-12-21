@@ -145,7 +145,7 @@ function checkCockpit({draw, expect, stand, tap}) {
       if (followBack) tap('KeyX');
       c=addCar(courtStart.x-1.2,courtStart.z,1.03,0xf7db31,style,false,false);
       stand(c.x+1.3,c.y,c.z,-HPI);
-      closestActors(); tap('KeyF');
+      closestActors();draw();tap('Key'+SceneKeys.label('ride','F'));
       expect(vehicle===c && modeCam===1, 'Board style '+style);
       c.door=0;
       for (let i=0; i<24; i++) viewCamera(1/30);
@@ -174,7 +174,7 @@ function checkCockpit({draw, expect, stand, tap}) {
       expect(modeCam===0 && !cab && vehicle===c, 'Cabin visible in chase mode');
       tap('KeyX'); frame();
       expect(modeCam===1 && cab && vehicle===c, 'Cabin missing after X');
-      tap('KeyF'); frame();
+      tap('Key'+SceneKeys.label('ride','F')); frame();
       expect(!vehicle && !cab && modeCam===0, 'Cabin still visible after exit');
       leave();
     }

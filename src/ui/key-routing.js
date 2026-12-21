@@ -108,7 +108,7 @@ function modeKey(e,k){
  const actions={
   F3:flipMeter,KeyR:()=>race?recoverRace():rescuePrompt()?VehicleAssist.recover():magKey(),KeyH:openMenu,KeyP:openMenu,KeyQ:pulseGuard,KeyF:()=>StreetKick.kick('foot')||rideKey(),KeyG:openFleet,KeyE:()=>streetKey(),KeyI:()=>openBag(),F2:toggleRampage,KeyU:()=>{if(!playing(guard))startRace();else toast('这波结束后即可竞速')},KeyY:()=>vehicle&&!vehicle.rig?greet():openFleet(),
   KeyT:()=>movePoint(1),KeyB:()=>movePoint(0),KeyN:()=>movePoint(2),KeyJ:acceptChallenge,
-  KeyV:()=>{if(typeof RideEvents==='undefined'||!RideEvents.key(e.shiftKey))toNextSite()},KeyZ:toggleFlight,KeyX:cycleCamera,KeyO:audioToggle,
+  KeyV:()=>{if(typeof RideEvents==='undefined'||!RideEvents.key())toNextSite()},KeyZ:toggleFlight,KeyX:cycleCamera,KeyO:audioToggle,
   Enter:advanceGuard,NumpadEnter:advanceGuard
  };
  if(!actions[k])return false;

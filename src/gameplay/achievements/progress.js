@@ -16,7 +16,7 @@
    if(!a||a.ord||!(n>a.value)||!Number.isFinite(n))return;
    a.value=min(a.maxVal,n);
    if(a.value<a.maxVal)return;
-   a.ord=++count;a.at=now;a.minute=floor(inGameTime()*60)%1440;
+   a.ord=++count;a.at=now;a.minute=floor(inGameTime()*60+1e-9)%1440;
    if(!pending.length)flashAt=now+.39;
    pending.push(a)
  }

@@ -61,8 +61,10 @@ own(key='KeyE'){tap(key);run(.29);return this.speakCheck()},
 look(mode){modeCam=mode;run(.21);return this.speakCheck()},
 
 `;
-const stage=readFileSync(new URL('./city-life-stage.js',import.meta.url),'utf8')
- .replace('return {read,groups,start,',()=> 'return {'+fixture+'read,groups,start,');
+const base=readFileSync(new URL('./city-life-stage.js',import.meta.url),'utf8');
+const anchor=/return \{(?=packUp,read,groups,)/g;
+assert.equal([...base.matchAll(anchor)].length,1,'expected exactly one streetLab export');
+const stage=base.replace(anchor,start=>start+fixture);
 const game=unpack(build());
 assert.ok(game.includes(end)&&game.includes('get streetOrder(){')&&stage.includes(fixture));
 const page=game.replace('get streetOrder(){',()=>`labOrder(kind){

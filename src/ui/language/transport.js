@@ -30,7 +30,7 @@ lex(`
 按 P 打开手机|Press P to open your phone
 按 ← 打开手机|Press ← to open your phone
 轻点顶部手机|Tap the phone at the top
-，在「蓉城跑腿」接单赚钱，或约朋友赛车、打麻将。击退异兽后靠近光柱拾取装备。|. Earn cash with deliveries, race friends or play mahjong. Approach glowing loot after defeating beasts.
+，在「找工作」里选「蓉城跑腿」接单赚钱，或约朋友赛车、打麻将。击退异兽后靠近光柱拾取装备。|. Open Jobs and choose Deliveries to earn cash, or invite friends to race or play mahjong. After a fight, walk up to the beams of light to collect gear.
 倒下后立即在最近医院恢复。枪保留，掉落四分之一现金及随机补给，15 分钟内所有人都能拾取。|Respawn instantly at the nearest hospital. Keep guns. A quarter of your cash and random supplies drop for anyone to claim for 15 min.
 拾取掉落现金|Recovered cash
 倒下掉落现金|Dropped cash
@@ -68,6 +68,7 @@ Esc 释放鼠标　H 菜单|Esc Cursor　H Menu
 乘客行程|Passenger trip
 导航改装店|Route to workshop
 导航洗车店|Route to car wash
+洗车|Wash car
 道路救援与服务点|Roadside services
 车辆养护与服务点|Maintenance
 临时车可以改装，不能存入车库，下线后可能丢失。|You can modify this temporary car. It cannot be stored and may disappear when you sign out.
@@ -274,6 +275,8 @@ B1 双向通行 · 靠右入库，可从另一侧驶出|B1 two-way traffic · Ke
 lex(`
 凌风 F1|Slipstream F1
 小旋风|Whirlwind
+乐狗卡丁车场|Legou Karting Circuit
+乐狗卡丁车|Legou Kart
 卡丁车|Kart
 云庭 S|Skyline S
 星幕|Starfall
@@ -301,7 +304,10 @@ lex(`
 抱死|Lock-up
 推头|Understeer
 烧胎|Wheelspin
-步行或驾车靠近起点，按 E 选择赛车|Approach the start on foot or by car. Press E to choose a ride.
+步行或驾车靠近起点，按提示选择赛车|Walk or drive up to the start, then follow the prompt to choose a car.
+在停车区按提示上车，选择报名两圈赛|Follow the prompt to get in at the parking area, then enter the two-lap race.
+赛车报名|Enter race
+快艇报名|Enter boat race
 上推摇杆滑跑|Stick up to taxi
 上推摇杆起飞|Stick up for takeoff
 出港|Depart
@@ -493,7 +499,9 @@ lex(`
 A / D 转向|A / D to steer
 W / S 前进倒航|W / S to go forward or reverse
 空格刹停|Space to stop
-F 下船|F to get off
+下船|Get off
+按提示下船|Use the key shown to get off
+靠近后按提示上艇|Approach and use the key shown to board
 摇杆前进或转向|Use the stick to move and steer
 点离开下船|Tap Leave to get off
 退回水面|Back to water
@@ -758,6 +766,7 @@ F 下船|F to get off
 白夜|White Night
 街头竞速|Street race
 开车进入发光起点|Drive into the glowing start
+开车进入发光起点，按提示参加五人赛|Drive into the glowing start and follow the prompt to join the five-driver race.
 参加五人赛|Join five racers
 山脚发车|Start at foothills
 连续弯道|Winding bends

@@ -73,7 +73,7 @@ const rail=props.filter(o=>!S.inside(o.x,o.z)).map(o=>o.k+'#'+o.uid).sort();
 assert.deepEqual(rail,['v-139.-1042#140518066','v-140.-1043#140523637']);
 assert(rail.every(k=>S.protectedTarget(k)));
 assert(props.length>=146);
-for(const [k,uid] of [['v-140.-1019',6304030],['v-142.-1042',6302167]]){
+for(const [k,uid] of [['v-140.-1019',6304030],['v-139.-1019',6301540],['v-142.-1042',6302167]]){
   const tree=CityProps.find(k,uid);
   assert(tree?.roadPiece==='tree'&&S.protectedTarget(tree),k+'#'+uid)
 }

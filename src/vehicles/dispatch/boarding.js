@@ -67,7 +67,7 @@
     if(s.auto)return !!c.motorId;
     s.auto=.001;s.tried=false;s.limit=clamp(s.agl*.23+16.5,14,118);s.cancel=!isDown('Space');s.raise=-1;
     toast(c.motorId?(padActive?'自动降落 · X 取消':touchUI?'自动降落 · ↑ 取消':'自动降落 · 空格取消'):
-      touchUI?'自动降落 · ↑ 取消 · 再点离开':'自动降落 · 空格取消 · 再按 F 离开',2);
+      touchUI?'自动降落 · ↑ 取消 · 再点离开':'自动降落 · 空格取消 · 再按离开键',2);
     return true
  }
  function nearby(c,prefer,wet){
