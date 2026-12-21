@@ -1,5 +1,5 @@
  // Electronic Science and Technology, west (Qingshuihe) and east
- // (Shahe). Sources, local coordinates and assumptions in tests/uestc.md.
+ // (Shahe). Local offsets use the city coordinate grid.
  const sitesHere=[],hiddenLots=new Set([
    'l65.-462.4n','l65.-463.04','l66.-464.0q','l66.-464.3w','l73.-473.5e','l77.-457.41',
    'l-441.-698','l-441.-697','l-440.-697','l-415.-738','l-411.-734','l-409.-734',

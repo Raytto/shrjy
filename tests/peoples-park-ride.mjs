@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {writeFileSync,mkdtempSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const touch=process.argv.includes('touch');
-const out=mkdtempSync(join(process.env.CWW_JOB_RUNTIME,'park-ride-'));
+const out=mkdtempSync(join(process.env.SHRJY_TEST_DIR,'park-ride-'));
 function test(touch){
  capturing=true;soundOn=false;
  const nav=CDPlaces.marks.find(p=>p.id===1670),lot=CDPlaces.frontages.get('a7213').lots[0];

@@ -5,7 +5,7 @@ import {readFileSync,writeFileSync,statSync} from 'node:fs';
 import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 
-const root=resolve(process.env.CWW_JOB_RUNTIME||tmpdir(),'avenue');
+const root=resolve(process.env.SHRJY_TEST_DIR||tmpdir(),'avenue');
 const load=name=>{
   assert.match(name,/^traffic-(north|south)-[a-zA-Z0-9]+$/);
   return JSON.parse(readFileSync(join(root,name,'evidence.json'),'utf8'))

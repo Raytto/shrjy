@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {mkdtempSync,writeFileSync,mkdirSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-const files=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'rubble');
+const files=join(process.env.SHRJY_TEST_DIR||tmpdir(),'rubble');
 mkdirSync(files,{recursive:true});
 const dir=mkdtempSync(join(files,'frames-'));
 console.log(dir);

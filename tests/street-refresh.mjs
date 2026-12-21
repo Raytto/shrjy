@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 
 const [host='tools/film/previewHost.exe',mode='full']=process.argv.slice(2);
 assert.ok(['quick','full','build'].includes(mode));
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'street-refresh');
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'street-refresh');
 mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,mode+'-'));
 console.log('Evidence',dir);

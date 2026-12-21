@@ -1,7 +1,7 @@
  // South Station and the infill between the existing avenue stops.
  // Local x is east, local z south. Reduced frontages leave room for
  // entrances, existing landmarks and the actual drivable ramps.
- // See tests/tianfu.md for data provenance, measured vs inferred heights.
+ // Heights are approximate. Preserve the clearance above ramps.
  function* tianfuSpine(){
    const blocks=[
      [50,'航天科技大厦',-826,-12389,88,51,-.01,170,-1,0,'航天科技大厦','从临街门廊抬头看，浅色竖框一直伸到玻璃塔冠。',[-217,130,110,0,0,83,54]],

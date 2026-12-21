@@ -1,4 +1,4 @@
-"""Refit only repeat-kit houses in the author-designated base-grid yards.
+"""Refit only repeat-kit houses in the base-grid courtyards.
 
 Unlike streamed footprints, each of these houses already has a persistent
 building ID and addressable walls and floor spaces. Fit its existing modules

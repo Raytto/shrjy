@@ -318,7 +318,7 @@ function outings(){
  return {init,survey,observe,drain,ink,stalk,stack,trees,kite,bike,tin,tail,controls,frame,done}
 }
 const [host='tools/film/previewHost.exe',selection='survey',w='1280',h='720']=process.argv.slice(2);
-const root=process.env.CWW_JOB_RUNTIME||tmpdir();mkdirSync(root,{recursive:true});
+const root=process.env.SHRJY_TEST_DIR||tmpdir();mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'street-play-')),end='\n})();</script>',source=unpack(build());
 const page=source
  .replace('return {orbDescribe,orbBody,orbVehicles,','return {_practice:Solo,orbDescribe,orbBody,orbVehicles,')

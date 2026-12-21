@@ -58,7 +58,7 @@ function inspect(){
  window.clarity={setup,mark,blast,move,menu,change,low:()=>{adjustBudget(0,'低画质测试',true);display(.016);return [canvas.width,canvas.height]},resume:()=>{resumeUnlocked();return true}}
 }
 const [, ,host,w='2560',h='1305',tag='current',dpr='0',replay]=process.argv;
-const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'clarity-'+tag+'-'));
+const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'clarity-'+tag+'-'));
 console.log('Clarity proof',root);
 const probe='budgetTick(raw,performance.now()-start);';
 const entry=unpack(build()).replace(probe,probe+'window.__record?.(raw,performance.now()-start);');

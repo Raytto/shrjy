@@ -8,7 +8,7 @@ import {strict as assert} from 'node:assert';
 import {tmpdir} from 'node:os';
 import {Script} from 'node:vm';
 
-const root=resolve(process.env.CWW_JOB_RUNTIME||tmpdir(),'roads');
+const root=resolve(process.env.SHRJY_TEST_DIR||tmpdir(),'roads');
 mkdirSync(root,{recursive:true});
 const work=mkdtempSync(join(root,'ride-'));
 const read=file=>readFileSync(new URL(file,import.meta.url),'utf8');

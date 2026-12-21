@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import parcels from '../hosting/online/rubble-avenue.mjs';
 const keys=Object.keys(parcels);
 assert(keys.includes('a2101')&&keys.includes('a3304')&&keys.includes('a3501')&&keys.includes('a4301')&&keys.includes('a4901'));
-const files=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'rubble');
+const files=join(process.env.SHRJY_TEST_DIR||tmpdir(),'rubble');
 mkdirSync(files,{recursive:true});
 const dir=mkdtempSync(join(files,'avenue-damage-'));
 console.log(dir);

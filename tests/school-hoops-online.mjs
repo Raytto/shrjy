@@ -9,11 +9,11 @@ import {inspectedRoom} from './homes-hosted.mjs';
 import {installHoops} from './school-hoops-live.mjs';
 
 if(resolve(process.argv[1])===fileURLToPath(import.meta.url)){
-  const rt=process.env.CWW_JOB_RUNTIME,html=process.argv.find(s=>s.startsWith('--html='))?.slice(7);
+  const rt=process.env.SHRJY_TEST_DIR,html=process.argv.find(s=>s.startsWith('--html='))?.slice(7);
   if(rt){
     process.env.SHRJY_QA_HOST??=join(rt,'host','qaHost.exe');
-    process.env.CWW_JOB_RUNTIME=join(rt,'qa-street','hoops');
-    mkdirSync(process.env.CWW_JOB_RUNTIME,{recursive:true})
+    process.env.SHRJY_TEST_DIR=join(rt,'qa-street','hoops');
+    mkdirSync(process.env.SHRJY_TEST_DIR,{recursive:true})
   }
   if(html)process.env.SHRJY_INSPECT_BUILD=resolve(html);
   await inspectedRoom(import.meta.url,installHoops)

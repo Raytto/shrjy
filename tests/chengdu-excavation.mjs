@@ -6,7 +6,7 @@ import {mkdirSync,mkdtempSync,writeFileSync,statSync} from 'node:fs';
 import {resolve,join} from 'node:path';
 import {tmpdir} from 'node:os';
 import assert from 'node:assert/strict';
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'city-earth');
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'city-earth');
 mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'render-'));
 console.log('CITY CHECK',dir);
@@ -77,7 +77,7 @@ for(let i=0;i<5;i++){
   for(let j=1;j<=3;j++)steps.push('cityExcavation.state('+j+')',':grab '+i+'-'+j+'.png');
 }
 writeFileSync(join(dir,'steps.txt'),steps.join('\n'));
-const host=resolve(process.argv[2]||join(process.env.CWW_JOB_RUNTIME,'host','previewHost.exe'));
+const host=resolve(process.argv[2]||join(process.env.SHRJY_TEST_DIR,'host','previewHost.exe'));
 const r=spawnSync(host,['city.html','steps.txt','1180','664','profile'],{cwd:dir,windowsHide:true,timeout:165000,encoding:'utf8'});
 const log=(r.stdout||'')+(r.stderr||'');
 writeFileSync(join(dir,'result.log'),log);

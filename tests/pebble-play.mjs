@@ -174,7 +174,7 @@ function exercise(){
  }]))
 }
 const [exe='tools/film/previewHost.exe',w='1056',h='600',mode='desktop']=process.argv.slice(2);
-const base=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'pebble');
+const base=join(process.env.SHRJY_TEST_DIR||tmpdir(),'pebble');
 mkdirSync(base,{recursive:true});
 const dir=mkdtempSync(join(base,'play-'));
 const expose='return {open,active,leave,reset,step,key,pad,paint,eye:',end='\n})();</script>';

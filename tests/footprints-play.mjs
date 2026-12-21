@@ -385,7 +385,7 @@ scenarios.prior=scenarios.supplement;
 scenarios.beforeCbmf=scenarios.cbmf;
 const mode=process.argv[2]||'shots';
 const w=process.argv[3]||'1600',h=process.argv[4]||'900';
-const root=process.env.CWW_JOB_RUNTIME||tmpdir();
+const root=process.env.SHRJY_TEST_DIR||tmpdir();
 const host=resolve(process.env.SHRJY_ROAD_HOST||join(root,'host','previewHost.exe'));
 const output=join(root,'footprints');
 mkdirSync(output,{recursive:true});

@@ -1,6 +1,6 @@
 // In-game respawn entrances, set back from roads around each mapped campus.
 // Not for real-world wayfinding or medical use. Base centres (2026-12-17)
-// © OpenStreetMap contributors under ODbL 1.0. See tests/hospitals.md.
+// © OpenStreetMap contributors under ODbL 1.0. See tools/chengdu/README.md.
 // https://www.openstreetmap.org/copyright
 export default [
  {id:1,gap:7.2,name:'成都高新好医生第一医院',x:1322.13,y:.08,z:-2338.19,a:3.0067},
@@ -14,7 +14,7 @@ export default [
  {id:9,gap:16.25,name:'成都市第六人民医院·金牛院区',x:-1647.33,y:.08,z:-21006.77,a:1.5791},
  {id:10,gap:16.25,name:'成都市龙泉驿区第一人民医院',x:18294.64,y:.08,z:-4302.33,a:1.0896},
  // South extension, 2026-12-18. Keep these aligned with street-side
- // approach lanes in-game. Campus outlines and sources in expansion-services.md.
+ // approach lanes in-game. Campus entrances use playable curb offsets.
  {id:11,gap:12,name:'四川天府新区人民医院',x:-1764.01,y:.08,z:3519.01,a:2.15986},
  {id:12,gap:15,name:'四川大学华西天府医院',x:-357.15,y:.08,z:16414.89,a:1.56849},
  {id:13,gap:15,name:'四川省中西医结合医院·高新院区',x:2624.44,y:.08,z:4077.17,a:.0036},

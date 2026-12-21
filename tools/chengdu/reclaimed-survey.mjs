@@ -1,4 +1,4 @@
-// Extra inputs for the three recovered parcels. See tests/reclaimed.md.
+// Extra inputs for the three recovered parcels. See tools/chengdu/footprints.md.
 import {join} from 'node:path';
 import {writeFileSync} from 'node:fs';
 import {tiles,survey} from './footprints_extract.mjs';

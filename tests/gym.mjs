@@ -192,7 +192,7 @@ function testGym(){
  window.gymQA={prepare,exitAtlas,atlas,arrive,walk,start,finish,collapse}
 }
 
-const root=process.env.CWW_JOB_RUNTIME||tmpdir(),base=join(root,'gym');
+const root=process.env.SHRJY_TEST_DIR||tmpdir(),base=join(root,'gym');
 const host=resolve(process.argv[2]&&!process.argv[2].startsWith('--')?process.argv[2]:join(root,'host','previewHost.exe'));
 mkdirSync(base,{recursive:true});
 const dir=mkdtempSync(join(base,'play-'));console.log(dir);

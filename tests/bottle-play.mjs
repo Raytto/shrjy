@@ -614,7 +614,7 @@ function stage(){
  }
  window.bp={init,visit,take,drink,step,hold,release,check,back,snap,retry,empty,gamepad,leavePad,vending,spare,recycling,everyTable,audio,audioCheck,walk,scout,crowd:checkSpeaker,show,roadside,looseView,inherit,stress,mixer,profile,target,rim,arrival,fan,retryFan,dismiss,curbs,forwardThrow}
 }
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'bottle');
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'bottle');
 mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'play-'));
 const args=process.argv.slice(2);

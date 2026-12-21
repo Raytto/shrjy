@@ -9,7 +9,7 @@ import {build,pack,unpack} from '../build.mjs';
 import RaceWard from '../hosting/online/race-ward.mjs';
 import tracks from '../hosting/online/race-tracks.mjs';
 
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'ward-exits-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'ward-exits-'));
 function sample(){
  capturing=true;soundOn=false;
  window.verifyBanks=()=>{

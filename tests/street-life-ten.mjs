@@ -364,7 +364,7 @@ const suite={
 };
 const [host='tools/film/previewHost.exe',mode='office']=process.argv.slice(2),names=suite[mode];
 assert(names,'Unknown mode');
-const dest=process.env.CWW_JOB_RUNTIME||tmpdir();
+const dest=process.env.SHRJY_TEST_DIR||tmpdir();
 mkdirSync(dest,{recursive:true});
 const dir=mkdtempSync(join(dest,'life-'+mode+'-'));
 const code=unpack(build()),end='\n})();</script>';

@@ -11,7 +11,7 @@ export default async function({srv,origin,work,auth,streetPhone,launch,wait,snap
  const {ctx}=srv.r,{field}=ctx.modules,{join:enter,tick,handle}=field,{stageDrops}=ctx;
  const mode=process.argv[3]||'desk',touch=mode==='touch',mobile=touch||mode==='small';
  const pad=mode==='pad',current=mode==='current',nine=mode==='nine',loaded=current||nine||mode==='loaded',states=[];
- // The supplied screenshot shows the west end of Jiangtan's sand courts,
+ // Start at the west end of Jiangtan's sand courts,
  // two empty guns on keys 3/4 and an active laser with 11 shots on key 9.
  const [x,y,z,yaw]=loaded?[516,0,-1419,-Math.PI/2]:[-661.8,-8.2,-3320,0];
  const stand=(p,d)=>ctx.teleport(p,drop.x-d*Math.sin(yaw),y,drop.z+d*Math.cos(yaw),yaw);

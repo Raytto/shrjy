@@ -297,7 +297,7 @@ function probe(addresses,stops){
  }
  window.legacyProbe={ready,ward,old,sections,shops,photo,drive,end}
 }
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'legacy');
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'legacy');
 mkdirSync(root,{recursive:true});
 const folder=mkdtempSync(join(root,'ward-'));
 console.log(folder);

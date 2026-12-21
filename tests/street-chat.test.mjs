@@ -38,7 +38,7 @@ class Client extends EventEmitter{
 }
 function setup(t,{arena=false,modules={}}={}){
  let now=1800000000000;
- const clock=()=>now,dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'street-chat-'));
+ const clock=()=>now,dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'street-chat-'));
  const accounts=openAccounts(dir,{async send(){},async verify(_,code){return code==='136219'}},clock);
  const r=room(accounts,modules,{clock,arena});
  t.after(()=>{try{r.close()}finally{rmSync(dir,{recursive:true,force:true,maxRetries:3})}});

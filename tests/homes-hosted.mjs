@@ -9,7 +9,7 @@ import assert from 'node:assert/strict';
 export async function inspectedRoom(url,inspect,instrument=x=>x){
   const harness=fileURLToPath(url);
   if(resolve(process.argv[1])!==harness)return;
-  const temp=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'residence-net-')),web=join(temp,'web');
+  const temp=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'residence-net-')),web=join(temp,'web');
   mkdirSync(web);
   const original=process.env.SHRJY_INSPECT_BUILD;
   const body=instrument(unpack(original?readFileSync(original,'utf8'):build()));

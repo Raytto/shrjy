@@ -314,7 +314,7 @@ for(const key of filter.split(',')){
  }
 }
 steps.push('follow.finish()');
-const root=process.env.CWW_JOB_RUNTIME||tmpdir();mkdirSync(root,{recursive:true});
+const root=process.env.SHRJY_TEST_DIR||tmpdir();mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'follow-'+mode+'-')),end='\n})();</script>',code=unpack(build());
 assert(code.includes(end));
 writeFileSync(join(dir,'game.html'),pack(code.replace(end,()=>'\nwindow.startFollowups='+followups.toString()+';'+end)));

@@ -9,7 +9,7 @@ import {build,pack,unpack} from '../build.mjs';
 import {tmpdir} from 'node:os';
 import {Script} from 'node:vm';
 import {rideSteps} from './side-parking-online.mjs';
-const runtime=resolve(process.env.CWW_JOB_RUNTIME||tmpdir());
+const runtime=resolve(process.env.SHRJY_TEST_DIR||tmpdir());
 const kinds=['kayak','speed','yacht'];
 function waterTest(){
  capturing=true;soundOn=false;

@@ -11,7 +11,7 @@ import sites from '../hosting/online/motor-stops.mjs';
 import {byStyle,skipFee,fare} from '../hosting/online/motor-market.mjs';
 import {partsFor} from '../hosting/online/motor-tuning.mjs';
 import {approach,bay} from '../hosting/online/workshop-bays.mjs';
-const rt=process.env.CWW_JOB_RUNTIME,review=process.argv.indexOf('--review');
+const rt=process.env.SHRJY_TEST_DIR,review=process.argv.indexOf('--review');
 const folder=review<0?'':process.argv[review+1];
 if(review>=0)assert.match(folder,/^solo-car-[A-Za-z0-9]{6}$/);
 const out=folder?join(rt,folder):mkdtempSync(join(rt,'solo-car-'));

@@ -50,7 +50,7 @@ function probe(){
     e.click();return true
  };
 }
-const out=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'solo-tread-'));
+const out=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'solo-tread-'));
 const raw=unpack(build()).replace(/\n\}\)\(\);<\/script>/,m=>'\n('+probe+')();'+m);
 const html=join(out,'shop.html'),script=join(out,'actions.txt');
 const width=Number(process.argv[3])||852,height=Number(process.argv[4])||393,en=process.argv[5]==='en';

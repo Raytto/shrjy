@@ -59,7 +59,7 @@ if(values.preflight){
  console.log('Clock fixture syntax only',mode,calls.length,'commands',photos.length,'planned photos',sha256||'no game loaded');
  process.exit(0)
 }
-assert(input&&positionals.length===1&&process.env.CWW_JOB_RUNTIME,'Need previewHost.exe, --html, --sha256 and CWW_JOB_RUNTIME');
+assert(input&&positionals.length===1&&process.env.SHRJY_TEST_DIR,'Need previewHost.exe, --html, --sha256 and SHRJY_TEST_DIR');
 const page=unpack(input.toString('utf8')),end='\n})();</script>',work='function soloWork(id){';
 const version=page.match(/id="gameVersion"[^>]*>V(\d+\.\d+\.\d+)</)?.[1];
 assert(version&&page.includes('soloClockHour')&&page.includes('const SoloClock='),'Expected phone clock in frozen game');
@@ -67,7 +67,7 @@ assert.equal(page.split(end).length,2,'Expected one game closure');
 assert.equal(page.split(work).length,2,'Expected one solo work closure');
 // This read-only getter makes the job timestamps observable without changing game actions.
 const fixture=page.replace(work,()=> 'window.clockShift=()=>workShift;\n'+work).replace(end,()=>bridge+end);
-const base=join(process.env.CWW_JOB_RUNTIME,'solo-clock-play');
+const base=join(process.env.SHRJY_TEST_DIR,'solo-clock-play');
 mkdirSync(base,{recursive:true});
 const dir=mkdtempSync(join(base,mode+'-')),save=(name,data)=>writeFileSync(join(dir,name),data);
 console.log('Clock',version,mode,sha256,dir);

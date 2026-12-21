@@ -8,7 +8,7 @@ import {performance} from 'node:perf_hooks';
 import boards from '../hosting/online/boards.mjs';
 import {openAccounts} from '../hosting/online/accounts.mjs';
 
-const root=realpathSync(process.env.CWW_JOB_RUNTIME||tmpdir());
+const root=realpathSync(process.env.SHRJY_TEST_DIR||tmpdir());
 const alphabet=n=>n.toString(16).replace(/./g,c=>String.fromCharCode(97+parseInt(c,16)));
 const ms=n=>Math.round(n*1000)/1000;
 function bench(width){

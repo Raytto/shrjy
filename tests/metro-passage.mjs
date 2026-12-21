@@ -7,7 +7,7 @@ import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
 import {writeFileSync,mkdtempSync,mkdirSync} from 'node:fs';
 import assert from 'node:assert/strict';
-const rt=process.env.CWW_JOB_RUNTIME,folder=join(rt,'avenue');
+const rt=process.env.SHRJY_TEST_DIR,folder=join(rt,'avenue');
 mkdirSync(folder,{recursive:true});
 const out=mkdtempSync(join(folder,'passage-')),w=Number(process.argv[2]||867),h=Number(process.argv[3]||585);
 function probe(){

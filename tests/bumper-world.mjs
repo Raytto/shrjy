@@ -83,7 +83,7 @@ function exercise(){
    }catch(e){return {q,error:e.message,at:e.stack?.slice(0,310)}}
  }
 }
-const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'bumper-world-'));
+const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'bumper-world-'));
 const html=unpack(build())
  .replace('return {build,drawCar,near,join,','return {sample:()=>s,build,drawCar,near,join,')
  .replace(/(const SideParking=[\s\S]*?return \{)reset,tick,draw\}/,'$1sample:layout,reset,tick,draw}')

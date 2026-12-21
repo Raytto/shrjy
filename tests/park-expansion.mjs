@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 const nHost=process.argv.indexOf('--host');
 const host=process.argv[nHost>0?nHost+1:2];
 assert.ok(host,'node tests/park-expansion.mjs --host path/to/previewHost.exe');
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'park-expansion-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'park-expansion-'));
 console.log(dir);
 function exercise(){
  capturing=true;soundOn=false;

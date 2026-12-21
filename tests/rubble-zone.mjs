@@ -15,7 +15,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import assert from 'node:assert/strict';
 const {WebSocketServer}=createRequire(new URL('../hosting/online/package.json',import.meta.url))('ws');
-const files=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'rubble');
+const files=join(process.env.SHRJY_TEST_DIR||tmpdir(),'rubble');
 mkdirSync(files,{recursive:true});
 const dir=mkdtempSync(join(files,'zone-'));
 console.log(dir);

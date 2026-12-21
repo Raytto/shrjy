@@ -25,7 +25,7 @@ const source=readFileSync(new URL('../src/online/activity-nodes.js',import.meta.
 const load=new Function('Online','RaceWard','racePace','send',
   'const {round,max,min,floor,hypot,abs}=Math,gate="",window={},raceChime=()=>{};let sim=0;\n'
   +source+'\nreturn {...HeatNodes,setClock(ms){sim=ms/1000}};');
-const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'longquan-wal-'));
+const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'longquan-wal-'));
 const code=String(randomInt(100000,1000000));
 const sms={async send(){},async verify(_,digit){return digit===code}};
 const origin='https://street.invalid',phone='13900000001';

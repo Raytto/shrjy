@@ -15,7 +15,7 @@ const {positionals,values}=parseArgs({allowPositionals:true,options:{
 }});
 const frozen=values.html!==undefined;
 assert.equal(frozen,values.sha256!==undefined,'Use --html and --sha256 together');
-const root=process.env.CWW_JOB_RUNTIME||tmpdir(),base=join(root,'legou-laps');
+const root=process.env.SHRJY_TEST_DIR||tmpdir(),base=join(root,'legou-laps');
 const host=resolve(positionals[0]||process.env.SHRJY_HOST||join(root,'host','previewHost.exe'));
 const program=[[23,0],[32,2],[33,1]].filter(([id])=>values.style===undefined||values.style===String(id));
 assert(program.length,'Expected --style=23, --style=32 or --style=33');

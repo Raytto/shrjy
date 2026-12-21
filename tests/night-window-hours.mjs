@@ -133,7 +133,7 @@ function testHours(){
   window.windowHours={cameraAt,delta,census,sweep}
 }
 
-const root=process.env.CWW_JOB_RUNTIME||tmpdir();
+const root=process.env.SHRJY_TEST_DIR||tmpdir();
 const host=resolve(process.argv[2]||join(root,'host','sizerHost.exe'));
 const home=join(root,'night-hours');mkdirSync(home,{recursive:true});
 const dir=mkdtempSync(join(home,'qa-'));

@@ -1,5 +1,5 @@
 // Tianfu Software Park west courts and D towers. Local north is -Z.
-// The survey sketch is only a coordinate reference. All art and materials below are generated.
+// The grid fixes coordinates. Geometry and materials are generated here.
 const tfCampus=(()=>{
  const taupe=0xb5aaa3,pearl=0xf3f2ea,zinc=0x89929a,blue=0x244154,slate=0x4b535b,charcoal=0x313b45,grass=0x639043;
  const da=.03085,center=z=>-12.94+.03086*z;

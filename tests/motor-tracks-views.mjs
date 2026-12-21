@@ -6,7 +6,7 @@ import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import assert from 'node:assert/strict';
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'motor-tracks-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'motor-tracks-'));
 const file=join(dir,'game.html'),steps=join(dir,'commands.txt');
 function study(){
  capturing=true;soundOn=false;

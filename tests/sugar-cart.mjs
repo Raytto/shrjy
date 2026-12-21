@@ -8,7 +8,7 @@ import {tmpdir} from 'node:os';
 import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 const low=process.argv.includes('--low');
-const host=resolve(process.argv[2]),root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'street');
+const host=resolve(process.argv[2]),root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'street');
 mkdirSync(root,{recursive:true});
 const folder=mkdtempSync(join(root,'sugar-cart-'));
 const file=process.argv.find(a=>a.startsWith('--html='))?.slice(7);

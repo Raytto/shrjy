@@ -248,7 +248,7 @@ function stage(){
 
 const [exe='tools/film/previewHost.exe',mode='touch',ids='23',w='932',h='430',file='current',save='key']=process.argv.slice(2);
 const styles=ids==='all'?Array.from({length:34},(_,k)=>k):ids.split(',').map(Number);
-const dirRoot=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'cockpit-direction');
+const dirRoot=join(process.env.SHRJY_TEST_DIR||tmpdir(),'cockpit-direction');
 mkdirSync(dirRoot,{recursive:true});
 const dir=mkdtempSync(join(dirRoot,'drive-'));
 const stock=file==='current'?build():readFileSync(resolve(file),'utf8');

@@ -31,7 +31,7 @@ test('Rongguang: doubled range with unchanged identifiers, tank and affordabilit
 });
 
 test('Rongguang: full car moves, fifth seat denied, wear and refuel persist across restarts',async t=>{
-  const dir=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'rongguang');mkdirSync(dir,{recursive:true});
+  const dir=join(process.env.SHRJY_TEST_DIR||tmpdir(),'rongguang');mkdirSync(dir,{recursive:true});
   const db=mkdtempSync(join(dir,'local-room-'));
   let time=1800000000000,world,accounts;
   function restart(){

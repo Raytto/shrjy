@@ -197,7 +197,7 @@ function fixture(){
     }finally{director=null}
   }
 }
-const temp=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'services-'));
+const temp=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'services-'));
 const source=unpack(build())
  .replace('return {stops,nearest,build,live,walkIn,','return {bindings,stops,nearest,build,live,walkIn,')
  .replace('\n})();</script>',()=>'\n('+fixture+')();\n})();</script>');

@@ -58,7 +58,7 @@ function setup(){
  }
 }
 const views=[['park',-236,401,14,0],['north',510,-15675,10.6,0],['elevated',4032,-5054,15.38,0],['curb',-455,-1073,8.6,0],['camera',-64,-451,12.1,3]];
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'shadow-local-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'shadow-local-'));
 const script=unpack(build()),at=script.lastIndexOf('})();</script>');
 assert.ok(at>0);writeFileSync(join(dir,'test.html'),pack(script.slice(0,at)+'('+setup+')();\n'+script.slice(at)));
 writeFileSync(join(dir,'steps.txt'),['beginShadow()',...views.map(x=>'scanShadow('+JSON.stringify(x).slice(1,-1)+')')].join('\n'));

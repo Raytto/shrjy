@@ -9,7 +9,7 @@ import {resolve,join} from 'node:path';
 import {Script} from 'node:vm';
 import {tmpdir} from 'node:os';
 import assert from 'node:assert/strict';
-const root=resolve(process.env.CWW_JOB_RUNTIME||tmpdir(),'avenue');
+const root=resolve(process.env.SHRJY_TEST_DIR||tmpdir(),'avenue');
 mkdirSync(root,{recursive:true});
 const [action='drive',param='0',...extra]=process.argv.slice(2);
 assert.ok(['map','refuges','road','aerial','yard','signals','garden','garden-before','perf','film','drive','check'].includes(action));
@@ -132,8 +132,8 @@ if(action==='drive'){
     sequence.push('tf.road('+[z,dir,mode,hr,pan,pitch]+')');grab(name)
   }
 }else if(action==='aerial'){
-  // WGS-projected flight comparisons, matched to the supplied northbound
-  // aerial sweep. These views are rendered live, not source video stills.
+  // Northbound camera positions in the projected city grid.
+  // Render each viewpoint in the running game.
   for(const [name,pose] of [
     ['08-12-xinglong',[-304,15750,121,-64,14900,12,65,15.5]],
     ['08-43-guangzhou',[-304,13911,122,-304,13081,82,62,15.9]],

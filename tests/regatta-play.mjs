@@ -141,7 +141,7 @@ const {values:{html:source,sha256:expected,mobile=false,check=false}}=parseArgs(
 const bytes=source===undefined?build():readFileSync(source);
 const sha256=createHash('sha256').update(bytes).digest('hex');
 if(expected!==undefined)assert.equal(sha256,expected.toLowerCase(),'Game HTML SHA-256 mismatch');
-const base=process.env.CWW_JOB_RUNTIME||tmpdir(),dir=mkdtempSync(join(base,'regatta-play-'));
+const base=process.env.SHRJY_TEST_DIR||tmpdir(),dir=mkdtempSync(join(base,'regatta-play-'));
 const page=join(dir,'stage.html'),actions=join(dir,'actions.txt');
 const prefix=readFileSync(new URL('./scenarios.js',import.meta.url),'utf8').split('/* @include scenarios/')[0].split('window.runRegression = (() => {')[1];
 const hook='\n(()=>{'+prefix+'\n'+[regattaSurvey,notes,helm,voyage].map(f=>f.toString()).join('\n')+'\nwindow.regattaPlay=voyage()})();';

@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import {officeStops} from '../hosting/online/life.mjs';
 import {build,pack,unpack} from '../build.mjs';
 
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'studio');
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'studio');
 mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'paths-'));
 const server=readFileSync(new URL('../hosting/online/life.mjs',import.meta.url),'utf8');

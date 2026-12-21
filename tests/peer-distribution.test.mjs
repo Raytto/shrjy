@@ -178,7 +178,7 @@ test('a package report cannot add failures and a success to one browser session'
  assert.equal(m.accept('sample',{build,counts:{fail:1}}),204)
 });
 test('loopback package upgrades require the allowed origin and stop during maintenance without occupying game slots',async t=>{
- const parent=realpathSync(process.env.CWW_JOB_RUNTIME||tmpdir());
+ const parent=realpathSync(process.env.SHRJY_TEST_DIR||tmpdir());
  const root=mkdtempSync(join(parent,'package-socket-'));
  const origin='http://127.0.0.1';
  let now=Date.now();
@@ -214,7 +214,7 @@ test('loopback package upgrades require the allowed origin and stop during maint
  await rejected(origin);
 });
 test('each release origin pairs only with its own Host, for both anonymous receipts and package upgrades',async t=>{
- const parent=realpathSync(process.env.CWW_JOB_RUNTIME||tmpdir());
+ const parent=realpathSync(process.env.SHRJY_TEST_DIR||tmpdir());
  const root=mkdtempSync(join(parent,'package-origin-'));
  const domains=['tfgta.com','shrjy.pangruitao.com'];
  const srv=createSite({root,origin:domains.map(d=>'https://'+d),sms:{},factories:{field},

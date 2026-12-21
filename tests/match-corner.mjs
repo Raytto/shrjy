@@ -82,7 +82,7 @@ function exercise(){
    return {visits,all,destroyed}
  });
 }
-const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'match-corner-'));
+const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'match-corner-'));
 const page=join(root,'game.html'),script=join(root,'calls.txt');
 const html=unpack(build()).replace('\n})();</script>',()=> '\n('+exercise.toString()+')();\n})();</script>');
 writeFileSync(page,pack(html));console.log(root);

@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {mkdtempSync,writeFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME,'malls-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR,'malls-'));
 const file=join(dir,'world.html'),steps=join(dir,'steps.txt');
 function study(){
  capturing=true;soundOn=false;

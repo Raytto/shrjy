@@ -89,7 +89,7 @@ function measure(){
    requestAnimationFrame(tick);return null
  };
 }
-const folder=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'map-perf-'));
+const folder=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'map-perf-'));
 const host=process.argv[2],prior=process.argv[3],current=process.argv[4];
 console.log(folder);
 function bench(name,html,count){

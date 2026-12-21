@@ -1,5 +1,5 @@
-// Shared ground-level signup south of Rennan. The grid is on the requested
-// carriageway above it. Never funnel five cars through a one-lane slip road.
+// Shared ground-level signup south of Rennan. The grid is on the upper
+// carriageway. Never funnel five cars through a one-lane slip road.
 // Directed deck spans © OpenStreetMap contributors, ODbL 1.0. The game roads
 // include reprofiling at flyovers, so follow CDRoads, not the raw GPS line.
 const RingSprint=(()=>{

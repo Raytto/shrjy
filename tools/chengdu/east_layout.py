@@ -1,4 +1,4 @@
-"""Way selection and seam definitions. See east_roads.py and tests/east-roads.md."""
+"""Way selection and seam definitions. See east_roads.py and tools/chengdu/README.md."""
 from __future__ import annotations
 
 from bisect import bisect_right

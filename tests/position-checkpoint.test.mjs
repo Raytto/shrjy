@@ -14,7 +14,7 @@ import field from '../hosting/online/field.mjs';
 
 const epoch=1800000000000;
 function fresh(t){
- const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'position-beat-'));
+ const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'position-beat-'));
  t.after(()=>rmSync(root,{recursive:true,force:true,maxRetries:3}));
  openAccounts(root,{},()=>epoch).close();
  const db=new DatabaseSync(join(root,'players.sqlite'));

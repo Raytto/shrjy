@@ -230,7 +230,7 @@ function inspectStack(){
  }
  window.towerQA={prepare,on,live,restart,mid,impact,climb,pause,reopen,resume,tilt,over,replay,switchTest,rotation,pad,exit}
 }
-const root=process.env.CWW_JOB_RUNTIME||tmpdir(),base=join(root,'tower');
+const root=process.env.SHRJY_TEST_DIR||tmpdir(),base=join(root,'tower');
 const host=resolve(process.argv[2]||join(root,'host','previewHost.exe'));
 const frozen=process.argv.find(a=>a.startsWith('--html='))?.slice(7);
 const quick=process.argv.includes('--quick'),dry=process.argv.includes('--dry');

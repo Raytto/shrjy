@@ -84,7 +84,7 @@ function inspect(){
  }
  window.foliageProbe={setup,center,fire,travel,survey}
 }
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'foliage-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'foliage-'));
 const host=resolve(process.argv[2]||process.env.SHRJY_QA_HOST).replace(/qaHost\.exe$/i,'previewHost.exe');
 const body=unpack(build()),idx=body.lastIndexOf('})();</script>');assert(idx>0);
 writeFileSync(join(dir,'test.html'),pack(body.slice(0,idx)+'('+inspect+')();\n'+body.slice(idx)));

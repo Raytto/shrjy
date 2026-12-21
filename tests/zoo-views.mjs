@@ -284,7 +284,7 @@ function zooProbe(){
   window.zooLab={start,search,travel,approach,talk,animals,view,pets,walkChat,free,mobile,timing,portrait,dialogue,checks}
 }
 const host=resolve(process.argv[2]||process.env.SHRJY_QA_HOST.replace(/qaHost\.exe$/i,'previewHost.exe'));
-const base=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'campus');
+const base=join(process.env.SHRJY_TEST_DIR||tmpdir(),'campus');
 mkdirSync(base,{recursive:true});
 const dir=mkdtempSync(join(base,'walk-'));
 console.log(dir);

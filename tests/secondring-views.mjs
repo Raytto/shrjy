@@ -195,7 +195,7 @@ const near={
  1696:[-132.3,18.9,2.65,-125.8,5.9,2.71,65],
  1697:[68,161,2.12,68,145,4.36,61],1698:[143,-27,2.11,113,-27,3.13,58],1699:[135.1,150.2,2.16,126,135.2,4,59]
 };
-const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'secondring-'));
+const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'secondring-'));
 const page=join(root,'game.html'),script=join(root,'calls.txt');
 const html=unpack(build()).replace('\n})();</script>',()=> '\n('+exercise.toString()+')();\n})();</script>');
 writeFileSync(page,pack(html));console.log(root);

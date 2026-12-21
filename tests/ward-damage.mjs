@@ -116,7 +116,7 @@ function exercise(){
  };
  window.wardCall=k=>{try{return window[k]()}catch(e){return {failure:String(e),stack:e.stack?.slice(0,410)}}}
 }
-const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'ward-damage-'));
+const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'ward-damage-'));
 const html=unpack(build()).replace('\n})();</script>',()=>'\n('+exercise+')();\n})();</script>');
 const page=join(root,'game.html'),script=join(root,'calls.txt'),steps=['exitTrials','exitCircuit','wardDamage'];
 writeFileSync(page,pack(html));

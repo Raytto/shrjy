@@ -8,7 +8,7 @@ import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import {Script} from 'node:vm';
 import assert from 'node:assert/strict';
-const root=process.env.CWW_JOB_RUNTIME||tmpdir(),base=join(root,'ring');
+const root=process.env.SHRJY_TEST_DIR||tmpdir(),base=join(root,'ring');
 const host=resolve(process.argv[2]||join(root,'host','previewHost.exe'));
 const mobile=process.argv.includes('--mobile'),rain=process.argv.includes('--rain');
 const short=process.argv.includes('--quick');

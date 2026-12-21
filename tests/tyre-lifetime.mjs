@@ -61,7 +61,7 @@ function fixture(){
    return [stats[0],pair.map(c=>[c.x,c.y,c.z,c.hull].map(precision))]
  }
 }
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'tyre-live-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'tyre-live-'));
 const file=join(dir,'game.html'),steps=join(dir,'run.txt');
 const source=unpack(build())
  .replace(/\bdrawTreads\(\);/,()=>'{const n=treadBatch?.mesh.count||0;drawTreads();window.drawnTreads=(treadBatch?.mesh.count||0)-n}')

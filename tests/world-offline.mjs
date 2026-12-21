@@ -16,7 +16,7 @@ const host=(env.SHRJY_QA_HOST||'').replace(/qaHost\.exe$/i,'previewHost.exe');
 assert(host&&/previewHost\.exe$/i.test(host),'Set SHRJY_QA_HOST to the QA or preview host path');
 env.SHRJY_QA_HOST=host;
 assert.notEqual(env.SHRJY_WORLD_AUTO,'1','This route starts through the standalone pause menu');
-const folder=mkdtempSync(join(env.CWW_JOB_RUNTIME||tmpdir(),'file-drive-'));
+const folder=mkdtempSync(join(env.SHRJY_TEST_DIR||tmpdir(),'file-drive-'));
 const current=env.SHRJY_INSPECT_BUILD?readFileSync(env.SHRJY_INSPECT_BUILD,'utf8'):build();
 const file=join(folder,'solo.html'),plan=join(folder,'run.txt');
 const width=+env.SHRJY_WORLD_W||960,height=+env.SHRJY_WORLD_H||540,length=+env.SHRJY_WORLD_MS||11500;

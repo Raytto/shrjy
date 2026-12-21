@@ -56,7 +56,7 @@
    if(!t)tiles.set(key,t={key,i,j,x:(i+.5)*tileSpan,z:(j+.5)*tileSpan,lines:[],lots:[],level:0,mesh:null,paths:null});
    return t
  }
- // Match the surveyed cross sections at the limits of the older photos.
+ // Preserve road widths where the original and extended street grids meet.
  // A linear taper holds the adjacent junctions in place.
  function warp(p,r){
    let [x,z,y=0]=p;

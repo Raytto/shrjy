@@ -146,7 +146,7 @@ function scene(){
  window.stallQA=run
 }
 const [host='tools/film/previewHost.exe',scope='full']=process.argv.slice(2);
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'stalls');mkdirSync(root,{recursive:true});
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'stalls');mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'street-'));
 const source=build(),hash=createHash('sha256').update(source).digest('hex');
 const script=scope==='survey'?unpack(source).replace('return {tick,draw,shadows,reset,near,find,blocked,','return {surveySite:usable,tick,draw,shadows,reset,near,find,blocked,'):unpack(source),end='\n})();</script>';

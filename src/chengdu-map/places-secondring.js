@@ -1,5 +1,5 @@
  // North Station, Renmin South–Tianfu corridor and historic walks.
- // Dimensions use east and south metres. Source map in tests/secondring.md.
+ // Dimensions use metres, with positive X east and positive Z south.
  // Only remove the decoded non-shop lots that overlap the rebuilt footprints.
  const gone=new Set([
    // 92

@@ -7,13 +7,11 @@ __pycache__/
 *.key
 .env
 .env.*
-*.pp-agent.json
 *.log
 *.mp4
 *.wav
 
-
-# Local hosts, recordings and build intermediates
+# Local tools and generated media
 *.exe
 *.dll
 *.nupkg
@@ -24,14 +22,5 @@ __pycache__/
 *.pem
 *.pfx
 .DS_Store
-/tools/film/release/
-/tools/film/[pw]/
 /tools/film/profiles/
 /tools/film/*.html
-/tools/film/portrait/
-/tools/film/landscape/
-/tools/music/release/
-/tools/music/[pw]/
-/tools/music/cache/
-/tools/music/baseline/
-/tools/music/render/

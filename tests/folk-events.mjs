@@ -8,7 +8,7 @@ import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {decorateEvents} from './folk-event-camera.mjs';
 const [host='tools/film/previewHost.exe',selection='tea,four,tent,cake,hit',w='1280',h='720']=process.argv.slice(2);
-const root=process.env.CWW_JOB_RUNTIME||tmpdir();mkdirSync(root,{recursive:true});
+const root=process.env.SHRJY_TEST_DIR||tmpdir();mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'folk-events-')),end='\n})();</script>',source=unpack(build());
 const page=decorateEvents(source);
 assert.notEqual(source,page);

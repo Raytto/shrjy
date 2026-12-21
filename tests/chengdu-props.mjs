@@ -146,7 +146,7 @@ function inspect(){
  }
  window.cityPropQA={ready,cut,settle,reload,drive,replay}
 }
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'kart');
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'kart');
 mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'city-props-'));
 const file=join(dir,'game.html'),steps=[];

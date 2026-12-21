@@ -119,7 +119,7 @@ function stage(){
  window.gradeCheck={init,shared,full,forty,drop,probe}
 }
 const [exe='tools/film/previewHost.exe',w='1280',h='720']=process.argv.slice(2);
-const folder=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'item-grade');
+const folder=join(process.env.SHRJY_TEST_DIR||tmpdir(),'item-grade');
 mkdirSync(folder,{recursive:true});
 const dir=mkdtempSync(join(folder,'world-'));
 const end='\n})();</script>';

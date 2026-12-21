@@ -246,7 +246,7 @@ function uestcProbe(){
 const mobile=process.argv.includes('--mobile'),physics=process.argv.includes('--physics'),shahe=process.argv.includes('--shahe');
 const id=shahe?1683:1682,word=shahe?'电子科技大学沙河校区':'电子科技大学清水河校区';
 const host=resolve(process.env.SHRJY_QA_HOST.replace(/qaHost\.exe$/i,'previewHost.exe'));
-const base=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'uestc');
+const base=join(process.env.SHRJY_TEST_DIR||tmpdir(),'uestc');
 mkdirSync(base,{recursive:true});
 const dir=mkdtempSync(join(base,(shahe?'shahe-':'qingshui-')+(mobile?'mobile-':physics?'walk-':'views-')));
 console.log(dir);

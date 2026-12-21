@@ -222,7 +222,7 @@ function stage(){
  window.pv={start(){return {ready:window.mixReady,decoded:FieldAudio.complete()}},frame:frameStep,
    audio(){return {...report(),samples,events,arms,anchors,inputs}},pcm(){return pcm}}
 }
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'bottle');
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'bottle');
 mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'react-'));
 const [exe='tools/film/previewHost.exe',w='1280',h='720',variant='stills',kind='kill',count,x,z,a]=process.argv.slice(2);

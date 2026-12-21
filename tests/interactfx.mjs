@@ -71,7 +71,7 @@ function sceneChecks(){
 }
 const host=resolve(process.argv[2]||'tools/film/previewHost.exe');
 assert(existsSync(host));
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'interact-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'interact-'));
 const page=unpack(build()),ix=page.lastIndexOf('})();</script>');
 assert(ix>0);
 writeFileSync(join(dir,'test.html'),pack(page.slice(0,ix)+'\n('+sceneChecks.toString()+')();\n'+page.slice(ix)));

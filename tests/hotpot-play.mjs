@@ -303,7 +303,7 @@ function exercise(){
  }]))
 }
 const [host='tools/film/previewHost.exe',width='1180',height='672',mode='desktop']=process.argv.slice(2);
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'hotpot');
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'hotpot');
 mkdirSync(root,{recursive:true});const dir=mkdtempSync(join(root,'play-'));
 const end='\n})();</script>',source=unpack(build());assert(source.includes(end));
 writeFileSync(join(dir,'game.html'),pack(source.replace(end,()=>'\n('+exercise.toString()+')();'+end)));

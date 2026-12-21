@@ -94,7 +94,7 @@ function test(){
  }
 }
 const [exe='tools/film/previewHost.exe',w='1280',h='720',mode='desktop']=process.argv.slice(2);
-const base=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'beach');mkdirSync(base,{recursive:true});
+const base=join(process.env.SHRJY_TEST_DIR||tmpdir(),'beach');mkdirSync(base,{recursive:true});
 const dir=mkdtempSync(join(base,'play-')),end='\n})();</script>';
 const html=unpack(build());assert.ok(html.includes(end));
 writeFileSync(join(dir,'game.html'),pack(html.replace(end,()=> '\n('+test.toString()+')();'+end)));

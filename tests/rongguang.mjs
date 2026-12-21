@@ -168,7 +168,7 @@ function inGame(){
  }
  window.vanTest={init,cycle,pad,curb,four,call,launch,drive,dismount,report:()=>({faults,errors:window.faults,gl:renderer.getContext().getError()})}
 }
-const rt=process.env.CWW_JOB_RUNTIME||tmpdir(),base=join(rt,'rongguang');
+const rt=process.env.SHRJY_TEST_DIR||tmpdir(),base=join(rt,'rongguang');
 const [host=join(rt,'host','sizerHost.exe'),mode='full']=process.argv.slice(2);
 mkdirSync(base,{recursive:true});
 const dir=mkdtempSync(join(base,'qa-'));

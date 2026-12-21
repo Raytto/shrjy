@@ -11,7 +11,7 @@ import {gearCatalog,createKit} from '../hosting/online/arena-kit.mjs';
 import loot from '../hosting/online/arena-loot.mjs';
 import {parkCircle} from '../hosting/online/arena-flight.mjs';
 import {parkDrops,parkProps} from '../hosting/online/arena-spots.mjs';
-const rt=process.env.CWW_JOB_RUNTIME||tmpdir(),base=join(rt,'loot');
+const rt=process.env.SHRJY_TEST_DIR||tmpdir(),base=join(rt,'loot');
 const host=process.argv[2]||join(rt,'approvedhost','previewHost.exe');
 mkdirSync(base,{recursive:true});
 const work=mkdtempSync(join(base,'render-')),script=join(work,'steps.txt'),page=join(work,'test.html');

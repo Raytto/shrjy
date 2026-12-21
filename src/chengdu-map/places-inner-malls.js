@@ -1,6 +1,6 @@
 // Real retail plots. Coordinates are WGS84 building frames projected by
 // CDData. Halls are inset from the measured outline to retain the old shops
-// and the paved edge of both ring roads. See tests/inner-malls.md.
+// and the paved edge of both ring roads.
 const replaceLots=new Set([
  'l-93.-559.3u','l-38.-212.5q','l-2.-503.3l','l61.-277.3w','l-12.-496.0s',
  'l109.-440.6x','l-18.-429.11','l93.-460.5y','l101.-463.1h','l-165.-423.3v','l-162.-364.1t'

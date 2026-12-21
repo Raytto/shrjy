@@ -147,8 +147,8 @@
  }
  function redGate(){
    const x=41.3,z=88.9,claret=0xda342b,cinnabar=0xf33b33;
-   // The street photograph shows one continuous central incline on the
-   // front, with two independent flights of eight stone risers beside it.
+   // The entrance has one continuous central incline, with a separate
+   // flight of eight stone steps on each side.
    block(x,z,18.9,8.2,0,.99,warm,paver);
    const base=z+4.1,run=4.22,halfWidth=3.22,red=1.36;
    const p=(u,v,h=0)=>[x+u,.99-.931*v/run+h,base+v];

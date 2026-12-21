@@ -1,4 +1,4 @@
-// North is negative Z. Source coordinates used to construct geometry are pixels in the supplied 758 x 898 sketch.
+// North is negative Z. The geometry uses a 758 x 898 pixel coordinate grid.
 
 function rescuePrompt(){return !race&&vehicle&&typeof VehicleAssist!=='undefined'?VehicleAssist.offer():''}
 bind('lapBack',()=>{if(race)recoverRace();else if(rescuePrompt())VehicleAssist.recover()});bind('lapSelect',startRace);bind('driveNow',startRace);

@@ -201,7 +201,7 @@ function lawns(){
  return {init,grid,visit,checkDates,peers,impact,see,shrub,play,timing,done}
 }
 const [host='tools/film/previewHost.exe',selection='all',w='1280',h='720']=process.argv.slice(2);
-const root=process.env.CWW_JOB_RUNTIME||tmpdir();mkdirSync(root,{recursive:true});
+const root=process.env.SHRJY_TEST_DIR||tmpdir();mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'lawns-')),end='\n})();</script>',source=unpack(build());
 function instrument(src){
  if(selection==='voices')return src.replace('return {tick,draw,reset,cheer,near,use,market:',

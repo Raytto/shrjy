@@ -49,7 +49,7 @@ class Tab extends EventEmitter {
 }
 
 function fixture(t,factories={}){
-  const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'animal-character-'));
+  const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'animal-character-'));
   const file=join(dir,'players.sqlite');
   let now=1810000000000,db,street,pool;
   const clock=()=>now;

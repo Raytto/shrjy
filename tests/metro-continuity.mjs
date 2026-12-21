@@ -6,7 +6,7 @@ import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
 import {writeFileSync,mkdtempSync} from 'node:fs';
 import assert from 'node:assert/strict';
-const rt=process.env.CWW_JOB_RUNTIME,folder=mkdtempSync(join(rt,'metro-continuity-'));
+const rt=process.env.SHRJY_TEST_DIR,folder=mkdtempSync(join(rt,'metro-continuity-'));
 const marker=join(folder,'walk.txt'),page=join(folder,'game.html');
 const follow=!process.argv.includes('--first');
 function probe(follow,diagnose,fence){

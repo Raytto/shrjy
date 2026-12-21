@@ -11,7 +11,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const source = path => read('src/' + path);
 const hash = text => createHash('sha256').update(text).digest('hex');
 
-// The owner must explicitly request a new major before changing this line.
+// Both build paths enforce the same major version.
 // Routine releases only edit the minor and patch in VERSION.
 const approvedMajor = '3';
 export function validateGameVersion(v) {
@@ -59,7 +59,7 @@ export function build() {
   const scripts = Array.from(html.matchAll(/<script>([\s\S]*?)<\/script>/gi));
   if (scripts.length !== 2) throw new Error('Invalid inline scripts');
   scripts.forEach((match, i) => new Script(match[1], { filename: i ? 'game.js' : 'boot.js' }));
-  if (/localStorage|sessionStorage|indexedDB|window\.test\b|chrome\.webview|PPAgentWorker|[a-z]:\\Users\\|sourceMappingURL|<(?:iframe|form)\b|\b(?:WebSocket|EventSource|XMLHttpRequest|fetch|eval)\s*\(|<(?:script|audio|video|img|iframe|link|a|area)\b[^>]*\s(?:src|href)=["'](?!data:|#)/i.test(html)) {
+  if (/localStorage|sessionStorage|indexedDB|window\.test\b|chrome\.webview|[a-z0-9_-]+AgentWorker|[a-z]:\\Users\\|sourceMappingURL|<(?:iframe|form)\b|\b(?:WebSocket|EventSource|XMLHttpRequest|fetch|eval)\s*\(|<(?:script|audio|video|img|iframe|link|a|area)\b[^>]*\s(?:src|href)=["'](?!data:|#)/i.test(html)) {
     throw new Error('Offline build contains an external resource, storage, debug code or unapproved API');
   }
   const packed = pack(html);
@@ -111,7 +111,7 @@ export function unpack(html) {
   });
 }
 
-// CLI writes a playable HTML and its companion viewer declaration.
+// CLI writes a standalone HTML file and prints its digest.
 // Importing this module performs no writes.
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const output = resolve(process.argv[2] ?? 'dist/\u5b88\u62a4\u8f6f\u4ef6\u56ed.html');
@@ -120,6 +120,5 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const sha256 = hash(html);
   mkdirSync(dirname(output), { recursive: true });
   writeFileSync(output, html);
-  writeFileSync(output + '.pp-agent.json', JSON.stringify({ presentation_mode: 'web', sha256 }));
   console.log(JSON.stringify({ version: version(), output, bytes: Buffer.byteLength(html), sha256 }));
 }

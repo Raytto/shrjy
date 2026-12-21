@@ -248,7 +248,7 @@ async function scene(run){
 const listen=process.argv.includes('--listen');
 const host=resolve(process.argv[2]||'tools/film/previewHost.exe');
 assert(existsSync(host),'Pass the path to previewHost.exe');
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'audio-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'audio-'));
 const html=unpack(build()),index=html.lastIndexOf('})();</script>');
 assert(index>0);
 const hook='\ncapturing=true;window.listenScenes=()=>{('+scene.toString()+')('+listen+').catch(e=>window.measures={error:e.stack});return true};\n';

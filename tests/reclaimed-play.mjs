@@ -67,7 +67,7 @@ function game(){
    return {name,type:'map',gate,count:t.footprints?.sources?.[1]?.[4]||0,gl:gl.getError()}
  }
 }
-const root=process.env.CWW_JOB_RUNTIME||tmpdir(),dir=mkdtempSync(join(root,'views-'));
+const root=process.env.SHRJY_TEST_DIR||tmpdir(),dir=mkdtempSync(join(root,'views-'));
 const host=resolve(process.env.SHRJY_ROAD_HOST||join(root,'host','previewHost.exe'));
 const raw=build(),script=unpack(raw),start=script.lastIndexOf('})();</script>');
 assert(start>0);console.log(dir);

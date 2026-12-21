@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 const [mode, id, expected] = process.argv.slice(2);
-const root = process.env.CWW_JOB_RUNTIME;
+const root = process.env.SHRJY_TEST_DIR;
 assert(root && /^[a-zA-Z0-9-]+$/.test(id));
 assert(['prime','warm','cold'].includes(mode));
 const before=mode==='prime', cold=mode==='cold';

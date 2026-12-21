@@ -149,7 +149,7 @@ function shoot(){
 const [host='tools/film/previewHost.exe',kind='tea',mode='preview',w='1600',h='900']=process.argv.slice(2);
 const frames={tea:240,cake:201,sugar:222,plant:468,d5:444,tents:240,river:240,lake:240,rain:255,dusk:247,day:360}[kind];
 assert.ok(frames&&['movie','preview'].includes(mode));
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'street');
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'street');
 mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,kind+'-'+mode+'-'));
 const stage=readFileSync(new URL('./city-life-stage.js',import.meta.url),'utf8');

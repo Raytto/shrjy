@@ -112,7 +112,7 @@ function simulateAir(api,plan,css,sites,touch){
  window.flightTest={start,chart,mark,jump,open,ground,outside,close}
 }
 const [, ,exe,w='1280',h='720']=process.argv;
-const base=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'flight');
+const base=join(process.env.SHRJY_TEST_DIR||tmpdir(),'flight');
 mkdirSync(base,{recursive:true});
 const dir=mkdtempSync(join(base,'proof-'));
 console.log('flight proof',dir);

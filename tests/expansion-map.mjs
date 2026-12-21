@@ -262,7 +262,7 @@ function exercise(){
  };
  window.testExpansion=k=>{try{return window[k]()}catch(e){return {errors:[String(e),e.stack?.slice(0,340)]}}}
 }
-const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'expansion-map-'));
+const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'expansion-map-'));
 const html=unpack(build()).replace('\n})();</script>',()=>'\n('+exercise+')();\n})();</script>');
 const page=join(root,'game.html'),script=join(root,'calls.txt');
 const steps=process.argv.length>3?process.argv.slice(3):['atlasTravel','shoreTests','sceneryEdges','swimBanks','bayRun','islandLaunch'];

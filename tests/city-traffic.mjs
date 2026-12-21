@@ -279,7 +279,7 @@ else{
   const option=k=>process.argv.find(a=>a.startsWith('--'+k+'='))?.split('=')[1];
   const seconds=Number(option('seconds')||20),cases=option('cases')?.split(',')||scenarios;
   assert(Number.isInteger(seconds)&&seconds>=5&&seconds<=120&&cases.every(c=>scenarios.includes(c)));
-  const base=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'city-traffic');mkdirSync(base,{recursive:true});
+  const base=join(process.env.SHRJY_TEST_DIR||tmpdir(),'city-traffic');mkdirSync(base,{recursive:true});
   const dir=mkdtempSync(join(base,'sample-')),id=sourceId();
   const result={id,node:process.version,seconds,records:[],comparison:[]};
   console.log(dir);

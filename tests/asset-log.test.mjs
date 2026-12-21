@@ -14,7 +14,7 @@ import field from '../hosting/online/field.mjs';
 
 const base=1800000000000;
 function setup(t){
- const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'asset-log-'));
+ const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'asset-log-'));
  let now=base,db;
  const clock=()=>now,open=()=>openAccounts(root,{},clock);
  open().close();

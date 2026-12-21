@@ -49,7 +49,7 @@ function check(){
 const host=resolve(process.argv[2]),html=unpack(build()),end=html.lastIndexOf('})();</script>');
 assert.ok(end>0);
 for(const kind of ['iphone','ipad','windows']){
- const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'pinch-'+kind+'-'));
+ const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'pinch-'+kind+'-'));
  const source=(html.slice(0,end)+'('+check+')();\n'+html.slice(end)).replace('<head>','<head><script>('+device+')("'+kind+'");</script>');
  writeFileSync(join(dir,'test.html'),pack(source));writeFileSync(join(dir,'steps.txt'),'testGuard()\n:wait 140');
  const r=spawnSync(host,['test.html','steps.txt',kind==='iphone'?'812':'1024',kind==='iphone'?'375':'768','profile'],{encoding:'utf8',cwd:dir,windowsHide:true,timeout:140000});

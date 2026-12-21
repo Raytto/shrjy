@@ -112,7 +112,7 @@ new Script(script);
 if(process.argv.includes('--check')){console.log('Music Web Audio fixture parsed');process.exit(0)}
 const host=resolve(process.argv[2]||'tools/film/previewHost.exe');
 assert(existsSync(host),'Pass the path to the offline previewHost.exe');
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'music-render-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'music-render-'));
 console.log('Web Audio proof',dir);
 writeFileSync(join(dir,'music.html'),'<meta charset="utf-8"><title>Park radio</title><main id="splash" hidden></main><script>'+script+'</script>');
 writeFileSync(join(dir,'steps.txt'),'window.runMusic()\n:until window.measures\nwindow.measures\nwindow.clips||{}\n');

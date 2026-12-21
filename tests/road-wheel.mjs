@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import assert from 'node:assert/strict';
 const [host='tools/film/previewHost.exe',flag]=process.argv.slice(2);
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'wheel');
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'wheel');
 mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'controls-'));
 const game=unpack(build()),end='\n})();</script>';

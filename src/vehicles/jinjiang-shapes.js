@@ -1,5 +1,5 @@
 // Local boat visual models, in metres. Bow faces -Z, waterline y=0.
-// Original low-poly sections and fittings inspired by the owner's Sea Challenge.
+// The hull, deck and fittings use separate low-poly sections.
 // Static panels share a single moving batch with the game's existing lighting.
 const JinjiangShapes=(()=>{
  const sides=[-1,1],ivory=0xfff4db,salt=0xfffdf1,graphite=0x192732,steel=0xadbfca,

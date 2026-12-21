@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 import {tmpdir} from 'node:os';
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'legacy-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'legacy-'));
 console.log(dir);
 function trial(){
  capturing=true;soundOn=false;

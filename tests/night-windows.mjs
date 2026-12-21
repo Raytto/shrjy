@@ -119,7 +119,7 @@ function inspectNight(){
 }
 const host=resolve(process.argv[2]||'tools/film/previewHost.exe');
 assert(existsSync(host));
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'night-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'night-'));
 const baseline=process.argv[3];
 const page=unpack(baseline?readFileSync(baseline,'utf8'):build()),ix=page.lastIndexOf('})();</script>');
 assert(ix>0);

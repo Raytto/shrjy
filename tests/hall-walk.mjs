@@ -79,7 +79,7 @@ function discoTest(){
   }
   window.disco={init,visit,walk,turn,floor,leave}
 }
-const rt=process.env.CWW_JOB_RUNTIME||tmpdir(),base=join(rt,'hall');
+const rt=process.env.SHRJY_TEST_DIR||tmpdir(),base=join(rt,'hall');
 const host=resolve(process.argv[2]||join(rt,'host','previewHost.exe'));
 mkdirSync(base,{recursive:true});const dir=mkdtempSync(join(base,'view-'));console.log(dir);
 const quick=process.argv.includes('--quick'),source=process.argv.find(s=>s.startsWith('--html='))?.slice(7);

@@ -147,7 +147,7 @@ export function installHoops(){
 }
 
 if(resolve(process.argv[1])===fileURLToPath(import.meta.url)){
-  const rt=process.env.CWW_JOB_RUNTIME||tmpdir(),base=join(rt,'qa-street','hoops');
+  const rt=process.env.SHRJY_TEST_DIR||tmpdir(),base=join(rt,'qa-street','hoops');
   const opts=process.argv.slice(2),host=resolve(opts.find(s=>!s.startsWith('--'))||join(rt,'host','previewHost.exe'));
   const path=opts.find(s=>s.startsWith('--html='))?.slice(7);
   const html=path?readFileSync(resolve(path),'utf8'):build(),raw=unpack(html),end=raw.lastIndexOf('})();</script>');

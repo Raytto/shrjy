@@ -43,7 +43,7 @@ const cases=process.argv.includes('--shuhua-yard')?[
 ];
 const host=process.argv[2]||process.env.SHRJY_QA_HOST?.replace(/qaHost\.exe$/i,'previewHost.exe');
 assert(host,'Pass previewHost.exe or configure SHRJY_QA_HOST');
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'campus');
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'campus');
 mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'props-'));
 // Drive the shipped online clock with the same artificial timestamps on

@@ -27,7 +27,7 @@ function readScene(){
 }
 const host=resolve(process.argv[2]||'tools/film/previewHost.exe');
 assert(existsSync(host));
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'map-areas-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'map-areas-'));
 const marker='houses.push(b);parcels.push(b);return b';
 const page=unpack(build());
 assert.equal(page.split(marker).length,2,'Update site() instrumentation for the current build');

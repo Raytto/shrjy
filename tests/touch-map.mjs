@@ -7,7 +7,7 @@ import {tmpdir} from 'node:os';
 import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'touch-map-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'touch-map-'));
 const path=join(dir,'check.html'),steps=join(dir,'steps.txt');
 const sizes=[[844,390],[740,360],[568,320],[590,320],[612,320],[600,360],[720,340],[756,370],[808,355],[640,320],[640,360],[600,400],[600,520],[667,375],[812,375],[896,414],[1024,398],[1136,398],[1024,768],[920,430],[935,431],[944,385],[915,412],[932,460],[1024,490],[1136,524],[1024,640],[1366,768],[320,520],[340,580],[360,600],[375,667],[390,844],[480,800],[540,960],[360,640],[540,720],[768,1024]];
 function run(){

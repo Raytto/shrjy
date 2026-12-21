@@ -10,7 +10,7 @@ import {createHash} from 'node:crypto';
 import assert from 'node:assert/strict';
 const mode=process.argv[2]||'current';
 assert.ok(['current','281','before'].includes(mode));
-const root=resolve(process.env.CWW_JOB_RUNTIME||tmpdir(),'avenue');
+const root=resolve(process.env.SHRJY_TEST_DIR||tmpdir(),'avenue');
 mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'seams-'+mode+'-'));
 const hash=s=>createHash('sha256').update(s).digest('hex');

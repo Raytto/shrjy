@@ -234,7 +234,7 @@ function inspect(){
  }
  window.cr={setup,opening,walk,upper,settle,moveAway,unloaded,reenter,streamAgain,reset,shop,roof,collapse,finish}
 }
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'home-gaps-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'home-gaps-'));
 const host=resolve(process.env.SHRJY_QA_HOST||process.argv[2]).replace(/qaHost\.exe$/i,'previewHost.exe');
 const raw=unpack(build())
  .replace('return {init,join,tick,draw,receive,reset,stats,destroy,','return {cutScore:k=>jobs.get(k)?.lot?.score||0,init,join,tick,draw,receive,reset,stats,destroy,')

@@ -2,7 +2,7 @@
 
 python -s tests/longquan-source.py sichuan.osm.pbf Copernicus_DSM_COG_10_N30_00_E104_00_DEM.tif review/
 Uses OSM via pyosmium, NumPy, SciPy and tifffile + imagecodecs.
-Inputs, attribution and the local vertical datum are in longquan-survey.md.
+See tools/chengdu/README.md for the terrain licence and local height datum.
 No network requests and no writes to the game tree by default.
 """
 

@@ -14,7 +14,7 @@ const [mode='south',time='9',file]=process.argv.slice(2);
 assert.ok(['south','north','check'].includes(mode));
 const dir=mode==='north'?-1:1;
 const hour=Number(time);assert.ok(hour>=0&&hour<24);
-const root=resolve(process.env.CWW_JOB_RUNTIME||tmpdir(),'avenue');
+const root=resolve(process.env.SHRJY_TEST_DIR||tmpdir(),'avenue');
 mkdirSync(root,{recursive:true});
 const folder=mkdtempSync(join(root,'traffic-'+mode+'-'));
 const source=file?readFileSync(file,'utf8'):unpack(build());

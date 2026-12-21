@@ -12,7 +12,7 @@ const [set='all',width='1600',height='900']=process.argv.slice(2);
 const W=+width,H=+height;
 assert.ok(['all','compact','recipes','guests','check','motion','film'].includes(set));
 assert.ok([W,H].every(n=>Number.isInteger(n)&&n>=300&&n<=3200));
-const rt=resolve(process.env.CWW_JOB_RUNTIME||tmpdir());
+const rt=resolve(process.env.SHRJY_TEST_DIR||tmpdir());
 const host=process.env.SHRJY_CAKE_HOST||join(rt,'host','previewHost.exe');
 const here=join(rt,'avenue');
 mkdirSync(here,{recursive:true});

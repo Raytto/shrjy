@@ -86,7 +86,7 @@ function inspect(){
    return {name,preset,arrival:[player.x,player.y,player.z],near:Circuits.near()?.key,gl:renderer.getContext().getError()}
  }
 }
-const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'circuits-scene-'));
+const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'circuits-scene-'));
 const html=unpack(build()).replace('\n})();</script>',()=>'\n('+inspect+')();\n})();</script>');
 const page=join(root,'game.html'),script=join(root,'steps.txt');
 const steps=['window.auditCircuit()'],venues=['kart','gp','legou'],presets=3;

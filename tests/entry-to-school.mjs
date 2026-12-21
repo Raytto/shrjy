@@ -6,11 +6,11 @@ import {rm}from'node:fs/promises';
 import {join,resolve}from'node:path';
 import {fileURLToPath}from'node:url';
 import {spawnSync}from'node:child_process';
-const root=process.env.CWW_JOB_RUNTIME;
+const root=process.env.SHRJY_TEST_DIR;
 const direct=resolve(process.argv[1])===fileURLToPath(import.meta.url);
 function fingerprint(){
  const meta=direct?process.argv[2]:process.env.SHRJY_PACKAGE&&process.env.SHRJY_PACKAGE+'.json';
- assert(root&&meta,'Provide CWW_JOB_RUNTIME and a hosted release manifest');
+ assert(root&&meta,'Provide SHRJY_TEST_DIR and a hosted release manifest');
  const wanted=JSON.parse(readFileSync(meta,'utf8').replace(/^\uFEFF/,'')).fingerprint;
  assert.match(wanted,/^[0-9a-f]{16}$/);
  return wanted

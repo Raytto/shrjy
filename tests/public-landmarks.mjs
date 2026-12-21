@@ -70,7 +70,7 @@ async function probe(launch,snap,fingerprint){
 }
 export default async function({launch,snap}){await probe(launch,snap)}
 if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- const meta=JSON.parse(readFileSync(process.argv[2],'utf8')),root=process.env.CWW_JOB_RUNTIME;
+ const meta=JSON.parse(readFileSync(process.argv[2],'utf8')),root=process.env.SHRJY_TEST_DIR;
  const dir=mkdtempSync(join(root,'site-landmarks-'));
  const snap=n=>':grab '+join(dir,n+'.png');
  const host=process.env.SHRJY_QA_HOST||join(root,'host','qaHost.exe');

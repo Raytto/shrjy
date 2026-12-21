@@ -33,7 +33,7 @@ class Tab extends EventEmitter {
 }
 function setup(t){
  let time=1800000000000;
- const clock=()=>time,parent=realpathSync(process.env.CWW_JOB_RUNTIME||tmpdir());
+ const clock=()=>time,parent=realpathSync(process.env.SHRJY_TEST_DIR||tmpdir());
  const dir=mkdtempSync(join(parent,'campus-room-'));
  const acc=openAccounts(dir,{async send(){},async verify(_,code){return code==='103702'}},clock);
  const r=room(acc,{motor,field,activity},{clock});

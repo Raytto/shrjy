@@ -1,4 +1,4 @@
- // Wenweng Road. Coordinates and retained original road IDs: tests/wen.md.
+ // Wenweng Road. Preserve original road IDs and pedestrian access.
  // Only replace the five measured non-shop shells. The municipal road
  // builder is still the single authority for the surveyed through lanes and pedestrian bridge.
  const wenLots=new Set([

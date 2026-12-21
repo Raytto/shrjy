@@ -99,7 +99,7 @@ function fixture(){
  }
 }
 
-const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'feedback-'));
+const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'feedback-'));
 const source=unpack(build()).replace('\n})();</script>',()=>'\n('+fixture+')();\n})();</script>');
 const page=join(root,'game.html'),steps=join(root,'steps.txt');
 writeFileSync(page,pack(source));

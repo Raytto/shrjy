@@ -1,4 +1,4 @@
-// Reproduce the user's first-person gun at Junping St, then exercise
+// Check first-person weapon alignment at Junping St, then exercise
 // all hit paths against a streamed real estate parcel in the live scene.
 import {build,pack,unpack} from '../build.mjs';
 import {mkdtempSync,writeFileSync} from 'node:fs';
@@ -114,7 +114,7 @@ function inspect(){
  }
  window.homesDamage={setup,view,locate,cast,settle,reset,store}
 }
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'homes-damage-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'homes-damage-'));
 const host=resolve(process.env.SHRJY_QA_HOST||process.argv[2]).replace(/qaHost\.exe$/i,'previewHost.exe');
 const body=unpack(build()).replace('return {init,join,tick,draw,receive,reset,stats,destroy,','return {qa:k=>jobs.get(k)?.lot?.score||0,init,join,tick,draw,receive,reset,stats,destroy,');
 assert(body.includes('qa:k=>jobs.get(k)?.lot?.score'));

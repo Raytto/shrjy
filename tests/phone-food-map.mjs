@@ -143,7 +143,7 @@ function scene(){
  }]));
  window.foodQA.report=()=>({summary:true,checks,fail,info})
 }
-const dir=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'foods');
+const dir=join(process.env.SHRJY_TEST_DIR||tmpdir(),'foods');
 mkdirSync(dir,{recursive:true});
 const work=mkdtempSync(join(dir,'map-'));
 const end='\n})();</script>',source=unpack(build());assert(source.includes(end));

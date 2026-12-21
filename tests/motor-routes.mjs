@@ -183,7 +183,7 @@ function probe(start,all){
    return {result,city,legacy,bends,claim,count:cars.filter(a=>a.motorId===777&&!a.dead).length,id:c.motorId,seat:request?.t}
  }
 }
-const root=resolve(process.env.CWW_JOB_RUNTIME,'motor');
+const root=resolve(process.env.SHRJY_TEST_DIR,'motor');
 mkdirSync(root,{recursive:true});
 const work=mkdtempSync(join(root,'routes-'));
 const p={id:'demo',data:{},cash:480000,hp:100,ride:null,activity:null};

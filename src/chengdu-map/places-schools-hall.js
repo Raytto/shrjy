@@ -58,8 +58,8 @@ function lectureHall(){
     }
     beam(b*3.81,-9.774,.548,.152,1.72,5.91,black);
     fine(()=>{
-      // The photograph resolves the gilt border but not the inscription.
-      // Keep the panel and edge decoration without inventing the couplet.
+      // The gilt border and edge decoration frame an unlettered panel.
+      // The same ornament is repeated on each side of the entrance.
       for(const side of [-1,1]){
         const u=b*3.81+side*.237;
         beam(u,-9.863,.016,.013,1.77,5.87,0xd6a761);

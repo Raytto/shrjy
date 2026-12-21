@@ -110,7 +110,7 @@ function probe(){
  }
  window.mapTrip={start,go,order,move,confirm,pay,done}
 }
-const host=resolve(process.argv[2]||process.env.SHRJY_QA_HOST),out=mkdtempSync(join(process.env.CWW_JOB_RUNTIME,'map-ride-'));
+const host=resolve(process.argv[2]||process.env.SHRJY_QA_HOST),out=mkdtempSync(join(process.env.SHRJY_TEST_DIR,'map-ride-'));
 const html=unpack(build()),pos=html.lastIndexOf('})();</script>');
 assert(pos>0);
 writeFileSync(join(out,'game.html'),pack(html.slice(0,pos)+'('+probe+')();\n'+html.slice(pos)));

@@ -280,7 +280,7 @@ export default async function({srv,origin,work,auth,launch,wait,snap,until,at,fa
 // Run "node tests/motor-wheel.mjs native after wide" to use real WebView2
 // touch (SendPointerInput) at DPR 3 instead of the stock JS pointer fixture.
 // Supply the official WebView2 NuGet package as SHRJY_WEBVIEW_PACKAGE, or use
-// the default location under CWW_JOB_RUNTIME/host. Only the generated copy
+// the default location under SHRJY_TEST_DIR/host. Only the generated copy
 // gains the two additional commands, and only loopback origins are accepted.
 async function nativeRun(mode='after',tag='wide'){
  const {readFileSync,copyFileSync,mkdtempSync,mkdirSync,existsSync,openSync,closeSync}=await import('node:fs');
@@ -290,7 +290,7 @@ async function nativeRun(mode='after',tag='wide'){
  assert.ok(['build','after','before','motion','passenger'].includes(mode));
  assert.ok(['wide','small','portrait'].includes(tag));
  const root=fileURLToPath(new URL('../',import.meta.url));
- const runtime=process.env.CWW_JOB_RUNTIME||tmpdir();
+ const runtime=process.env.SHRJY_TEST_DIR||tmpdir();
  const pkg=process.env.SHRJY_WEBVIEW_PACKAGE||join(runtime,'host','microsoft.web.webview2.1.0.2903.40.nupkg');
  assert.ok(existsSync(pkg),'Provide Microsoft.Web.WebView2 1.0.2903.40 at '+pkg);
  const base=join(runtime,'avenue','wheel-'+mode);
@@ -339,7 +339,7 @@ async function nativeRun(mode='after',tag='wide'){
  assert.equal(result.status,0,'Native preview host build failed');
  console.log('Host',host);
  if(mode==='build')return;
- const env={...process.env,CWW_JOB_RUNTIME:base,SHRJY_FIXTURE:'tests/motor-wheel.mjs',
+ const env={...process.env,SHRJY_TEST_DIR:base,SHRJY_FIXTURE:'tests/motor-wheel.mjs',
    SHRJY_QA_HOST:join(host,'qaHost.exe'),SHRJY_WHEEL_NATIVE:'1',SHRJY_REAL_WAIT:'1'};
  const log=join(host,tag+'.log'),out=openSync(log,'w');
  let test;

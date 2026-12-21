@@ -60,7 +60,7 @@ function fixture(sites,hospitals){
 }
 
 const sites=[...parkSites,...corridorSites];
-const base=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'spawnpoints');
+const base=join(process.env.SHRJY_TEST_DIR||tmpdir(),'spawnpoints');
 mkdirSync(base,{recursive:true});
 const work=mkdtempSync(join(base,'map-')),page=join(work,'scene.html'),script=join(work,'steps.txt');
 const source=unpack(build()),end='\n})();</script>';

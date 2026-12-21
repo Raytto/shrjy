@@ -108,7 +108,7 @@ function exercise(){
  }]))
 }
 const [host,style='2',mode='follow']=process.argv.slice(2);
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'hotpot');
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'hotpot');
 mkdirSync(root,{recursive:true});const dir=mkdtempSync(join(root,'valet-'));
 let raw=unpack(build());
 for(const [mark,replacement] of [

@@ -5,7 +5,7 @@ import {build,pack,unpack} from '../build.mjs';
 import {readFileSync,writeFileSync,mkdtempSync} from 'node:fs';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
-const rt=process.env.CWW_JOB_RUNTIME,host=process.env.SHRJY_QA_HOST;
+const rt=process.env.SHRJY_TEST_DIR,host=process.env.SHRJY_QA_HOST;
 const folder=mkdtempSync(join(rt,'city-aa-'));console.log(folder);
 function probe(){
  capturing=true;soundOn=false;

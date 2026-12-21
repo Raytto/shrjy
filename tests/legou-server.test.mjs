@@ -266,7 +266,7 @@ test('a packed apron uses the unoccupied bank first, then the least obstructed c
 });
 
 test('current SQLite positions, drop and return address on the restored deck never replay an old move',t=>{
-  const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'legou-save-'));
+  const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'legou-save-'));
   t.after(()=>rmSync(root,{recursive:true,force:true,maxRetries:3}));
   openAccounts(root,{}).close();
   const db=new DatabaseSync(join(root,'players.sqlite'));

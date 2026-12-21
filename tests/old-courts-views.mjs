@@ -117,7 +117,7 @@ const stages=[
  ['tablet',e,'shop',6.17,4.93,1.63,1.09,.34,2.43,14,62],
  ['short-gate',e,'court',-2.26,5.24,1.69,1,.66,1.24,14,68]
 ];
-const root=process.env.CWW_JOB_RUNTIME||tmpdir();mkdirSync(root,{recursive:true});
+const root=process.env.SHRJY_TEST_DIR||tmpdir();mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'courts-')),host=resolve(process.argv[2]||'tools/film/previewHost.exe');
 const html=unpack(build()).replace('return {init,nearLots,segments,','return {viewCourts:{OldCourts,OldShops,WalkUpPlan,ensureLots},init,nearLots,segments,');
 const end='\n})();</script>';assert(html.includes(end)&&html.includes('viewCourts:{OldCourts'));

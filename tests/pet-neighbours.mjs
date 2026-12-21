@@ -356,7 +356,7 @@ assert(host&&['touch','keys','both'].includes(mode)&&['all','fetch','friends'].i
 const fetch=['group','meet','dog','pickup','windup','throw','fetch','again','putDown'];
 const friends=['cat','catPack','catTalk','localTalk','hug','dogPack','dogTalk','mixed','catApproach','looseCat','dogApproach','looseDog'];
 const names=[...(suite==='friends'?[]:fetch),...(suite==='fetch'?[]:friends),'leave'];
-const dir=process.env.CWW_JOB_RUNTIME||tmpdir();mkdirSync(dir,{recursive:true});
+const dir=process.env.SHRJY_TEST_DIR||tmpdir();mkdirSync(dir,{recursive:true});
 const dest=mkdtempSync(join(dir,'pet-'+mode+'-'));
 const release=file?readFileSync(file,'utf8'):build(),code=unpack(release),end='\n})();</script>';
 const page=code.replace('return {tick,draw,reset,cheer,near,use,','return {petTest:StreetPets,tick,draw,reset,cheer,near,use,')

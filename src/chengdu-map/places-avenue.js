@@ -1,7 +1,7 @@
 // South-to-north drive. Survey anchors are WGS84, followed by an in-game
 // setback in metres, to keep carriageways, cycle lanes and piers clear.
 // The public plaza remains open when an individual frontage is repaired.
-// See tests/avenue.md for source coordinates and architectural references.
+// See CHENGDU_LANDMARKS.md for the corridor and its landmarks.
  const {PI,cos,sin,hypot,abs,ceil,round,max,min,atan2}=Math;
  const lattice=240,balcony=241,office=242,marble=243,half=PI/2;
  const silver=0xdfdfdc,blue=0x4f768d,carbon=0x283443,ash=0x84898a,linen=0xe3cda9;

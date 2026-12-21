@@ -30,7 +30,7 @@ test('one server policy for authored speech, public names and old board pages, w
 });
 
 test('registration and rename fail before any write, keep the proof usable and let existing users recover',async t=>{
- const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'profile-filter-'));
+ const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'profile-filter-'));
  const a=openAccounts(dir,{async send(){},async verify(){return true}});
  t.after(()=>{a.close();rmSync(dir,{recursive:true,force:true,maxRetries:3})});
  const phone='13919077001',auth=(op,data)=>a.auth(op,data,'local-only');
@@ -65,7 +65,7 @@ test('registration and rename fail before any write, keep the proof usable and l
 test('extra terms extend both categories, a broken policy fails at startup without logging any term',async t=>{
  const {spawnSync}=await import('node:child_process');
  const {writeFileSync}=await import('node:fs');
- const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'chat-policy-'));
+ const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'chat-policy-'));
  t.after(()=>rmSync(dir,{recursive:true,force:true,maxRetries:3}));
  const file=join(dir,'rules.json');
  const module=new URL('../hosting/online/chat-filter.mjs',import.meta.url).href;

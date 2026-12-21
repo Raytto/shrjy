@@ -75,8 +75,8 @@ for(const {name,x,y,z,a} of driverStops)assert.ok(name&&y===0&&[x,z,a].every(Num
 const [from,to]=driverStops;
 const meters=Math.hypot(from.x-to.x,from.z-to.z);
 assert.ok(meters>=120&&meters<=300&&from.a===to.a);
-const host=process.argv[2]||join(process.env.CWW_JOB_RUNTIME||tmpdir(),'host','previewHost.exe');
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'driver-stops-'));
+const host=process.argv[2]||join(process.env.SHRJY_TEST_DIR||tmpdir(),'host','previewHost.exe');
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'driver-stops-'));
 const page=join(dir,'scene.html'),script=join(dir,'steps.txt');
 try{
  const source=unpack(build()),end='\n})();</script>';

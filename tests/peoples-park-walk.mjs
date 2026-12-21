@@ -4,7 +4,7 @@ import {spawnSync} from 'node:child_process';
 import {join} from 'node:path';
 import {writeFileSync,mkdtempSync} from 'node:fs';
 import assert from 'node:assert/strict';
-const rt=process.env.CWW_JOB_RUNTIME,out=mkdtempSync(join(rt,'people-park-'));
+const rt=process.env.SHRJY_TEST_DIR,out=mkdtempSync(join(rt,'people-park-'));
 function probe(){
  capturing=true;soundOn=false;
  const X=-1675,Z=-12814;

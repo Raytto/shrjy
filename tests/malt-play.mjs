@@ -188,7 +188,7 @@ function exercise(){
  }]))
 }
 const [host='tools/film/previewHost.exe',width='1280',height='720',mode='desktop']=process.argv.slice(2);
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'malt-view');
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'malt-view');
 mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'view-')),end='\n})();</script>',source=unpack(build());
 assert(source.includes(end));

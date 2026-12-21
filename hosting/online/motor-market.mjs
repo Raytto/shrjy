@@ -7,7 +7,7 @@ const models=[
  // style, retail (0 = street only), seats, power, range km, capacity l/kWh, paint
  [15,699,1,'pedal',0,0,0x21a99d],
  [16,2999,1,'ev',90,2,0xf69249],
- // Road prices follow the Chinese reference trims in tests/motor-design.md.
+ // Road vehicle prices are listed in game currency.
  [35,48800,4,'gas',700,50,0xdedfd8],
  [28,219900,4,'ev',720,73,0x3398a3],
  [27,235500,4,'ev',634,63,0x5079bd],

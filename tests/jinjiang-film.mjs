@@ -12,7 +12,7 @@ import {tmpdir} from 'node:os';
 import {Script} from 'node:vm';
 const [mode='check',only]=process.argv.slice(2);
 assert.ok(['check','probe','movie'].includes(mode));
-const runtime=resolve(process.env.CWW_JOB_RUNTIME||tmpdir());
+const runtime=resolve(process.env.SHRJY_TEST_DIR||tmpdir());
 const clips=[
   {kind:'kayak',at:[-64.29,393.2],time:13.51,n:480,keys:[
     [0,223,'KeyW'],[52,52,'KeyX'],[64,86,'KeyC'],[151,177,'Space'],[240,240,'ride'],[247,479,'KeyW'],

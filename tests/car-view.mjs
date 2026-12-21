@@ -40,7 +40,7 @@ function lab(){
      behind:camera.position.z-c.z,p:player.p,gate,car:c.nearLens,hat:People.of(player).hat}
  }
 }
-const base=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'drive');
+const base=join(process.env.SHRJY_TEST_DIR||tmpdir(),'drive');
 mkdirSync(base,{recursive:true});
 const host=resolve(process.argv[2]);
 for(const old of process.argv[3]?[false,true]:[false]){

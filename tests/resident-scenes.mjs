@@ -10,7 +10,7 @@ import {join,resolve} from 'node:path';
 import assert from 'node:assert/strict';
 const [host='tools/film/previewHost.exe',act='night',w='844',h='390',language]=process.argv.slice(2);
 assert.ok(['night','rain','shot','near','deliver'].includes(act));
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'resident-scenes');
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'resident-scenes');
 mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,act+'-')),file=join(dir,'game.html'),plan=join(dir,'plan.txt');
 const end='\n})();</script>',en=language==='en';

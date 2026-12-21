@@ -112,7 +112,7 @@ test('all show flats share their entrance, lift and walkable top deck',()=>{
   }
 });
 
-test('both supplied floor plans have connected rooms, physical walls and intact landings',()=>{
+test('both floor plans have connected rooms, physical walls and intact landings',()=>{
   for(const h of places.homes.config.filter(h=>['xiangnian','yintai'].includes(h.id))){
     const beam=places.frontages.get(h.key).lots[0];
     const obstacles=beam.bounds.filter(o=>o.base<h.y+1.719&&o.top>h.y+.43);

@@ -19,7 +19,7 @@ test('saved coast vs reservoir agrees with the 2.5.0 playable terrain',()=>{
 })
 
 test('2.5.0 positions and dropped objects move once, lowering obsolete raised ground and preserving current southern saves and wallets',t=>{
- const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'map-save-'));
+ const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'map-save-'));
  t.after(()=>rmSync(root,{recursive:true,force:true,maxRetries:3}));
  openAccounts(root,{}).close();
  const raw=new DatabaseSync(join(root,'players.sqlite'));
@@ -80,7 +80,7 @@ test('2.5.0 positions and dropped objects move once, lowering obsolete raised gr
 });
 
 test('3.1 spatial migration respects the old deck, preserves unaffected saves and changes each SQLite row only once',t=>{
- const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'save310-'));
+ const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'save310-'));
  t.after(()=>rmSync(root,{recursive:true,force:true,maxRetries:3}));
  openAccounts(root,{}).close();
  const db=new DatabaseSync(join(root,'players.sqlite'));

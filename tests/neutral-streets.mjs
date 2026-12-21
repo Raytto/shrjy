@@ -8,7 +8,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {build,pack,unpack} from '../build.mjs';
 
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'neutral');
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'neutral');
 mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'labels-'));
 const forbidden=/政务|政府|市政|市级机关|公安|警察局|派出所|警校|交警|检察院|法院|党政|区委|市委|街道办|消防(?:队|局|中队|站)|领事馆|领馆|使馆|烈士|陵园|永垂不朽|government|public security|police station|fire station|city hall|consulate|municipal|martyrs?/i;

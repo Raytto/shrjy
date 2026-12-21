@@ -35,7 +35,7 @@ class Client extends EventEmitter{
 }
 function setup(t){
  let now=1800000000000;
- const clock=()=>now,root=realpathSync(process.env.CWW_JOB_RUNTIME||tmpdir());
+ const clock=()=>now,root=realpathSync(process.env.SHRJY_TEST_DIR||tmpdir());
  const dir=realpathSync(mkdtempSync(join(root,'boards-test-')));
  let accounts,r;
  const loginKeys=new Map();

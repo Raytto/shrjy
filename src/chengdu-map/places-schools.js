@@ -1,5 +1,5 @@
- // Qingyang school parcels, in east / south metres. OSM source, visual
- // references, uncertainties and the two retained shops: tests/schools.md.
+ // Qingyang school parcels, in east / south metres. OSM data ©
+ // OpenStreetMap contributors, ODbL 1.0. Keep both shops in place.
  // These IDs do not overlap address IDs. Keep the old survey byte stream
  // intact — the order still determines the keys of all the adjoining lots.
  const replaces=new Set([

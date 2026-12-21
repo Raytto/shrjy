@@ -77,7 +77,7 @@ const sha=data=>createHash('sha256').update(data).digest('hex');
 export function captureCampus(folder,id,shots,walk=null){
   const args=process.argv.slice(2);
   const value=key=>args.find(x=>x.startsWith('--'+key+'='))?.slice(key.length+3);
-  const root=process.env.CWW_JOB_RUNTIME||tmpdir(),base=join(root,folder);
+  const root=process.env.SHRJY_TEST_DIR||tmpdir(),base=join(root,folder);
   const host=resolve(args.find(x=>!x.startsWith('--'))||process.env.SHRJY_QA_HOST||join(root,'host','previewHost.exe'));
   const frozen=value('html'),expected=value('sha256');
   const html=frozen?readFileSync(resolve(frozen),'utf8'):build(),digest=sha(html);

@@ -34,7 +34,7 @@ class Counter extends EventEmitter{
 }
 function store(t){
  let now=1800000000000,db,r;
- const clock=()=>now,root=realpathSync(process.env.CWW_JOB_RUNTIME||tmpdir());
+ const clock=()=>now,root=realpathSync(process.env.SHRJY_TEST_DIR||tmpdir());
  const folder=realpathSync(mkdtempSync(join(root,'malt-room-'))),keys=new Map();
  function start(){
    db=openAccounts(folder,{async send(){},async verify(_,v){return v==='753461'}},clock);

@@ -32,7 +32,7 @@ const atDesk={building:2,step:0,i:0};
 const prices=[400000,614304,5841000,10890000,11970000,58800,168000,498000];
 
 function sandbox(t,close){
- const dir=resolve(process.env.CWW_JOB_RUNTIME||tmpdir());
+ const dir=resolve(process.env.SHRJY_TEST_DIR||tmpdir());
  const root=mkdtempSync(join(dir,'street-life-'));
  t.after(()=>{
    try{close()}finally{

@@ -1,4 +1,4 @@
-// Coordinates in the two supplied drawings are interpreted north-up.
+// Both floor plans use north-up coordinates.
 // The building itself keeps the original entrance and elevator orientation.
 const planPoint=(h,x,z)=>h.id==='yintai'?[1.94-(z-384)/86,(x-910)/86]:[z-3.33,3.83-x];
 function furnishedPlan(h){
@@ -151,7 +151,7 @@ function furnishedPlan(h){
    block(1.861,-1.25,.17,7.41,h.y,h.y+3.17,wall,interior)
  }
  function penthouse(){
-   // User reference points in image coordinates. 86 px per local metre.
+   // Plan coordinates use 86 pixels per local metre.
    block(-13.1,0,18.29,12.66,h.y-.207,h.y,wood,oak);
    room(515,534,785,934);room(790,485,937,795,0xadc0c7,paver);
    room(945,618,1132,936,0xdad7cf,paver);room(972,441,1344,618,stone,paver);

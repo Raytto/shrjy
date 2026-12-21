@@ -7,7 +7,7 @@ import {join,resolve} from 'node:path';
 import {tmpdir} from 'node:os';
 
 export function report(name,result){
- const dir=resolve(process.env.CWW_JOB_RUNTIME||tmpdir(),'roads');
+ const dir=resolve(process.env.SHRJY_TEST_DIR||tmpdir(),'roads');
  mkdirSync(dir,{recursive:true});
  const file=join(mkdtempSync(join(dir,name+'-')),'report.json');
  writeFileSync(file,JSON.stringify(result));

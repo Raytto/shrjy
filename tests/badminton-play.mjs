@@ -123,7 +123,7 @@ function courtLab(){
 }
 
 const args=process.argv.slice(2),option=k=>args.find(x=>x.startsWith('--'+k+'='))?.slice(k.length+3);
-const root=process.env.CWW_JOB_RUNTIME||tmpdir(),base=join(root,'qa-badminton');
+const root=process.env.SHRJY_TEST_DIR||tmpdir(),base=join(root,'qa-badminton');
 const host=resolve(args.find(x=>!x.startsWith('--'))||process.env.SHRJY_QA_HOST?.replace(/qaHost\.exe$/i,'previewHost.exe')||join(root,'host','previewHost.exe'));
 mkdirSync(base,{recursive:true});const dir=mkdtempSync(join(base,'play-'));console.log(dir);
 const sha=data=>createHash('sha256').update(data).digest('hex');

@@ -9,7 +9,7 @@ import {partsFor} from '../hosting/online/motor-tuning.mjs';
 import {catalog} from '../hosting/online/motor-market.mjs';
 import assert from 'node:assert/strict';
 
-const path=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'atelier-visual');
+const path=join(process.env.SHRJY_TEST_DIR||tmpdir(),'atelier-visual');
 mkdirSync(path,{recursive:true});
 const dir=mkdtempSync(join(path,'body-'));
 console.log(dir);

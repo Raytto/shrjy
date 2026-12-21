@@ -44,7 +44,7 @@ class Tab extends EventEmitter{
 }
 function setup(t){
  let now=1800000000000;
- const clock=()=>now,dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'driver-room-'));
+ const clock=()=>now,dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'driver-room-'));
  const accounts=openAccounts(dir,{async send(){},async verify(_,code){return code==='803165'}},clock);
  const r=room(accounts,{motor,field,activity},{clock});
  t.after(()=>{r.close();rmSync(dir,{force:true,recursive:true,maxRetries:3})});

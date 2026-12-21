@@ -7,7 +7,7 @@ import {mkdtempSync,readFileSync,writeFileSync} from 'node:fs';
 import {rm} from 'node:fs/promises';
 import {join} from 'node:path';
 import {spawnSync} from 'node:child_process';
-const root=process.env.CWW_JOB_RUNTIME;
+const root=process.env.SHRJY_TEST_DIR;
 const meta=JSON.parse(readFileSync(process.argv[2],'utf8'));
 const route=process.argv[3]||'north';
 assert(['north','south','lake','lake-back'].includes(route),'unknown route');

@@ -20,7 +20,7 @@ const out={surveyed:0,homes:0,admitted:0,old:0,oldAdmitted:0,open:0,oldShopHomes
   layouts:0,flats:0,access:0,walks:0,rays:0,reentries:0,seeded:0,polygon:0,checks:0,doors:0,
   residential:0,single:0,singleOpen:0,multi:0,multiOpen:0,studio:0,compact:0,
   excluded:{height:0,footprint:0,fitOrStreet:0},micro:0,thin:0,shallow:0,microKeys:{},studioKey:null,small:0,stats:[],examples:[],earlierMissing:[],moved:[]};
-const oldIndex=join(process.env.CWW_JOB_RUNTIME||'.','old-shop-index.json');
+const oldIndex=join(process.env.SHRJY_TEST_DIR||'.','old-shop-index.json');
 const old=existsSync(oldIndex)?new Map(JSON.parse(readFileSync(oldIndex)).map(r=>[r[0],r])):null;
 const original=old?.size||0;
 if(old)assert.equal(createHash('sha256').update([...old.values()].map(r=>r[1]).sort().join('|')).digest('hex'),

@@ -15,7 +15,7 @@ const {values,positionals}=parseArgs({allowPositionals:true,options:{
 }});
 assert(positionals.length<2,'Expected one preview host');
 assert.equal(values.html!==undefined,values.sha256!==undefined,'Pass both --html and --sha256');
-const root=process.env.CWW_JOB_RUNTIME||tmpdir(),base=join(root,'animal-looks');
+const root=process.env.SHRJY_TEST_DIR||tmpdir(),base=join(root,'animal-looks');
 const host=resolve(positionals[0]||join(root,'host','previewHost.exe'));
 const hash=b=>createHash('sha256').update(b).digest('hex');
 const read=name=>readFileSync(new URL('./animal-looks-'+name+'.js',import.meta.url),'utf8');

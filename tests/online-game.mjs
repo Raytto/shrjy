@@ -19,11 +19,11 @@ import {strict as assert} from 'node:assert';
 import {once} from 'node:events';
 import {revealPhoneApp} from './phone-page.mjs';
 
-const dest=resolve(process.env.CWW_JOB_RUNTIME||tmpdir(),'gamecheck');
+const dest=resolve(process.env.SHRJY_TEST_DIR||tmpdir(),'gamecheck');
 mkdirSync(dest,{recursive:true});
 const work=mkdtempSync(join(dest,'qa-'));
-const host=process.env.SHRJY_QA_HOST?resolve(process.env.SHRJY_QA_HOST):process.env.CWW_JOB_RUNTIME?
- resolve(process.env.CWW_JOB_RUNTIME,'host','qaHost.exe'):fileURLToPath(new URL('../tools/film/qaHost.exe',import.meta.url));
+const host=process.env.SHRJY_QA_HOST?resolve(process.env.SHRJY_QA_HOST):process.env.SHRJY_TEST_DIR?
+ resolve(process.env.SHRJY_TEST_DIR,'host','qaHost.exe'):fileURLToPath(new URL('../tools/film/qaHost.exe',import.meta.url));
 const mode=process.argv[2]||'both';
 function fromRelease(dir){
  const meta=JSON.parse(readFileSync(dir+'.json','utf8'));

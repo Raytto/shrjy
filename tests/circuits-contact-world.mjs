@@ -74,7 +74,7 @@ function inspect(){
    result.gl=renderer.getContext().getError();return result
  }
 }
-const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'circuits-contact-'));
+const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'circuits-contact-'));
 const html=unpack(build()).replace('return {hud,menu,near,key,park,tick,reset,quit','return {qaStart:start,hud,menu,near,key,park,tick,reset,quit')
 .replace('return {index,park,near,menu,key,tick,recover,draw','return {qaStart:start,index,park,near,menu,key,tick,recover,draw')
 .replace('\n})();</script>',()=>'\n('+inspect+')();\n})();</script>');

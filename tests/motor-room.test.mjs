@@ -25,7 +25,7 @@ class GameClient extends EventEmitter{
  terminate(){this.close()}
 }
 function setup(t){
- const dir=resolve(process.env.CWW_JOB_RUNTIME||tmpdir(),'motor');
+ const dir=resolve(process.env.SHRJY_TEST_DIR||tmpdir(),'motor');
  mkdirSync(dir,{recursive:true});
  const store=mkdtempSync(join(dir,'room-'));
  let now=1800000000000,accounts,r;

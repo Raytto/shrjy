@@ -8,7 +8,7 @@ import {join,resolve} from 'node:path';
 import {createHash} from 'node:crypto';
 import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'density');
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'density');
 mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'walk-'));
 const [host='tools/film/previewHost.exe',kind='all',source]=process.argv.slice(2);

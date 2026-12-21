@@ -68,7 +68,7 @@ function exercise(){
       tris:renderer.info.render.triangles,calls:renderer.info.render.calls,gl:renderer.getContext().getError()}
   }
 }
-const base=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'old-homes');
+const base=join(process.env.SHRJY_TEST_DIR||tmpdir(),'old-homes');
 mkdirSync(base,{recursive:true});
 const dir=mkdtempSync(join(base,'view-')),host=resolve(process.env.SHRJY_QA_HOST||process.argv[2]);
 console.log(dir);

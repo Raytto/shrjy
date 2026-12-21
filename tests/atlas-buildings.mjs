@@ -37,7 +37,7 @@ function exercise(){
  };
  window.roofExit=()=>{closeCityView();resumeGame();return {trim:CDRoads.inkCount()}}
 }
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'atlas-roofs-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'atlas-roofs-'));
 const host=resolve(process.env.SHRJY_QA_HOST||process.argv[2]);
 let html=unpack(build()).replace('holes,drawMap,trimInk,names,','holes,drawMap,inkCount:()=>remoteInk.size,trimInk,names,')
  .replace('return {set,zoom,draw,dispose,center,fitAll,','return {get roofPending(){return !!frameId},set,zoom,draw,dispose,center,fitAll,')

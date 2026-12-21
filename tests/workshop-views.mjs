@@ -59,7 +59,7 @@ function lab(){
      triangles:renderer.info.render.triangles,eye:c.eyeAt===sim,bias:c.def.bias,wheelI:c.def.wheelI}
  }
 }
-const base=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'atelier-visual');
+const base=join(process.env.SHRJY_TEST_DIR||tmpdir(),'atelier-visual');
 mkdirSync(base,{recursive:true});
 const host=resolve(process.argv[2]),fleet=process.argv[3]==='fleet';
 const dir=mkdtempSync(join(base,fleet?'fleet-':'sets-'));

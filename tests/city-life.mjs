@@ -17,7 +17,7 @@ if(frozen){
  assert.equal(digest,values.sha256.toLowerCase(),'Frozen HTML SHA-256 mismatch');
  console.log('Frozen HTML',resolve(values.html),digest)
 }
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'street');
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'street');
 mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,act+'-')),file=join(dir,'world.html'),plan=join(dir,'steps.txt');
 const game=unpack(source.toString('utf8')),end='\n})();</script>';

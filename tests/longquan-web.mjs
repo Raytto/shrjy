@@ -116,7 +116,7 @@ function exercise(){
  }
 }
 const small=process.argv.includes('--small');
-const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'longquan-'));
+const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'longquan-'));
 const html=unpack(build()).replace('\n})();</script>',()=> '\n('+exercise.toString()+')();\n})();</script>');
 const page=join(root,'game.html'),script=join(root,'calls.txt');
 const shots={

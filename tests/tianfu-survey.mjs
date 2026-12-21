@@ -8,7 +8,7 @@ import {readFileSync,mkdirSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import assert from 'node:assert/strict';
-const dir=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'avenue');
+const dir=join(process.env.SHRJY_TEST_DIR||tmpdir(),'avenue');
 mkdirSync(dir,{recursive:true});
 const {read}=sourceReader(new URL('../src/',import.meta.url));
 const CDData=Function(read('cddata.js')+';return CDData')();

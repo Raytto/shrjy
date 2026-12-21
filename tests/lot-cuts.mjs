@@ -66,7 +66,7 @@ function exercise(){
     return frame(name,ms)
   }
 }
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'apertures-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'apertures-'));
 console.log(dir);
 const html=unpack(build()).replace('\n})();</script>',()=>'\n('+exercise+')();\n})();</script>');
 const page=join(dir,'cut.html'),steps=join(dir,'steps.txt');

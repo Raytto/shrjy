@@ -319,7 +319,7 @@ function fixture(plan,oldStops){
    return report
  };
 }
-const temp=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'connections-'));
+const temp=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'connections-'));
 const original=unpack(build());
 writeFileSync(join(temp,'source.sha256'),createHash('sha256').update(original).digest('hex')+'\n');
 // Read the same lateral offset as the in-world arrows. The routing graph

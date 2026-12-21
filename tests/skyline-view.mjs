@@ -108,7 +108,7 @@ function probe(){
 }
 const source=process.argv.indexOf('--source');
 const shots=process.argv.includes('--shots-only');
-const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'skyline-'));
+const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'skyline-'));
 const packed=source>0?readFileSync(process.argv[source+1],'utf8'):build();
 const page=join(root,'sky.html'),script=join(root,'script.txt');
 const html=unpack(packed).replace('\n})();</script>',()=> '\n('+probe.toString()+')();\n})();</script>');

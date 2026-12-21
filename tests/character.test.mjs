@@ -19,7 +19,7 @@ class Tab extends EventEmitter {
  terminate(){this.close()}
 }
 function lab(t){
- const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'character-'));
+ const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'character-'));
  const file=join(dir,'players.sqlite');
  let now=1810000000000,accounts,r;
  const clock=()=>now;

@@ -282,7 +282,7 @@ function test(){
   }
   window.walkTest={start,init,street,side,studio,roll,timing,incoming,ascend,flat,living,tv,visit,back,jumpTest,out,leave,rejoin,wreck,repair,result}
 }
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'homes-live-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'homes-live-'));
 const host=resolve(process.env.SHRJY_QA_HOST||process.argv[2]).replace(/qaHost\.exe$/i,'previewHost.exe');
 const body=unpack(build()).replace('return {init,nearLots,segments,','return {homeQA:{A:WalkUpPlan,OldShops},init,nearLots,segments,');
 const n=body.lastIndexOf('})();</script>');

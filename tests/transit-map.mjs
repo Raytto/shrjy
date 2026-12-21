@@ -8,7 +8,7 @@ import {join} from 'node:path';
 import {build,pack,unpack} from '../build.mjs';
 
 const target=new URL('../hosting/online/transit-map.mjs',import.meta.url);
-const files=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'activities');
+const files=join(process.env.SHRJY_TEST_DIR||tmpdir(),'activities');
 mkdirSync(files,{recursive:true});
 const dir=mkdtempSync(join(files,'transit-'));
 const extract=()=>{

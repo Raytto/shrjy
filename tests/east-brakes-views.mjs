@@ -7,7 +7,7 @@ import {mkdtempSync,readFileSync,writeFileSync} from 'node:fs';
 import {spawnSync} from 'node:child_process';
 import {tmpdir} from 'node:os';
 import assert from 'node:assert/strict';
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'brake-drive-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'brake-drive-'));
 const file=join(dir,'game.html'), steps=join(dir,'commands.txt');
 const origin=process.argv[3];
 function study(){

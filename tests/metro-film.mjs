@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {writeFileSync,readFileSync,readdirSync,mkdtempSync,mkdirSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import {build,pack,unpack} from '../build.mjs';
-const runtime=process.env.CWW_JOB_RUNTIME,mode=process.argv[2]||'probe',n=1485;
+const runtime=process.env.SHRJY_TEST_DIR,mode=process.argv[2]||'probe',n=1485;
 assert.ok(['probe','movie'].includes(mode));
 function preview(n,movie){
  capturing=true;soundOn=false;

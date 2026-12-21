@@ -141,7 +141,7 @@ function inspect(){
  window.graphics={setup,lampsInMotion,antialias,ground,patterns}
 }
 const [,,host,w='1280',h='720',tag='current']=process.argv;
-const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'gfx-'+tag+'-'));
+const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'gfx-'+tag+'-'));
 console.log('Graphics proof',root);
 const entry=unpack(build()).replace('const cityMaterial=new','const cityMaterial=window.testCity=new'),ix=entry.lastIndexOf('})();</script>');
 assert(ix>0);

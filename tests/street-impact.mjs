@@ -238,7 +238,7 @@ function roadLab(){
  return {init,stage,collide,after,rest,returnToStreet,raceStage,raceHit,raceRest,done}
 }
 const [host='tools/film/previewHost.exe',selection='lane,seat,fixed,guest,extra,cake,sugar,walker,angler',w='1280',h='720']=process.argv.slice(2);
-const root=process.env.CWW_JOB_RUNTIME||tmpdir();mkdirSync(root,{recursive:true});
+const root=process.env.SHRJY_TEST_DIR||tmpdir();mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'impact-')),end='\n})();</script>',source=unpack(build());
 const page=source.replace(end,()=>';window.roadLab=('+roadLab.toString()+')();'+end)
  .replace('<head>',()=>'<head><script>window.addEventListener("unhandledrejection",e=>window.bootFault=e.reason?.stack)</script>');

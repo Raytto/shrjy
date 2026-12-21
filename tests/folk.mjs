@@ -223,7 +223,7 @@ function folkLab(){
  return {init,survey,expo,pose,group,close,checkPlaza,visitors,night,park,sit,morning,contact,captions,perf,timing,done}
 }
 const [host='tools/film/previewHost.exe',selection='survey',w='1280',h='720']=process.argv.slice(2);
-const root=process.env.CWW_JOB_RUNTIME||tmpdir();mkdirSync(root,{recursive:true});
+const root=process.env.SHRJY_TEST_DIR||tmpdir();mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'folk-')),end='\n})();</script>',source=unpack(build());
 const page=source
  .replace('anglers:RiverUncle,stoneFans:StoneWatch,','_base:baseAt,anglers:RiverUncle,stoneFans:StoneWatch,')

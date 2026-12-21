@@ -1,6 +1,6 @@
 """Build the append-only eastern Chengdu road supplement.
 
-Source ways © OpenStreetMap contributors, ODbL 1.0. See tests/east-roads.md.
+Source ways © OpenStreetMap contributors, ODbL 1.0. See tools/chengdu/README.md.
 Coordinates are game metres, X east and Z south. Y is relative to the plain,
 not sea level. Junctions, local widths and vertical profiles are gameplay fits.
 """

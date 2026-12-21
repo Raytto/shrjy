@@ -12,7 +12,7 @@ import {hosted} from '../build-hosted.mjs';
 
 const [host,source='current',only='all']=process.argv.slice(2),old=source!=='current';
 const hash=x=>createHash('sha256').update(x).digest('hex');
-const tmp=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'baseline');
+const tmp=join(process.env.SHRJY_TEST_DIR||tmpdir(),'baseline');
 mkdirSync(tmp,{recursive:true});
 const dir=mkdtempSync(join(tmp,old?'281-':'now-'));
 const current=build(),html=unpack(current);

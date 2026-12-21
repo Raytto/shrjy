@@ -84,7 +84,7 @@ const code=raw.slice(raw.indexOf('function expansion('),raw.indexOf(" try{\n   f
 assert(!code.includes('function eastRoutes(')&&code.includes('yield {c,d}')&&code.includes('targetDistance)'));
 const probe=capture.toString().replace('/* route */',()=>code);
 const page=unpack(build()).replace('\n})();</script>',()=>'\n('+probe+')();\n})();</script>');
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'drive-live-')),name=join(dir,'game.html'),script=join(dir,'live.txt');
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'drive-live-')),name=join(dir,'game.html'),script=join(dir,'live.txt');
 console.log(dir);
 const warmup=Number(process.argv.find(x=>x.startsWith('--from='))?.split('=')[1])||0;
 const distance=Number(process.argv[3])||0,steps=['beginLive('+distance+','+warmup+')'];

@@ -112,7 +112,7 @@ function inspect(){
  }
  window.checkWild={start,fire,step,wall,ally,defend,expire}
 }
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'wild-views-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'wild-views-'));
 const host=resolve(process.env.SHRJY_QA_HOST||process.argv[2]).replace(/qaHost\.exe$/i,'previewHost.exe');
 const body=unpack(build()).replace('return {init,nearLots,segments,','return {homeQA:WalkUpPlan,init,nearLots,segments,');
 const i=body.lastIndexOf('})();</script>');assert(i>0);

@@ -92,7 +92,7 @@ function visit(){
    return v
  })
 }
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'park-slide-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'park-slide-'));
 const page=join(dir,'game.html'),script=join(dir,'tasks.txt');
 const prior=process.argv.indexOf('--prior');
 let html=unpack(build());

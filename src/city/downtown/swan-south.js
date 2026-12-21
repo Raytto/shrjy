@@ -1,5 +1,5 @@
 // South courts on the south bank. Paths follow the gaps between individual
-// towers on the supplied aerial, including the meandering east perimeter.
+// towers and continue along the winding eastern perimeter.
 const SwanSouth=(()=>{
  const towers=[
     [3,1279,796,1340,794,21.95,8],

@@ -27,8 +27,8 @@ const cases={
 };
 const names=process.argv.length>2?process.argv.slice(2):Object.keys(cases);
 for(const name of names)assert(Object.hasOwn(cases,name),'Unknown case '+name);
-const temp=process.env.CWW_JOB_RUNTIME||tmpdir();
-const host=resolve(process.env.SHRJY_QA_HOST||(process.env.CWW_JOB_RUNTIME?
+const temp=process.env.SHRJY_TEST_DIR||tmpdir();
+const host=resolve(process.env.SHRJY_QA_HOST||(process.env.SHRJY_TEST_DIR?
  join(temp,'host','qaHost.exe'):fileURLToPath(new URL('../tools/film/qaHost.exe',import.meta.url))));
 const run=mkdtempSync(join(temp,'pkg-qa-'));
 function release(dir){

@@ -1,6 +1,6 @@
 // Chengdu Zoo. Local metres relative to (2900,-18600).
 // Survey: OSM w263043271, footpaths w540644107, w1172474506,
-// w1060055976..78, w895234953 and w540644109. See tests/zoo.md.
+// w1060055976..78, w895234953 and w540644109. See tools/chengdu/README.md.
 const X=2900,Z=-18600,ink=0x283736,slate=0x526568,cedar=0x77492f,
       rust=0xb4512a,steppe=0xc3ac72,ivory=0xf3ecd8,green=0x357355;
 const {patch,shadeTree,trim}=schools;

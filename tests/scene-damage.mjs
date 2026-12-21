@@ -10,7 +10,7 @@ import {mkdtempSync,writeFileSync} from 'node:fs';
 import {rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'scene-damage-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'scene-damage-'));
 const page=join(dir,'scene.html'),steps=join(dir,'steps.txt'),profile=join(dir,'profile');
 const k='a2101',[x,z,limit]=wings[k];
 function frames(gun,arena){

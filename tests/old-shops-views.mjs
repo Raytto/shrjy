@@ -111,7 +111,7 @@ function lab(){
  }
  window.shop={start,address,view,enter,bump,exit,destroy}
 }
-const base=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'old-shops');
+const base=join(process.env.SHRJY_TEST_DIR||tmpdir(),'old-shops');
 mkdirSync(base,{recursive:true});
 const dir=mkdtempSync(join(base,'view-')),host=resolve(process.env.SHRJY_QA_HOST||process.argv[2]);
 console.log(dir);

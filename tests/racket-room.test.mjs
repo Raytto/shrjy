@@ -16,7 +16,7 @@ import rubble from '../hosting/online/rubble.mjs';
 import transit from '../hosting/online/transit.mjs';
 
 test('a lost WebSocket frees the court and the host can immediately play the local NPC',{timeout:18000},async t=>{
- const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'racket-local-'));
+ const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'racket-local-'));
  const sms={async send(){},async verify(_,code){return code==='245876'}};
  const origin='http://127.0.0.1',site=createSite({origin,root,sms,factories:{field,motor,activity,rubble,transit}});
  const sockets=[];

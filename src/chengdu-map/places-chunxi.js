@@ -1,6 +1,6 @@
 // WGS84 survey in the Chunxi / Hongxing street frame. One metre per unit.
 // Public lanes survive demolition. Only overlapping generic lots are retired.
-// See tests/chunxi.md for references, survey offsets and tested clearances.
+// Keep space between the tower edges and the pedestrian lanes.
  const theta=.505,X0=400,Z0=-12500,groups=[];
  const replacedLots=new Set([
    'l1.-392.2y','l13.-407.3y','l15.-386.5n','l18.-390.5e','l19.-386.04','l19.-386.42',

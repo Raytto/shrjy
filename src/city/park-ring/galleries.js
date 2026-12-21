@@ -1,5 +1,5 @@
- // An original open exhibition arcade, retaining the aerial reference's long
- // white monitor roofs. A north/south passage and transverse promenade are clear.
+ // Open exhibition arcade with long, white monitor roofs.
+ // Keep the north/south passage and transverse promenade clear.
  function galleries(){
     const w=94.42,d=97.92,h=8.84,N=12,M=9,W=w/N,D=d/M;
     const b=at('锦江 · 水岸展廊',1924.6,566.6,w,d,h+2.21,2);

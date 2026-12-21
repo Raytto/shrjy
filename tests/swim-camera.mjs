@@ -246,7 +246,7 @@ function waterStage(){
  window.swimQA=run
 }
 const [host='tools/film/previewHost.exe',scope='all']=process.argv.slice(2);
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'swim');mkdirSync(root,{recursive:true});
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'swim');mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'swim-'));
 const stock=build(),hash=createHash('sha256').update(stock).digest('hex');
 const script=unpack(stock),end='\n})();</script>';

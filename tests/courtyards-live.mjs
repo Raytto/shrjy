@@ -10,7 +10,7 @@ import prior from '../hosting/online/courtyard-prior.mjs';
 import {bays} from '../hosting/online/transit-map.mjs';
 import {build,pack,unpack} from '../build.mjs';
 
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'courtyard');
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'courtyard');
 mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'roundtrip-'));
 const yards=bays.filter(r=>prior.has(r[0]));

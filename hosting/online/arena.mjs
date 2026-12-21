@@ -9,7 +9,7 @@ import {damageReceipt} from './vitals.mjs';
 import {streets} from './streets.mjs';
 import {remember,contact,onTime,spend} from './lag.mjs';
 
-// Level D4 rooftop landing checks are in tests/arena-roof.mjs.
+// D4 rooftop spawn positions in room-slot order, as local [x, z] pairs.
 export const roof=[[-140,188],[-140,193],[-127,167],[-126,215],[-122,167],[-138,197],[-93,215],[-127,220],[-126,162],[-122,220],[-142,184],[-131,171],[-136,185],[-136,190],[-94,220],[-143,197],[-122,213],[-131,211],[-144,190],[-136,201],[-97,212],[-112,212],[-106,212],[-121,162],[-134,194],[-125,171],[-118,170],[-131,160],[-118,211],[-134,181]];
 const weapons={pulse:[25,230],rapid:[19,99],fan:[60,490],bolt:[83,600],rail:[19,100],arc:[34,297],shell:[88,810],rift:[98,1100]};
 const strikes={katana:[34,460],plank:[33,500],branch:[31,431],trunk:[48,800],chair:[42,681],laptop:[29,424],bench:[48,847],pingpong:[54,910],arcade:[61,1070],mahjong:[58,970],treadmill:[60,1050],fist:[15,430]};

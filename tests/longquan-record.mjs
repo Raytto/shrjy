@@ -11,7 +11,7 @@ import {spawnSync} from 'node:child_process';
 import {keyboardPilot,roadbook} from './longquan-pilot.mjs';
 import tracks from '../hosting/online/race-tracks.mjs';
 
-const work=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'longquan-drive-'));
+const work=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'longquan-drive-'));
 const page=join(work,'stage.html'),tasks=join(work,'calls.txt');
 const source=file=>readFileSync(new URL(file,import.meta.url),'utf8').replaceAll('\r','');
 const keys=process.argv.includes('--keys'),rain=process.argv.includes('--rain');

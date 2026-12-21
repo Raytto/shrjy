@@ -226,7 +226,7 @@ test('park and release cover the eastern GP approach and respect exact world bou
  assert(a.zView?.x>34000)
 });
 test('a fresh room reserves occupied street keys from committed SQLite slots before the owner reconnects',t=>{
- const dir=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'eastroads');
+ const dir=join(process.env.SHRJY_TEST_DIR||tmpdir(),'eastroads');
  mkdirSync(dir,{recursive:true});
  const store=mkdtempSync(join(dir,'orb-store-'));
  openAccounts(store,{}).close();

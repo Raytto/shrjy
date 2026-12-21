@@ -307,7 +307,7 @@ const digest=html=>createHash('sha256').update(html).digest('hex');
 const stock=frozen?readFileSync(resolve(frozen),'utf8'):build(),hash=digest(stock);
 if(expected)assert.equal(hash,expected.toLowerCase(),'frozen game SHA256');
 const [exe='tools/film/previewHost.exe',w='1280',h='720',mode='full']=args.filter(k=>!k.startsWith('--'));
-const root=join(process.env.CWW_JOB_RUNTIME||tmpdir(),'skip');mkdirSync(root,{recursive:true});
+const root=join(process.env.SHRJY_TEST_DIR||tmpdir(),'skip');mkdirSync(root,{recursive:true});
 const dir=mkdtempSync(join(root,'run-'));
 const end='\n})();</script>',expose='stones:Skipping,ghost(a)';
 const pad=readFileSync(new URL('./gamepad.js',import.meta.url),'utf8').split('function checkGamepad(')[0];

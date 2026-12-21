@@ -64,7 +64,7 @@ function probe(){
  window.cabProbe={init,place,ride,pick,leave,skip,wait}
 }
 const [exe='tools/film/previewHost.exe',width='844',height='390']=process.argv.slice(2);
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'curb-solo-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'curb-solo-'));
 const end='\n})();</script>',src=unpack(build());
 assert(src.includes(end));
 writeFileSync(join(dir,'game.html'),pack(src.replace(end,()=>'\n('+probe.toString()+')();'+end)));

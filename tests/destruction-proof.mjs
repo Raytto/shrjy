@@ -141,7 +141,7 @@ function inspect(){
  }
  window.scenes={setup,state,start,statsNow}
 }
-const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'contact-'));
+const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'contact-'));
 // Read-only probes in the local test page. Keep the final game's source,
 // meshes and timing untouched. Fail explicitly when an observation point moves.
 let entry=unpack(build());

@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {writeFileSync,mkdtempSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const touch=process.argv.includes('touch'),mode=process.argv[2]||'all';
-const out=mkdtempSync(join(process.env.CWW_JOB_RUNTIME,'local-work-'));
+const out=mkdtempSync(join(process.env.SHRJY_TEST_DIR,'local-work-'));
 function setup(touch){
  let u;
  const w=()=>window.testShift();

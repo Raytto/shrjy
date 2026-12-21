@@ -1,7 +1,7 @@
  // Chengdu South station approaches, right below the A-frame bridge.
  // © OpenStreetMap contributors, ODbL 1.0. IDs precede the centre lines
  // (metres x,z). Platforms additionally store their usable width. See
- // tests/tianfu.md for projection, snapshot, offsets and safe cut limits.
+ // tools/chengdu/README.md for the projection and coordinate system.
  const chengduSouthTrack=[
    [666902232,-1220,-7326.4,-1134.2,-7326.8,-1087.7,-7328.5,-989.6,-7336.4,-944.3,-7338.1,-476,-7330.1],
    [829767378,-663.8,-7319.9,-476,-7316.0],

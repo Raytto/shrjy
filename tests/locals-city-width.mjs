@@ -28,7 +28,7 @@ function measure(lines){
  el.hidden=true;
  return {screen:[innerWidth,innerHeight],lines:lines.length,maxWidth:num('maxWidth'),stats,errors:errors.slice(0,3)}
 }
-const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'locals-width-'));
+const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'locals-width-'));
 const source=readFileSync(new URL('../src/gameplay/city-life/locals-city-lines.js',import.meta.url),'utf8');
 const inject=`
 (()=>{

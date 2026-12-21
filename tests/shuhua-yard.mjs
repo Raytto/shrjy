@@ -146,7 +146,7 @@ function exercise(){
   });
   window.shuEnd=()=>({stage:'end',checks})
 }
-const root=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'shu-yard-')),low=process.argv.includes('--low');
+const root=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'shu-yard-')),low=process.argv.includes('--low');
 console.log(root);
 const code=unpack(build()).replace('\n})();</script>',()=> '\n('+exercise.toString()+')();\n})();</script>');
 const page=join(root,'game.html'),script=join(root,'calls.txt');

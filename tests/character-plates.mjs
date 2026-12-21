@@ -75,7 +75,7 @@ function stage(){
 }
 const host=resolve(process.argv[2]),labels=process.argv.slice(3);
 if(!labels.length)labels.push('hero-3','rear-3','looks-3','crew-3','act-3');
-const folder=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'B1-shots-'));
+const folder=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'B1-shots-'));
 console.log(folder);
 const code=unpack(process.env.SHRJY_HTML?readFileSync(process.env.SHRJY_HTML,'utf8'):build());
 const end='\n})();</script>';

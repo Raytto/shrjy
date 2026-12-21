@@ -126,7 +126,7 @@ function inspect(){
    return {ids:Object.keys(local),rails,solo,bad:missed.length,sample:missed.slice(0,8),drives}
  }
 }
-const root=resolve(process.env.CWW_JOB_RUNTIME||tmpdir(),'ward');
+const root=resolve(process.env.SHRJY_TEST_DIR||tmpdir(),'ward');
 mkdirSync(root,{recursive:true});
 const work=mkdtempSync(join(root,'scene-'));
 const html=unpack(build());

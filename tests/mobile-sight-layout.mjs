@@ -153,7 +153,7 @@ function thumbStage(){
  window.thumb={exercise,stage,report,overlay}
 }
 
-const root=process.env.CWW_JOB_RUNTIME||tmpdir();
+const root=process.env.SHRJY_TEST_DIR||tmpdir();
 const out=join(root,'mobile-sight');mkdirSync(out,{recursive:true});
 const dir=mkdtempSync(join(out,'layout-'));
 const host=resolve(process.argv[2]||join(root,'host/sizerHost.exe'));

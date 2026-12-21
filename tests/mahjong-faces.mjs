@@ -4,7 +4,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import {spawnSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'mahjong-faces-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'mahjong-faces-'));
 const source=readFileSync(new URL('../src/tearoom.js',import.meta.url),'utf8');
 const code=source.slice(source.indexOf(' function paint('),source.indexOf(' function solid('));
 function view(){

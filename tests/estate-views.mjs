@@ -117,7 +117,7 @@ function test(){
  function leave(){click('#atlasClose');leaveLook(false);return 'street'}
  window.estateView={start,doorway,walk,tour,visit,impact,clinic,solo,map,leave}
 }
-const dir=mkdtempSync(join(process.env.CWW_JOB_RUNTIME||tmpdir(),'estate-live-'));
+const dir=mkdtempSync(join(process.env.SHRJY_TEST_DIR||tmpdir(),'estate-live-'));
 const host=resolve(process.env.SHRJY_QA_HOST||process.argv[2]).replace(/qaHost\.exe$/i,'previewHost.exe');
 const body=unpack(build()).replace('tour,touring,endTour,renderGuide}', 'tour,touring,endTour,renderGuide,qaGuide:()=>guided?.actor}');
 const n=body.lastIndexOf('})();</script>');assert(n>0);

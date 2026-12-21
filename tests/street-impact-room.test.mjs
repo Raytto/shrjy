@@ -26,7 +26,7 @@ class Tab extends EventEmitter{
 }
 test('a collision while the diner is eating cancels that meal and prevents charging or healing until the cart returns',async t=>{
  let now=1800000000000;
- const root=resolve(process.env.CWW_JOB_RUNTIME||tmpdir());
+ const root=resolve(process.env.SHRJY_TEST_DIR||tmpdir());
  mkdirSync(root,{recursive:true});
  const dir=mkdtempSync(join(root,'street-impact-room-')),clock=()=>now;
  const accounts=openAccounts(dir,{async send(){},async verify(_,code){return code==='756134'}},clock);
