@@ -1,5 +1,6 @@
 * text=auto eol=lf
 # The game embeds these files byte-for-byte. Count CRLF as a line ending in diffs.
+hosting/online/regatta-tracks.mjs -text whitespace=cr-at-eol
 src/atlas.js -text whitespace=cr-at-eol
 src/metric.js -text whitespace=cr-at-eol
 src/parkreal.js -text whitespace=cr-at-eol
