@@ -1,0 +1,50 @@
+/* A staged game frame. Keep the dragon, rider and horizon clear of the title. */
+#splash{
+ position:fixed;inset:0;display:flex;flex-direction:row;align-items:flex-end;justify-content:flex-start;
+ isolation:isolate;padding:0 0 max(7.3vh,env(safe-area-inset-bottom)) max(5.5vw,env(safe-area-inset-left));
+ background:#152030;line-height:1.4;color:#f4f7fb
+}
+#splash:before,#splash:after{content:'';position:absolute;inset:0;z-index:-1}
+:root{--entry-poster:url("__PARK_VISTA__")}
+#splash:before{background:var(--entry-poster) center 34% / cover no-repeat}
+#splash:after{
+ background:linear-gradient(24deg,#071126f7 0%,#081428d9 16%,#0a142982 31%,transparent 57%),
+ linear-gradient(0deg,#070c19a1,transparent 26%)
+}
+#splash .loadWrap{width:clamp(330px,34vw,575px);max-width:89vw;text-align:left}
+#splash .loadMark{display:flex;justify-content:flex-start;gap:clamp(12px,1.25vw,23px);margin-bottom:clamp(18px,3.85vh,44px)}
+#splash .loadMark svg{flex:none;width:clamp(49px,5.55vw,98px);height:auto;aspect-ratio:1;filter:drop-shadow(0 4px 8px #040a1866)}
+#splash .loadMark b{font-size:clamp(32px,3.65vw,68px);letter-spacing:.026em;line-height:1.15;white-space:nowrap;text-shadow:0 3px 10px #040a1887}
+#splash .loadMark em{display:block;white-space:nowrap;color:#ffd448;font-size:clamp(10px,.94vw,18px);letter-spacing:.37em;margin:6px 0 0 3px}
+#splash .releaseLine{display:flex;gap:10px;align-items:center;margin-bottom:10px;line-height:1.35;font-weight:700;font-size:clamp(12px,.98vw,17px)}
+#loadVersion{display:inline-block;padding:2px 7px;border-radius:4px;border:1px solid #d6e5fb66;color:white;background:#0c172c99;letter-spacing:.045em;font:700 12px/1.35 var(--num)}
+.parkAddress{color:#d5ecff;letter-spacing:.055em;font:600 13px/1.2 var(--num);white-space:nowrap;text-transform:none}
+.modeHeading .parkAddress{margin-left:10px;padding-left:10px;border-left:1px solid #bee1ff55}
+@media(max-height:460px) and (max-width:640px),(max-width:345px){.modeHeading .parkAddress{display:none}}
+#updating{color:#ffd74b}
+#loadTrack{height:7px;background:#abbcce47;border-radius:2px}
+#loadTrack i{background:linear-gradient(90deg,#ffb22c,#ffe76e)}
+#splash .loadInfo{margin-top:9px;align-items:flex-start}
+#loading{color:#f5f7fd;font-size:clamp(13px,1vw,17px);line-height:1.45}
+#loadPct{line-height:1.15;font-size:clamp(15px,1.22vw,22px)}
+#splash .loadCredit{display:block;margin-top:clamp(8px,1.55vh,21px);font:500 clamp(10px,.79vw,14px)/1.4 Arial,"Microsoft YaHei",sans-serif;color:#e1ebf2d9;letter-spacing:.035em;text-shadow:0 1px 4px #020813a8}
+#splash #mobileTip{font-size:12px;margin:10px 0 0;color:#e0e8f5}
+@media(orientation:portrait){
+ #splash{padding-left:6vw;padding-bottom:max(8vh,env(safe-area-inset-bottom))}
+ #splash:before{background-position:52% 11%}
+ #splash:after{background:linear-gradient(0deg,#060e23fc 0%,#071024ec 17%,#071125b3 30%,transparent 60%)}
+ #splash .loadWrap{width:88vw}
+ #splash .loadMark b{font-size:clamp(29px,8.6vw,55px)}
+ #splash .loadMark svg{width:clamp(47px,14vw,89px)}
+}
+@media(max-height:500px){
+ #splash{padding-bottom:6vh}
+ #splash .loadWrap{width:clamp(270px,41vw,380px)}
+ #splash .loadMark{margin-bottom:13px}
+ #splash .loadMark b{font-size:30px}
+ #splash .loadMark svg{width:49px}
+ #splash .loadMark em{font-size:9px;margin-top:1px}
+ #splash #mobileTip{font-size:10px;margin-top:5px}
+ #splash .releaseLine{margin-bottom:7px}
+}
+@media(prefers-reduced-motion:reduce){#loadTrack i{transition:none}#loadTrack i:after{animation:none}}

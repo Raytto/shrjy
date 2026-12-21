@@ -1,7 +1,7 @@
 function populateMetro(){
  neighbor=nearCar=buddy=null;waveTime=punchTime=lookFree=driveCam=0;
  const pal=civilian(welcomeStart.x,welcomeStart.z,[[welcomeStart.x,welcomeStart.z],[-160.18,184.35],[-160.14,172.63],[-160.3,182.11]]);
- Object.assign(pal,welcomeStart,{palette:0xe27b29,variant:3,look:2.5,goHome:true});
+ Object.assign(pal,welcomeStart,{palette:0xe27b29,variant:3,look:2.5,goHome:true,walkHome:'nswest'});
  // Keep the west entrance, ramp centreline and car noses clear. The
  // courtyard walkers still use their established east-side schedules.
  const bypass=[
@@ -16,7 +16,7 @@ function populateMetro(){
    const route=s>0&&i>=6?bypass[(i-6)/2]:[[x,z],[x+.14*s,z-16],[x+.37*s,z-34],[x,z+9]];
    if(obAt(route[0][0],.05,route[0][1],.42,1.71))continue;
    const n=civilian(route[0][0],route[0][1],route);
-   n.wave=i===4?1.1:0
+   n.walkHome='nspark'+i;n.wave=i===4?1.1:0
  }
  addCar(...gp(27,2*d4Apron.axis-1414.225,678.389),d4Apron.gtYaw,0xf97532,5,false,false).pullout=true;
  addCar(-78.48,159.78,PI,0xf3cb42,1,false,true);
@@ -24,7 +24,6 @@ function populateMetro(){
  const bay=(i,style,colour)=>addCar(...gp(27,2*d4Apron.axis-u,start+(u-left)*slope+(i+.5)*step),atan2(1,slope),colour,style,false,false);
  bay(3,7,0x397d99);
  addCar(-78.54,76.4,PI,0xe4e9ec,0,false,true);
- addCar(-13.08,DZ-33.71,PI,0xcf6f3a,3,false,false);
  // Leave the central bay open for returning drivers.
  bay(0,4,0x7c8e49);bay(1,6,0x37a7c6);bay(4,3,0xc44939)
 }

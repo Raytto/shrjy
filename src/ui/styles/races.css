@@ -1,0 +1,224 @@
+/* The race entry is a shared lobby, with the phone as its back stack. */
+#sheet.phone:has(.raceSignup){
+ justify-content:center;align-items:center;padding:clamp(6px,2.8vmin,32px);
+ background:linear-gradient(180deg,#02111c4d,#04101bc7)
+}
+#sheet .onPhone.raceSignup{
+ width:min(802px,100%);flex:0 1 802px;height:auto;max-height:100%;max-height:min(94dvh,840px);
+ border:1px solid #7f9fb569;border-radius:22px;box-shadow:0 22px 95px #020e1da8;
+ background:linear-gradient(135deg,#143145 0,#0c1e31 42%,#0c1829 100%);color:#f0f6fd
+}
+#sheet .raceSignup header{padding:13px 20px;border-bottom:1px solid #91aecd24;font-size:17px}
+#sheet .raceSignup footer{padding:11px 22px;border-top:1px solid #91aecd24}
+.raceSignup #onContent{padding:20px 24px 23px}
+.raceSignup .clubNet{gap:16px}
+.raceSignup :is(.heatPane,.heatMain,.heatCourse,.heatRoster){min-width:0;display:grid;align-content:start;gap:10px}
+.raceSignup :is(h2,h3,.onCard,.onNote){margin:0}
+.raceSignup h2{color:#fff;font-size:clamp(21px,3.3vmin,29px);line-height:1.3;letter-spacing:.01em}
+.raceSignup h3{color:#cadde9;font-size:14px;font-weight:700}
+.raceSignup .onNote{font-size:13px;color:#b4c8d7;line-height:1.55}
+.raceSignup .heatGrid{display:grid;gap:22px;grid-template-columns:minmax(218px,.83fr) minmax(0,1.3fr)}
+.raceSignup :is(.heatPair,.heatTracks,.heatGarage,.lapCount){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.raceSignup .heatGarage{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:230px;overflow-y:auto;overscroll-behavior:auto;touch-action:pan-y;padding:2px}
+.raceSignup .heatGarage *{touch-action:pan-y}
+.raceSignup .heatCar{position:relative}
+.raceSignup .heatCar.active:before{content:'✓';position:absolute;top:4px;right:4px;font-size:13px;font-weight:900;display:grid;place-items:center;width:18px;height:18px;border-radius:50%;color:var(--ui-on-action);background:var(--ui-select)}
+.heatState{color:var(--ui-muted);font-size:13px;display:grid;align-items:center;text-align:center}
+.raceSignup .heatGrid .heatMain{gap:14px}
+.raceSignup .heatIntro{display:flex;gap:16px;align-items:center;margin:4px 0}
+.raceSignup .heatIntro .clubLayout{width:110px;height:58px;margin:0}
+.raceSignup .heatIntro small,.raceSignup .heatStep small{display:block;font-size:13px;color:#8ef0d1;font-weight:750;margin-bottom:5px}
+.raceSignup .heatStep{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.raceSignup .heatStep small{background:#24493f;padding:6px 10px;border-radius:6px;margin:0}
+.raceSignup .heatCourse>div:first-child,.raceSignup .heatRoster{padding:14px;border-radius:14px;background:#8dafca12;border:1px solid #bedff021;display:grid;gap:10px}
+.raceSignup .heatCourse b{font-size:16px}
+.raceSignup .heatCourse .clubLayout{height:102px;margin:0;background:#040f1fa1}
+.raceSignup .heatCourse .onRow{color:#c6deec;font-size:13px}
+.raceSignup .heatCourse strong{color:white}
+#sheet .raceSignup .clubNet .onBtn{align-items:center;text-align:center;font-size:14px;line-height:1.4;min-height:44px;padding:10px 12px}
+#sheet .raceSignup .clubNet .onBtn.primary{background:var(--ui-primary);color:var(--ui-on-action);border-color:#ffe295;font-size:16px;font-weight:800;min-height:48px}
+#sheet .raceSignup .clubNet .onBtn.primary:disabled{background:#31475d;color:#c7d6e2;border-color:#688097;box-shadow:none;opacity:.85}
+#sheet .raceSignup .onBtn:is(.active,.heatSolo){color:#a1f4de}
+#sheet .raceSignup .onBtn:hover:not(:disabled){border-color:#a1f4de;filter:brightness(1.11)}
+#sheet .raceSignup .clubNet button.heatChoice{display:flex;flex-direction:row;gap:16px;align-items:center;text-align:left;padding:22px 16px;background:linear-gradient(112deg,#1c4056,#192e42)}
+#sheet .raceSignup .heatChoice>span{flex:1;min-width:0}
+#sheet .raceSignup .heatChoice b{font-size:19px;font-weight:800}
+#sheet .raceSignup .heatChoice small{font-size:13px;line-height:1.55;color:#c4dbe7;opacity:1}
+#sheet .raceSignup .heatMark{color:#97efcf;width:49px;height:49px;flex:none}
+#sheet .raceSignup .heatTracks button.heatChoice{padding:11px;gap:12px}
+#sheet .raceSignup .heatTracks button.heatChoice b{font-size:15px}
+#sheet .raceSignup .heatTracks .clubLayout{width:34%;height:55px;margin:0}
+#sheet .raceSignup .clubNet .heatCar{gap:5px;padding:7px 4px;justify-content:flex-start}
+#sheet .raceSignup .heatCar svg{width:95%;height:43px;margin:0;flex:none}
+#sheet .raceSignup .heatCar b{font-size:13px}
+#sheet .raceSignup .heatCar small{font-size:12px;color:#bfd5e7;opacity:1}
+#sheet .raceSignup .heatCar.active small{color:#aff8dc}
+#sheet .raceSignup .heatCar>span{display:grid;gap:1px;min-width:0}
+#sheet .raceSignup .clubNet .heatSwap{box-shadow:none}
+#sheet .raceSignup .lapCount{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#sheet .raceSignup .clubNet :is(.heatSwap,.lapCount button){min-height:33px;font-size:13px;padding:6px 8px}
+#sheet .raceSignup .clubNet .heatSwap{background:none;color:#9df2de;border:0}
+.raceSignup .heatRoster>div:last-child{margin-bottom:0}
+.raceSignup .heatRoster>div:not(.onRow,.clubSeats){display:grid;align-items:center;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;font-size:12px;color:#b4c6d8}
+.raceSignup .heatRoster .clubUser{color:#fff}
+.raceSignup .heatRoster .tag{color:#96f1d6}
+.raceSignup .heatWait{color:#96f1d6;font-size:26px;font-variant-numeric:tabular-nums;font-weight:850}
+.raceSignup .heatWait.clubWarning{color:#ffc36b}
+#sheet .raceSignup .clubNet button.heatRoom{text-align:left}
+#sheet .raceSignup .clubNet .onBtn:disabled{opacity:.53}
+@media(max-width:720px){
+ .raceSignup #onContent{padding:15px}
+ #sheet .raceSignup .clubNet .heatChoice{padding:14px 11px;gap:10px}
+ #sheet .raceSignup .heatChoice b{font-size:16px}
+ #sheet .raceSignup .heatMark{width:38px;height:38px}
+ .raceSignup .heatGrid{gap:12px;grid-template-columns:minmax(178px,40%) minmax(0,1fr)}
+ .raceSignup .heatGarage{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:590px){
+ .raceSignup :is(.heatPair,.heatTracks,.heatGrid){grid-template-columns:minmax(0,1fr)}
+ .raceSignup .heatGarage{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .raceSignup .heatCourse .clubLayout{height:63px}
+ .raceSignup :is(.clubNet,.heatGrid .heatMain){gap:11px}
+ .raceSignup .heatCourse>div:first-child,.raceSignup .heatCourse .onCard{gap:6px;padding:10px}
+ #sheet .raceSignup header{padding:9px 13px}
+ #sheet .raceSignup footer{padding:6px 13px}
+ .raceSignup .heatIntro .clubLayout{width:86px}
+ .raceSignup .heatRoster>div:not(.onRow,.clubSeats){gap:6px}
+}
+@media(max-height:510px){
+ #sheet .raceSignup header{padding:5px 12px;font-size:15px}
+ #sheet .raceSignup footer{padding:3px 12px;min-height:25px}
+ .raceSignup #onContent{padding:11px 15px}
+ .raceSignup .heatCourse .clubLayout{height:56px}
+ .raceSignup .heatIntro{margin:0}
+}
+body.padMode #sheet .raceSignup.onPhone{max-height:calc(100dvh - 67px - env(safe-area-inset-bottom))}
+
+/* Desktop notifications must not cover the car choices or start button. */
+body:has(#sheet.phone:not([hidden]) .raceSignup) :is(#onToasts,#onLink){opacity:0;pointer-events:none}
+#sheet .raceSignup footer{position:relative;min-height:36px}
+#sheet .raceSignup footer:has(#onAlert:not(:empty))>span:not(#onAlert){visibility:hidden}
+#sheet .raceSignup #onAlert:not(:empty){display:grid;place-items:center;position:absolute;inset:1px 12px;padding-inline:5px;text-align:center;color:#bdffe6;font-size:12px;line-height:1.35;overflow:auto;overflow-wrap:anywhere}
+#sheet .raceSignup .clubNet .onBtn.primary:not(:disabled){transition:transform .1s,border-color .1s;opacity:1}
+@media(min-width:721px),(max-width:590px){
+ .raceSignup .heatGarage:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+
+/* Same luminous start board in the street and on the starting grid. */
+#sheet .raceSignup .clubNet .matchChoices{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#sheet .raceSignup .matchChoices .onBtn{padding-inline:3px;font-size:13px;overflow-wrap:anywhere}
+#heatCountdown{
+ position:fixed;top:max(65px,calc(env(safe-area-inset-top) + 52px),9vh);left:50%;transform:translateX(-50%);pointer-events:none;
+ text-align:center;color:#fff;z-index:17;white-space:nowrap;font-weight:750;--raceLight:#97f8d6
+}
+#heatCountdown.hot{--raceLight:#ffd060}
+body.onStreet:has(#cupView:not([hidden]) .cp-start:not([hidden])) #onToasts{top:auto;bottom:max(66px,13%)}
+body.onStreet:has(#cupView:not([hidden]) .cp-start:not([hidden])) #onToasts>div:not(:last-child){display:none}
+#heatCountdown{max-width:calc(100vw - 16px);width:max-content}
+.heatBoard{display:grid;justify-items:center;gap:1px;padding:6px 14px 7px;min-width:min(240px,82vw);
+ background:linear-gradient(90deg,#081627cc,#071727ef 30% 70%,#081627cc);border-top:3px solid var(--raceLight);border-radius:3px 3px 12px 12px}
+.heatBoard>div{display:flex;align-items:center;justify-content:center;gap:12px;font-size:clamp(12px,1.55vmin,16px);line-height:1.55}
+#heatCountdown em{font-style:normal}
+#heatCountdown span{color:var(--raceLight);font-variant-numeric:tabular-nums}
+#heatCountdown b{display:block;font:italic 950 clamp(54px,10vmin,98px)/1 var(--num);padding:1px .12em 4px 0;
+ color:var(--raceLight);text-shadow:0 3px #142232,0 5px #071522;letter-spacing:-.035em}
+#heatCountdown small{display:block;font-size:clamp(11px,1.5vmin,14px);color:#d6e2ef;line-height:1.45;font-weight:600}
+.heatAdded{color:#9ff3d5;display:block;font-size:clamp(12px,1.5vmin,14px);line-height:1.45;font-weight:700;pointer-events:none}
+.heatAdded::before{content:"✓";margin-right:5px}
+body:has(#heatCountdown:not([hidden])) #cupInvite{display:none!important}
+#heatCountdown aside{display:flex;justify-content:center;gap:9px;margin:9px auto 0;pointer-events:none}
+#heatCountdown button{display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;touch-action:manipulation;
+ background:var(--ui-secondary);color:white;min-height:44px;padding:7px 14px;border-radius:var(--ui-radius);border:1px solid #a9c6da;
+ box-shadow:var(--ui-lift);font:800 clamp(14px,1.8vmin,17px)/1.3 var(--num);pointer-events:auto}
+#heatCountdown [data-heatextend]{background:var(--ui-primary);color:var(--ui-on-action);border-color:#fff1ae}
+#heatCountdown [data-heatleave]{min-width:100px}
+#heatCountdown button:not(:disabled):hover{filter:brightness(1.13)}
+#heatCountdown button:not(:disabled):active{transform:translateY(2px);box-shadow:none}
+#heatCountdown button:disabled{cursor:default;opacity:.62}
+#heatCountdown kbd{border:1px solid currentColor;border-radius:4px;padding:1px 4px;color:inherit;font:inherit;font-size:.8em}
+@media(max-width:410px){
+ #heatCountdown button{padding-inline:9px;font-size:13px}
+ #heatCountdown [data-heatleave]{min-width:78px}
+ #heatCountdown .heatBoard{padding-inline:8px}
+}
+@media(max-width:350px){
+ #heatCountdown button{padding-inline:6px}
+ .heatBoard>div{font-size:11px;gap:6px}
+}
+body.onStreet:has(#heatCountdown:not([hidden])) #onToasts{top:max(38vh,calc(13vmin + 205px))}
+@media (max-height:480px){
+ #heatCountdown{top:max(51px,calc(env(safe-area-inset-top) + 40px))}
+ #heatCountdown b{font-size:45px}
+ #heatCountdown small{display:none}
+ .heatBoard{padding-block:2px 4px}
+ #heatCountdown aside{margin-top:5px}
+ #heatCountdown button{min-height:40px;padding:4px 9px}
+ body.onStreet:has(#heatCountdown:not([hidden])) #onToasts{top:max(45vh,184px)}
+}
+@media (max-width:420px) and (min-height:481px){
+ #heatCountdown{top:max(103px,calc(92px + env(safe-area-inset-top)))}
+ body.onStreet:has(#heatCountdown:not([hidden])) #onToasts{top:max(36vh,274px)}
+}
+@media(prefers-reduced-motion:no-preference){
+ #heatCountdown b,#cupView .cp-start strong{animation:heatBeat .38s ease-out}
+ #heatCountdown b.beat,#cupView .cp-start strong.beat{animation-name:heatBeatOdd}
+ #cupView .cp-start strong{display:inline-block}
+ @keyframes heatBeat{0%{transform:scale(1.22);opacity:.68}65%{transform:scale(.97)}100%{transform:scale(1);opacity:1}}
+ @keyframes heatBeatOdd{0%{transform:scale(1.22);opacity:.68}65%{transform:scale(.97)}100%{transform:scale(1);opacity:1}}
+}
+
+.raceSignup .heatDock{position:sticky;bottom:0;z-index:3;display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:12px;background:#10273b;box-shadow:0 -4px 12px #07112088}
+.raceSignup .heatDock>strong{font-size:13px;color:#ffe4a0;max-width:32%}
+.raceSignup .heatDock>:last-child{flex:1;min-width:0}
+#sheet .raceSignup .heatDock .onBtn{margin:0;line-height:1.2;min-height:42px;padding:6px}
+@media(max-width:550px){#sheet .raceSignup .heatDock{gap:5px;padding:5px}
+ #sheet .raceSignup .heatDock .onBtn{font-size:14px}
+ .raceSignup .heatDock>strong{font-size:12px;max-width:25%}}
+
+.raceSignup .heatDock>strong{white-space:normal;line-height:1.25}
+#sheet .raceSignup .clubNet .heatDock button{align-items:center;text-align:center}
+/* Keep the quoted amount with its action, including on short screens.
+   A separate sum is still needed for group controls and shortfall prompts. */
+#sheet .raceSignup .clubNet .heatDock>.onBtn:has([data-cost]){flex-flow:row wrap;gap:.3em}
+.raceSignup .heatDock:has(>.onBtn [data-cost])>strong{display:none}
+
+/* In a short landscape lobby the track and first car should be visible
+   together. Keep one scrolling panel so controller focus and the wallet
+   refresh retain their positions. The dock sits flush against the footer. */
+@media (orientation:landscape) and (max-width:960px) and (max-height:440px){
+ #sheet .raceSignup #onContent:has(.heatDock){
+  --raceInset:12px;padding:8px var(--raceInset) 0;scroll-padding-bottom:68px
+ }
+ #sheet .raceSignup .clubNet:has(.heatDock){gap:10px}
+ #sheet .raceSignup .clubNet .heatDock{
+  margin-inline:calc(-1 * var(--raceInset));padding:6px var(--raceInset);
+  border-radius:0;border-top:1px solid #bedff021
+ }
+ #sheet .raceSignup .clubNet .heatDock .onBtn{min-height:44px}
+ #sheet .raceSignup .clubNet:has(.heatDock) .heatCourse>div:first-child{padding:9px;gap:6px}
+ #sheet .raceSignup .clubNet:has(.heatDock) .heatPane{gap:7px}
+ /* A third row should scroll, never squeeze the rental line through
+    the lower edge of its card. */
+ #sheet .raceSignup .clubNet:has(.heatDock) .heatGarage{grid-auto-rows:max-content}
+}
+@media (orientation:landscape) and (min-width:560px) and (max-width:720px) and (max-height:420px){
+ #sheet .raceSignup #onContent:has(.heatDock){--raceInset:9px;padding-top:6px}
+ #sheet .raceSignup:has(.heatDock) footer:not(:has(#onAlert:not(:empty))){min-height:28px;padding-block:2px}
+ #sheet .raceSignup .clubNet:has(.heatDock){gap:7px}
+ #sheet .raceSignup .clubNet:has(.heatDock) .heatStep small{padding:4px 8px;font-size:12px}
+ #sheet .raceSignup .clubNet:has(.heatDock) h2{font-size:18px}
+ #sheet .raceSignup .clubNet:has(.heatDock) .heatGrid{grid-template-columns:minmax(178px,.88fr) minmax(0,1.25fr);gap:10px}
+ #sheet .raceSignup .clubNet:has(.heatDock) .heatCourse>div:first-child{padding:6px 8px;gap:5px}
+ #sheet .raceSignup .clubNet:has(.heatDock) .heatCourse .onRow{gap:5px}
+ #sheet .raceSignup .clubNet:has(.heatDock) .heatCourse b{font-size:14px;line-height:1.2}
+ #sheet .raceSignup .clubNet:has(.heatDock) .heatSwap{font-size:12px;min-height:32px;padding:2px 4px}
+ #sheet .raceSignup .clubNet:has(.heatDock) .heatCourse .clubLayout{height:47px}
+ #sheet .raceSignup .clubNet:has(.heatDock) .heatGarage{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #sheet .raceSignup .clubNet:has(.heatDock) button.heatCar{gap:2px;padding:3px 4px;line-height:1.2;min-height:75px}
+ #sheet .raceSignup .clubNet:has(.heatDock) .heatCar svg{height:30px}
+ #sheet .raceSignup .clubNet:has(.heatDock) .heatCar>span{line-height:1.2}
+ #sheet .raceSignup .clubNet:has(.heatDock) .heatCar b{font-size:12px}
+}
+
+#clubStandings.cupRows div{grid-template-columns:10% 27% 20% 43%}
+#clubStandings.cupRows em{text-wrap:balance}

@@ -1,11 +1,12 @@
 // Folded curtain walls and roofs. One closed prism per breakable triangle.
 // Each face uses its own normal and UVs. End faces share the section treatment
 // of ordinary box walls. No secondary instances or unowned back faces.
-function faceBatch(){
+function faceBatch(half=-1){
  const a=new T.BufferGeometry(),p=[],n=[],uv=[],index=[];
  const corners=[[0,0],[1,0],[.5,1]];
  function vertex(i,z,x,y,w){
-    const [u,v]=corners[i];p.push(u,v,z);n.push(x,y,w);uv.push(u,v)
+    const [u,v]=corners[i];p.push(u,v,z);n.push(x,y,w);
+    if(half<0)uv.push(u,v);else uv.push(half?+(i===0):+(i!==0),half?+(i!==2):+(i===2))
  }
  for(let i=0;i<3;i++)vertex(i,.5,0,0,1);
  for(let i=0;i<3;i++)vertex(i,-.5,0,0,-1);
@@ -20,9 +21,12 @@ function faceBatch(){
  a.setAttribute('position',new T.BufferAttribute(new Float32Array(p),3));
  a.setAttribute('normal',new T.BufferAttribute(new Float32Array(n),3));
  a.setAttribute('uv',new T.BufferAttribute(new Float32Array(uv),2));a.setIndex(index);
- const mat=solidMat.clone();mat.uniforms=uniforms;
- mat.defines={...mat.defines,PANEL_PRISM:1};
- return new Batch(a,26400,false,true,true,mat)
+ // Keep uniforms registered later in the build live on both materials.
+ // A per-draw flag shares the large solid program, including its shadows.
+ const mat=solidMat.clone();mat.uniforms=Object.create(uniforms);
+ mat.uniforms.panelPrism={value:true};
+ const batch=new Batch(a,half<0?26400:3100,false,true,true,mat);
+ batch.prism=batch.g.prism=true;return batch
 }
 const facets=faceBatch();
 function triPanel(b,o,A,B,C,col,tex=74,u=1,v=1){

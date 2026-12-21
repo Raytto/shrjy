@@ -1,8 +1,8 @@
 function drawBay(){
  if(typeof CoastLife!=='undefined')return CoastLife.drawBay();
  for(let j=0;j<bay.h;j++)for(let i=0;i<bay.w;i++){
-  const k=i+j*bay.w,x=worldLeft-410+i*(east-worldLeft+820)/(bay.w-1),z=coast-.44+j*(south-coast+288)/(bay.h-1);
-  bay.pos.setXYZ(k,x,.017+.09*sin(x*.42+sim*1.6)*cos(z*.52+sim*1.11)+.036*sin(z*.7+sim*2.1),z);
+  const k=i+j*bay.w,x=worldLeft-410+i*(east-worldLeft+820)/(bay.w-1),z=seaStart-.44+j*(south-seaStart+288)/(bay.h-1);
+  bay.pos.setXYZ(k,x,seaDatum+.017+.09*sin(x*.42+sim*1.6)*cos(z*.52+sim*1.11)+.036*sin(z*.7+sim*2.1),z);
   bay.aux.setXYZ(k,3,j<1?.57:.02,.46)
  }
  bay.pos.needsUpdate=bay.aux.needsUpdate=true;
@@ -11,7 +11,7 @@ function docks(){
  for(const side of [-1,1]){
    // Dock cranes, gantries and marked rescue pads.
    for(const p of (side>0?[53,143]:[143,239])){
-    let a=p*side,z=coast-5.2;
+    let a=p*side,z=seaStart-5.2;
     const crane=anchor(null,'crane',a,7,z,2.31,14,2.21,0xe8972a);
     for(let s of [-1,1]){
      form(crane,a+s*.85,7,z,.42,14,1.06,0xe88822,45);
@@ -27,7 +27,7 @@ function docks(){
     form(crane,a,15.63,z+12,.48,.41,.48,0xff5837,7)
    }
    for(let x of (side>0?[32,73]:[28,125])){
-     const X=x*side,Z=coast-15;
+     const X=x*side,Z=seaStart-15;
      const padObj=piece(null,'platform',X,.122,Z,10,.26,9,0x4d6272,1);
      for(let j=0;j<22;j++){
       let a=j*TAU/22;
@@ -37,12 +37,11 @@ function docks(){
      form(padObj,X,.262,Z,2.96,.04,.55,0xffedc9)
    }
    for(let j=0;j<11;j++){
-     let x=side*(5+j*7.7),z=coast-.85;
+     let x=side*(5+j*7.7),z=seaStart-.85;
      if(isRiver(x,z)||isRiver(x-4,z)||isRiver(x+4,z))continue;
      const pier=piece(null,'bollard',x,.46,z,.52,.92,.53,0x283442,5);
      form(pier,x,.91,z,.78,.14,.64,0xffbc47,45);
-     decor(x,.06,coast+42,.61,.9,.62,0xf87637,45);
-     decor(x,.84,coast+42,.34,.94,.34,0xfff5d8,7);
+     Scenery.buoy(x,seaStart+42,seaDatum+.06,.61,.9,.62,0xf87637,45,seaDatum+.84);
    }
  }
  outerMarks();

@@ -60,7 +60,7 @@ const AvenueLights=(()=>{
           let p=row.p[i];remain-=hypot(p[0]-row.p[i-1][0],p[1]-row.p[i-1][1]);
           if(remain>0)continue;remain+=row.p===stream?22.93:29.74;
           let [x,z]=shoreCurve(row.p,i,side*(p[2]*.5+4.73));
-          if(x<west+2||x>east-2||z<north+2||z>coast-2||isRiver(x,z)||ranStep(x,z)===2||bridgeTop(x,z)>-.23)continue;
+          if(FlightPark.clearway(x,z)||x<west+2||x>east-2||z<north+2||z>coast-2||isRiver(x,z)||ranStep(x,z)===2||bridgeTop(x,z)>-.23)continue;
           let clear=true;
           region(x,z,2.1,o=>{if(abs(x-o.x)<o.w*.5+1.1&&abs(z-o.z)<o.d*.5+1.1)clear=false});if(!clear)continue;
           const o=anchor(null,'pathLight',x,.488,z,.237,.98,.231,0x405361,0,false);
@@ -104,12 +104,18 @@ const AvenueLights=(()=>{
    for(let i of owners.get(o))a.array[i*4+3]=0;
    a.needsUpdate=true;dirty=true;
  }
+ function on(o){
+   if(!owners.has(o))return;
+   const a=cloud.geometry.attributes.lightTint;
+   for(const i of owners.get(o))a.array[i*4+3]=tracks[i].shine;
+   a.needsUpdate=true;dirty=true
+ }
  function tick(t){
     if(t<.01){cloud.geometry.setDrawRange(0,0);return}
     cloud.geometry.setDrawRange(0,tracks.length);
     if(dirty&&(sim-stamp>.79||sim<stamp))rebuild();
     pulse.value=clamp(canvas.height/822,.615,1.82)
  }
- return {tick,reset,off,report:()=>[lamps.length,tracks.length,tracks.filter(a=>a.o.type==='pathLight').length,owners.size,dirty,tracks.filter(a=>a.o.dead&&a.shine>0).length]}
+ return {tick,reset,off,on,report:()=>[lamps.length,tracks.length,tracks.filter(a=>a.o.type==='pathLight').length,owners.size,dirty,tracks.filter(a=>a.o.dead&&a.shine>0).length]}
 })();
 

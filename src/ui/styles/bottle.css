@@ -1,0 +1,97 @@
+/* Street bottle flip. Keep the real street visible behind the game. */
+body:has(#sheet.bottle:not([hidden])) :is(#hud,#marks,#battle,#onLayer,#onToasts,#grain,#padGuide,#padWheel,#flipExtra){visibility:hidden}
+.padMode #sheet.bottle #flipStage kbd:not([hidden]){display:inline-grid}
+#sheet.bottle{padding:0;display:block;overflow:hidden}
+#sheet.bottle,#sheet.bottle *{user-select:none;touch-action:none}
+#flipStage{--edge:clamp(10px,min(3.25dvh,3.2vw),42px);--size:clamp(14px,min(2.15dvh,1.43vw),22px);
+ position:absolute;inset:0;padding:max(env(safe-area-inset-top),var(--edge)) max(env(safe-area-inset-right),var(--edge)) max(env(safe-area-inset-bottom),var(--edge)) max(env(safe-area-inset-left),var(--edge));
+ background:linear-gradient(#06162859,transparent 22%,transparent 74%,#0415227a);
+ display:flex;flex-direction:column;align-items:center;gap:clamp(5px,2dvh,22px);
+ font:750 var(--size)/1.25 "Microsoft YaHei UI","PingFang SC",sans-serif;color:#fff}
+#flipStage header{display:flex;align-items:flex-start;justify-content:space-between;width:100%;gap:10px}
+#flipStage .bfName{display:flex;align-items:center;gap:.74em;border:1px solid #98e8ef55;border-radius:9px 16px 16px 9px;
+ padding:.7em 1.03em .68em .74em;background:linear-gradient(120deg,#102c42f7,#0b2136e8);box-shadow:0 3px 14px #03142040}
+#flipStage .bfName>i{display:grid;place-items:center;border-radius:50%;width:2.5em;height:2.5em;color:#88f9e5;background:#155365}
+#flipStage .bfName>i svg{width:1.71em;height:1.71em}
+#flipStage .bfName strong{display:flex;align-items:center;font-size:1.07em;line-height:1.16;font-weight:900;gap:.72em}
+#flipStage .bfName small{font-size:.76em;letter-spacing:0;color:#b6cfdf}
+#flipStage .bfLevel{display:flex;align-items:center;gap:.68em;margin-top:.46em;font-size:.84em;color:#d7fff7}
+#flipWater{display:flex;gap:3px}
+#flipWater b{display:block;height:.62em;width:1.41em;transform:skewX(-14deg);background:#395067;border-radius:2px}
+#flipWater b.full{background:linear-gradient(#9ffff3,#3cd2d9)}
+#flipStage button{font:850 1em/1 "Microsoft Yahei UI",sans-serif;min-height:max(44px,3.14em);padding:.72em 1.04em;gap:.52em}
+#flipStage button kbd{font-size:.89em;min-width:1.77em;height:1.71em;font-weight:900;border-color:#deeaf87a;background:#061a2f54}
+#flipStage #flipBack{padding:.63em .86em}
+#flipStage #flipBack svg{width:1.31em;height:1.31em}
+#flipSay{font-size:1.16em;font-weight:850;color:#fff;text-align:center;
+ text-shadow:0 1px 3px #061723,0 1px 12px #061723;padding:.36em 1.76em;
+ background:linear-gradient(90deg,transparent,#081d32c9 12%,#081d32c9 88%,transparent)}
+#flipSay.bfStood{align-self:flex-start;font-size:1.6em;color:#ffdf73;animation:bfUp .29s ease-out;
+ background:linear-gradient(90deg,#122c44fa,#081d32cd 72%,transparent);padding:.19em 1.25em .22em .61em;
+ border-left:.16em solid #ffd55e;border-radius:.24em 0 0 .24em}
+#flipCap:not([hidden]){position:absolute;left:50%;top:22%;transform:translateX(-50%);font-size:1.08em;letter-spacing:.03em;white-space:nowrap;color:#c4fff0;background:#093537e8;box-shadow:0 2px 0 #56efc9;padding:.26em .8em;border-radius:1em}
+@keyframes bfUp{0%{transform:translateY(.33em) scale(.85);opacity:0}68%{transform:translateY(-.06em) scale(1.08)}100%{transform:none;opacity:1}}
+#flipStage footer{margin-top:auto;display:flex;flex-direction:column;align-items:stretch;gap:.59em;
+ width:min(29.6em,95vw,100%);flex:none}
+#flipStage .bfForce{display:flex;align-items:center;gap:.75em;font-size:.88em;white-space:nowrap;
+ padding:.45em .98em;background:#0b2136ef;border:1px solid #b0ceeb61;border-radius:.55em;color:#d1e5ed}
+#flipStage .bfForce strong{font:900 1.26em/1 var(--num);font-variant-numeric:tabular-nums;color:#fff;min-width:3.09em;text-align:right}
+#flipStage .bfGauge{position:relative;flex:1;height:.68em;border-radius:3px;background:#283e52;box-shadow:inset 0 0 2px #010c1b}
+#flipCharge{display:block;position:absolute;inset:0;background:#7df6d1;
+ transform:scaleX(0);transform-origin:left;border-radius:inherit}
+#flipStage .bfControls{display:grid;grid-template-columns:4fr 6fr;gap:.75em}
+#flipStage .bfControls svg{width:1.38em;height:1.38em}
+#flipStage #flipThrow kbd{color:#14253b;border-color:#8c650f73;background:#fff6d442}
+#flipStage #flipThrow.bfHeld{box-shadow:none;background:linear-gradient(#b0fff1,#62efc4);border-color:#d8fff0}
+#flipStage #flipThrow:disabled kbd{color:inherit;border-color:#aab9ca80;background:none}
+#flipExtra{position:fixed;left:50%;transform:translateX(-50%);top:24dvh;z-index:95;min-height:44px;
+ color:#fff;border:1px solid #81d9da95;border-radius:11px;padding:.58em 1em;font-weight:800;background:#112d43ed;
+ box-shadow:0 2px 7px #030f1d63}
+#flipExtra kbd{color:#84f7e4}
+#streetKick{position:fixed;z-index:23;transform:translate(-50%,-50%);min-height:44px;border-radius:12px;background:#172833ed;color:#ffeaaf;padding:.53em .92em;white-space:nowrap;border:1px solid #f2bb51;font-size:clamp(13px,1.18vw,17px);font-weight:800;box-shadow:0 3px 9px #071a2e88;touch-action:none}
+#streetKick kbd{display:inline-block;min-width:1.45em;padding:.12em .33em;margin-right:.49em;background:#ffcf69;border-radius:.39em;color:#102531;font:900 1em system-ui}
+#streetKick:active{background:#354525}
+#streetKick[hidden],#streetKick kbd[hidden],body:has(#sheet:not([hidden])) #streetKick,body:has(#postcard:not([hidden])) #streetKick{display:none!important}
+@media(min-width:900px) and (min-height:520px){
+ #flipExtra{top:max(98px,14dvh);left:auto;right:max(24px,2.6vw);transform:none}
+}
+@media(max-width:899px),(max-height:519px){
+ body:has(#streetVoice[data-tone="cheer"]:not([hidden])) #flipExtra{top:auto;bottom:26dvh}
+}
+@media(max-width:550px),(max-height:460px){
+ #flipStage{--size:14px;--edge:10px}
+ #flipStage .bfName{padding:.55em .79em;gap:.47em}
+ #flipStage .bfName>i{width:2.19em;height:2.19em}
+ #flipStage button{padding:.62em .66em;gap:.36em}
+ #flipStage .bfControls{gap:.53em}
+ #flipStage .bfForce{gap:.45em}
+ #flipStage #flipBack{padding:.65em}
+ #flipStage #flipBack svg{display:none}
+ #flipStage #flipSay{font-size:1em}
+ #flipStage #flipSay.bfStood{font-size:1.25em;left:max(10px,env(safe-area-inset-left))}
+}
+@media(max-width:410px){
+ #flipStage .bfName>i{display:none}
+ #flipStage .bfControls button{font-size:13px}
+ #flipStage .bfControls button:has(kbd:not([hidden])) svg{display:none}
+ #flipStage #flipBack{font-size:13px}
+}
+@media(max-height:460px){
+ #flipStage .bfName{font-size:.93em}
+ #flipStage footer{flex-direction:row;align-items:center;width:min(100%,43em);gap:1em}
+ #flipStage .bfControls{flex:1 0 55%}
+ #flipStage .bfForce{flex:1 0 37%;padding:.62em .53em}
+ #flipStage .bfForce span{display:none}
+ #flipStage #flipSay{position:absolute;top:18dvh}
+ #flipStage .bfControls svg{display:none}
+}
+/* Both landing labels stay clear of the projected speaker. */
+@media(min-width:720px),(min-width:620px) and (max-height:460px){
+ #flipStage #flipSay.bfSettled{position:absolute;top:max(var(--edge),env(safe-area-inset-top));left:52%;translate:-50% 0;
+  padding-inline:.78em;border-left:0;border-radius:.42em;background:#102b42ee}
+}
+@media(max-width:619px),(max-width:719px) and (min-height:461px){
+ #flipStage #flipSay.bfSettled{position:static;margin-top:auto}
+ #flipStage #flipSay.bfSettled+footer{margin-top:0}
+}
+@media(prefers-reduced-motion:reduce){#flipSay.bfStood{animation:none}}

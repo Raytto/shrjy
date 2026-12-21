@@ -20,7 +20,9 @@ const EastCourt=(()=>{
    const dx=end-x,dz=back-z,dy=h-y,length=hypot(dx,dz),span=hypot(length,dy);
    const C=(x+end)*.5,W=(z+back)*.5,v=(y+h)*.5,theta=atan2(-dz,dx);
    const n=ceil(length/1.54),owner=anchor(null,'trim',C,v+.534,W,abs(dx)+.091,1.039+abs(dy),abs(dz)+.091,iron);
-   if(abs(dy)>.1)owner.solid=false;
+   // Each sloped rail uses its own posts and rails for contact. Walking
+   // up the open centre of a stair must never hit an enclosing box.
+   owner.oriented=owner.multi=owner.noDeck=true;
    for(let i=0;i<=n;i++){
      const t=i/n,u=x+t*dx,k=z+t*dz,Y=y+t*dy;
      f(owner,u,Y+.516,k,.073,1.073,.074,iron,5);
@@ -33,7 +35,7 @@ const EastCourt=(()=>{
  }
  function flowerBox(x,y,z,w,d,colors,raised=.46){
    const o=p('trim',x,y+raised*.5,z,w,raised,d,0x787779,48);
-   f(o,x,y+raised,z,w+.046,.084,d+.046,0xb1ada7,48);
+   o.flowerBase=true;f(o,x,y+raised,z,w+.046,.084,d+.046,0xb1ada7,48);
    f(o,x,y+raised+.12,z,w-.094,.285,d-.084,0x456031,52);
    const along=w>d,len=along?w:d,n=ceil(len/.58);
    for(let i=0;i<n;i++){

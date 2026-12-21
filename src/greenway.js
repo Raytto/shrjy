@@ -32,12 +32,32 @@ plantYard(35,1450,538,1688,1162,({box,rect,circle,path,radar,pavers})=>{
    for(let i=0;i<8;i++)box(1576+i*3.296,1144-i*.16,2.35,5.9,'#e7e6d2',.007)
  }
 },1);
-function hedgerow(ref,x,z,X,Z,r=1,seed=3,spacing=8.28,style=0){
+// Procedural planting used to probe only walls, so an empty lobby could
+// receive a tree. Filter against oriented footprints and the street doors
+// for these two rows of land parcels, before creating any trunk or canopy.
+function shelteredPlots(ref,match){
+ const plots=parcels.filter(b=>match.test(b.name));
+ return (u,v)=>{
+   const [x,z]=gp(ref,u,v);
+   return plots.some(b=>{
+     const X=x-b.x,Z=z-b.z;
+     if(abs(X)>b.w+b.d||abs(Z)>b.w+b.d)return false;
+     const a=abs(X*b.co-Z*b.si),c=abs(X*b.si+Z*b.co);
+     if(a<b.w*.5+1.35&&c<b.d*.5+1.35)return true;
+     // The shopping arcade steps beyond the housing footprint.
+     if(b.name.startsWith('龙湖 ·')&&a<b.w*.5+1.29&&c<b.d*.5+6.2)return true;
+     if(b.intimeFace===3&&b.name==='银泰城 · 百货'&&c<14.9&&a<b.w*.5+8.68)return true;
+     return a<4.23&&c<b.d*.5+6.2||c<4.23&&a<b.w*.5+6.2
+   })
+ }
+}
+function hedgerow(ref,x,z,X,Z,r=1,seed=3,spacing=8.28,style=0,avoid=null){
  const [ax,az]=gp(ref,x,z),[bx,bz]=gp(ref,X,Z);
  const n=max(1,round(hypot(ax-bx,az-bz)/spacing));
  for(let i=0;i<=n;i++){
    const k=i+seed,j=k*2.373;
    let px=mix(ax,bx,i/n)+sin(j)*.233,pz=mix(az,bz,i/n)+cos(j*2)*.236;
+   if(avoid&&avoid(...refPixel(ref,px,pz)))continue;
    if(ranStep(px,pz)||obAt(px,.05,pz,.63,2.4))continue;
    const a=r*(.936+.144*sin(k*1.653));
    if(style===2||style&&k%9===0)avenueSapling(ref,...refPixel(ref,px,pz),r*.925,k,style===2?2:0);

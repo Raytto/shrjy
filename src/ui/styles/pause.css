@@ -1,0 +1,88 @@
+#sheet.pause{
+ padding:12px;overflow:hidden;background:rgba(2,9,15,.22);backdrop-filter:none
+}
+#sheet.pause.entry{background:rgba(0,0,0,.13);cursor:pointer}
+#sheet.pause.entry .pausePanel{cursor:default}
+#sheet.pause.quickCursor{pointer-events:none;background:transparent}
+#sheet.pause.quickCursor>.pausePanel{pointer-events:auto}
+body:has(#sheet.pause:not(.quickCursor):not([hidden])) :is(#hud,#battle,#marks){visibility:hidden}
+.pausePanel{
+ --pEdge:clamp(16px,2.2vw,30px);width:min(482px,100%);max-height:calc(100dvh - 24px);
+ min-width:0;padding:0 var(--pEdge) var(--pEdge);overflow:auto;color:#f7fbff;
+ background:linear-gradient(115deg,#172e42f7,#0a1929fa 72%);border:1px solid #a8e1fe47;
+ box-shadow:0 20px 74px #0209138a,inset 0 1px #b8e7ff12;border-radius:18px;
+ scrollbar-width:thin;scrollbar-color:#567e93 #102233;overscroll-behavior:contain
+}
+.pausePanel[data-page=controls]{width:min(750px,100%)}
+.pausePanel[data-page=settings]{width:min(535px,100%)}
+.pauseTop{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:calc(var(--pEdge) - 3px) 0 19px;background:linear-gradient(116deg,#152c40,#0d1d2dfc 75%)}
+.pauseTop h2,.pauseTop span{margin:0;display:flex;align-items:center;gap:8px}
+.pauseTop h2{line-height:1.25;letter-spacing:.04em;font-size:clamp(20px,2vw,25px);font-weight:850;white-space:nowrap}
+.pauseTop h2 svg{width:24px;height:24px;color:#ffcf49}
+.pauseTop span{color:#b9d1df;font-size:13px;font-weight:700;min-width:0;text-align:right;gap:5px}
+.pauseTop span svg{color:#ffcf49;width:16px;height:16px}
+.pausePanel button{min-width:0;border:1px solid #b1d3ee26;background:#30526d56;border-radius:9px;line-height:1.22;min-height:48px;padding:9px 13px;font-size:15px;gap:9px}
+.pausePanel button svg{width:20px;height:20px;color:#98d5ee;stroke-width:1.75}
+.pausePanel .pauseTop button{padding:5px 10px 5px 4px;min-height:34px;font-size:13px;gap:4px;color:#dfedf6}
+.pausePanel .pauseTop button svg{width:18px;height:18px}
+.pausePanel kbd{margin-left:auto;color:#b6cedf;border:1px solid #b1d3ee38;background:#0b1a2b75;padding:1px 5px;font-size:11px}
+.pausePanel .pauseTop kbd{margin-left:5px}
+#playNow{position:relative;min-height:72px;width:100%;background:linear-gradient(100deg,#ffbb2d 0%,#ffda61 80%);color:#112136;font-size:clamp(24px,2.25vw,32px);font-weight:950;letter-spacing:.025em;border:1px solid #ffe088;box-shadow:0 5px 18px #ffbf240f,inset 0 -3px #e59a2347}
+#playNow svg{width:23px;height:23px;color:#172639;fill:currentColor}
+#playNow kbd{position:absolute;right:16px;color:#5d3c07;background:#f6a91138;border-color:#57340045;font-size:12px;font-weight:800;letter-spacing:0}
+#playNow:is(:hover,:focus-visible){background:linear-gradient(100deg,#ffd046,#ffe686);outline-color:#fff5c8;box-shadow:0 4px 21px #ffc1312e}
+.lockTip{font-size:13px;color:#c7dbe9;text-align:center;margin:10px 0 0}
+.pausePanel .lockTip button{display:block;font-size:13px;margin:6px auto;color:#95e7f5;background:none;min-height:30px;padding:4px 11px}
+.pauseGrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.pauseGrid button{justify-content:flex-start}
+.pausePanel[data-page=settings] [data-go=antiAlias]{grid-column:1/-1}
+.pausePanel[data-page=main] .pauseGrid{margin-top:19px}
+.pausePanel[data-page=main] .pauseGrid button{padding-left:clamp(14px,2.4vw,30px);min-height:51px;gap:12px}
+.pausePanel :is(.pauseIdea,.boostMode){width:100%;margin-top:10px;background:#1c827417;border-color:#65d2bf41;color:#9ce5da}
+.pausePanel .pauseIdea svg{color:#92e6d9}
+#sheet .loadCredit{
+ display:block;text-align:center;margin-top:clamp(7px,1.6vh,16px);color:#a6bdce;
+ font:500 clamp(10px,1.06vw,12px)/1.4 Arial,"Microsoft YaHei",sans-serif;letter-spacing:.023em
+}
+@media(max-height:340px){
+ #sheet.pause .pausePanel[data-page=main] .pauseTop{padding:7px 0}
+ #sheet.pause #playNow{min-height:46px}
+ #sheet.pause .pausePanel[data-page=main] .pauseGrid{margin-top:7px}
+ #sheet.pause .pausePanel[data-page=main]{padding-bottom:8px}
+}
+.pausePanel .boostMode,.pausePanel .boostMode svg{background:#d3a33d0a;color:#ffda72}
+.pausePanel .boostMode{border-color:#ffd46436}
+.pausePanel button:is(:hover,:focus-visible){color:white;background:#31526c;border-color:#bdeaff85}
+.pausePanel button:active{transform:scale(.98)}
+.runLine,.powerNote{color:#c5d8e6;font-size:14px;margin:0 0 16px}
+.powerNote{margin:12px 0 0;color:#ffda72}.powerNote:empty{display:none}
+.controlList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 30px}
+.controlList h3{margin:0 0 5px;font-size:14px;color:#ffda6d}
+.controlList div{display:flex;align-items:baseline;justify-content:space-between;gap:7px;padding:7px 0;font-size:13px}
+.controlList div:not(:last-child){border-bottom:1px solid #b7d7eb1a}
+.controlList b{font-weight:720;white-space:nowrap}.controlList span{text-align:right;color:#bed1df}
+.sunChoices{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}
+.sunChoices button{flex:auto;min-height:36px;padding:6px;font-size:13px}
+.sunChoices [aria-pressed=true]{background:#ffcf4a;color:#1b2732}
+.pausePanel .jinMix button{padding:7px 10px;font-size:12px;gap:4px;min-height:42px}
+.pausePanel .sensitivity{margin:11px 0 0;min-height:30px}
+.pausePanel .leaveRun{border-top:1px solid #a7c9df26;margin-top:14px;padding-top:14px}
+.leaveRun button{justify-content:center;color:#c1d5e5;font-size:13px;min-height:38px}
+@media(max-width:680px){
+ .controlList{grid-template-columns:1fr;gap:16px}
+ .pausePanel[data-page=controls]{width:min(472px,100%)}
+ .pausePanel kbd{display:none}
+}
+@media(max-width:470px),(max-height:450px){
+ #sheet.pause{padding:7px}
+ .pausePanel{--pEdge:13px;max-height:calc(100dvh - 14px);border-radius:13px}
+ .pauseTop{padding:12px 0}.pauseTop h2{font-size:19px}.pauseTop span{font-size:11px}
+ #playNow{min-height:53px;font-size:23px}#playNow svg{width:18px;height:18px}
+ .pausePanel .pauseGrid,.pausePanel[data-page=main] .pauseGrid{gap:6px}
+ .pausePanel[data-page=main] .pauseGrid{margin-top:11px}
+ .pausePanel .pauseGrid button,.pausePanel[data-page=main] .pauseGrid button{min-height:42px;padding:7px 8px;font-size:13px;gap:6px}
+ .pausePanel .pauseGrid button svg{width:17px;height:17px}
+ .lockTip,.controlList div{font-size:12px}
+ .pausePanel :is(.pauseIdea,.boostMode){min-height:40px;margin-top:7px;font-size:13px}
+}
+@media(max-width:350px){.pausePanel .pauseGrid button{font-size:12px;padding-inline:6px}.pauseTop h2 svg{display:none}.lockTip{font-size:11px}}

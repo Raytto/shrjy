@@ -1,0 +1,205 @@
+ // Draw the actual passenger in the adjoining seat. This also keeps them
+ // visible in peripheral vision without making their scale depend on yaw.
+ function rider(c){
+    const right=c.motorSeat===1||c.motorSeat===3;
+    const n=c.motorPeople?c.motorPeople[right?0:1]:c.passenger;
+    if(two||air||marine||id===9||id===11)return;
+    const scale=clamp(A*.00106,.72,1.015);
+    trs(stand,A*(right?-.789:.789),-125,cabF+56,scale,scale,scale,PI+(right?.133:-.133),-.01,.026*spin);
+    if(!n){
+       piece(stand,0,-241,-120,399,503,122,carbon);
+       piece(stand,0,56,-120,243,163,129,ink);
+       piece(stand,0,56,-50,209,124,20,coal);
+       piece(stand,0,-452,36,408,128,405,coal);
+       for(const k of sides)piece(stand,k*164,-232,-57,43,435,49,body);
+       return
+    }
+    const style=People.of(n);
+    const stress=clamp(hit*.931+(n.panic||0)*.692);
+    piece(stand,53,-206,-120,372,481,104,carbon);
+    piece(stand,58,64,-127,237,173,101,coal);
+    piece(stand,58,65,-68,212,148,18,slate);
+    piece(stand,38,-584,-118,392,575,134,coal);
+    piece(stand,3,-462,-24,363,177,229,slate);
+    const turn=right?-.08+.053*sin(sim*.81)-.21*spin:-.462+clamp(Number(n.look)||0)*.509+.076*sin(sim*.947);
+    place(post,stand,13,-303,14,535);
+    cabActors.seated(style,post,sim,{yaw:turn,nod:-.048+.03*cos(sim*1.131),roll:.046*spin-.054*stress,
+       shock:stress,offset:1.71,belt:right?1:-1,legs:true,hands:!right})
+ }
+ // Real front wheels remain in the world scene. The rim, gloved hands
+ // and instrument panel turn together in the same foreground projection.
+ function openWheelCockpit(c){
+    // The steering rack is positive on a left turn. In the cab's Y-up
+    // frame positive roll carries the top stripe and both hands left.
+    const kart=c.def.kart,Q=kart?.69:.86,Y=Tall?-227:compact?-242:-271,angle=spin*(kart?.97:.806);
+    anchor(deck,0,Y,-15,Q*s,.049,0,angle);
+    if(kart){
+       const n=24;
+       for(let i=0;i<n;i++){
+          const a=i*TAU/n,b=(i+1)*TAU/n;
+          bar(deck,178*sin(a),153*cos(a),178*sin(b),153*cos(b),21,25,23,i===0||i===n-1?edge:rubber)
+       }
+       piece(deck,0,-103,0,36,94,18,carbon);
+       piece(deck,0,-107,14,13,74,6,paint,.32);
+       for(const j of sides)bar(deck,j*93,1,j*171,5,3,44,18,steel)
+    }else{
+       piece(deck,0,0,0,329,133,28,ink);
+       piece(deck,0,-48,11,249,72,19,coal);
+       piece(deck,0,-63,20,185,23,11,carbon);
+       for(const j of sides){
+          bar(deck,j*116,63,j*183,49,4,42,28,carbon);
+          bar(deck,j*108,-66,j*179,-42,3,44,27,ink);
+          bar(deck,j*182,48,j*185,-42,14,34,32,rubber);
+          piece(deck,j*123,67,17,45,12,8,paint,.65);
+          for(let u=0;u<3;u++){
+             dot(deck,j*143,39-u*31,17,23,17,slate);
+             dot(deck,j*143,39-u*31,26,16,9,[red,teal,gold][u],.75)
+          }
+          dot(deck,j*69,-60,19,30,15,steel);
+          dot(deck,j*69,-60,29,24,13,ink);
+          piece(deck,j*69,-56,37,4,11,3,edge,.88,0,0,j*.22)
+       }
+    }
+    for(const j of sides){
+       place(arm,deck,j*(kart?180:187),-7,39,1,0,0,j*.082);
+       bar(arm,2*j,-18,67*j,-189,-6,64,61,navy);
+       bar(arm,11*j,-36,25*j,-82,7,64,44,paint);
+       piece(arm,0,-4,3,59,102,44,coal);
+       piece(arm,-5*j,15,17,53,66,31,ice);
+       piece(arm,0,-21,21,53,23,18,slate);
+       piece(arm,0,-22,32,43,8,6,paint,.35);
+       for(let k=0;k<3;k++)piece(arm,-j*(16+k*2),40-k*13,32,37,11,16,k===0?paint:alloy,0,0,0,j*.05);
+       piece(arm,-27*j,5,31,26,35,27,rubber,0,0,0,-j*.35)
+    }
+    cluster(c)
+ }
+ function cluster(c){
+    const w=air?218:two?159:race?207:189,h=w*.386;
+    const k=air?.21:two?.13:.02;
+    place(consoleM,deck,0,two?49:5,two?108:-2,two?.928:1,0,-k);
+    piece(consoleM,0,0,-1,w+45,h+20,37,ink);
+    piece(consoleM,0,-1,9,w+31,h+17,23,body);
+    piece(consoleM,0,0,18,w+18,h+14,13,steel);
+    piece(consoleM,0,0,24,w+14,h+10,11,ink);
+    screen(consoleM,0,0,31,w,h,0,128,332,128);
+    piece(consoleM,0,h*.5+10,13,w+24,9,57,coal);
+    const rev=!c.rig&&reverseGear(c);
+    const warning=hp<.243,stopping=!c.rig&&brake>.25&&!rev;
+    const revbar=race?max(startBand(c),c.dynamics?.rev??clamp((v/(c.def?.speed||35)/1.34*6.91)%1+max(0,c.engineLoad||0)*.091)):0;
+    const meter=stopping||revbar>.944?red:rev?ice:warning?orange:air?led:edge;
+    piece(consoleM,0,h*.5+9,41,w*.592,3.7,3,meter,stopping?1:.589);
+    if(race||air||kind===3||two){
+       const count=two?3:6,flow=race?revbar:max(startBand(c),clamp(v/(c.def?.speed||[1,20,16,34][c.support])/1.33));
+       for(let k of sides){
+          for(let i=0;i<count;i++){
+             const q=k*(w*.278+6.67+i*6.86),active=i<flow*count;
+             const hue=stopping?red:rev?ice:warning?orange:active?(i>count-2?orange:led):coal;
+             piece(consoleM,q,h*.5+9,43,4.65,4.7,3,hue,active||stopping||rev||warning?.98:.219)
+          }
+       }
+    }
+    if(!two){
+       for(let k of sides){
+          piece(consoleM,k*(w*.5+17),0,15,13,h+12,16,coal,0,0,0,-k*.083);
+          piece(consoleM,k*(w*.5+14),8,24,4,h*.724,6,paint,.38);
+          piece(consoleM,k*(w*.5+17),-h*.416,26,4.1,4,3,alloy)
+       }
+    }
+ }
+ function vent(m,x,y,z,r=1){
+    place(post,m,x,y,z,r);
+    piece(post,0,0,0,117,56,13,steel);
+    piece(post,0,0,6,109,51,11,ink);
+    for(let j=-1;j<2;j++)piece(post,0,j*11,11,96,5,7,slate,0,0,-.23);
+    piece(post,-11,0,17,17,10,6,alloy)
+ }
+ function info(x,y,z,scale,angle,reverse){
+    place(post,deck,x,y,z,scale,angle,-.087);
+    piece(post,0,0,-10,177,118,25,ink);
+    piece(post,0,0,1,159,114,14,steel);
+    piece(post,0,0,7,152,106,13,coal);
+    if(reverse){
+       // The same rear strip is inset here while backing up. Guide arms respond
+       // to steering. The clearance between obstacles is deliberately not inferred.
+       screen(post,-5,2,14,133,86,148,0,216,126);
+       for(let k of sides){
+          const x=-5+43*k,u=-5+23*k+11*spin;
+          bar(post,x,-35,u,1,16,2.1,.72,teal,.96);
+          for(let i=0;i<3;i++){
+             const q=-5+k*(24+i*9)+spin*(10-i*4);
+             piece(post,q,-1-i*14,16.7,9.7,2.68,.96,i===2?red:i?gold:teal,.94)
+          }
+       }
+       piece(post,-5,-40,18,31,3,2,red,.981)
+    }else screen(post,-5,0,14,125,91,336,128,176,128);
+    for(let i=0;i<3;i++)piece(post,65,27-26*i,16,8,13,6,i===0?led:i===1?edge:paint,.73)
+ }
+ function deckBody(c){
+    if(two)return;
+    const X=(A+26)/s;
+    const high=marine?39:air?46:race?18:0;
+    piece(deck,0,-299,-41,X*2.3,527,78,ink);
+    piece(deck,0,-135+high,-17,X*2.18,165,57,body);
+    piece(deck,0,-81+high,-26,X*2.22,82,89,coal,0,0,-.088);
+    piece(deck,0,-84+high,19,X*2.28,14,6,edge,.249);
+    piece(deck,0,-101+high,16,X*2.36,11,8,ink);
+    for(let k of sides){
+       const x=k*(X+135)*.5,L=X-116;
+       const y=air?-34:marine?-12:-32,r=k*(air?.158:marine?.077:race?.038:.015);
+       piece(deck,x,y,-34,L,42,69,body,0,0,0,r);
+       piece(deck,x,y+16,-17,L,19,35,marine?edge:slate,0,0,0,r);
+       piece(deck,x,y+13,6,L,7,16,kind===6||id===4?paint:coal,0,0,0,r);
+       piece(deck,x,y-24,12,L,16,6,paint,.458,0,0,r);
+       piece(deck,x,y-29,18,L,2.5,3,edge,.472,0,0,r);
+       if(!Tall&&(race||air||id===6)){
+          piece(deck,k*298,-14,17,244,4,4,led,.877,0,0,r);
+          for(let i=0;i<6;i++)piece(deck,k*(342+i*14),-66,25,6,24,11,i<3?paint:slate,.32,0,0,-.401)
+       }
+       if((id===4||kind===5||id===14)&&!Tall){
+          piece(deck,k*232,-24,19,79,22,18,steel);
+          for(let i=0;i<4;i++)piece(deck,k*(207+i*16),-22,29,8,22,6,i%2?paint:ink,.246,0,0,-.454)
+       }
+       if(!Tall){
+          piece(deck,k*146,-25,11,52,76,47,coal,0,0,0,k*.414);
+          piece(deck,k*159,-28,31,13,68,9,edge,.212,0,0,k*.48);
+          if(k<0&&A/s>454)vent(deck,-328,-54,19,.98);
+          if(k>0&&A/s>682)vent(deck,546,-58,20,1.21)
+       }
+    }
+    if(id===19){
+       for(let k of sides){
+          bar(deck,k*107,46,k*155,74,-42,7,10,slate);
+          bar(deck,k*155,74,k*198,77,-42,6,11,body);
+          for(let j=0;j<5;j++){
+             const X=k*(126+j*14.1),Y=44+j*5.2;
+             piece(deck,X,Y,-36,8,4.5,6,(k<0?v:abs(c.vy||0)*3.46)>j*8?cyan:slate,.89,0,0,k*.392)
+          }
+       }
+    }
+    piece(deck,0,-57,7,396,103,32,ink);
+    piece(deck,0,-32,-15,304,137,41,coal);
+    if(!Tall&&!narrow){
+       const x=kind===4?338:air?331:348;
+       const y=kind===1||kind===6?28:compact?21:kind===4?19:air?16:3;
+       if(kind===1){
+          piece(deck,x,-21,33,79,92,44,ink);
+          piece(deck,x,y+52,53,126,11,35,gold,.72)
+       }
+       info(x,y,68,kind===1?.844:kind===6?.864:air?.794:.772,-.091,!c.rig&&kind!==4&&kind!==5&&kind!==6&&reverseGear(c));
+       if(kind===6){
+          for(let i=0;i<4;i++){
+             piece(deck,x-53+36*i,-46,51,33,25,24,coal);
+             piece(deck,x-53+36*i,-41,66,24,7,8,[red,blue,teal,gold][i],c.siren&&i<2?.97:.608)
+          }
+       }else if(air||kind===5||kind===4){
+          for(let i=0;i<5;i++)piece(deck,-368+32*i,6+13*(i%2),11,22,14,8,i%2?led:edge,.86);
+       }
+    }
+    if((id===1||kind===4)&&!narrow){
+       const u=id===1?paint:teal;
+       for(let j=0;j<10;j++)piece(deck,-453+j*17,-3,12,12,9,7,j<v*.47?u:slate,.753)
+    }
+    if(kind===6||marine||id===4){
+       for(let k of sides)for(let j=0;j<3;j++)piece(deck,k*(213+15*j),-42,35,7,16,6,j===0&&hp<.48?red:j===1?led:edge,.79)
+    }
+ }

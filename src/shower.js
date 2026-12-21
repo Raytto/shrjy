@@ -58,9 +58,9 @@ const BasinRain=(()=>{
  const showers=new T.InstancedMesh(geo,fall,maxCount);showers.count=0;showers.frustumCulled=false;showers.renderOrder=19;scene.add(showers);fxLayers.push(showers);
  function scan(p){
    wx=round(p.x)-edge;wz=round(p.z)-edge;last=sim;
-   columns.fill(p.z>coast?-.62:0);
+   columns.fill(CDTerrain.sea(p.x,p.z)?seaDatum-.62:0);
    // For mountains one height sample covers a 4×4 m patch, enough for the small flakes.
-   if(wx<west+8)for(let y=0;y<tile;y+=4)for(let x=0;x<tile;x+=4){
+   if(wx<west+8||wx+tile>east-8||wz<north+8)for(let y=0;y<tile;y+=4)for(let x=0;x<tile;x+=4){
       const h=terrainDeck(wx+x+2,wz+y+2);
       for(let j=0;j<4;j++)columns.fill(h,tile*(y+j)+x,tile*(y+j)+x+4)
    }
@@ -84,13 +84,15 @@ const BasinRain=(()=>{
    return x<0||x>=tile||z<0||z>=tile||columns[x+tile*z]<=obj.y+ey
  }
  function update(){
-   const p=camera.position,auto=(sim+8*sin(sim*.02))%267;
+   // Keep the same weather phase for late joiners and across a roof wait.
+   const seconds=Online.active?((Online.hour+16)%24)*(daySeconds/24):sim;
+   const p=camera.position,auto=(seconds+8*sin(seconds*.02))%267;
    const smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
    const pulse=smooth((auto-98)/9)*(1.-smooth((auto-138)/8));
    const sun=gate==='home'||director||viewer;
-   power=sun||mode===1?0:mode===2?1:pulse*(.78+.158*sin(sim*.433));
+   power=sun||mode===1?0:mode===2?1:pulse*(.78+.158*sin(seconds*.433));
    dampness=sun||mode===1?0:mode===2?1:smooth((auto-98)/17)*(1-smooth((auto-144)/37));
-   snow=smooth((west+55-p.x)/120)*smooth((p.y-65)/13);
+   snow=smooth((west+55-p.x)/120)*smooth((p.x-worldLeft+39)/110)*smooth((p.z-CDTerrain.westJoin)/365)*smooth((p.y-65)/13);
    mask=1;
    const darkness=power>.01?power:0;
    const rain=darkness>0&&uniforms.immersion.value.x<.01&&p.y>-1.08;
@@ -126,9 +128,7 @@ const BasinRain=(()=>{
      model(coverM,.545*si,.90,.545*co,.915,.081,.363,j===2?b:k,0,t,.41);
      model(coverM,.704*si,.818,.704*co,.865,.026,.071,0xffdfac,0,t)
    }
-   model(base,.353,.257,.044,.167,.297,.209,o.palette,0,0,-.49);
-   model(base,.357,.236,off*.594,.144,.143,.21,o.skin,0,0,-.83);
-   model(base,.357,lift,off,.156,.123,.124,o.skin);
+   People.art.arm(People.of(o),base,1,V(.354,.358,0),V(.393,.135,.104),V(.357,lift,off),People.detail(o));
    return true
  }
  function spray(){

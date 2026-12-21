@@ -7,19 +7,22 @@ const extraCourts=[],extraGoalEnds=[],guiGoalEnds=[],courts=[],courtSites=[
  [27,310,507,'菁蓉汇 · 北场',0],
  [27,310,535,'菁蓉汇 · 南场',0],
  [27,628,491,'天府街坊',1],
- [27,604,644,'五街运动场',0]
+ [27,604,644,'五街运动场',0],
+ [27,1608,692,'软件园 D7 南侧球场',0,true],
+ [48,1611,891,'桂溪东园 · 草坪球场',0]
 ];
 const hoopRadius=.285;
-function pitchDesign([ref,U,V,title,orange]){
+function pitchDesign([ref,U,V,title,orange,vertical=false]){
  const r=refPoints[ref][2];
- plantYard(ref,U-24,V-14,U+24,V+14,({box,circle,path,g,v,radar})=>{
-   const px=x=>U+x/r,pz=z=>V+z/r;
-   const panel=(x,z,w,d,c)=>box(px(x),pz(z),w/r,d/r,c);
-   const ring=(x,z,R,c,pen=0)=>circle(px(x),pz(z),R/r,R/r,c,0,pen/r);
-   const white='#f2ecdc',surface=orange?'#46494b':'#48796f',co=orange?'#e78638':'#b56a56';
+ const W=vertical?14:24,D=vertical?24:14;
+ plantYard(ref,U-W,V-D,U+W,V+D,({box,circle,path,g,v,radar})=>{
+   const uv=(x,z)=>vertical?[U-z/r,V+x/r]:[U+x/r,V+z/r];
+   const panel=(x,z,w,d,c)=>box(...uv(x,z),(vertical?d:w)/r,(vertical?w:d)/r,c);
+   const ring=(x,z,R,c,pen=0)=>circle(...uv(x,z),R/r,R/r,c,0,pen/r);
+   const white='#f2ecdc',surface=vertical?'#2e8760':orange?'#46494b':'#48796f',co=vertical?'#cf573c':orange?'#e78638':'#b56a56';
    panel(0,0,33.49,19.88,radar?'#a87b53':surface);
    if(radar)return;
-   const line=(x,z,X,Z,w=.1)=>path(white,w/r,[px(x),pz(z)],[px(X),pz(Z)]);
+   const line=(x,z,X,Z,w=.1)=>path(white,w/r,uv(x,z),uv(X,Z));
    line(0,-7.5,0,7.5);ring(0,0,1.82,white,.096);
    for(let s of [-1,1]){
      panel(11.13*s,0,5.74,4.89,co);
@@ -31,9 +34,9 @@ function pitchDesign([ref,U,V,title,orange]){
      const arc=[];
      for(let j=0;j<=48;j++){
         const a=HPI-PI*j/48;
-        arc.push([px(s*(12.443-cos(a)*6.73)),pz(sin(a)*6.73)])
+        arc.push(uv(s*(12.443-cos(a)*6.73),sin(a)*6.73))
      }
-     path(white,.106/r,[px(14*s),pz(6.73)],...arc,[px(14*s),pz(-6.73)]);
+     path(white,.106/r,uv(14*s,6.73),...arc,uv(14*s,-6.73));
      line(s*12.68,-.92,s*12.68,.92);
      for(let a of [-1,1])for(let j=0;j<4;j++)line(s*(9.2+j*1.13),a*2.45,s*(9.2+j*1.13),a*2.75,.079)
    }
@@ -42,8 +45,13 @@ function pitchDesign([ref,U,V,title,orange]){
 for(let c of courtSites)pitchDesign(c);
 function attachHoop(c,s){
  const x=c.x+12.407*s,z=c.z,y=3.05,u=x+s*2.746;
- const pole=piece(null,'hoop',u,1.729,z,.333,3.458,.47,0x25282a,4,0,0,1,1,1,street);
- const B=(X,Y,Z,W,H,D,c,t=4,a=0,p=0,j=0)=>form(pole,X,Y,Z,W,H,D,c,t,a,p,j,1,1,1,street);
+ const turn=c.vertical?-HPI:0,pos=(x,z)=>turn?[c.x+c.z-z,c.z+x-c.x]:[x,z];
+ const [px,pz]=pos(u,z);
+ const pole=piece(null,'hoop',px,1.729,pz,.333,3.458,.47,0x25282a,4,0,turn,1,1,1,street);
+ const B=(X,Y,Z,W,H,D,c,t=4,a=0,p=0,j=0)=>{
+   const [xx,zz]=pos(X,Z);
+   form(pole,xx,Y,zz,W,H,D,c,t,a+turn,p,j,1,1,1,street)
+ };
  B(u,.146,z,.819,.271,.926,0x30393c);
  B(u,1.014,z,.478,1.864,.615,c.orange?0xcd632d:0x3e5479);
  B(u-s*1.049,3.515,z,2.381,.128,.136,0x20292c);
@@ -62,21 +70,28 @@ function attachHoop(c,s){
     B(x+sin(a)*hoopRadius,y,z+cos(a)*hoopRadius,.145,.046,.043,0xeb5326,4,a);
     if(k%2===0)B(x+sin(a)*.226,2.868,z+cos(a)*.226,.018,.39,.021,0xfafbf5,4,a,.354)
  }
- return {x,y,z,s,pole,back}
+ const [hx,hz]=pos(x,z);
+ return {x:hx,y,z:hz,s,pole,back:turn?c.z+back-c.x:back,vertical:c.vertical}
 }
 function hangCourts(){
  courts.length=0;
- for(const [ref,U,V,title,orange] of courtSites){
+ for(const [ref,U,V,title,orange,vertical] of courtSites){
    const [x,z]=gp(ref,U,V);
-   const c={x,z,title,orange,high:0,hoops:[]};
+   const c={x,z,title,orange,vertical,high:0,hoops:[]};
    c.hoops=[attachHoop(c,-1),attachHoop(c,1)];courts.push(c)
  }
  courts.push(...extraCourts);
+ for(const c of courts){c.axisX=c.vertical?0:1;c.axisZ=c.vertical?1:0}
+ // The landmark is built once, before placeSteps clears the local courts.
+ // Append it last to keep the existing atlas IDs and reset only the scores.
+ if(typeof CDPlaces!=='undefined')for(const s of CDPlaces.sites)if(s.basketCourts){
+   for(const c of s.basketCourts)courts.push({...c,high:0})
+ }
  if(typeof startPitchPlay==='function')startPitchPlay();
  if(typeof shotReset==='function')shotReset()
 }
 // Five throws. A shot is an actual ballistic arc, with a damped backboard and rim rebound.
-// The power window is wider on a short jumper. A perfect release targets the hoop centre.
+// Hold to build and release power. The shot direction follows the actual look angles.
 let shootout=null;
 const basketModel=(()=>{
  const node=document.createElement('canvas');node.width=512;node.height=256;
@@ -107,66 +122,99 @@ function shotReset(){
  shootout=null;basketModel.held.visible=false;
  for(let m of basketModel.loose)m.visible=false
 }
+function liveHoop(h){return !h.pole.dead&&!h.pole.falling}
+function onCourt(c,x,z,extra=0){
+ const dx=x-c.x,dz=z-c.z;
+ // The narrow gaps between the school courts are walkways. Only expand
+ // the original street courts, which have clear run-off space.
+ return abs(dx*c.axisX+dz*c.axisZ)<(c.halfLength??14.23+extra)&&
+   abs(dz*c.axisX-dx*c.axisZ)<(c.halfWidth??7.82+extra)
+}
 function activeCourt(extra=0){
- if(!guard||vehicle||player.fly||player.swim||player.stool||player.y>2.443||player.y<-.75||race||playing(guard))return null;
- for(const c of courts)if(abs(player.x-c.x)<14.23+extra&&abs(player.z-c.z)<7.82+extra&&c.hoops.some(k=>!k.pole.dead))return c;
+ if(!guard||vehicle||player.fly||player.swim||player.stool||player.y>2.443||player.y<-.75||race||guard.ended)return null;
+ for(const c of courts){
+   if(!onCourt(c,player.x,player.z,extra)||!c.hoops.some(liveHoop))continue;
+   if(c.courtY!=null&&Online.active&&(!Online.connected||!Online.me.hp||Online.me.activity||Online.arena))continue;
+   return c
+ }
  return null
 }
 function hoopChoice(c){
- const h=c.hoops,look=sin(player.a),xx=player.x-c.x;
+ const h=c.hoops;
+ if(h.length===1)return h[0];
+ const look=c.axisX*sin(player.a)-c.axisZ*cos(player.a),xx=(player.x-c.x)*c.axisX+(player.z-c.z)*c.axisZ;
  const side=abs(look)>.37?(look>0?1:0):xx>0?1:0;
- return h[side].pole.dead?h[1-side]:h[side]
+ return liveHoop(h[side])?h[side]:h[1-side]
 }
 function hoopFace(c){
  const h=hoopChoice(c),x=h.x-player.x,z=h.z-player.z,d=max(1,hypot(x,z));
  player.a=atan2(x,-z);player.p=clamp(atan2(h.y+1.24-player.y-1.67,d),-.11,.49);
  viewChanged=true
 }
-function pitchWindow(q){
- let h=hoopChoice(q.c),dist=hypot(h.x-player.x,h.z-player.z);
- const speed=1.98+.119*min(3,q.tries)+.0124*dist;
- const value=(1-cos(q.clock*speed))*.5;
- const width=clamp(.178-.0046*dist,.087,.164);
- return {h,dist,width,value}
+// Aim and release are world-space inputs. The hoop is a collision target only.
+function courtLaunch(q){
+ const h=hoopChoice(q.c),dist=hypot(h.x-player.x,h.z-player.z);
+ const elevation=clamp(.694+player.p*.82,.25,1.38);
+ const value=(1-cos(q.clock*PI/2.17))*.5, speed=4.1+14.6*value;
+ const si=sin(player.a),co=cos(player.a),vx=sin(player.a)*speed*cos(elevation),vz=-co*speed*cos(elevation);
+ const vy=sin(elevation)*speed, g=10.74, y=player.y+1.863;
+ const target=(vy+sqrt(vy*vy+2*g*max(.14,y-player.y-.135)))/g;
+ return {x:player.x+si*.49,y,z:player.z-co*.49,vx,vy,vz,g,h,target,dist,value,elevation,
+   elapsed:0,rim:0,board:0,hit:false,resolved:false}
 }
-function courtKey(){
+function arcPoint(b,t){
+ return V(b.x+b.vx*t,b.y+(b.vy-.5*b.g*t)*t,b.z+b.vz*t)
+}
+function courtKey(mobile=false){
+ if(shootout){if(!mobile)chargeBall('KeyE');return true}
+ if(Tennis.open())return true;
  if(typeof RiverSport!=='undefined'&&RiverSport.serve())return true;
  if(typeof nearPitchBall==='function'&&nearPitchBall())return shootFootball();
- if(shootout){releaseBall();return true}
  const c=activeCourt(.47);if(!c)return false;
- shootout={c,clock:0,age:0,tries:0,hits:0,score:0,chain:0,report:'',msg:0,b:null};
+ shootout={c,clock:0,age:0,tries:0,hits:0,score:0,chain:0,report:'',msg:0,b:null,hold:''};
  hoopFace(c);sfx('chime',.49);handFire=false;fireKey=false;
+ if(!mobile&&!padActive)chargeBall('KeyE');
  return true
 }
-function releaseBall(){
+function chargeBall(source){
  const q=shootout;
- if(!q)return;
- handFire=false;fireKey=false;
- if(q.b||gate||paused||!guard||freeCursor)return;
- const {h,dist:d,width,value}=pitchWindow(q);
- const near=d<1.69;
- if(near){toast('退后两步再投',1.2);return}
- const dx=(h.x-player.x)/d,dz=(h.z-player.z)/d;
- if(dx*sin(player.a)-dz*cos(player.a)<.66){hoopFace(q.c);q.clock=0;return}
- const s=sin(player.a),c=cos(player.a);
- const p=V(player.x+s*.53+c*.202,player.y+1.816,player.z-c*.53+s*.202);
- const miss=abs(value-.5)/width;
- const error=miss<=1?.132*miss:.218+min(2.447,(miss-1)*.772);
- const e=(value<.5?-1:1)*error,ls=sin(q.tries*7.521+1.472)*e*.43;
- const aim=V(h.x+dx*e-dz*ls,h.y,h.z+dz*e+dx*ls);
- const t=clamp(.827+.059*d,.92,2.31),G=10.74;
- q.b={x:p.x,y:p.y,z:p.z,vx:(aim.x-p.x)/t,vy:(aim.y-p.y)/t+.5*G*t,vz:(aim.z-p.z)/t,dist:d,
-      g:G,elapsed:0,h,target:t,rim:0,board:0,hit:false,resolved:false};
- q.tries++;q.clock=0;q.report=miss<.33?'完美出手':miss<=1?'出手稳了':value<.5?'力量偏小':'用力过猛';q.msg=.772;
- cool=.25;sfx('swing',.381)
+ if(!q||q.hold||q.b||gate||paused||hudPause||!guard||freeCursor||director)return;
+ q.clock=0;q.hold=source;q.msg=0;handFire=fireKey=false
+}
+function cancelCourtCharge(){
+ if(shootout){shootout.clock=0;shootout.hold=''}
+}
+function releaseBall(source){
+ const q=shootout;
+ if(!q||q.hold!==source)return;
+ const b=courtLaunch(q),time=q.clock;
+ cancelCourtCharge();
+ if(time<.105||q.b||gate||paused||hudPause||!guard||freeCursor||director||activeCourt(1.36)!==q.c)return;
+ q.b=b;q.tries++;q.msg=0;cool=.25;sfx('swing',.381)
+}
+function drawCourtArc(q){
+ if(!q||q.b||director||viewer||mutedUI)return;
+ const b=courtLaunch(q),n=clamp(ceil(b.target*17),16,60);
+ if(modeCam!==0){
+    const m=basketModel.loose[courts.indexOf(q.c)];
+    if(m){m.position.set(b.x,b.y-.27+.31*b.value,b.z);m.scale.setScalar(.144);m.rotation.set(.41,.2,q.clock);m.visible=true}
+ }
+ if(!q.hold)return;
+ // 3D markers share the same integration as the ball until the first rebound.
+ for(let i=1;i<=n;i++){
+    const p=arcPoint(b,b.target*i/n);
+    const size=i===n?.114:.046+.0044*min(i,12);
+    drops.add(trs(m1,p.x,p.y,p.z,size,size,size,.3),i%5===0||i===n?0xffb126:0xfff5bd,7)
+ }
 }
 function judgeThrow(q,b,ok){
  if(b.resolved)return;
  b.resolved=true;b.hit=ok;q.msg=1.3;
  if(ok){
-   const pts=b.dist>=6.73?3:2;
+   const pts=b.dist>=(q.c.three??6.73)?3:2;
    q.hits++;q.chain++;q.score+=pts;
-   q.report=(b.board?'擦板':b.rim?'颠进了':'空心')+'　+'+pts+' 分';
+   q.report=window.parkLanguage.en?(b.board?'Bank shot':b.rim?'Bounced in':'Swish')+'  +'+pts+' pts':
+      (b.board?'擦板':b.rim?'颠进了':'空心')+'　+'+pts+' 分';
    if(guard){
       guard.baskets=(guard.baskets||0)+1;
       guard.basketBest=max(guard.basketBest||0,q.score);
@@ -185,30 +233,34 @@ function courtTick(t){
  q.age+=t;q.msg-=t;
  if(activeCourt(1.36)!==q.c||director||guard.hp<=0){
    shootout=null;cool=.19;handFire=false;
-   if(!director)toast(q.tries?'离开球场　'+q.score+' 分':'已收起篮球',1.3);
+   if(!director)toast(q.tries?(window.parkLanguage.en?'Off court · '+q.score+' pts':'离开球场　'+q.score+' 分'):'已收起篮球',1.3);
    return
  }
  const b=q.b;
- if(!b){q.clock+=t;return}
+ if(!b){if(q.hold)q.clock+=t;return}
  b.elapsed+=t;
- const h=b.h;
+ const h=b.h,c=q.c,radius=h.radius??hoopRadius,live=liveHoop(h);
+ if(!live&&!b.resolved)judgeThrow(q,b,false);
  const count=max(1,ceil(t/.00751)),step=t/count;
  for(let k=0;k<count;k++){
    const old=b.y;
    b.x+=b.vx*step;b.z+=b.vz*step;b.y+=b.vy*step-b.g*step*step*.5;b.vy-=b.g*step;
    const dx=b.x-h.x,dz=b.z-h.z,d=hypot(dx,dz);
-   if(!b.resolved&&old>=h.y&&b.y<h.y&&d<hoopRadius-.074&&!h.pole.dead)judgeThrow(q,b,true);
-   if(!b.hit&&!h.pole.dead){
-     if(abs(b.x-h.back)<.176&&b.vx*h.s>0&&abs(dz)<1&&b.y>2.974&&b.y<4.182){
-       b.vx*=-.586;b.vy*=.887;b.board++;sfx('bonk',.27)
+   if(!b.resolved&&old>=h.y&&b.y<h.y&&d<radius-.074)judgeThrow(q,b,true);
+   if(!b.hit&&live){
+     // Reflect only the velocity normal to the board, at any court angle.
+     const speed=b.vx*c.axisX+b.vz*c.axisZ;
+     if(abs(b.x*c.axisX+b.z*c.axisZ-h.back)<.176&&speed*h.s>0&&
+        abs(dx*c.axisZ-dz*c.axisX)<1&&b.y>2.974&&b.y<4.182){
+       b.vx-=1.586*speed*c.axisX;b.vz-=1.586*speed*c.axisZ;b.vy*=.887;b.board++;sfx('bonk',.27)
      }
-     const edge=d-hoopRadius,dy=b.y-h.y,r=hypot(edge,dy);
+     const edge=d-radius,dy=b.y-h.y,r=hypot(edge,dy);
      if(r<.128&&d>.01&&(!b.rim||b.elapsed-b.rim>.179)){
        const nx=dx/d*edge/max(.01,r),ny=dy/max(.01,r),nz=dz/d*edge/max(.01,r),dp=nx*b.vx+ny*b.vy+nz*b.vz;
        if(dp<0){b.vx-=1.535*dp*nx;b.vy-=1.535*dp*ny;b.vz-=1.535*dp*nz;b.rim=b.elapsed;sfx('bonk',.302)}
      }
    }
-   const gy=max(-.39,groundAt(b.x,b.z,b.y+.41))+.135;
+   const gy=(c.courtY!=null&&onCourt(c,b.x,b.z)?c.courtY:max(-.39,groundAt(b.x,b.z,b.y+.41)))+.135;
    if(b.y<gy&&b.vy<0){
      if(!b.resolved)judgeThrow(q,b,false);
      b.y=gy;b.vy*=-.578;b.vx*=.748;b.vz*=.748;
@@ -221,75 +273,83 @@ function courtTick(t){
     if(q.tries>=5){
        const first=q.score>0&&guard&&!guard.hoopReward;
        if(first){guard.hoopReward=true;guard.maxWard+=5;guard.ward=min(guard.maxWard,guard.ward+20)}
-       toast('五球结束　'+q.hits+' / 5 命中　'+q.score+' 分'+(first?'　护盾上限 +5':'　最佳 '+q.c.high+' 分'),3.04);
+       toast(window.parkLanguage.en?q.hits+' / 5 made · '+q.score+' pts'+(first?' · Max shield +5':' · Best '+q.c.high+' pts'):
+         '五球结束　'+q.hits+' / 5 命中　'+q.score+' 分'+(first?'　护盾上限 +5':'　最佳 '+q.c.high+' 分'),3.04);
        shootout=null;sfx('chime',.67);cool=.23;handFire=fireKey=false
     }
  }
 }
 function drawBalls(){
+ Tennis.markers();
  if(typeof RiverSport!=='undefined')RiverSport.draw();
  basketModel.fit(courts.length);
  if(typeof drawPitchBall==='function')drawPitchBall();
  for(let i=0;i<courts.length;i++){
     const c=courts[i],m=basketModel.loose[i];
     m.visible=false;
-    if(blip(camera.position,c)>110||!c.hoops.some(h=>!h.pole.dead))continue;
+    if(blip(camera.position,c)>110||!c.hoops.some(liveHoop))continue;
     const b=shootout?.c===c?shootout.b:null;
     if(shootout?.c===c&&!b)continue;
-    const x=b?b.x:c.x,z=b?b.z:c.z,y=b?b.y:groundAt(x,z,.48)+.158;
+    const x=b?b.x:c.x,z=b?b.z:c.z,y=b?b.y:(c.courtY??groundAt(x,z,.48))+.158;
     m.position.set(x,y,z);m.scale.setScalar(.144);m.rotation.set(.426,b?b.elapsed*3.15:1,b?b.elapsed*8.86:.17);
     m.visible=true;
-    if(!b&&blip(player,c)<42&&guard&&!playing(guard))ringFloorCross(c)
+    if(!b&&blip(player,c)<42&&guard)ringFloorCross(c)
  }
+ drawCourtArc(shootout)
 }
 function ringFloorCross(c){
- for(let k=0;k<18;k++){
-    const a=(k+sim*1.027)*TAU/18,r=.59+.061*sin(3.62*sim);
-    drops.add(trs(m1,c.x+sin(a)*r,.043,c.z+cos(a)*r,.135,.035,.045,a),k%2?0xffb23b:0xffebbd,7)
- }
+ InteractFX.ball(c)
 }
 function courtHint(){
+ if(Tennis.near())return window.parkLanguage.en?(touchUI?'Tap Tennis':'E  Play tennis'):(touchUI?'点网球':'按 E 打网球');
  if(typeof RiverSport!=='undefined'&&RiverSport.near())return RiverSport.hint();
  if(typeof nearPitchBall==='function'&&nearPitchBall())return touchUI?'瞄准球门　点射门':'瞄准球门　E 射门，抬头挑射';
- if(shootout)return touchUI?'点投篮　离场结束':'换工具或走出边线结束';
+ if(shootout)return touchUI?'拖动瞄准 · 长按投篮后松手':'移动鼠标瞄准 · 换工具或离场结束';
  return activeCourt(.47)?(touchUI?'点开球':'按 E 开球')+'　五球挑战':''
 }
 function courtHud(){
  if(typeof RiverSport!=='undefined')RiverSport.hud();
  const q=shootout;
  if(!q){
-   if(vehicle||race||player.fly||playing(guard))return;
+   if(vehicle||race||player.fly||!guard||guard.ended)return;
    let n=0;
-   for(const c of courts)if(blip(player,c)<38&&c.hoops.some(h=>!h.pole.dead)&&abs(c.z-player.z)<25){
+   const here=activeCourt();
+   for(const c of courts)if((c.courtY==null||!here||c===here)&&blip(player,c)<38&&c.hoops.some(liveHoop)&&abs(c.z-player.z)<25){
      const p=projected(c.x,1.08,c.z);
      if(p.in&&(!n||blip(player,c)<11)){worldText('五球挑战',p.x,p.y,'#ffcd6b',13);n++}
    }
    return
  }
- const d=pen,w=min(284,W*.59),h=66,x=(W-w)*.5,y=max(67,min(H-151,H*.668));
+ const d=pen,en=window.parkLanguage.en,compact=H<=500,w=min(compact?clamp(W*.5-145,162,258):304,W-24),h=compact?54:66;
+ // On a phone the rim can be only a few pixels above the equipment belt.
+ const x=compact?max(10,W*.5-w-28):(W-w)*.5,y=compact?max(52,H*.2):min(H-142,H*.74);
  d.save();
  d.fillStyle='#0d1829e6';d.beginPath();d.roundRect(x,y,w,h,10);d.fill();
- const {h:hoop,dist,width,value}=pitchWindow(q);
+ const {h:hoop,dist,elevation,value}=q.b||courtLaunch(q);
  const p=projected(hoop.x,hoop.y+.979,hoop.z);
- if(p.in&&dist<32)worldText((dist>=6.73?'三分':'两分')+'  '+dist.toFixed(1)+' m',p.x,p.y-8,'#ffe598',13);
+ if(p.in&&dist<32)worldText((dist>=(q.c.three??6.73)?'三分':'两分')+'  '+dist.toFixed(1)+' m',p.x,p.y-8,'#ffe598',13);
  d.lineWidth=1;d.textBaseline='middle';
  d.textAlign='left';d.fillStyle='#ffcb47';
  d.font='800 14px "Microsoft YaHei UI",Arial,sans-serif';
- d.fillText('第 '+min(5,q.tries+(q.b?0:1))+' / 5 球',x+13,y+17);
+ const attempt=min(5,q.tries+(q.b?0:1));
+ d.fillText(en?'Shot '+attempt+' / 5':'第 '+attempt+' / 5 球',x+13,y+(compact?13:17));
  d.textAlign='right';d.fillStyle='#fff8ed';
- d.fillText(q.score+' 分　'+q.hits+' 中',x+w-13,y+17);
- const u=x+14,L=w-28,v=y+30;
+ d.fillText(en?q.score+' pts · '+q.hits+' made':q.score+' 分　'+q.hits+' 中',x+w-13,y+(compact?13:17));
+ const u=x+14,L=w-28,v=y+(compact?24:30);
  if(!q.b){
    d.fillStyle='#536078';d.fillRect(u,v,L,7);
-   d.fillStyle='#55dda3';d.fillRect(u+L*(.5-width),v,L*width*2,7);
-   d.fillStyle='#f6f3c9';d.fillRect(u+L*.469,v,L*.062,7);
-   d.fillStyle='#ffcb37';d.fillRect(u+L*value-2.5,v-4,5,15)
+   if(q.hold){
+     d.fillStyle='#ffbd43';d.fillRect(u,v,L*value,7);
+     d.fillStyle='#fff2d2';d.fillRect(u+L*value-1.5,v-2,3,11)
+   }
  }else{
    for(let k=1;k<=5;k++){d.fillStyle=k>q.tries?'#435268':'#ffbb3f';d.fillRect(u+(k-1)*L/5,v,L/5-3.1,5.24)}
  }
  d.textAlign='center';d.fillStyle=q.msg>0?'#ffcd65':'#e3ecf9';d.font='700 13px "Microsoft YaHei UI",Arial,sans-serif';
- const str=q.msg>0?q.report:q.b?'球在空中':(touchUI?'指针到绿区点投篮':'指针到绿区按 E 或左键');
- d.fillText(str,x+w*.5,y+51);d.restore()
+ const how=en?(padActive?'Aim with RS · Hold RT and release':touchUI?'Drag to aim · Hold Shoot and release':'Aim with mouse · Hold E or LMB and release'):
+   padActive?'右摇杆瞄准　按住 RT 蓄力，松开投篮':touchUI?'拖动瞄准　长按投篮后松手':'移动鼠标瞄准　按住 E 或左键蓄力，松手投篮';
+ const str=q.msg>0?q.report:q.b?'球在空中':q.hold?'仰角 '+Math.round(elevation*180/PI)+'°　力度 '+Math.round(value*100)+'%　松手投篮':how;
+ d.fillText(str,x+w*.5,y+(compact?43:51),w-17);d.restore()
 }
 function handBall(){
  const q=shootout,ball=basketModel.held;
@@ -336,20 +396,21 @@ function startPitchPlay(){
  if(guiGoalEnds.length===2)add(guiGoalEnds,true,21.5,'桂溪运动场')
 }
 function nearPitchBall(){
- if(!guard||shootout||player.fly||player.stool||player.swim||vehicle||race||playing(guard))return;
+ if(!guard||guard.ended||shootout||player.fly||player.stool||player.swim||vehicle||race)return;
  for(let p of fieldPlay){
-   const b=p.b;
-   if(!b.reset&&b.cool<.192&&abs(player.x-b.x)<2.14&&abs(b.z-player.z)<2.14&&abs(b.y-player.y-.256)<1.223&&blip(player,b)<2.134)return p
+   const b=StreetKick.activePitch(p)||p.b;
+   if(!b.reset&&(b.cool??0)<.192&&abs(player.x-b.x)<2.14&&abs(b.z-player.z)<2.14&&abs(b.y-player.y-.256)<1.223&&blip(player,b)<2.134)return p
  }
 }
-function ballImpulse(p,x,z,speed,up,motor){
- const b=p.b;
+function ballImpulse(p,x,z,speed,up,motor,b=p.b){
+ b.rest=false;
  b.vx=x*speed;b.vz=z*speed;b.vy=up;b.cool=.477;b.car=motor;b.live=true;b.age=0;b.ox=b.x;b.oz=b.z;p.tries++;
  sfx('bonk',.577)
 }
 function shootFootball(){
  const p=nearPitchBall();
  if(!p)return false;
+ if(StreetKick.fromPitch(p))return true;
  const speed=clamp((p.L<26?18.89:26.6)+player.speed*.409,15,31);
  ballImpulse(p,sin(player.a),-cos(player.a),speed,2.304+clamp(player.p*1.66)*10.666,false);
  kick=.081;player.wave=.58;handFire=fireKey=false;
@@ -357,22 +418,24 @@ function shootFootball(){
 }
 function stepPitchBall(t){
  for(let p of fieldPlay){
-  const b=p.b,c=vehicle||player;
+  const active=StreetKick.activePitch(p);
+  if(active&&(!vehicle||Online.active))continue;
+  const b=active||p.b,c=vehicle||player;
   if(b.reset>0){
      b.reset-=t;
      if(b.reset<=0)Object.assign(b,{x:p.x,z:p.z,y:.151,vx:0,vy:0,vz:0,spin:0,reset:0,cool:.353,age:0,live:false});
      continue
   }
   if(!b.live&&(abs(c.x-b.x)>86||abs(c.z-b.z)>86))continue;
-  b.cool=max(0,b.cool-t);
+  b.cool=max(0,(b.cool||0)-t);
   if(c===vehicle&&!vehicle.rig&&abs(vehicle.sp)>2.18&&b.cool<=0&&abs(c.y-b.y)<1.384&&blip(c,b)<4.43){
      const dx=b.x-c.x,dz=b.z-c.z,v=sin(c.a),u=cos(c.a),side=u*dx+v*dz,front=(v*dx-u*dz)*Math.sign(c.sp);
      if(abs(side)<1.38&&front>-.09&&front<2.49){
         const a=c.a+side*.171+(c.sp<0?PI:0);
-        ballImpulse(p,sin(a),-cos(a),min(49,11+abs(c.sp)*1.106),1.755+min(4.63,abs(c.sp)*.09),true)
+        ballImpulse(p,sin(a),-cos(a),min(49,11+abs(c.sp)*1.106),1.755+min(4.63,abs(c.sp)*.09),true,b)
      }
   }
-  if(!b.live)continue;
+  if(active||!b.live)continue;
   const ox=b.x,oz=b.z;
   b.age+=t;b.vy-=10.281*t;b.x+=b.vx*t;b.z+=b.vz*t;b.y+=b.vy*t;
   const base=groundAt(b.x,b.z,b.y+.4)+.151;
@@ -383,6 +446,11 @@ function stepPitchBall(t){
      if(b.vy>1.08&&blip(c,b)<40)sfx('bonk',.167)
   }
   const f=exp(-drag*t);b.vx*=f;b.vz*=f;b.spin+=hypot(b.vx,b.vz)*t*3.75;
+  scoreStreetPitch(p,b,ox,oz)
+ }
+}
+function scoreStreetPitch(p,b,ox,oz){
+  const c=vehicle||player;
   let dx=b.x-p.x,dz=b.z-p.z;
   const {u,v,L}=p,cross=abs(u*dz-v*dx),bd=L<26?3.5:3.66;
   for(let e of p.ends){
@@ -406,14 +474,15 @@ function stepPitchBall(t){
   if(!b.reset&&(cross>p.w+1.23||abs(u*dx+v*dz)>L+2||b.age>17||b.y< -1)){
     b.reset=.916;if(guard&&blip(c,b)<79)toast('回到中圈　再来一脚',1.71)
   }
- }
+  if(b!==p.b&&b.reset)p.b.reset=b.reset;
+  return !!b.reset
 }
 function drawPitchBall(){
  for(let i=0;i<fieldMeshes.length;i++){
    const p=fieldPlay[i],m=fieldMeshes[i];
-   if(!p||blip(camera.position,p)>154){m.visible=false;continue}
+   if(!p||StreetKick.activePitch(p)||blip(camera.position,p)>154){m.visible=false;continue}
    const b=p.b;
    m.visible=true;m.position.set(b.x,b.y,b.z);m.rotation.set(b.spin*.63,b.spin*.42,b.spin);
-   if(!b.reset&&b.y<.4&&guard&&blip(player,b)<34&&!playing(guard))ringFloorCross(b)
+   if(!b.reset&&b.y<.4&&guard&&blip(player,b)<34)ringFloorCross(b)
  }
 }

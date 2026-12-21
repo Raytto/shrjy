@@ -4,33 +4,92 @@ hands.add(new T.HemisphereLight(0xf6fbff,0xd4c1a7,1.81));
 const sunHand=new T.DirectionalLight(0xffebce,2.4);sunHand.position.set(-1,3,1);hands.add(sunHand);
 const glowHand=new T.PointLight(0xffb12b,.04,.5,1.45);hands.add(glowHand);
 const handMeshes=[];
-function handBatch(geo,light=false){
- let b=new T.InstancedMesh(geo,light?new T.MeshBasicMaterial():new T.MeshStandardMaterial({metalness:.31,roughness:.52}),115);
+function handBatch(geo,light=false,capacity=115){
+ let b=new T.InstancedMesh(geo,light?new T.MeshBasicMaterial():new T.MeshStandardMaterial({metalness:.31,roughness:.52}),capacity);
  b.frustumCulled=false;hands.add(b);handMeshes.push(b);return b;
 }
 const hard=handBatch(cube),bright=handBatch(cube,true),jewel=handBatch(orb,true),ringHand=handBatch(new T.TorusGeometry(.5,.013,6,36),true);
-let palm=M(),finger=M(),lifting=0;
+let palm=M(),finger=M(),lifting=0,handRest=0,handTime=-1;
+// Keep the same glove, coat and lighting as combat. In a crawl the
+// recovering arm passes outside the view, leaving the centre unobstructed.
+let swimToolUntil=-1;
+function swimmingHands(piece,coat){
+ const aspect=hcam.aspect,s=clamp(aspect*.62,.43,.8);
+ const drive=player.swimDrive||0,phase=player.swimPhase||0;
+ const shell=0x263b4d,grip=0x142536,trim=0xddecda;
+ for(const q of [-1,1]){
+   const p=phase+(q>0?0:PI),reach=cos(p),pull=sin(p);
+   const d=.61+drive*.102*reach,reachOut=(.305-.107*drive*reach+.023*sin(p-.73));
+   const rise=.389-.024*cos(p*2)+drive*(.066-.166*reach+.119*pull);
+   const x=q*aspect*d*reachOut,y=-rise*d;
+   trs(palm,x,y,-d,s,s,s,q*(.23+.19*pull),.09-.31*max(0,pull)*drive,q*(.13+.32*pull));
+   piece(palm,0,-.089,.199,.139,.126,.308,coat,hard,0,.51);
+   piece(palm,0,-.033,.095,.147,.116,.056,shell,hard,0,.41);
+   piece(palm,0,-.02,.064,.146,.112,.021,trim,hard,0,.27);
+   piece(palm,0,-.007,.038,.139,.093,.058,grip,hard,0,.20);
+   piece(palm,0,.008,-.036,.162,.071,.124,shell);
+   piece(palm,0,.044,-.032,.115,.012,.059,coat);
+   piece(palm,0,.052,-.041,.064,.007,.011,trim);
+   piece(palm,-q*.088,.002,-.063,.048,.05,.099,grip,hard,q*.52,-.16);
+   for(let i=0;i<4;i++){
+     const l=[.093,.101,.092,.073][i],k=i-1.5;
+     finger.multiplyMatrices(palm,trs(localFrame,q*k*.038,.012,-.092,1,1,1,-q*k*.089,-.087-.21*max(0,pull),0));
+     piece(finger,0,0,-l*.27,.034,.044,l*.64,grip);
+     piece(finger,0,.021,-l*.28,.028,.011,l*.35,coat);
+     piece(finger,0,-.008,-l*.775,.032,.039,l*.55,shell,hard,0,-.25)
+   }
+ }
+ glowHand.intensity=0;
+ for(const b of handMeshes){b.instanceMatrix.needsUpdate=true;if(b.instanceColor)b.instanceColor.needsUpdate=true}
+ renderer.clearDepth();renderer.render(hands,hcam)
+}
 function drawHand(){
  if(typeof handBall==='function')basketModel.held.visible=false;
- if(OrbTeam.held())return OrbView.hand();
+ if(typeof StreetPlay!=='undefined'&&StreetPlay.hands())return;
+ if(Takeover.active()||Leisure.current()||CityLife.sugar.focused())return;
+ const survivalHands=typeof ArenaLoot!=='undefined'&&ArenaLoot.customHand();
+ if(!shootout&&!survivalHands&&OrbTeam.held())return OrbView.hand();
  if(!viewer&&gate!=='home'&&!mutedUI&&!director&&vehicle&&!vehicle.wyrm&&modeCam===1&&typeof drawCab==='function')return drawCab(vehicle);
  if(viewer||gate==='home'||vehicle||modeCam!==0||mutedUI||director?.cinema||director?.t>3.68||player.fly&&player.p<-.87)return;
  if(typeof handBall==='function'&&shootout)return handBall();
+ if(survivalHands)return ArenaLoot.hand();
+ const supply=AutoEquip.art(guard);
+ if(supply)return ArenaLoot.hand(supply);
  for(let b of handMeshes)b.count=0;
  hcam.aspect=W/H;hcam.updateProjectionMatrix();
  const bob=clamp(player.speed*.125);
  const punch=sin(clamp(punchTime/.333)*PI);
- const aa=toolColors[tool],color=tool===1?0x218eb1:tool===2?0x298665:0xef8e16,black=0x1a2330,rubber=0x253643,ivory=0xe9dcc6;
+ const aa=toolColors[tool],color=OutfitTone[guard?.kit?.wear?.body]??player.palette??0xef8e16,black=0x1a2330,rubber=0x253643,ivory=0xe9dcc6;
  const fist=tool===3||punch>.05,raised=player.wave>0;
  const s=clamp(hcam.aspect/1.68,.47,.766)*(guard?.slot===2?.9:1);
- const x=clamp(hcam.aspect*.183,.12,.355)+sin(player.step)*.012*bob+sin(sim*1.7)*.0029-.159*punch;
- const y=-.226-.076*(1-s)-(guard?.slot===2?.018:0)+.009*cos(player.step*2)*bob+.084*punch+.0019*cos(sim*2.17)+.058*kick-.075*lifting+.041*(raised?1:0);
+ const x=clamp(hcam.aspect*.183,.12,.355)+sin(player.step)*.005*bob+sin(sim*1.7)*.0029-.159*punch;
+ const rest=CityLife.lowerHands()?1:0;
+ handRest=sim<handTime||sim-handTime>.44||aiming||handFire||fireKey?rest:
+   damp(handRest,rest,13.7,sim-handTime);handTime=sim;
+ const y=-.226-.076*(1-s)-(guard?.slot===2?.018:0)+.003*cos(player.step)*bob+.084*punch+.0019*cos(sim*2.17)+.058*kick-.075*lifting+.041*(raised?1:0)-.315*handRest;
  const z=-.557-kick*.105-punch*.17;
- trs(palm,x,y,z,s,s,s,.29-.13*punch,.14+kick*.24+(raised?.78:0),-.21+(raised?.37*sin(sim*11):0));
+ // Sight over the receiver. Tall scopes and heavy barrels need a lower
+ // grip to leave room above the weapon, especially on portrait screens.
+ const focus=fist||raised||tool===2?0:aimBlend*(1-clamp(lifting)*.8)*(guard?.reload>0?.18:1);
+ const modelKey=guard?.slot===2?'nova':guard?.gear?.k;
+ const top=modelKey==='pulse'?.204:modelKey==='nova'?.284:modelKey==='rift'||modelKey==='orbit'?.313:.27;
+ const grip=guard&&tool===0?.086+.753*top:.204;
+ trs(palm,mix(x,.017*s,focus),mix(y,-.029-grip*s+.023*kick,focus),z+.049*focus,s,s,s,
+   mix(.29-.13*punch,.052,focus),mix(.14+(raised?.78:0),.045,focus)+kick*.24,mix(-.21+(raised?.37*sin(sim*11):0),.056,focus));
  const piece=(frm,X,Y,Z,w,h,d,c,B=hard,a=0,p=0,r=0)=>{
   B.setMatrixAt(B.count,m1.multiplyMatrices(frm,trs(partFrame,X,Y,Z,w,h,d,a,p,r)));
   B.setColorAt(B.count++,col.setHex(c));
  };
+ if(CityLife.sugar.first(piece,color)){
+   glowHand.intensity=0;
+   for(const b of handMeshes){b.instanceMatrix.needsUpdate=true;if(b.instanceColor)b.instanceColor.needsUpdate=true}
+   renderer.clearDepth();renderer.render(hands,hcam);return
+ }
+ if(!player.swim)swimToolUntil=-1;
+ else if(!director){
+   if(aiming||handFire||fireKey||kick>.037||punch>.05||tool===2||raised||guard?.reload>0)swimToolUntil=sim+.42;
+   else if(sim>=swimToolUntil||swimToolUntil-sim>.43)return swimmingHands(piece,color)
+ }
  piece(palm,0,-.063,.237,.145,.142,.321,black,hard,0,.267);
  for(let i=0;i<3;i++)piece(palm,0,-.033-i*.009,.126+i*.029,.153,.128,.021,i===0?ivory:rubber,hard,0,.23);
  piece(palm,0,-.021,.092,.163,.12,.089,color,hard,0,.165);
@@ -110,7 +169,8 @@ function shadowsUnder(){
  if(typeof fieldPlay!=='undefined')for(let p of fieldPlay){const b=p.b;if(blip(camera.position,b)<104)blob(b.x,b.y,b.z,.42,.41)}
  for(const c of parkedRigs)if(c.wyrm&&!c.dead)blob(c.x,c.y,c.z,6.12,8.3,-c.a);
  if(vehicle?.wyrm)blob(vehicle.x,vehicle.y,vehicle.z,6.12,8.3,-vehicle.a);
- monsterShadows(blob);for(let n of crowd)if(!n.seated)blob(n.x,n.y,n.z,1,.71);
+ monsterShadows(blob);for(let n of crowd)if(!n.seated&&!n.streetDown)blob(n.x,n.y,n.z,1,.71);
+ CityLife.shadows(blob);
  for(let c of cars)if(!c.dead)blob(c.x,c.y,c.z,3.46,6.27,-c.a);
  if(!vehicle)blob(player.x,player.y,player.z,.89,.68);
  for(let b of rubble)if(b.size>.39&&b.rest)blob(b.x,b.y,b.z,b.w*1.74,b.d*1.74,b.a);

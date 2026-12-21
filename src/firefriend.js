@@ -1,28 +1,20 @@
-// Defeating the sky dragon earns a reusable summon for this run.
+// Legacy pacts and solo cheats retain their mounts. A kill never grants one.
 const Firefriend=(()=>{
  const name='烬羽 · 天龙',ruby=0xff7845;
  const ready=(g=guard)=>!!(g&&(g.emberPact||g.rushMode));
- function received(g){
-   const first=!g.emberPact;
-   g.emberPact=true;g.packNews=true;OrbTeam.dragon(g);
-   if(!first)return;
-   g.lastSupport=touchUI?'获得龙盘 · 选择后投出，靠近骑乘':'获得龙盘 · 投出召唤烬羽，按 F 骑乘';g.tipLeft=6.6;
-   g.alarmDetail='达成契约 · 烬羽成为你的坐骑';
-   for(let k=0;k<3;k++)tone([392,587,784][k],[392,587,784][k]*1.003,.51,.074,'sine',.61+.13*k)
- }
  function card(g){
     const has=ready(g),active=vehicle?.wyrm;
     const can=has&&!active;
     return '<button class="ride skyPact" data-go="ride4" '+(can?'':'disabled')+'><div class="rideIcon"><svg viewBox="0 0 32 32"><use href="#i-wave"/></svg></div><div><b>5　'+name+'</b><p>'+
-      (has?(touchUI?'召唤后靠近骑乘 · 按住攻击喷火':'召唤到身边 · F 骑乘 · 按住左键喷火'):'击败第五波的天龙后解锁')+
-      '</p></div><span>'+(active?'骑乘中':has?'召唤 →':'终局奖励')+'</span></button>'
+      (has?(padActive?'召唤到身边 · Y 骑乘 · 按住 RT 喷火':touchUI?'召唤后靠近骑乘 · 按住攻击喷火':'召唤到身边 · F 骑乘 · 按住左键喷火'):'爽打模式开启作弊后可召唤')+
+      '</p></div><span>'+(active?'骑乘中':has?'召唤 →':'未解锁')+'</span></button>'
  }
  function bestSpot(){
     let best=null,cost=Infinity;
     for(const r of [7.02,5.11,3.87,2.84])for(let j=0;j<20;j++){
        const u=(j%2?1:-1)*ceil(j*.5)*.314159,a=player.a+u;
        const x=player.x+r*sin(a),z=player.z-r*cos(a);
-       if(x<worldLeft+3||x>east-3||z<north+3||z>south-3)continue;
+       if(x<CDTerrain.left+3||x>CDTerrain.right-3||z<CDTerrain.top+3||z>CDTerrain.bottom-3)continue;
        const y=RigRide.surfaceAt(x,z,player.y+1.66);
        if(!isFinite(y)||abs(y-player.y)>2.52||obAt(x,y+.092,z,1.39,4.52))continue;
        let dir=V(x-player.x,y-player.y,z-player.z),l=dir.length();
@@ -87,8 +79,8 @@ const Firefriend=(()=>{
  }
  function pose(c){
    const n=c.body,riding=vehicle===c,s=RigRide.read(c);
-   n.ridden=riding;n.first=riding&&!!modeCam;n.airborne=riding?c.airMix:0;n.speed=clamp(abs(c.sp)/30);
-   n.age=sim;n.bank=s?.bank||0;n.clearance=riding?max(0,(s?.agl||0)-.2):0;
+   n.ridden=riding||!!c.motorPeople?.[0];n.first=riding&&!!modeCam;n.airborne=n.ridden?c.airMix:0;n.speed=clamp(abs(c.sp)/60);
+   n.age=sim;n.bank=c.motorRemote?c.roll||0:s?.bank||0;n.clearance=riding?max(0,(s?.agl||0)-.2):0;
    n.spawn=riding?0:clamp(1-(sim-c.drawIn)/.61);
    n.height=mix(DragonArt.groundSize,DragonArt.flightSize,n.airborne)*(1-.43*n.spawn);
    n.x=c.x;n.z=c.z;n.y=c.y-.59+1.38*n.spawn;n.a=PI-c.a;
@@ -100,7 +92,16 @@ const Firefriend=(()=>{
  function update(c,t){
     const s=RigRide.read(c);
     c.airMix=damp(c.airMix,clamp((s.agl-.22)/4.35),s.agl<2?6.2:3.18,t);
-    if(DragonArt.advance(c.body,t,abs(c.sp)/30,c.vy,s.bank,c.airMix)){
+    // Let the dragon move under the rider without pumping the horizon or
+    // changing the camera distance on every stroke.
+    const coast=s.wing?.coast;
+    // Ease the offset back to zero on a manual climb, dive or stop. An
+    // absolute eye reset here would jump by the full stroke in one frame.
+    s.eyeLag=coast?clamp(damp(s.eye??c.y,c.y,1.48,t)-c.y,-1.76,1.76):
+                      damp(s.eyeLag||0,0,6.55,t);
+    s.eye=c.y+s.eyeLag;
+    s.liftView=damp(s.liftView||0,coast?0:clamp(c.vy/15),4.5,t);
+    if(DragonArt.advance(c.body,t,abs(c.sp)/60,c.vy,s.bank,c.airMix,s.wing)){
        const load=.8+.32*clamp(c.vy/18);
        hiss(203,53,.52,.153*load);tone(71,31,.275,.047*load,'sine')
     }
@@ -110,8 +111,9 @@ const Firefriend=(()=>{
    const n=pose(c),h=n.height,pitch=clamp(player.p,-1.29,.84),f=forward(driveCam,pitch);
    viewChanged=false;
    c.leanFire=damp(c.leanFire||0,c.fireEnd>sim?1:0,6,max(.001,t));
-   const rise=max(0,n.flight?.rise||0);
-   const off=forward(driveCam),p=V(c.x,n.y+h*(.806+.158*c.leanFire-.265*rise),c.z);
+   const state=RigRide.read(c);
+   const rise=state?.liftView||0,settle=state?.eyeLag||0;
+   const off=forward(driveCam),p=V(c.x,n.y+settle+h*(.806+.158*c.leanFire-.265*rise),c.z);
    p.addScaledVector(forward(driveCam+HPI),h*c.leanFire*(W<H?.42:.66));
    p.addScaledVector(off,h*.291);
    // Start at the support volume the flight controller actually checked.
@@ -128,7 +130,7 @@ const Firefriend=(()=>{
    if(modeCam){
      const dive=clamp((-pitch-.239)/.816),lean=dive*dive*(3-2*dive);
      const lift=1.105+.056*n.airborne+.111*rise+.14*dive+.034*c.leanFire;
-     const eye=clear(V(c.x,n.y+h*lift,c.z).addScaledVector(forward(c.a),h*(-.134+.13*n.airborne+1.164*lean)));
+     const eye=clear(V(c.x,n.y+.48*settle+h*lift,c.z).addScaledVector(forward(c.a),h*(-.134+.13*n.airborne+1.164*lean)));
      const front=scanRay(eye,f,h*.58,false);
      if(front.o?.b&&pitch>-.84){
        const back=eye.clone().addScaledVector(f,front.d-h*.58);
@@ -137,7 +139,7 @@ const Firefriend=(()=>{
      camera.position.copy(eye);camera.rotation.set(pitch,-driveCam,-c.roll*.22,'YXZ')
    }else{
      clear(p);
-     const stroke=.337*n.airborne*(1-(n.flight?.glide||0));
+     const stroke=.218*n.airborne;
      const d=h*(clamp(4.63/max(.565,camera.aspect),3.264,7.68)+stroke),test=scanRay(p,f.clone().negate(),d+.26,false);
      const reach=max(.03,min(d,test.d-.28));
      camera.position.copy(p).addScaledVector(f,-reach);
@@ -151,7 +153,7 @@ const Firefriend=(()=>{
      camera.lookAt(p.copy(camera.position).add(f));
      camera.rotateZ(-c.roll*.08)
    }
-   camera.fov=damp(camera.fov,aiming?51:65+min(11,abs(c.sp)*.36),9,max(.002,t));
+   camera.fov=damp(camera.fov,aiming?51:65+min(11,abs(c.sp)*.18),9,max(.002,t));
    camera.updateProjectionMatrix();camera.updateMatrixWorld()
  }
  function mouthBlock(c,n){
@@ -160,6 +162,7 @@ const Firefriend=(()=>{
    return hit.o?{p:hit.p,hit}:{p,hit:null}
  }
  function breathe(c,x,y){
+   if(SchoolGuard.banned(c))return;
    const n=pose(c),g=guard;
    const dir=V(x/W*2-1,1-y/H*2,.15).unproject(camera).sub(camera.position).normalize();
    const ahead=scanRay(camera.position,dir,151,false);
@@ -177,12 +180,12 @@ const Firefriend=(()=>{
    const block=hit||scanRay(src,ray,length,true),front=!hit&&hitRay(src,ray,block.d,1.68)[0];
    c.end=(front?.p||block.p||src.clone().addScaledVector(ray,length)).clone();
    const p=c.end;
-   g.shots++;cool=.108;
+   g.shots++;afterShot();cool=.108;
    if(sim>=c.roar){
       c.roar=sim+.267;hiss(1594,206,.401,.29);tone(98,42,.33,.106,'triangle');StreetRelations.report(g,true)
    }
    const struck=!!(front||block.o);
-   if(!struck)return;
+   if(!struck||SchoolGuard.target(front?.n||block.o,p))return;
    const r=4.35+sin(sim*8.12)*.32;
    let caught=0;
    for(const m of monsters){
@@ -239,11 +242,11 @@ const Firefriend=(()=>{
  }
  function mark(){
    if(vehicle)return;
-   const c=parkedRigs.find(c=>c.wyrm&&!c.dead);
+   const c=parkedRigs.find(c=>c.wyrm&&!c.dead&&(!c.motorId||c.motorOwner===Online.me?.id));
    if(!c||blip(player,c)>71)return;
    const p=projected(c.x,c.y+DragonArt.groundSize,c.z),txt=c===nearCar?(touchUI?'骑乘 · 烬羽':'F 骑乘 · 烬羽'):'烬羽　'+round(blip(player,c))+' m';
    if(p.in&&p.y>58)worldText(txt,clamp(p.x,85,W-85),p.y,'#ffdb72',15);
    else offPin(c,player,'#ffb54a',.89,txt)
  }
- return {ready,received,card,summon,mount,pose,lens,update,breathe,show,mark,name}
+ return {ready,card,summon,mount,pose,lens,update,breathe,show,mark,name}
 })();

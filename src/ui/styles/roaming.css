@@ -1,0 +1,96 @@
+/* Court score and control hint live on the shared HUD canvas. */
+body.beachPlaying :is(#battle #rest,#impactStrip,#centerTip,#waveBadge,#promptBar,#streetAction,#cross,#armory,#streetTask,#streetVoice,#marketVoice,#speech,#belt,#boss,#warning,#camToggle,#onWalletHud,#onMobile,#releaseGuide,#clock,#modeButton,#fireTouch,#mobBoard){display:none!important}
+body.beachPlaying #battle:not(.racing) #promptBar.actionHint{display:none!important}
+@media(max-width:720px){body.beachPlaying #battle #streetLocation{display:none!important}}
+/* Use the available corner once, leaving the progression HUD to missions. */
+#battle.roaming:not(.racing) #waveBadge{display:none}
+/* The phone takes input, including on the first frame of an Online visit. */
+body.onStreet:has(#sheet.phone:not([hidden])) #battle :is(#promptBar,#streetAction){visibility:hidden}
+#streetLocation{
+ position:absolute;top:max(var(--s),env(safe-area-inset-top));left:max(var(--s),env(safe-area-inset-left));
+ display:flex;align-items:baseline;gap:.84em;pointer-events:none;white-space:nowrap;
+ font:600 clamp(12px,.92vw,16px)/1.4 var(--num),sans-serif;
+ letter-spacing:.02em;color:#f4fafcf0;text-shadow:0 1px 3px #001026,0 0 6px #071828bf
+}
+#streetPlace{min-width:0;max-width:17vw;overflow:hidden;text-overflow:ellipsis}
+#streetGeo{font-size:.94em;opacity:.82;letter-spacing:.035em;font-variant-numeric:tabular-nums}
+@media(max-width:1090px){#streetGeo{display:none}}
+@media(max-width:570px){#streetPlace{max-width:31vw}}
+body.onStreet:not(.arMode) #battle #summon,
+body.onStreet:not(.arMode) #hud.touch #mobile.noBoard #mobBoard,
+body.onStreet:not(.arMode) #hud.touch #mobile.noTalk #mobTalk{display:none!important}
+body:has(#battle.handheld.roaming:not(.racing)){
+ --street-radar:clamp(80px,min(15vw,19vh),112px);
+ --radar-left:max(var(--s),env(safe-area-inset-left));--radar-top:max(var(--s),env(safe-area-inset-top))
+}
+body:has(#battle.handheld.roaming:not(.racing)) #hud.combat.touch .mini{
+ left:var(--radar-left);top:var(--radar-top);bottom:auto
+}
+body:has(#battle.handheld.roaming:not(.racing)) #hud.combat.touch #atlasQuick .mapRing{
+ width:var(--street-radar)
+}
+body:has(#battle.handheld.roaming) #battle #rest:not([hidden]){
+ left:calc(var(--radar-left) + var(--street-radar) + 11px);top:var(--radar-top)
+}
+body.onStreet:has(#battle.handheld.roaming) #battle #streetTask{
+ top:calc(var(--radar-top) + 54px);left:calc(var(--radar-left) + var(--street-radar) + 10px)
+}
+body.onStreet:has(#battle.handheld.roaming):has(#mobile.roadWheel) #mn-dash:not([hidden]){
+ left:calc(var(--radar-left) + var(--street-radar) + 13px);top:var(--radar-top);
+ width:max-content;max-width:min(40vw,380px)
+}
+@media(orientation:landscape) and (max-height:420px){
+ body:has(#battle.handheld.roaming:not(.racing)){--street-radar:clamp(64px,19.4vh,79px)}
+ body:has(#battle.handheld.roaming) #battle.handheld #heroTray #wearOpen{
+   left:auto;right:0;min-width:42px;justify-content:center;padding-inline:5px
+ }
+ body.onStreet:has(#battle.handheld.roaming) #battle #streetTask{top:calc(var(--radar-top) + 44px);max-width:35vw}
+ body.onStreet:has(#battle.handheld.roaming):has(#mobile.roadWheel) #mn-dash:not([hidden]){
+   max-width:min(35vw,280px);font-size:10.5px;gap:4px
+ }
+}
+@media(orientation:portrait) and (max-width:920px){
+ /* The phone occupies the bottom 52px. Reserve a complete inventory row
+    before positioning the status trays and the driver's fingers. */
+ body.onStreet:has(#mobile.roadWheel) #battle.handheld :is(#heroTray,#armory){
+   bottom:calc(var(--beltBase) + var(--beltSize) + 20px)
+ }
+ body.onStreet #hud.combat.touch #mobile.roadWheel{bottom:clamp(260px,33vh,322px)}
+ body.onStreet:has(#battle.handheld.roaming) #battle #streetTask{
+   top:calc(var(--radar-top) + var(--street-radar) + 16px);left:var(--radar-left)
+ }
+ body.onStreet:has(#battle.handheld.roaming):has(#mobile.roadWheel) #mn-dash:not([hidden]){
+   top:calc(var(--radar-top) + 48px);max-width:calc(100vw - 2 * var(--s) - var(--street-radar) - 112px);
+   gap:4px;font-size:10px;flex-direction:column;line-height:1.13;width:max-content
+ }
+ body.onStreet:has(#mobile.roadWheel) #mn-dash>span{white-space:normal}
+}
+@media(orientation:portrait) and (max-width:500px){
+ body:has(#battle.handheld.roaming:not(.racing)){--street-radar:clamp(70px,20vw,90px)}
+ body.onStreet:has(#battle.handheld.roaming) #battle #raidNav{max-width:calc(100vw - var(--street-radar) - var(--s)*2 - 7px)}
+ body.onStreet:has(#mobile.roadWheel) #battle.handheld #speedBox:not(:empty){right:var(--s);top:calc(var(--s) + 83px)}
+}
+@media(orientation:portrait) and (max-width:365px){
+ body.onStreet:has(#battle.handheld.roaming):has(#mobile.roadWheel) #mn-dash:not([hidden]){max-width:calc(100vw - var(--street-radar) - 120px);padding:4px 5px}
+}
+@media(orientation:portrait) and (min-width:921px){
+ body.onStreet:has(#battle.handheld.roaming):has(#mobile.roadWheel) #mn-dash:not([hidden]){max-width:34vw}
+}
+/* World-anchored controls share a single raised touch target. */
+#battle #streetAction,#battle.handheld #streetAction{
+ transition:background .14s,color .14s;
+ border-radius:11px;gap:9px;min-height:40px;min-width:74px;
+ max-width:min(440px,calc(100vw - 16px));padding:7px 15px 7px 9px;
+ background:#112d41f7;color:#f2fcff;border:1.5px solid #8ff1d1;
+ box-shadow:0 3px 0 #061628d9,inset 0 1px 0 #ffffff32,0 5px 11px #00172b4f;
+ justify-content:center;white-space:normal;font-size:clamp(15px,1.15vw,19px);line-height:1.23;
+ font-family:var(--num),"Microsoft YaHei UI","PingFang SC",sans-serif
+}
+#battle.handheld #streetAction{min-width:80px;min-height:46px;padding:10px 18px;font-size:16px}
+#streetAction #streetVerb{overflow-wrap:anywhere;text-wrap:balance}
+#battle #streetAction kbd{min-width:24px;height:24px;font-size:14px}
+#battle #streetAction:after{border-width:7px;top:calc(100% + 1px);border-top-color:#8ff1d1;left:50%;margin-left:-7px}
+#battle #streetAction:active{background:#216c65;box-shadow:inset 0 2px 3px #07172399}
+@media(max-height:375px),(max-width:370px){
+ #battle.handheld #streetAction{font-size:15px;padding:8px 15px;min-height:44px;min-width:76px}
+}

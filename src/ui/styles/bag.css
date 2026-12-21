@@ -1,0 +1,75 @@
+#sheet.pack{background:linear-gradient(105deg,#031021cf,#040f1a7a)}
+#sheet .bagBox{width:min(935px,95vw);padding:clamp(16px,2.48vw,38px);max-height:94dvh;overflow:auto}
+.bagTop,.bagTabs,.bagBottom{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#sheet .bagTop h2{margin:6px 0 7px;font-size:clamp(23px,2.5vw,32px)}
+#sheet .bagTop button,#sheet .bagBottom button,#sheet .bagTabs button{border-radius:6px;border:1px solid #faffff24;background:#92bdf617;padding:9px 19px;white-space:nowrap;font-size:13px;font-weight:800}
+#sheet .bagTop button:hover,#sheet .bagBottom button:hover,#sheet .bagTabs button:hover{border-color:#ffcb53}
+#sheet .bagBottom button{color:var(--gold)}
+.bagTabs{justify-content:start;margin:13px 0 16px;border-bottom:1px solid #7bbdec28;padding-bottom:12px}
+#sheet .bagTabs button.sel{background:var(--gold);color:#091824}
+.bagTiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px}
+#sheet .bagTiles .invTile{text-align:left;position:relative;display:flex;align-items:stretch;flex-direction:column;padding:14px 16px 16px;border:1px solid #ffffff20;background:linear-gradient(165deg,#699dcd20,#456c8c12);border-radius:9px}
+#sheet .bagTiles .invTile:disabled{opacity:.55;cursor:default}
+#sheet .bagTiles .invTile:not(:disabled):hover{border-color:var(--chip);background-color:#547a925e;transform:translateY(-1px)}
+#sheet .bagTiles .chosen{border-color:var(--gold);background-color:#ffce5e0c}
+.invTile em{position:absolute;right:12px;top:10px;font:850 12px var(--num);color:var(--chip)}
+.invTile .glyph{width:83px;height:48px;display:block;color:var(--chip);transform:rotate(-8deg);margin:7px auto;filter:drop-shadow(1px 4px 1px #061428)}
+.invTile strong{font-size:15px;font-weight:800;line-height:1.61}
+.invTile small,.bagBottom small{font-size:11px;color:#a6c1d8;font-weight:600;line-height:1.5;display:block}
+.bagBottom{margin-top:19px;font-size:13px;color:#e4edf3;line-height:1.8}
+@media(min-width:1450px) and (max-width:1540px){#battle{--beltMid:calc(50% + 112px)}}
+@media(min-width:1541px){#battle{--beltMid:calc(50% + 77px)}}
+@media(max-width:1160px){
+ #battle{--beltMid:calc(50% + 77px);--beltSize:clamp(33px,calc((100vw - 655px)/10),53px)}
+ #heroTray{width:206px}
+ #battle .bagTiles{gap:6px}
+ #battle #armory #equipment{min-width:185px}
+ #battle #abilityRow button{padding:7px 8px}
+}
+@media(max-width:1010px){
+ #battle{--beltSize:clamp(34px,4.25vw,45px);--beltMid:50%;--beltBase:10px}
+ #battle #heroTray{width:184px;left:var(--s)}
+ #legendHint{display:none}
+ #battle #armory #equipment{min-width:156px;gap:6px;padding:7px 10px}
+ #battle #abilityRow button{padding:6px 7px}#abilityRow kbd{display:none}
+ #battle #speedBox{font-size:18px}
+ #battle.calm #raidNews{top:calc(var(--s) + 102px)}
+ #sheet .bagTiles{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-width:835px){
+ #battle{--beltSize:clamp(28px,calc((100vw - 62px)/10),42px)}
+ #battle #armory,#battle #heroTray{bottom:calc(var(--beltBase) + var(--beltSize) + 22px)}
+ #battle #promptBar{display:none}#battle #speedBox{bottom:calc(var(--beltBase) + var(--beltSize) + 26px)}
+ #battle #belt{gap:2px;padding:4px}
+}
+@media(max-width:650px),(max-height:490px){
+ #battle.calm #raidNews{top:calc(var(--s) + 97px)}
+ #battle #rest:has(#learn:not([hidden]))~#raidNews{top:calc(var(--s) + 149px)}
+ #battle #learn{padding:4px 7px;font-size:10px;gap:5px}
+ #battle #heroTray{width:44vw;max-width:192px}#battle #armory #equipment{min-width:113px;padding:6px}
+ #battle #belt button b,#battle #belt button em{font-size:9px}#battle #belt button b{top:1px;left:2px}#battle #belt button em{bottom:1px;right:2px}
+ #sheet .bagTiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ #sheet .bagTiles .invTile{padding:7px 10px 9px}#sheet .invTile .glyph{width:61px;height:39px}#sheet .invTile strong{font-size:13px}
+ #sheet .invTile em{font-size:10px;top:6px;right:6px}#sheet .invTile small{font-size:10px;line-height:1.35}
+ #sheet .bagTop button,#sheet .bagBottom button,#sheet .bagTabs button{padding:7px 10px;font-size:11px}
+ .bagBottom{font-size:11px}.bagTabs{margin:6px 0 8px}
+}
+@media(max-width:470px){
+ #hud.combat.touch #mobile{bottom:167px}#battle #speedBox{bottom:calc(var(--beltSize) + 139px)}
+ #battle #toolTag{bottom:calc(var(--beltSize) + 132px)}
+}
+
+#sheet .bagBox{scrollbar-color:#5d7d91 #132232;scrollbar-width:thin}
+#sheet .bagBox::-webkit-scrollbar{width:6px}#sheet .bagBox::-webkit-scrollbar-thumb{background:#627e91}
+@media(min-width:910px) and (max-height:790px){#sheet .bagBox{padding:20px 26px}.bagTabs{margin:5px 0 9px;padding-bottom:8px}.bagBottom{margin-top:12px}#sheet .bagTiles .invTile{padding:8px 15px 10px}.invTile .glyph{width:70px;height:40px;margin:6px auto}.invTile em{top:8px;right:9px}}
+@media(min-width:1161px) and (max-width:1450px){#battle{--beltSize:clamp(38px,calc((100vw - 791px)/10),61px);--beltMid:calc(50% + 96px)}}
+#battle #speedBox:not(:empty) {pointer-events:none}
+#battle:has(#speedBox:not(:empty)) #toolTag{display:none}
+#sheet .homeBody{isolation:isolate}
+#sheet .homeBody:before{content:"";position:absolute;pointer-events:none;inset:-24px -60px -32px -85px;background:radial-gradient(ellipse at 34% 47%,#07182dae,transparent 72%);z-index:-1}
+
+
+#sheet .bagBox .invTile:disabled{opacity:.7}
+@media(min-width:900px){.bagBox .bagTiles{grid-template-columns:repeat(5,minmax(0,1fr))}.bagBox .bagTiles .invTile strong{font-size:14px}.bagBox .bagTiles .invTile .glyph{margin-top:13px}.bagBox .bagTiles .invTile small{white-space:normal}}
+#battle #armory .meter{transition:none}
+#sheet .bagBox,#sheet.pack,#sheet .bagBox *,#sheet.map,#sheet .siteRows,#sheet .siteRows * {touch-action:pan-y}

@@ -2,16 +2,17 @@
 import { strict as assert } from 'node:assert';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, mkdirSync, writeFileSync } from 'node:fs';
 import { rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import { Script } from 'node:vm';
-import { build, version } from '../build.mjs';
+import { build, unpack, pack, version } from '../build.mjs';
+import { sourceReader } from '../tools/sources.mjs';
 
-const names = ['startup', 'trafficShadows', 'entrance', 'camera', 'occlusion', 'controls', 'cockpit', 'courtyard', 'metro', 'placement', 'street', 'structure', 'pack', 'drops', 'challenge', 'clock', 'water', 'campus', 'angling', 'cup', 'companions', 'orbcitizen', 'crashimpact', 'fallimpact', 'touch'];
+const names = ['startup', 'trafficShadows', 'ahead', 'reflections', 'slopes', 'comfort', 'entrance', 'camera', 'occlusion', 'controls', 'cockpit', 'courtyard', 'metro', 'placement', 'street', 'structure', 'pebblespots', 'pack', 'drops', 'challenge', 'clock', 'water', 'campus', 'leisure', 'streetMeal', 'jinjiang', 'languages', 'angling', 'cup', 'companions', 'arc', 'takeover', 'characters', 'gait', 'racedrive', 'routecup', 'pitgarage', 'venueaccess', 'motorsport', 'tyreforces', 'wheelpad', 'planters', 'teahouse', 'retailwest', 'fracture', 'landscape', 'bodies','sourcecut', 'solidroad', 'roadload', 'citymap', 'chengdu', 'citydrive', 'cityclear', 'southernRenewal', 'vehiclepieces', 'scenery', 'wingfall', 'orbcitizen', 'gamepad', 'padride', 'padactivities', 'crashimpact', 'fallimpact', 'touch'];
 const { values, positionals } = parseArgs({
   options: { host: {type: 'string'}, 'build-only': {type: 'boolean'} },
   allowPositionals: true,
@@ -22,9 +23,10 @@ const local = name => fileURLToPath(new URL(name, import.meta.url));
 const host = values.host ? resolve(values.host) : local('../tools/film/previewHost.exe');
 const html = build();
 const end = /\n\}\)\(\);<\/script>/g;
-assert.equal(html.match(end)?.length, 1, 'Expected a single game closure');
-const harness = ['scenarios.js','cockpit.js','orbcitizen.js','crashimpact.js','fallimpact.js'].map(name => readFileSync(local(name),'utf8')).join('\n');
-const subject = html.replace(end, suffix => '\n' + harness + suffix);
+assert.equal(unpack(html).match(end)?.length, 1, 'Expected a single game closure');
+const { read } = sourceReader(new URL('./', import.meta.url));
+const harness = ['scenarios.js','cockpit.js','arc.js','takeover.js','characters.js','gait.js','racedrive.js','routecup.js','teahouse.js','retailwest.js','fracture.js','landscape.js','bodies.js','sourcecut.js','solidroad.js','southern-renewal.js','vehiclepieces.js','scenery.js','wingfall.js','orbcitizen.js','gamepad.js','motorsport.js','crashimpact.js','fallimpact.js'].map(read).join('\n');
+const subject = unpack(html).replace(end, suffix => '\n' + harness + suffix);
 const game = [...subject.matchAll(/<script>([\s\S]*?)<\/script>/gi)].at(-1)[1];
 new Script(game, {filename: 'regression.js'});
 console.log('Build', version(), createHash('sha256').update(html).digest('hex'));
@@ -34,10 +36,20 @@ if (values['build-only']) {
   assert.ok(existsSync(host), 'Missing previewHost.exe. See tests/README.md or use --host.');
   const dir = mkdtempSync(join(tmpdir(), 'shrjy-test-'));
   try {
-    writeFileSync(join(dir, 'game.html'), subject);
+    writeFileSync(join(dir, 'game.html'), pack(subject));
     const impact = selected.filter(name => name.endsWith('impact'));
-    const desktop = selected.filter(name => name !== 'touch' && !impact.includes(name));
-    const batches = desktop.length ? [[1152,648,desktop]] : [];
+    const city = selected.filter(name => name === 'ahead' || name === 'chengdu' || name === 'citydrive' || name === 'cityclear');
+    const desktop = selected.filter(name => name !== 'touch' && !impact.includes(name) && !city.includes(name));
+    // Bound the lifetime of each WebGL context. Keep order within the
+    // groups and run the full list even when earlier scenarios fail.
+    const batches = [];
+    // The hold/release scenario tests native pointer-lock denial. Start it
+    // without a pending capture panel left by the previous menu scenario.
+    const ordinary=desktop.filter(n=>n!=='arc');
+    for(let i=0;i<ordinary.length;i+=16)batches.push([1152,648,ordinary.slice(i,i+16)]);
+    if(desktop.includes('arc'))batches.push([1152,648,['arc']]);
+    // Isolate the 325 km closed-loop trial from the original gameplay tests.
+    if (city.length) batches.push([1152,648,city]);
     // The collapse trial builds and damages its own city blocks.
     if (impact.length) batches.push([1280,720,impact]);
     if (selected.includes('touch')) {
@@ -49,8 +61,13 @@ if (values['build-only']) {
     for (const [w,h,batch] of batches) {
       const steps = batch.map(name => 'window.runRegression(' + JSON.stringify(name) + ')');
       writeFileSync(join(dir, 'cases.txt'), steps.join('\n') + '\n');
-      const child = spawnSync(host, [join(dir,'game.html'), join(dir,'cases.txt'), String(w), String(h), join(dir,'profile-'+w+'-'+h)],
+      const child = spawnSync(host, [join(dir,'game.html'), join(dir,'cases.txt'), String(w), String(h), join(dir,'profile-'+w+'-'+h+'-'+batch[0])],
         { encoding: 'utf8', windowsHide: true, timeout: 360000});
+      const diagnostic=process.env.SHRJY_REGRESSION_LOG;
+      if(diagnostic){
+        mkdirSync(diagnostic,{recursive:true});
+        writeFileSync(join(diagnostic,batch[0]+'-'+w+'x'+h+'.log'),(child.stdout||'')+'\n'+(child.stderr||'')+'\n'+(child.error?.message||''))
+      }
       if (child.error) throw child.error;
       const rows = child.stdout.trim().split(/\r?\n/).filter(Boolean);
       if (child.status !== 0) throw Error(child.stderr || rows.slice(-3).join('\n') || 'Preview host failed');
@@ -58,11 +75,11 @@ if (values['build-only']) {
       assert.ok(title && ready && width === w && height === h && !errors.length, 'Startup failed or wrong viewport: ' + width + 'x' + height);
       assert.equal(rows.pop(), 'Check [[],0]', 'Page errors or unexpected resource requests');
       // The host can exit 0 even if a JS expression threw or returned null.
-      assert.equal(rows.length, batch.length, 'Missing or extra case results');
+      assert.equal(rows.length, batch.length, 'Missing or extra case results in '+batch[0]+': '+rows.map(row=>row.slice(0,100)).join(' / '));
       for (const [i, row] of rows.entries()) {
         const result = JSON.parse(row);
         assert.equal(result?.name, batch[i], 'Unexpected result: ' + row.slice(0, 500));
-        if (result.failure) { failures.push(result.name + ' ' + w + 'x' + h + ': ' + result.failure); continue; }
+        if (result.failure) { console.error('FAIL',batch[i],result.failure.slice(0,600)); failures.push(result.name + ' ' + w + 'x' + h + ': ' + result.failure); continue; }
         assert.ok(Number.isInteger(result.checks) && result.checks > 0, result.name + ' ran no assertions');
         total += result.checks;
         console.log('PASS', result.name, result.checks, JSON.stringify(result.summary));

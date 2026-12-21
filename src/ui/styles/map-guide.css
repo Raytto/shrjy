@@ -1,0 +1,115 @@
+/* One map, four guide states. Hidden controls never reserve space or intercept taps. */
+#sheet.map .citySheet[data-guide]{position:relative;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr);isolation:isolate}
+#sheet.map .citySheet[data-guide=dock]{grid-template-columns:minmax(0,1fr) min(30%,384px)}
+#sheet.map .citySheet[data-guide] .chart{min-width:0;min-height:0}
+#sheet.map #travelBtn[hidden],#sheet.map #atlasFare[hidden],#atlasFareStem[hidden]{display:none}
+#sheet.map #atlasFare{
+ position:absolute;z-index:5;display:block;max-width:min(227px,calc(100% - 20px));
+ padding:10px 14px;min-height:43px;border-radius:12px;border:1px solid #ffd481;
+ background:linear-gradient(160deg,#1c364b,#0d1e2e);color:#ffe0a0;box-shadow:0 4px 13px #03132288;
+ font-size:14px;line-height:1.35;font-weight:800;white-space:normal;cursor:pointer;
+ touch-action:manipulation;overflow-wrap:anywhere
+}
+#sheet.map #atlasFare:disabled{opacity:1;color:#c3d7eb;border-color:#7693a8;cursor:default}
+#sheet.map #atlasFare[data-state=retry]{color:#ffd6ac;font-size:12px}
+#sheet.map #atlasFare:not(:disabled):active{background:#284357}
+#atlasFareStem{position:absolute;pointer-events:none;transform-origin:0 0;height:2px;background:#ffd174;box-shadow:0 1px 2px #02121c99}
+#atlasFareStem:before{content:'';position:absolute;left:0;top:-3px;width:7px;height:7px;border-radius:50%;background:#ffd174;box-shadow:0 0 0 2px #0e293f}
+#sheet.map .chart:has(#roadSearch:not([hidden]),.cdCredit[open]) :is(#atlasFare,#atlasFareStem){visibility:hidden}
+@media(max-height:420px){#sheet.map #atlasFare{font-size:13px;padding:7px 10px;min-height:38px}}
+#sheet.map #atlasGuide[hidden],#sheet.map #guideOpen[hidden],#sheet.map #guideList[hidden]{display:none}
+#sheet.map #atlasClose{position:absolute;top:10px;right:11px;width:39px;height:39px;min-height:0;padding:0;font:500 25px/1 sans-serif}
+#sheet.map .mapNorth{right:22px;top:64px}
+#sheet.map .chartTools{max-width:calc(100% - 78px);flex-wrap:wrap}
+#sheet.map #guideOpen{border-color:#edc778ab;color:#ffdb82;background:#162732f5;font-weight:800}
+#sheet.map #guideOpen::after{content:' ›';color:#ffd174}
+#sheet.map #atlasGuide{
+ padding:clamp(9px,1.1vw,16px);min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;
+ scrollbar-width:thin;touch-action:pan-y;grid-template-rows:auto minmax(58px,1fr) auto
+}
+#sheet.map #atlasGuide .atlasHeading{display:flex;position:static;align-items:center;gap:6px;padding:0 0 8px}
+#sheet.map #atlasGuide .atlasHeading>div{display:block;min-width:0;flex:1}
+#sheet.map .atlasHeading h2{font-size:clamp(17px,1.65vw,22px);margin:0;letter-spacing:.3px}
+#sheet.map .atlasHeading .eyebrow{font-size:10px;letter-spacing:.5px}
+#sheet.map #guideFold,#sheet.map #guideList{padding:5px 10px;min-height:34px;white-space:nowrap;flex:none}
+#sheet.map #guideFold{margin-left:auto}
+#sheet.map #guideList{color:#ffe094}
+#sheet.map #atlasTabs{grid-template-columns:repeat(4,minmax(0,1fr));padding-right:0}
+#sheet.map #siteRows{scrollbar-width:thin;touch-action:pan-y}
+#sheet.map #mapKinds button{white-space:normal;padding-inline:1px;font-size:clamp(10px,.93vw,12px)}
+#sheet.map #mapKinds svg{flex-shrink:0}
+#sheet.map #atlasGuide .mapFine{white-space:normal}
+#sheet.map .citySheet[data-guide=list] .atlasActions,
+#sheet.map .citySheet[data-guide=detail] #siteRows,
+#sheet.map .citySheet[data-guide=detail] .atlasTop>:not(.atlasHeading),
+#sheet.map .citySheet[data-guide=detail] #atlasGuide .atlasHeading>div{display:none}
+#sheet.map .citySheet[data-guide=list] #atlasGuide{grid-template-rows:auto minmax(70px,1fr)}
+#sheet.map .citySheet[data-guide=detail] #atlasGuide{grid-template-rows:auto auto;align-content:start}
+#sheet.map .citySheet[data-guide=detail] .atlasActions{padding:0}
+#sheet.map .citySheet[data-guide=detail] #siteHint{height:auto;white-space:normal;overflow:visible}
+@media(max-width:959px),(max-height:519px){
+ #sheet.map{padding:0}
+ #sheet.map .citySheet[data-guide]{width:100%;height:100dvh;border-radius:0;border:0}
+ #sheet.map .citySheet[data-guide=list]{grid-template-rows:minmax(0,1fr) min(63%,458px)}
+ #sheet.map .citySheet[data-guide=detail]{grid-template-rows:minmax(0,1fr) minmax(0,max-content)}
+ #sheet.map .citySheet[data-guide=detail] #atlasGuide{max-height:53dvh}
+ #sheet.map #atlasGuide{padding:9px max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));border:0;border-top:1px solid #80abd344}
+ #sheet.map #atlasGuide .atlasHeading .eyebrow,#sheet.map #atlasGuide .mapFine{display:none}
+ #sheet.map #atlasGuide .atlasHeading{padding-bottom:5px}
+ #sheet.map #atlasGuide #mapKinds button{min-height:30px;font-size:11.5px}
+ #sheet.map #atlasGuide #atlasTabs button{min-height:29px;font-size:11.5px}
+ #sheet.map #siteRows .placeRow{min-height:38px}
+ #sheet.map #travelBtn{min-height:38px;margin:7px 0;padding-block:6px}
+ #sheet.map .otherModes button{min-height:35px;padding-block:5px}
+ #sheet.map #atlasClose{top:max(7px,env(safe-area-inset-top));right:max(9px,env(safe-area-inset-right));width:36px;height:36px}
+ #sheet.map .mapNorth{top:max(54px,calc(env(safe-area-inset-top) + 47px));right:max(19px,env(safe-area-inset-right))}
+ #sheet.map .chartTools{gap:5px;left:max(8px,env(safe-area-inset-left));top:max(7px,env(safe-area-inset-top));max-width:calc(100% - 64px - env(safe-area-inset-left) - env(safe-area-inset-right))}
+ #sheet.map .chartTools button{padding:0 8px;min-height:35px;font-size:12px;white-space:nowrap}
+ #sheet.map .zoomKeys{right:max(9px,env(safe-area-inset-right));bottom:max(9px,env(safe-area-inset-bottom));gap:4px}
+ #sheet.map .chart .zoomKeys button{width:35px;height:35px;min-height:30px}
+ #sheet.map .chartNotice{max-width:calc(100% - 104px);white-space:normal;bottom:42px;padding:6px 9px;text-align:center}
+ #sheet.map .cdCredit{max-width:calc(100% - 55px)}
+ #sheet.map .cdCredit summary{font-size:9px}
+ .padMode #sheet.map .citySheet[data-guide]{height:calc(100dvh - 55px - env(safe-area-inset-bottom))}
+}
+@media(min-width:560px) and (max-width:959px) and (orientation:landscape),(min-width:560px) and (max-height:519px){
+ #sheet.map .citySheet:is([data-guide=list],[data-guide=detail]){grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr) clamp(min(45vw,286px),38%,346px)}
+ #sheet.map .citySheet:is([data-guide=list],[data-guide=detail]) #atlasGuide{border-top:0;border-left:1px solid #80abd344;max-height:none}
+ #sheet.map .citySheet[data-guide=detail] #atlasGuide{align-content:center}
+ #sheet.map .citySheet[data-guide=detail] #siteHint{font-size:12px}
+ #sheet.map .citySheet[data-guide=detail] #travelBtn{min-height:42px;font-size:15px}
+}
+@media(max-height:700px),(max-width:1100px){
+ #sheet.map .citySheet[data-guide=dock] #atlasGuide{padding:9px}
+ #sheet.map .citySheet[data-guide=dock] .eyebrow,#sheet.map .citySheet[data-guide=dock] .mapFine{display:none}
+ #sheet.map .citySheet[data-guide=dock] #atlasTabs button{font-size:11px;height:25px}
+ #sheet.map .citySheet[data-guide=dock] #mapKinds{gap:3px;margin-bottom:5px}
+ #sheet.map .citySheet[data-guide=dock] #mapKinds button{min-height:27px;gap:2px}
+ #sheet.map .citySheet[data-guide=dock] #mapKinds svg{width:13px;height:13px}
+ #sheet.map .citySheet[data-guide=dock] .atlasActions{padding-top:6px}
+ #sheet.map .citySheet[data-guide=dock] #travelBtn{margin:5px 0;padding:6px;min-height:34px;font-size:13px}
+ #sheet.map .citySheet[data-guide=dock] .otherModes button{min-height:32px;padding:4px;font-size:11px}
+}
+@media(max-height:430px){
+ #sheet.map .citySheet[data-guide=list] #mapKinds button{min-height:26px;font-size:11px}
+ #sheet.map .citySheet[data-guide=list] #atlasTabs button{min-height:25px}
+ #sheet.map .citySheet[data-guide=list] #siteRows .placeRow{min-height:33px}
+}
+@media(max-width:410px){
+ #sheet.map .chartTools{gap:3px}
+ #sheet.map .chartTools button{padding-inline:6px;font-size:11px}
+}
+/* Keep the nearest counters visible on landscape phones. All places
+   restores the complete guide. The hotpot chip still uses its own filter. */
+#sheet.map #atlasGuide.foodMode .atlasTop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);column-gap:5px}
+#sheet.map #atlasGuide.foodMode :is(.atlasHeading,#mapGroup){grid-column:1/-1}
+#sheet.map #atlasGuide.foodMode :is(.eyebrow,#atlasTabs button:not([data-filter="0"]),#mapKinds button:not([data-kind=food],[data-kind=hotpot])){display:none}
+#sheet.map #atlasGuide.foodMode #atlasTabs{grid-template-columns:1fr;padding:0;margin:0 0 7px}
+#sheet.map #atlasGuide.foodMode #mapKinds{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 0 7px}
+#sheet.map #atlasGuide.foodMode :is(#mapKinds,#atlasTabs) button{min-height:32px;height:100%;font-size:12px}
+#sheet.map #atlasGuide.foodMode #atlasTabs button{border:1px solid #72bbcf73;background:#134158;color:#d7f7ff}
+#sheet.map #atlasGuide.foodMode #mapKinds button[data-kind=food]{color:#ffce91;border-color:#f9a464;background:#552d22}
+#sheet.map #atlasGuide.foodMode #mapKinds button[data-kind=food]::after{content:" ×"}
+#sheet.map #atlasGuide.foodMode #siteRows .placeRow{min-height:42px}
+#sheet.map #atlasGuide.foodMode :is(#siteRows .placeRow strong,#placeTitle){white-space:normal;line-height:1.24;overflow-wrap:anywhere}
+#sheet.map #atlasGuide.foodMode #siteHint{display:block;margin:5px 0 8px;padding:0;white-space:normal}

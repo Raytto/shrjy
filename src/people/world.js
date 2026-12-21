@@ -1,0 +1,90 @@
+// World actors, drivers and preview share one wardrobe. No appearance state
+// is generated from render time, position, or the current traffic authority.
+const People=(()=>{
+ const geometry=BModel.geometry();
+ const buffers=geometry.map((g,i)=>new Batch(g,[2500,14336,4096,512][i],true));
+ const art=BModel.render((i,m,c)=>buffers[i].add(m,c,0));
+ const styles=new WeakMap(),labels=new WeakMap(),neutral=WardrobeB.identity();
+ function shape(row){
+   if(!row||!WardrobeB.valid(row))return neutral;
+   if(!labels.has(row))labels.set(row,WardrobeB.decode(row));
+   return labels.get(row)
+ }
+ function initial(i){
+   const p=WardrobeB.looks[[1,4,2,3,0,5,2,1][i]??0][1];
+   return WardrobeB.identity({...p,coat:[1,3,2,8,0,6,9,5][i]??0,skin:[1,3,1,0,0,5,0,1][i]??0})
+ }
+ function profile(row,i){
+   const part=WardrobeB.valid(row)?shape(row):initial(i),s=BModel.style(part);
+   return {character:row||null,characterId:i,palette:s.coat,skin:s.skin,hair:s.hair,pants:s.pants,variant:part.hat?3:part.hair===5?2:4}
+ }
+ const commuter=BModel.style(WardrobeB.identity({hat:0,hair:3,top:1,glasses:1,legs:1}),{coat:0x28bf98,bag:0x365475});
+ Object.assign(commuter,{skin:0xf5b57e,hair:0x36263c,pants:0x18253c});
+ function citizen(o){
+   if(o.partner&&!o.partner.native&&o.partner.id==='coder')return {...commuter,bag:0};
+   const key=o.styleId??o.walkId??o.id??0;
+   const job=o.jobStyle??(o.courier?2:o.vendor?3:o.work?(o.role===0||o.role===3?0:1):-1);
+   const r=typeof NeighTalk!=='undefined'?NeighTalk.role(o):'';
+   const stamp=[key,job,o.role??0,o.variant??0,o.palette,o.hair,o.skin,o.pants].join('/')+(r?'/'+r:'')+(o.streetLook?'/'+o.streetLook:'');
+   const old=styles.get(o);
+   if(old?.stamp===stamp)return old.s;
+   const spec=WardrobeB.generate(stamp,job);
+   if(o.courier||o.variant===3&&job!==9){spec.hat=1;spec.cap=0}
+   if(o.variant===1&&!o.work&&!o.courier&&job!==9)spec.glasses=3;
+   if(o.variant===2&&!o.courier){spec.hair=spec.sex?5:3;spec.hat=0}
+   if(o.variant===5&&job===1)spec.hair=4;
+   if(o.work&&o.role===0)spec.hat=0;
+   if(r)NeighTalk.style(spec,o,r);
+   if(o.playScale<.8){spec.glasses=0;spec.hair=2;spec.face=0;spec.hat=1}
+   const s=BModel.style(spec);
+   if(o.palette!=null)s.coat=o.palette;
+   if(r)s.hair=NeighTalk.shade(r,NeighTalk.index(o));
+   else if(o.hair!=null)s.hair=o.hair;
+   if(o.skin!=null)s.skin=o.skin;
+   if(o.pants!=null)s.pants=o.pants;
+   if(!spec.cap)s.cap=s.coat;
+   if(!r&&o.variant===2&&!o.courier&&!o.vendor)s.bag=1;
+   if(o.partner&&!o.partner.native){
+     s.hat=0;s.bag=0;
+     if(o.partner.id==='courier'){s.hat=1;s.cap=0xffb63c;s.top=6}
+     if(o.partner.id==='walker'){s.hat=2;s.cap=0xe2ab55}
+   }
+   if(o.streetLook&&typeof ChengduDress!=='undefined')ChengduDress.fit(s,o.streetLook);
+   styles.set(o,{stamp,s});return s
+ }
+ function of(o,hero=o===player,wear=hero?guard?.kit?.wear:o.outfit,arena=false){
+   const human=hero||o.streetPeer||o.racket?.side===1||o.characterId!=null;
+   let base;
+   if(human){
+      const raw=o.character?shape(o.character):o.characterId!=null?initial(o.characterId):neutral;
+      const coat=arena?o.palette:OutfitTone[wear?.body]??o.palette??WardrobeB.colour(raw,'coat');
+      const shoe=arena?undefined:OutfitTone[wear?.feet];
+      const pack=arena?0:OutfitTone[wear?.bag]||(!wear&&!o.character||o.fly?1:0);
+      base=BModel.style(raw,{coat,shoe,bag:pack,glove:true});
+      base.large=wear?.bag==='trail';
+      if(wear?.head&&!arena){base.hat=1;base.cap=OutfitTone[wear.head]??base.cap}
+      if(arena)base.hat=0;
+   }else base=citizen(o);
+   if(o.hitFlash)base={...base,coat:0xffb19b};
+   return base
+ }
+ function detail(o,hero=false){
+   if(hero)return 0;
+   const d=(o.x-camera.position.x)**2+(o.z-camera.position.z)**2+(o.y+1-camera.position.y)**2;
+   return d<(budget.tier>1?36:22)**2?0:d<(budget.tier>1?82:56)**2?1:2
+ }
+ // Vehicle assets face -Z. Place a local +Z model at the passenger's belt.
+ function chair(o,root,x,y,z,options={}){
+   if(!o)return;
+   const scale=options.scale??.72;
+   const f=BModel.frame(root,1000*x,1000*y-183*scale,1000*z,0,0,Math.PI);
+   f.scale(measure.setScalar(scale));
+   const e=f.elements,dist=(e[12]-camera.position.x)**2+(e[13]-camera.position.y)**2+(e[14]-camera.position.z)**2;
+   const lod=Math.max(options.lod||0,dist>58*58?2:dist>22*22?1:0);
+   const offset=Number.isFinite(o.id)?o.id*.44:options.driver?.11:1.4;
+   art.seated(of(o),f,sim,{offset,...options,lod})
+ }
+ const measure=V();
+ function count(){return buffers.map(b=>b.mesh.count)}
+ return {art,of,chair,commuter,detail,count,profile,initial,shape,geometry}
+})();

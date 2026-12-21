@@ -1,0 +1,44 @@
+/* Public street message boards */
+#sheet .boards{display:grid;gap:12px;color:#eff6fb;font:500 15px/1.5 system-ui,sans-serif;text-align:left;user-select:text}
+#sheet .boards [hidden]{display:none}
+#sheet .boards p{margin:0;color:#d3e2eb;font-size:14px;line-height:1.55}
+#sheet .boards strong{font-size:17px;color:#fff6e3}
+#sheet .boards button{box-sizing:border-box;cursor:pointer;font:700 14px/1.25 system-ui,sans-serif;min-height:44px}
+#sheet .boards button:disabled{cursor:default;box-shadow:none;opacity:.68}
+#sheet .boards button:focus-visible,#sheet .boards textarea:focus-visible{outline:2px solid #89eed1;outline-offset:2px}
+#sheet .boards .boardRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#sheet .boardHero{display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #f7c47555;border-radius:16px;background:linear-gradient(145deg,#5c3c2a,#332d34 80%)}
+#sheet .boardHero svg{width:32%;flex-shrink:0}
+#sheet .boardHero strong{font-size:19px;line-height:1.3}
+#sheet .boardHero p{margin-top:4px;color:#ffeac4}
+#sheet .boards .boardStatus,#sheet #boardStock{color:#a6efde;font-variant-numeric:tabular-nums}
+#sheet #boardStock{font-size:18px}
+#sheet #boardRead{gap:8px}
+#sheet #boardCompose{display:grid;gap:7px}
+#sheet #boardWrite{display:none}
+#sheet #boardRead label{color:#b7d1e3;font-size:13px}
+#sheet #boardRead #boardSend{width:auto;min-width:88px}
+#sheet #boardLimit{color:#b7d1e3;font-size:13px;font-variant-numeric:tabular-nums}
+#sheet #boardLimit.excess{color:#ffad8d}
+#sheet #boardText{display:block;width:100%;box-sizing:border-box;min-height:67px;font:500 16px/1.4 system-ui,sans-serif;background:#102231;color:#f9fbff;resize:vertical;border:1px solid #84a9bd;border-radius:11px;padding:10px;user-select:text;touch-action:manipulation}
+#sheet #boardText::placeholder{color:#afc9da}
+#sheet #boardList{display:grid;gap:10px;padding:4px 0;color:#cedfeb;font-size:14px}
+#sheet #boardList article{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:7px;background:#172e3e;border:1px solid #9ed4eb31;border-radius:14px;padding:10px}
+#sheet #boardList article p{margin:0;padding-top:8px;overflow-wrap:anywhere;white-space:pre-wrap;color:#f5f8f9;line-height:1.58;font-size:15px}
+#sheet #boardList article strong{color:#ffcc74;font-size:inherit}
+#sheet #boardRead button:not(.onBtn){min-width:50px;padding:8px 10px;border-radius:11px;border:1px solid #aedbee48;color:#ecfdff;background:#28495c}
+#sheet #boardRead button[aria-pressed=true]{border-color:#f1ad92;color:#ffceb5;background:#523737;opacity:1}
+#sheet #boardRead button:not(:disabled):active{transform:translateY(2px)}
+#sheet #boardPager:empty{display:none}
+@media(max-height:480px){
+ #sheet .boards{gap:8px}
+ #sheet .boardHero{padding:7px 9px}
+ #sheet .boardHero svg{width:64px}
+ #sheet #boardRead{gap:5px}
+ #sheet #boardRead.hasNotes #boardCompose{order:1}
+ #sheet #boardRead.hasNotes #boardWrite{display:block}
+ #sheet #boardRead.hasNotes>.boardRow{gap:5px;flex-wrap:wrap}
+ #sheet #boardRead.hasNotes #boardTotal{font-size:14px;flex:auto}
+ #sheet #boardRead.hasNotes :is(#boardWrite,#boardRefresh){padding:6px;font-size:13px;min-width:42px}
+ #sheet #boardText{min-height:55px;padding:6px 9px}
+}

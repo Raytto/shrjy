@@ -36,12 +36,12 @@ const Motorbikes=(()=>{
     let s=states.get(c);
     if(!s){s={last:-Infinity,a:c.a,x:c.x,z:c.z,roll:0,wheel:0,rest:1};states.set(c,s)}
     const t=sim-s.last;
-    const rider=!!(c===vehicle||c.cupBot||c.driver||c.bot);
+    const rider=!!(c===vehicle||c.cupBot||c.motorPeople?.[0]||c.driver||c.bot);
     if(t===0&&s.occupied===rider)return s;
     const reset=t<0||t>.54||s.occupied!==rider,v=abs(c.sp),cruise=c.style===21;
     s.occupied=rider;
     const yaw=c.cupBot&&!reset?clamp(ang(s.a,c.a)/t,-3.2,3.2):c.spinSteer||0;
-    const circuit=c.cupBot||c===vehicle&&race?.cup;
+    const circuit=c.cupBot;
     const steer=clamp((circuit?-c.turn:c.turn)||-yaw*.224,-.52,.52);
     const bank=yaw?-.84*Math.atan(yaw*c.sp/(cruise?27:21)):steer*clamp(v/8)*1.29;
     const rest=c.grounded===false?0:clamp(1-v*.76);
@@ -77,21 +77,22 @@ const Motorbikes=(()=>{
     const f=c.def,r=f.r,z=(front?-1:1)*f.axle*.5,w=f.tyre*(front?.782:1);
     const j=front?0:2,dy=clamp(((c.susp?.[j]||0)+(c.susp?.[j+1]||0))*.5,-.078,.095);
     const parent=front?fork:root;
-    spin.multiplyMatrices(parent,trs(local,0,r+dy,z,1,1,1,0,s.wheel));
+    spin.multiplyMatrices(parent,trs(local,0,r+dy,z,1,1,1,0,c===vehicle&&c.wheels?c.wheels[front?0:1].phase:s.wheel));
     box(spin,0,0,0,w/.152,r*2,r*2,rubber,4,0,0,0,tire);
     if(level===2){tube(spin,0,0,0,r*1.42,w*.61,r*1.42,steel,0,HPI);return}
-    const radius=r*(tour?.654:.731);
+    if(!level&&c.mods?.rubber)GaragePlus.bikeCompound(c,spin,w,r,true);
+    const radius=r*(tour?.654:.731),custom=c.mods?.rim,finish=custom===1?0xe3b769:custom===2?0x86bccb:null;
     for(const k of sides){
-       box(spin,k*w*.352,0,0,1.26,2*radius,2*radius,tour?chrome:color,5,0,0,0,rim);
+       box(spin,k*w*.352,0,0,1.26,2*radius,2*radius,finish??(tour?chrome:color),5,0,0,0,rim);
        if(!level){
           box(spin,k*w*.392,0,0,.56,radius*1.944,radius*1.944,tour?0xe8dac8:ice,5,0,0,0,rim);
           box(spin,k*w*.475,0,0,.58,radius*1.28,radius*1.28,steel,5,0,0,0,rim)
        }
     }
-    const count=level?5:tour?13:7;
+    const count=level?5:custom===1?5:custom===2?10:tour?13:7;
     for(let i=0;i<count;i++){
        const u=TAU*i/count,v=u+(tour?.118:.236);
-       rod(spin,0,.033*sin(u),.033*cos(u),0,radius*sin(v),radius*cos(v),tour?.024:.054,tour?chrome:slate,tour?.013:.031);
+       rod(spin,0,.033*sin(u),.033*cos(u),0,radius*sin(v),radius*cos(v),tour?.024:.054,finish??(tour?chrome:slate),tour?.013:.031);
        if(!level&&!tour)rod(spin,0,.102*sin(u),.102*cos(u),0,radius*sin(u-.108),radius*cos(u-.108),.036,steel,.019)
     }
     tube(spin,0,0,0,.153,w*.945,.153,slate,0,HPI);
@@ -100,7 +101,8 @@ const Motorbikes=(()=>{
        const side=front?-1:1;
        tube(spin,w*.41*side,0,0,.241,.018,.241,steel,0,HPI);
        tube(spin,w*.482*side,0,0,.107,.016,.107,ink,0,HPI);
-       box(parent,w*.526*side,r+dy+.076,z+.105,.057,.127,.057,tour?slate:gold,5,-.42);
+       const grade=c.mods?.brakes||0;
+       box(parent,w*.526*side,r+dy+.076,z+.105,.057,.127+.014*grade,.057,grade?[0,0x539de0,0xfe5034,0xffbe48][grade]:tour?slate:gold,5,-.42);
        for(let i=0;i<8;i++){
           const u=TAU*i/8;
           box(spin,w*.47*side,.096*sin(u),.096*cos(u),.018,.019,.029,ink,4,-u)
@@ -182,7 +184,9 @@ const Motorbikes=(()=>{
           roundPart(r,k*.243,.853,-.162,.068,.123,.32,black,5,.173);
           if(!level){
              for(let i=0;i<3;i++)box(r,k*.281,.855-i*.021,-.18+i*.016,.015,.011,.151-i*.033,chrome,5,.205);
-             tube(r,k*.286,.84,-.111,.063,.014,.063,amber,0,HPI)
+             tube(r,k*.286,.84,-.111,.063,.014,.063,amber,0,HPI);
+             rod(r,k*.382,.672,.468,k*.382,.695,.934,.018,chrome);
+             box(r,k*.383,.512,.704,.019,.021,.421,amber,5,.057)
           }
           box(r,k*.092,.657,.884,.045,.468,.049,chrome,5,.175);
           box(r,k*.263,.528,.701,.224,.319,.523,leather,4,.054);
@@ -227,6 +231,9 @@ const Motorbikes=(()=>{
           box(r,k*.287,.822,-.723,.185,.033,.17,ink,4,.15,.173*k);
           if(!level){
              rod(r,k*.158,1.065,-.691,k*.334,1.186,-.532,.027,ink);
+             box(r,k*.279,.703,-.405,.012,.021,.257,0xe6ff59,5,.395);
+             box(r,k*.207,.811,.75,.018,.023,.218,0xe6ff59,5,-.219);
+             box(r,k*.119,.907,-.917,.047,.013,.024,ice,bright,-.01,k*.286,-k*.232);
              box(r,k*.37,1.177,-.525,.147,.067,.081,ink,4,.067,-.11*k,.177*k);
              box(r,k*.37,1.177,-.481,.123,.048,.016,steel,5,.067,-.11*k,.177*k);
              rod(r,k*.17,.467,-.512,k*.19,.223,-.31,.042,paint);
@@ -281,34 +288,19 @@ const Motorbikes=(()=>{
  }
  function rider(c,s,tour,level,paint,back=false){
     const hero=c===vehicle&&!back,v=clamp(abs(c.sp)/30),brace=back?0:s.rest,lean=s.roll*(back||tour?.052:.154);
-    const suit=back?(c.passenger.palette||0x305e6c):tour?0x262123:0x162636;
-    const stripe=back?ice:hero?tour?amber:0xff4b24:paint;
-    const pants=tour?0x263d56:0x202634;
+    const person=c.motorPeople?.[back?1:0]||(back?c.passenger:hero?player:c.driver)||c;
+    const style=People.of(person),art=People.art;
+    const stripe=style.trim;
     const py=back?(tour?.831:.956):tour?.757:.873,pz=back?(tour?.626:.553):tour?.237:.169;
     const bend=back?-.171:tour?-.057-v*.11:-.594-v*.193;
     body.multiplyMatrices(root,trs(local,0,py,pz,1,1,1,0,bend,lean*1.49));
-    roundPart(body,0,.066,0,.382,.25,.347,pants);
-    box(body,0,.263,0,.398,.421,.264,suit,4);
-    box(body,0,.423,0,.478,.137,.281,suit,4);
-    box(body,0,.256,.124,.276,.334,.049,slate,4);
-    box(body,0,.084,0,.391,.066,.279,black,4);
-    if(level<2){
-       for(const k of sides){
-          box(body,k*.124,.309,.159,.174,.047,.022,stripe,5,0,k*.481);
-          box(body,k*.123,.233,.159,.168,.027,.022,tour?chrome:ice,5,0,k*.466);
-          box(body,k*.191,.226,0,.032,.228,.291,stripe,5);
-          box(body,k*.147,.414,-.132,.109,.044,.017,stripe,5);
-          roundPart(body,k*.209,.418,0,.142,.147,.263,stripe)
-       }
-       box(body,0,.498,-.004,.187,.108,.168,rubber);
-       if(hero){
-          box(body,0,.431,.148,.111,.032,.02,0xffda72);
-          box(body,0,.398,.148,.041,.068,.02,0xffda72)
-       }
-    }
+    const jacket=BModel.frame(body,0,91,0,0,0,PI).scale(V(.812,.835,.862));
+    art.torso(style,jacket,jacket,level);
+    if(style.bag&&!back&&!c.passenger)art.backpack(style,jacket,level);
+    // Retain the protective full-face helmet with the rider's colourway.
     const neck=V(0,.642,-.026).applyMatrix4(trs(local,0,py,pz,1,1,1,0,bend,lean*1.49));
     helmet.multiplyMatrices(root,trs(local,neck.x,neck.y,neck.z,1,1,1,-s.steer*.432,-.056-.09*v,-s.roll*.42));
-    roundPart(helmet,0,.021,0,.349,.351,.369,hero?ice:paint);
+    roundPart(helmet,0,.021,0,.365,.362,.389,style.hat?style.cap:style.coat);
     box(helmet,0,-.078,-.029,.302,.133,.312,black,4);
     roundPart(helmet,0,.017,-.072,.359,.173,.29,ink);
     roundPart(helmet,0,.026,-.113,.336,.109,.219,hero?0x206282:0x213c50);
@@ -327,14 +319,13 @@ const Motorbikes=(()=>{
        }
     }
     for(const k of sides){
-       const shoulder=V(k*.209,.409,0).applyMatrix4(trs(local,0,py,pz,1,1,1,0,bend,lean*1.49));
+       const shoulder=V(k*.269,.394,0).applyMatrix4(trs(local,0,py,pz,1,1,1,0,bend,lean*1.49));
        if(back)grip.set(k*.223,py+.129,pz-.237);
        else grip.set(k*(tour?.391:.306),tour?1.151:1.023,tour?-.144:-.342)
           .sub(stem).applyAxisAngle(up,s.steer).add(stem);
        const ax=k*(back?.249:tour?.335:.346)+lean*.144,ay=(shoulder.y+grip.y)*.5-(back?.113:tour?.103:.087);
        const az=(shoulder.z+grip.z)*.5+(back?.053:tour?.048:.112);
-       rod(root,shoulder.x,shoulder.y,shoulder.z,ax,ay,az,.136,suit,.14,4);
-       rod(root,ax,ay,az,grip.x,grip.y,grip.z,.116,ink,.11,4);
+       art.arm(style,root,-k,shoulder,V(ax,ay,az),grip,level,false,PI);
        roundPart(root,grip.x,grip.y,grip.z,.15,.115,.151,black,4);
        if(level<2){
           roundPart(root,ax,ay,az,.146,.143,.158,stripe);
@@ -346,23 +337,18 @@ const Motorbikes=(()=>{
        const fy=mix(back?.451:.351,.079,down),fz=mix(back?.443:tour?-.316:.189,.114,down);
        const kx=k*(back?.298:tour?.26:.291)+lean*.11,ky=mix(py-.186,py*.558,down);
        const kz=mix(back?pz-.275:tour?-.119:-.149,.005,down);
-       rod(root,k*.122,py+.027,pz,kx,ky,kz,.167,pants,.173,4);
-       rod(root,kx,ky,kz,fx,fy+.045,fz,.139,pants,.144,4);
-       box(root,fx,fy,fz-.053,.155,.122,.273,black,4,0,0,.107*k);
-       if(level<2){
-          roundPart(root,kx,ky,kz,.181,.206,.203,slate,4);
-          box(root,kx+k*.083,ky,kz,.034,.081,.112,tour?steel:stripe,5,-.181);
-          box(root,fx,fy-.043,fz-.047,.163,.038,.285,steel,4)
-       }
+       const sole=BModel.frame(root,fx*1000,fy*1000+24,fz*1000,-.087*k,0,PI).scale(V(.816,.816,.816));
+       art.leg(style,root,-k,V(k*.122,py+.027,pz),V(kx,ky,kz),V(fx,fy+.045,fz),sole,level,PI);
+       if(level<2)box(root,kx+k*.097,ky,kz,.034,.081,.112,tour?steel:stripe,5,-.181)
     }
  }
  const stem=V(0,0,-.448),up=V(0,1,0);
  function draw(c){
     if(c.dead||c===vehicle&&!viewer&&!director&&(modeCam===1||c.nearLens))return;
     if(!tire)meshes();
-    const tour=c.style===21,hero=c===vehicle,occupied=hero||c.driver||c.bot||c.cupBot;
+    const tour=c.style===21,hero=c===vehicle,occupied=hero||c.motorPeople?.[0]||c.driver||c.bot||c.cupBot;
     const range=(camera.position.x-c.x)**2+(camera.position.z-c.z)**2+(camera.position.y-c.y)**2;
-    const level=hero?0:range>54*54||dyn.mesh.count>dyn.cap-378||metal.mesh.count>metal.cap-91?2:range>19*19?1:0;
+    const level=hero?0:range>108*108||dyn.mesh.count>dyn.cap-378||metal.mesh.count>metal.cap-91?2:range>38*38?1:0;
     const hp=c.hullMax?clamp(c.hull/c.hullMax):1;
     const paint=hp<.31?0x59443e:c.color??c.def.color;
     const s=motion(c),roll=s.roll,r=c.def.r;
@@ -373,12 +359,18 @@ const Motorbikes=(()=>{
     const lights=hp>.28&&(occupied||uniforms.cycle.value.z>.27);
     wheelSet(c,s,tour,false,level,paint);wheelSet(c,s,tour,true,level,paint);
     bodywork(c,s,tour,level,paint,lights,c.brake>.025);
+    if(c.mods?.stripe&&level<2)for(const side of sides){
+       const accent=c.mods.stripe===1?0xfbf4db:0x17212e;
+       if(tour)box(root,side*.384,.569,.699,.02,.07,.49,accent,5,.054);
+       else box(root,side*.264,.682,-.399,.019,.064,.337,accent,5,.385);
+       box(root,side*.101,.981,-.276,.049,.037,.24,accent,5,.117)
+    }
     if(!occupied&&level<2){
        link(root,-.147,.286,.197,-.349,.078,.316,.034,steel);
        box(root,-.346,.065,.319,.104,.022,.081,ink,4)
     }
-    if(occupied)rider(c,s,tour,level,paint);
-    if(c.passenger)rider(c,s,tour,level,paint,true)
+    if(occupied&&!Takeover.leaving(c))rider(c,s,tour,level,paint);
+    if(c.motorPeople?.[1]||c.passenger)rider(c,s,tour,level,paint,true)
  }
  return {register,park,draw,eye,motion}
 })();

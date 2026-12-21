@@ -48,9 +48,9 @@ const districtSigns=[
  ['锦江咖啡','BREW & CO.','#694a38','#eeeede'],
  ['熊猫便利店','OPEN　 /　 24 H','#e69a28','#183835']
 ];
-function initDistrictTextures(){
+function* districtTextures(){
  const n=isTouch?192:384,old=seed,C=document.createElement('canvas');C.width=C.height=8*n;
- const g=C.getContext('2d');seed=783;g.textAlign='center';g.textBaseline='middle';
+ const g=C.getContext('2d',{willReadFrequently:true});seed=783;g.textAlign='center';g.textBaseline='middle';
  function box(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
  function line(x1,y1,x2,y2,w,c){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}
  function panel(i){
@@ -97,7 +97,7 @@ function initDistrictTextures(){
    if(i===12){line(0,0,192,384,10,'#d8e0ed');line(192,384,384,0,10,'#d8e0ed')}
    g.restore();
    let p=g.getImageData((i%8)*n,floor(i/8)*n,n,n),data=p.data;for(let f=0;f<data.length;f+=4)if(data[f]<172&&data[f+2]>data[f]-26)data[f+3]=155;
-   g.putImageData(p,(i%8)*n,floor(i/8)*n)
+   g.putImageData(p,(i%8)*n,floor(i/8)*n);yield
  }
  for(let j=0;j<districtSigns.length;j++){
    let [a,b,bg,fg]=districtSigns[j];panel(j+16);box(0,0,384,384,bg);
@@ -105,8 +105,8 @@ function initDistrictTextures(){
    function words(t,y,h,w,bold){g.save();g.translate(192,y);g.fillStyle=fg;g.font=(bold?'900':'600')+' 84px "Microsoft YaHei UI","Microsoft YaHei",Arial,sans-serif';g.scale(w/g.measureText(t).width,h/84);g.fillText(t,0,0);g.restore()}
    words(a,155,a.length>6?135:167,min(333,67*a.length+67),true);
    words(b,296,b.length>12?60:76,min(315,20*b.length+77),false);
-   g.restore()
+   g.restore();yield
  }
  const tex=new T.CanvasTexture(C);tex.colorSpace=T.NoColorSpace;tex.anisotropy=min(renderer.capabilities.getMaxAnisotropy(),8);
- uniforms.facadeMap.value=tex;extraTextures();seed=old
+ uniforms.facadeMap.value=tex;yield;yield* extraTextures();seed=old
 }

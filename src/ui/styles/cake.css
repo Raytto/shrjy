@@ -1,0 +1,99 @@
+/* One griddle, one action. All geometry comes from the street renderer. */
+body:has(#sheet.cake:not([hidden])) :is(#hud,#marks,#battle,#onLayer,#onToasts,#grain,#padGuide,#padWheel,#flipExtra,#cityVoices){visibility:hidden}
+#sheet.cake{display:block;overflow:hidden;padding:0;cursor:auto;user-select:none}
+#cakeStage{
+ --pad:clamp(12px,min(3vw,3dvh),42px);
+ --top:max(env(safe-area-inset-top),var(--pad));--bottom:max(env(safe-area-inset-bottom),var(--pad));
+ --left:max(env(safe-area-inset-left),var(--pad));--right:max(env(safe-area-inset-right),var(--pad));
+ --type:clamp(14px,min(1.33vw,2.38dvh),23px);--ink:#352b29;--clay:#aa4423;
+ position:absolute;inset:0;color:#fffcf1;touch-action:none;
+ font:600 var(--type)/1.42 "Microsoft YaHei UI","PingFang SC",sans-serif;
+ background:linear-gradient(#09182630,transparent 24%,transparent 66%,#0a1d2666)
+}
+#cakeStage button{color:white;background:#163439f2;border:1px solid #d7f0ea70;
+ border-radius:.7em;min-height:44px;font:inherit;cursor:pointer;touch-action:manipulation;padding:.56em .96em;
+ box-shadow:0 3px 0 #0b151bcc,0 5px 14px #2e180c29}
+#cakeStage #cakeClose{position:absolute;right:var(--right);top:var(--top);font-size:.92em}
+#cakeClose span{font-size:1.24em;line-height:1;margin-left:.38em}
+#cakeTicket,#cakeStory{position:absolute;top:var(--top);left:var(--left);
+ text-align:left;border-radius:.75em;box-shadow:0 6px 20px #16131329}
+#cakeTicket{background:#fff7e5;color:var(--ink);min-width:11em;overflow:hidden;
+ border-top:.36em solid #d65a32}
+#cakeTicket>div:first-child{display:flex;justify-content:space-between;align-items:center;
+ gap:1em;padding:.45em .85em .38em;border-bottom:1px dashed #c7b8a2}
+#cakeTicket strong{font-size:.92em;color:var(--clay)}
+#cakeTicket b{color:#0d7760;font:850 1.15em var(--num)}
+#cakeOrder{display:flex;align-items:center;margin:.45em .82em;gap:.5em;font-size:1.06em;font-weight:800}
+#cakeOrder:before,#cakeBar button>i{content:"";width:.82em;height:.82em;flex:none;
+ border-radius:100%;background:var(--dot);box-shadow:inset 0 -3px #4c24082b,inset 0 0 0 1px #642b151f}
+#cakeSteps{display:flex;align-items:center;justify-content:space-between;gap:.68em;
+ font-size:max(11px,.82em);padding:0 1em .86em;color:#837567;font-weight:600}
+#cakeSteps span{display:grid;gap:.4em;text-align:center;flex:1;white-space:nowrap}
+#cakeSteps span:after{content:"";height:.28em;border-radius:3px;background:#ded3c0}
+#cakeSteps .on{color:var(--clay)}#cakeSteps .done{color:#106d5a}
+#cakeSteps .on:after{background:#c05224}#cakeSteps .done:after{background:#169d82}
+#cakeStory{top:calc(var(--top) + 8.4em);background:#123339f5;
+ width:min(31vw,19.6em);font-size:1.05em;font-weight:600;
+ padding:.7em 1em .85em;border:1px solid #99d5c79c;text-wrap:pretty}
+#cakeStory b{font-size:.84em;color:#94ebce}
+#cakeStory p{margin:.25em 0 0}
+#cakeStory:after{content:"";position:absolute;right:-.7em;top:2em;
+ border:.77em solid transparent;border-right:0;border-left-color:#123339f5}
+#cakeDock{position:absolute;left:var(--left);right:var(--right);bottom:var(--bottom);
+ display:flex;flex-direction:column;align-items:center;gap:.7em;pointer-events:none}
+#cakeBar{display:flex;justify-content:center;align-items:stretch;gap:.66em;
+ max-width:100%;font-weight:800;font-size:1.12em;text-shadow:0 2px 5px #031821,1px 0 5px #122832;
+ min-height:2.6em;line-height:2.6em;text-align:center}
+#cakeBar button{display:flex;pointer-events:auto;align-items:center;justify-content:center;gap:.56em;
+ color:#362a16;line-height:1.24;background:#ffd373;border:1px solid #fff0b0;
+ box-shadow:0 4px #ba662c,0 8px 16px #18131854;min-width:9.7em;padding:.66em 1.3em}
+#cakeBar button[data-flavour]{min-width:7.4em;background:#fff5e2;padding-inline:.9em}
+#cakeBar button kbd{font:800 .83em/1.48 var(--num);border-radius:6px;
+ min-width:1.56em;color:#fff;background:#3e3529;padding:0 .23em;border:0}
+#cakeBar.peak button,#cakeStage[data-phase=paid] #cakeBar button{background:#98f1c8;
+ border-color:#d3ffee;color:#093b38;box-shadow:0 4px #25857b,0 8px 16px #18131854}
+#cakeStage button:hover,#cakeBar [data-flavour].selected,#cakeStage button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#cakeStage button:active{transform:translateY(2px);box-shadow:0 1px #291c189e}
+#cakeGauge,#cakeHint{border-radius:.72em;color:#fff;background:#0d2635ed;
+ border:1px solid #cde5eb40;padding:.62em .9em;text-align:center;
+ font-size:.95em;max-width:100%;margin:0}
+#cakeGauge{display:flex;align-items:center;gap:.88em}
+#cakeGauge>div{width:min(28vw,18em);height:.72em;border-radius:.32em;position:relative;background:#c8ac79}
+#cakeGauge i{position:absolute;inset:0 0 0 52.083%;border-radius:0 .32em .32em 0;
+ background:linear-gradient(90deg,#47dfae 0 78.8%,#e5694f 78.8%)}
+#cakeGauge b{width:5px;background:#fff;border-radius:2px;
+ position:absolute;top:-.32em;bottom:-.32em;transform:translateX(-50%);box-shadow:0 0 0 2px #072227cf}
+#cakeGauge span{min-width:6em}
+#cakeGauge[data-zone="1"] span{color:#89ffcd}
+#cakeGauge[data-zone="2"] span,#cakeStage[data-phase=burn] #cakeHint{color:#ffbb94}
+#cakeStage[data-phase=paid] #cakeOrder{color:#0c7354}
+@media(max-height:500px){
+ #cakeStage{--pad:10px;--type:14px}
+ #cakeTicket>div:first-child{padding:.23em .7em}
+ #cakeOrder{margin:.27em .65em}#cakeSteps{gap:.4em;padding:0 .8em .5em}
+ #cakeStory{font-size:max(12px,min(2.5vw,14px));width:30vw;top:calc(var(--top) + 6.55em);padding:.56em .8em}
+ #cakeBar{font-size:1.01em;gap:.55em}#cakeBar button[data-flavour]{min-width:6em;padding:.45em .67em}
+ #cakeDock{gap:.44em}#cakeGauge,#cakeHint{padding:.35em .62em}
+ #cakeStage[data-phase=bake] #cakeHint{position:absolute;bottom:0;left:0;max-width:26%}
+}
+@media(orientation:portrait){
+ #cakeStage{--type:clamp(14px,3.85vw,20px)}
+ #cakeTicket{min-width:10em}
+ #cakeStory{top:auto;bottom:calc(var(--bottom) + 6em);left:var(--left);right:var(--right);width:auto}
+ #cakeStory:after{top:-.66em;left:50%;right:auto;border:.73em solid transparent;border-top:0;border-bottom-color:#123339f5}
+ #cakeBar{width:100%;gap:.54em;font-size:1em}
+ #cakeBar button[data-flavour]{flex:1;min-width:0;padding:.7em .38em;gap:.29em;font-size:.93em;
+   min-height:3.9em;overflow-wrap:anywhere;border-radius:.78em}
+ #cakeBar button[data-flavour] i{display:none}
+ #cakeGauge>div{width:43vw}#cakeBar button kbd{display:none}
+}
+@media(max-width:370px){
+ #cakeSteps{font-size:10px;gap:.37em}
+ #cakeStage #cakeClose{padding:.5em .72em}
+ #cakeStory{font-size:13px}
+ #cakeBar button[data-flavour]{font-size:12px}
+}
+@media(max-width:680px) and (orientation:landscape){
+ #cakeSteps{font-size:10px;gap:.37em}
+ #cakeStory{width:31vw;max-width:16.2em}
+}

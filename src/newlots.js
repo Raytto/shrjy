@@ -18,7 +18,7 @@ const NewLots=(()=>{
      const nw=ceil(2*W/7.2),nd=ceil(2*D/7.2);
      for(let i=0;i<=nw;i++)for(let j=0;j<=nd;j++){
        const u=mx+W*(2*i/nw-1),v=mz+D*(2*j/nd-1),X=x+u*co+v*si,Z=z-u*si+v*co;
-       if(X<west+.02||X>=east-.02||Z<north+.02||Z>=coast-.02||overWater(X,Z)||inReservoir(X,Z)||
+       if(X<west+.02||X>=east-.02||Z<north+.02||Z>=coast-.02||overWater(X,Z)||
          (!D4Access.inside(X,Z)&&abs(foundationHeight(X,Z))>.235)){
          a.err='整块楼基和西侧入口需在平地上';return a
        }

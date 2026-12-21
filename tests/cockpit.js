@@ -161,7 +161,9 @@ function checkCockpit({draw, expect, stand, tap}) {
       const before=read('turn-in');
       c.grounded=true; c.sp=8;
       pressed.add('KeyW'); pressed.add('KeyD');
-      stepGame(.25,false);
+      // Give all four wet tyre models time to build lateral force. Verify
+      // the same minimum body rotation and relative head angle afterwards.
+      stepGame(.5,false);
       pressed.clear();
       const after=read('turn-out');
       const turn=ang(before.bodyYaw,after.bodyYaw), look=ang(before.yaw,after.yaw);

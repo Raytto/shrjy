@@ -23,6 +23,13 @@ const civicSigns={
  361:['高新创合中心','G A O X I N    /    CO-INNOVATION','#1e3540','#f5f0e3']
 };
 function localTexture(id,g){
+ if(id===665||id===666){campusStone(id,g);return}
+ if(id===669||id===670){parkWindows(id,g);return}
+ if(id>=653&&id<=655){D4Access.garageSkin(id,g);return}
+ if(id>=613&&id<=628&&RetailWest.skin(id,g))return;
+ if(id>=629&&id<=642&&RetailAvenue.skin(id,g))return;
+ if(id>=608&&id<=610){TeaHouse.skin(id,g);return}
+ if(id>=590&&id<=607&&Storefronts.skin(id,g))return;
  if(id===584){D4Access.skin(g);return}
  if(id>=585&&id<=589){d4OfficeSkin(id,g);return}
  if(id>=572&&id<=583&&typeof D4Club!=='undefined'&&D4Club.skin(id,g))return;
@@ -67,7 +74,7 @@ function tintRibbon(b,o,x,y,z,w,h,d,a,col1,col2){TianfuSky.neon(b,o,x,y,z,w,h,d,
 
 // Measured footprints use the same local metric grid as the roads. Paving lives in
 // moving road tiles so a single tile can show sub-metre detail without a city-size texture.
-const skinRepeat={381:[10,5],362:[6,4],363:[9,4],364:[8,2],
+const skinRepeat={665:[4,2],669:[4,3],670:[8,4],381:[10,5],362:[6,4],363:[9,4],364:[8,2],
 64:[4,3],65:[6,3],66:[4,4],67:[5,3],68:[6,3],69:[4,3],70:[6,2],71:[5,3],72:[5,3],73:[7,5],74:[9,5],75:[9,7],76:[10,4],77:[8,7],78:[18,1],79:[4,4],
 180:[4,3],436:[4,4],437:[4,4],182:[6,3],183:[7,5],184:[9,4],185:[7,4],186:[5,3],187:[6,4]
 };
@@ -169,7 +176,7 @@ function pavilion(x,z,w,d,H,title,opt={}){
        if(raised){
          const entry=backs&&mid&&wide>4.31&&base>3.04&&!opt.closed;
          const signID=front?sign:0;
-         if(entry)q=arcadeDoor(f,l,u,wide,base,signID,frame);
+         if(entry)q=arcadeDoor(f,l,u,wide,base,signID,frame,0xffdca4,0,!!(front&&opt.portico));
          else{
            const merch=!!retail&&(front||retail===2||k===store);
            q=towerStrip(f,l,'wall',u,base*.5,wide,base,merch?20+(j+k)%4:skin,1,1.87,glass,.409);

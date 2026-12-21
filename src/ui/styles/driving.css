@@ -1,0 +1,185 @@
+/* Keep the view through a windscreen clear. Move telemetry to the hull for widescreen. */
+#hud.combat #counter{display:none!important}
+#tripStrip{display:none;grid-column:1/3;align-items:center;gap:7px;--trip:#76eadb;line-height:1.08}
+#battle #tripStrip.throttle #tripMode{white-space:pre-line;line-height:1.27;font-variant-numeric:tabular-nums}
+#cockpitPower{grid-column:1/-1;color:#7bf2dd;font-weight:850;font-variant-numeric:tabular-nums;background:linear-gradient(90deg,currentColor var(--fraction),#aec7d140 var(--fraction)) right center / calc(100% - 6.1em) .44em no-repeat}
+#cockpitPower.pushed{color:#ffcd52}
+#energyWarning:not([hidden]){grid-column:1/-1;display:flex;gap:.5em;align-items:center;color:#ffd056;font-weight:850;font-variant-numeric:tabular-nums;background:#392a14;border-radius:5px;padding:3px 7px}
+#energyWarning.critical{background:#501f1b;color:#ffd8c9}
+#energyWarning svg{width:1.55em;height:1.55em;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2.5}
+#energyWarning.critical svg{color:#ff7855!important;animation:fuelPulse .9s ease-in-out infinite}
+@keyframes fuelPulse{50%{opacity:.4}}
+@media(prefers-reduced-motion:reduce){#energyWarning.critical svg{animation:none}}
+#tripStrip.fast{--trip:#ffd34a}#tripStrip.stop{--trip:#ff8960}
+#tripStrip em{background:var(--trip);color:#112137;font:italic 900 16px/27px var(--num);align-self:center;text-align:center;min-width:33px;padding-right:3px;border-radius:5px}
+#tripStrip b{font:italic 900 32px/.96 var(--num);letter-spacing:1px;text-align:right;font-variant-numeric:tabular-nums}
+#tripStrip small{font:italic 800 11px var(--num);opacity:.83;align-self:end;padding-bottom:2px}
+#tripStrip span{font-size:12px;text-align:right;color:var(--trip);font-weight:850}
+#tripPower{grid-column:1/-1;background:#a8cdd33d;overflow:hidden;transform:skewX(-18deg);height:4px;margin:1px 0 3px;mask:repeating-linear-gradient(90deg,black 0,black calc(4.7619% - 2px),transparent calc(4.7619% - 2px),transparent 4.7619%)}
+#tripPower i{display:block;width:100%;height:100%;transform-origin:left;background:var(--trip)}
+#battle.driving #centerTip{top:56%;width:max-content;max-width:min(88vw,540px);font-size:12px}
+#battle.driving #centerTip:empty{display:none}
+#battle.cab #toolTag{display:none}
+#battle.driving:not(.racing,.handheld) #promptBar{white-space:nowrap;max-width:62vw;background:#071222b8;border-radius:5px;padding:4px 9px;font-size:11px}
+@media(min-width:836px) and (min-height:530px){
+ #battle.driving:not(.racing,.cab,.handheld) #tripStrip{display:grid;grid-template-columns:auto auto auto 1fr}
+ #battle.driving:not(.racing,.cab,.handheld) #speedBox{display:none}
+}
+@media(max-width:540px) and (orientation:portrait){
+ #hud.combat.touch #mobile #mobTalk{right:calc(var(--s) + 8px);bottom:calc(var(--s) + 136px)}
+ #battle.handheld:not(.racing) #speedBox:not(:empty){left:auto;right:var(--s);top:calc(var(--s) + 89px);bottom:auto;transform:none;background:#0c1b2dde;padding:4px 7px;font-size:15px;border:1px solid #ffffff29;border-radius:7px}
+ #battle.driving #centerTip{top:54%;font-size:10px}
+}
+@media(max-height:529px){
+ #battle.driving #centerTip{top:37%;font-size:10px}
+}
+
+#stick.sprinting{border-color:#ffd25a;background:#efb13724;box-shadow:inset 0 0 0 2px #ffce50e6,0 0 12px #ffcc324f}
+#stick.sprinting i{background:#ffd871}
+#stick.sprinting:before{content:'加速';position:absolute;bottom:100%;font-weight:900;color:#ffe284;text-shadow:0 1px 4px #051022}
+#battle #camToggle{color:#98f7f1}
+@media(max-width:540px) and (orientation:portrait){
+ #battle.handheld #raidNav{gap:4px}
+ #battle.handheld #raidNav button{padding:5px 8px;height:30px}
+ #battle.handheld #rest button{white-space:nowrap}
+ #battle.handheld #respond{max-width:38vw;overflow:hidden;text-overflow:ellipsis}
+ #battle.handheld #waveBadge{max-width:calc(100% - 159px)}
+ #battle.handheld #waveBadge #roundName{font-size:14px;max-width:calc(100vw - 225px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block}
+}
+@media(orientation:landscape){
+ #battle.handheld{--beltSize:clamp(24px,calc((100vw - 312px)/10),49px);--beltBase:max(var(--s),8px);--beltMid:49%}
+ #battle.handheld #rest{display:flex;flex-direction:row;align-items:center;top:calc(var(--s) + clamp(62px,7.38vw,81px));gap:5px}
+ #battle.handheld #rest button{white-space:nowrap}
+ #battle.handheld #heroTray{width:168px;left:var(--s);bottom:calc(var(--s) + 144px);gap:5px}
+ #battle.handheld #armory{right:var(--s);bottom:calc(var(--s) + 178px);gap:4px}
+ #battle.handheld #speedBox:not(:empty){top:calc(var(--s) + 57px);bottom:auto;left:auto;right:calc(var(--s) + 118px);transform:none;background:#101e30d9;border-radius:6px;padding:5px 7px;font-size:15px}
+ #battle.handheld #pilot,#battle.handheld #frameHP{gap:4px;padding:6px 8px}
+ #battle.handheld #hpNumber,#battle.handheld #shieldNumber{white-space:nowrap;font-size:11px}
+ #battle.handheld #lifeText{gap:2px;line-height:1.25}
+ #battle.handheld #rank{gap:5px}
+ #battle.handheld #hullName{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #battle.handheld #hullValue{white-space:nowrap;font-size:10px}
+ #battle.handheld #equipment{min-width:122px!important;padding:7px 9px}
+ #battle.handheld #equipment #gunIcon{display:none!important}
+ #battle.handheld #abilityRow{gap:4px}
+ #battle.handheld #abilityRow button{font-size:11px;padding:6px 8px}
+ #battle.handheld #toolTag{font-size:12px;bottom:calc(var(--beltBase) + var(--beltSize) + 18px)}
+ #battle.handheld #legendHint{display:none}
+ #hud.combat.touch #mobile{bottom:0;position:absolute;left:0;right:0}
+}
+@media(max-height:489px) and (orientation:landscape){
+ #battle.handheld #heroTray{width:144px;bottom:calc(var(--s) + 110px)}
+ #battle.handheld #frameHP{font-size:10px}
+ #battle.handheld #hullName{max-width:75px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ #battle.handheld #armory{bottom:calc(var(--s) + 165px)}
+ #battle.handheld #speedBox:not(:empty){right:calc(var(--s) + 80px);font-size:13px}
+ #battle.handheld #driveNow,#battle.handheld #nextWave,#battle.handheld #rideCall{padding:5px 8px;font-size:10px}
+ #hud.combat.touch #mobile #stick{height:88px;width:88px}
+ #hud.combat.touch #mobile #stick i{height:43px;width:43px}
+ #hud.combat.touch #mobile #fireTouch{height:63px;width:63px}
+ #hud.combat.touch #mobile #mobTalk{right:calc(var(--s) + 70px)}
+ #hud.combat.touch #mobile #descend{right:calc(var(--s) + 70px);bottom:calc(var(--s) + 111px)}
+}
+@media(max-height:359px) and (orientation:landscape){
+ #battle.handheld #pilot #rank,#battle.handheld #waveBadge #roundLabel,#battle.handheld #hullValue,#battle.handheld #equipment #kitName{display:none}
+ #battle.handheld #heroTray{gap:3px;bottom:calc(var(--s) + 103px)}
+ #battle.handheld #armory{gap:3px;bottom:calc(var(--s) + 161px)}
+ #battle.handheld #pilot,#battle.handheld #frameHP{padding:3px 7px;gap:2px}
+ #battle.handheld #equipment{padding:3px 6px}
+ #battle.handheld #rest{top:calc(var(--s) + 43px)}
+ #battle.handheld #waveBadge{height:36px;gap:6px;padding:5px 8px}
+ #battle.handheld #waveBadge .waveIcon{display:none}
+ #battle.handheld #speedBox:not(:empty){top:calc(var(--s) + 41px)}
+ #battle.handheld #clock{display:none}
+ #hud.combat.touch #mobile #stick{bottom:var(--s)}
+}
+
+@media(min-width:541px) and (orientation:portrait){
+ #battle.handheld #heroTray{left:var(--s);bottom:calc(var(--s) + 214px);width:181px}
+ #battle.handheld #armory{right:var(--s);bottom:calc(var(--s) + 258px)}
+ #hud.combat.touch #mobile{position:absolute;left:0;right:0;bottom:86px}
+ #battle.handheld #legendHint{display:none}
+ #battle.handheld #speedBox:not(:empty){top:calc(var(--s) + 120px);right:var(--s);bottom:auto;left:auto;transform:none;background:#101e30d9;border-radius:6px;padding:6px 10px;font-size:16px}
+ #battle.handheld{--beltSize:clamp(35px,7.1vw,55px);--beltMid:50%;--beltBase:var(--s)}
+}
+@media(max-width:540px) and (orientation:portrait) and (max-height:660px){
+ #battle.handheld #centerTip{top:33%;font-size:10px;max-width:68vw;white-space:normal}
+ #hud.combat.touch #mobile{bottom:168px}
+ #hud.combat.touch #mobile #stick{width:86px;height:86px;bottom:var(--s);left:var(--s)}
+}
+
+/* Reserve a separate lane for directions on short and portrait screens. */
+#battle #hullValue,#battle #tripMode,#battle #speedBox{white-space:nowrap}
+#battle #hullName{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#battle #roundLabel{white-space:nowrap}
+#battle.handheld #roundLabel{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#mapTarget b{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+@media(max-width:1120px),(orientation:portrait){#battle #escapeText{right:calc(var(--s) + 109px);top:calc(var(--s) + 58px)}}
+@media(max-width:658px){#battle #escapeText{display:none!important}}
+@media(max-height:529px),(max-width:835px){
+ #battle.driving:not(.racing,.handheld) #promptBar{display:none}
+}
+@media(min-width:941px) and (max-height:529px){
+ #battle:not(.handheld) #rest{top:calc(var(--s) + 79px);flex-direction:row}
+}
+@media(orientation:portrait){
+ body:has(#mapTarget:not([hidden])) #battle.handheld:not(.racing) #speedBox:not(:empty){top:calc(var(--s) + 165px)}
+ #battle:not(.handheld,.racing) #speedBox:not(:empty){top:calc(var(--s) + 168px);bottom:auto;left:auto;right:var(--s);transform:none;font-size:15px}
+ #battle.handheld #roundLabel{max-width:calc(100vw - 242px)}
+}
+@media(orientation:landscape) and (max-height:566px){
+ #mapTarget{min-width:114px;width:max-content;max-width:172px;font-size:11px;gap:3px 6px;padding:5px 9px}
+ body:has(#battle.handheld) #mapTarget{left:50%;right:auto;transform:translateX(-50%);top:calc(var(--s) + 55px)}
+ #mapTarget small,#mapTarget em{font-size:10px}
+}
+@media(orientation:landscape) and (max-height:376px){
+ body:has(#battle.handheld) #mapTarget{top:calc(var(--s) + 1px);min-width:100px;max-width:141px;padding:4px 6px}
+ body:has(#battle.handheld) #mapTarget em{display:none}
+ body:has(#battle.handheld) #mapTarget b{grid-column:2/4}
+ #battle.handheld #waveBadge #roundName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:110px}
+}
+@media(orientation:landscape) and (max-height:359px) and (max-width:652px){
+ body:has(#battle.handheld) #mapTarget{top:calc(var(--s) + 63px)}
+ #battle.handheld.driving #rest{gap:3px}
+}
+
+@media(orientation:portrait){
+ #battle.racing.handheld #speedBox:not(:empty){right:var(--s);bottom:calc(var(--s) + 47px);left:auto;transform:none;font-size:16px;white-space:nowrap;padding:6px 9px}
+ #battle.racing.handheld #heroTray{bottom:calc(var(--s) + 5px)}
+ #battle.racing.handheld #roundLabel{max-width:none;letter-spacing:.25px}
+}
+@media(max-width:374px) and (orientation:portrait){
+ #battle.handheld:not(.racing) #roundLabel{font-size:9px;letter-spacing:0;max-width:calc(100vw - 229px)}
+ #battle.handheld #roundLabel{letter-spacing:0}
+ #battle.handheld.racing #roundLabel{font-size:8px;max-width:calc(100vw - 224px)}
+ #battle.handheld.racing #waveBadge .waveIcon{display:none}
+ #battle.handheld.racing #roundName{max-width:calc(100vw - 225px)}
+}
+@media(max-height:359px) and (orientation:landscape){
+ #battle.racing.handheld #waveBadge #roundLabel{display:block;letter-spacing:.3px;font-size:9px}
+ #battle.racing.handheld #lapOps{top:calc(var(--s) + 42px)}
+}
+.rallyWindow{scrollbar-width:thin;scrollbar-color:#547385 #172837}
+.rallyWindow::-webkit-scrollbar{width:5px}.rallyWindow::-webkit-scrollbar-thumb{background:#537583;border-radius:8px}
+
+/* Dock the map beside vehicle status. Very short displays share a row
+   between the trial controls and equipment. Leave the tip stack centred. */
+@media(orientation:landscape) and (min-width:541px){
+ body:has(#battle.handheld.driving) #hud.combat.touch .mini{
+  left:calc(var(--s) + var(--map-indent,178px));top:var(--map-top,calc(var(--s) + 76px))
+ }
+ body.onStreet:has(#streetTask:not([hidden])) #hud.combat.touch .mini{--map-top:calc(var(--s) + 169px)}
+}
+@media(orientation:landscape) and (max-height:489px){
+ #hud.touch .mini{--map-indent:154px}
+}
+@media(orientation:landscape) and (max-width:749px){
+ #hud.touch .mini{--map-top:calc(40vh + 7px)}
+}
+@media(orientation:landscape) and (min-width:541px) and (max-height:409px){
+ body:not(.onStreet) #battle.handheld.driving #heroTray #wearOpen{left:auto;right:0;width:36px;justify-content:center;padding-inline:4px}
+ body:not(.onStreet) #battle.handheld.driving #wearOpen span{display:none}
+}
+@media(orientation:portrait) and (max-height:590px){
+ body:has(#battle.handheld.driving) #hud.combat.touch .mini{top:141px}
+}

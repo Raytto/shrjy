@@ -20,7 +20,7 @@ const FallImpact=(()=>{
  }
  function init(a){
    a.impacts=0;
-   if(a.local)return;
+   // A partial drop can still reach a passing vehicle or the next building.
    const bays=[];
    for(const f of a.bays)f.members=[];
    for(const o of a.list)if(members.has(o.type)&&!o.virtual&&!o.deck)o.bay.members.push(shape(o));
@@ -111,7 +111,7 @@ const FallImpact=(()=>{
    const r=k+hypot(b.w,b.d)*.75+15;
    s.close.length=0;
    function add(o,car=false){
-     if(s.spent.has(o)||abs(o.x-x)>r||abs(o.z-z)>r||o.y>b.H+7||o.y<-4)return;
+     if(s.spent.has(o)||abs(o.x-x)>r||abs(o.z-z)>r||o.y>b.H+7||o.y<(b.basement||0)-4)return;
      if(car){
        if(!o.def||o.dead||o.rig||o.response||o.cupBot||o===race?.car||RideEvents.busy(o))return
      }else if(o!==player&&(o.captured||!StreetDamage.canFall(o)))return;
@@ -142,7 +142,9 @@ const FallImpact=(()=>{
       const dx=l*q.c-r*q.s-x,dy=clamp(y,-q.h,q.h)-y,dz=l*q.s+r*q.c-z;
       const u=clamp(rot[0]*dx+rot[3]*dy+rot[6]*dz,-t.w,t.w),v=clamp(rot[2]*dx+rot[5]*dy+rot[8]*dz,-t.d,t.d);
       const p=V(t.x+u*t.c-v*t.s,t.y+t.h,t.z+v*t.c+u*t.s);
-      const amount=min(o.hullMax*.84,(17+61*k)*clamp(.54+a.height/95,.58,1.12));
+      // A broad hit loads both roof rails. Keep the glancing component
+      // small and leave a pristine vehicle repairable after one collapse.
+      const amount=min(o.hullMax*.90,(17+61*k+14*k*k)*clamp(.54+a.height/95,.58,1.12));
       if(o===vehicle)damageHull(o,amount);
       else StreetDamage.strike(o,p,amount);
       if(!o.dead&&o.hull>0)GarageWear.roof(o,p,amount);
@@ -173,6 +175,7 @@ const FallImpact=(()=>{
  }
  function breakAt(a,g,q,t){
     const {o}=t;
+    if(SchoolGuard.target(o))return;
     const k=cover(a,g,t);
     if(!admit(a,t,k))return;
     const p=V(o.x-a.v.x*.61,o.y+.19,o.z-a.v.z*.61);
@@ -207,7 +210,7 @@ const FallImpact=(()=>{
         list=[];cells.set(id,list);
         const cell=grid.get(id);if(!cell)continue;
         for(const o of cell){
-          if(o.b===a.b||o.dead||o.falling||o.deck||o.virtual||o.y<.36)continue;
+          if(o.b===a.b||o.dead||o.falling||o.deck||o.virtual||o.y<.36&&!o.b?.basement)continue;
           if(o.b?!members.has(o.type):o.type!=='tree'&&o.type!=='pole'&&o.type!=='hydrant'&&o.type!=='block')continue;
           list.push(shape(o))
         }
@@ -242,7 +245,7 @@ const FallImpact=(()=>{
         const q=contact(g,t);
         if(q)strike(a,g,q,t)
      }
-     if(a.mast&&a.impacts<limit)scenery(a,g,limit);
+     if(a.impacts<limit&&(a.mast||abs(center.x-g.mid.x)+abs(center.z-g.mid.z)>.46))scenery(a,g,limit);
      g.prev.copy(g.inv)
    }
    for(const [b,p] of s.touched)testSupport(b,p,true);

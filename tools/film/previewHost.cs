@@ -13,7 +13,16 @@ public class Host:Form{
  protected override CreateParams CreateParams {get{var c=base.CreateParams;c.ExStyle|=0x08000000;return c;}}
  static void Log(string v){Console.WriteLine(v);}
  Host(string[] args){
-  game=Path.GetFullPath(args[0]);steps=File.ReadAllLines(args[1],Encoding.UTF8);
+#if ONLINE_QA
+  var uri=new Uri(args[0],UriKind.Absolute);
+  bool test=uri.Scheme=="http"&&uri.Host=="127.0.0.1";
+  bool site=uri.Scheme=="https"&&(uri.Host=="shrjy.pangruitao.com"||uri.Host=="tfgta.com")&&uri.IsDefaultPort;
+  if((!test&&!site)||!String.IsNullOrEmpty(uri.UserInfo))throw new ArgumentException("Invalid game origin");
+  game=uri.AbsoluteUri;
+#else
+  game=Path.GetFullPath(args[0]);
+#endif
+  steps=File.ReadAllLines(args[1],Encoding.UTF8);
   ShowInTaskbar=false;Opacity=0;FormBorderStyle=FormBorderStyle.None;
   StartPosition=FormStartPosition.Manual;Location=new Point(-16000,-14000);AutoScaleMode=AutoScaleMode.None;
   ClientSize=new Size(int.Parse(args[2]),int.Parse(args[3]));
@@ -46,6 +55,28 @@ public class Host:Form{
      var s=raw.Trim();if(s.Length==0||s[0]=='#')continue;
      var a=s.Split(' ');
      if(s.StartsWith(":wait ")){await Task.Delay(int.Parse(a[1]));continue;}
+     // Change the actual WebView bounds so rotation also exercises the
+     // canvas renderer, resize handlers and pointer release path.
+     if(s.StartsWith(":viewport ")){
+       int w=int.Parse(a[1]),h=int.Parse(a[2]);
+       if(w<200||h<200||w>4096||h>4096)throw new ArgumentOutOfRangeException("viewport");
+       ClientSize=new Size(w,h);cc.Bounds=ClientRectangle;
+       var limitSize=System.Diagnostics.Stopwatch.StartNew();
+       while(await e.ExecuteScriptAsync("innerWidth=== "+w+" && innerHeight=== "+h)!="true"){
+         if(limitSize.ElapsedMilliseconds>5000)throw new Exception("Viewport resize timed out");
+         await Task.Delay(30);
+       }
+       await Task.Delay(90);
+       continue;
+     }
+     if(s.StartsWith(":until ")){
+       var check=System.Diagnostics.Stopwatch.StartNew();
+       while(await e.ExecuteScriptAsync("Boolean("+s.Substring(7)+")")!="true"){
+         if(check.ElapsedMilliseconds>18000){var err=await e.ExecuteScriptAsync("[window.faults,document.getElementById('onStatus')?.innerText,document.getElementById('sheet')?.className]");throw new Exception("Timed out "+s+" "+err);}
+         await Task.Delay(120);
+       }
+       continue;
+     }
      if(s.StartsWith(":movie ")){
        string prefix=a[1];
        int segment=int.Parse(a[2]),start=int.Parse(a[3]),count=int.Parse(a[4]),step=a.Length>5?int.Parse(a[5]):1,pause=a.Length>6?int.Parse(a[6]):7;
@@ -70,7 +101,12 @@ public class Host:Form{
      var result=await e.ExecuteScriptAsync("(()=>{try{return ("+s+")}catch(err){return 'ERROR '+err.stack}})()");
      if(result!="null")Log(result);
     }
-    var verify=await e.ExecuteScriptAsync("[window.faults,performance.getEntriesByType('resource').length]");Log("Check "+verify);status=verify=="[[],0]"?0:2;
+    var verify=await e.ExecuteScriptAsync("[window.faults,performance.getEntriesByType('resource').length]");Log("Check "+verify);
+#if ONLINE_QA
+    status=verify.StartsWith("[[],")?0:2;
+#else
+    status=verify=="[[],0]"?0:2;
+#endif
    }catch(Exception error){Log("ERROR "+error);}
    finally{if(cc!=null)cc.Close();limit.Stop();Close();}
   };

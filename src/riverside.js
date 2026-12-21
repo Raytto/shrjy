@@ -259,6 +259,7 @@ function eBlock(){
        }
     }
     if(shop){
+     SoftwareWest.eFins(b,i);
      const f=streetSide(b,front);
      canopy(f,0,0,3.808,min(f.len*.862,14.52),3.64,light,u0,true);
      if(i===8){

@@ -1,0 +1,31 @@
+#streetPlay[hidden]{display:none!important}
+#streetPlay{
+ position:absolute;bottom:calc(var(--s,12px) + 103px);left:50%;transform:translateX(-50%);
+ display:grid;gap:5px;justify-items:center;width:max-content;max-width:min(74vw,490px);
+ pointer-events:none;z-index:7;font-size:14px;line-height:1.25;text-align:center;color:#fff
+}
+#streetPlay p{
+ margin:0;padding:5px 12px;background:#102431e6;border-radius:12px;
+ font-weight:600;text-wrap:balance;box-shadow:0 2px 5px #07182126
+}
+#streetPlay p:empty,#streetPlay button[hidden],body.playE :is(#mobTalk,#promptBar,#streetAction),body.playF #mobBoard{display:none!important}
+body.playE #battle #promptBar.actionHint{display:none!important}
+body.playF:not(.playE) #battle #promptBar.actionHint{bottom:calc(var(--s,12px) + 191px)!important}
+#streetPlay>div{display:flex;justify-content:center;gap:7px;max-width:100%}
+#streetPlay button{
+ display:inline-flex;align-items:center;justify-content:center;gap:6px;
+ border:1px solid #fff7c588;background:#f8d072;color:#242619;
+ padding:5px 12px;border-radius:11px;font-weight:800;font-size:inherit;min-height:38px;
+ pointer-events:auto;cursor:pointer;touch-action:none;box-shadow:0 2px 5px #07182148
+}
+#streetPlay [data-action=f]{background:#133043ed;color:#fff;border-color:#a6d9ea99}
+#streetPlay button.held{background:#e5ffca;color:#17302d;border-color:white;transform:translateY(2px)}
+#streetPlay b{border:1px solid currentColor;border-radius:4px;padding:1px 4px}
+.handheld #streetPlay button{min-height:44px}
+.handheld:not(.padMode) #streetPlay b{display:none}
+@media(max-height:580px),(max-width:960px){
+ #streetPlay{bottom:calc(var(--s,8px) + 67px);max-width:min(54vw,394px);font-size:12px;gap:3px}
+ #streetPlay p{padding:4px 9px}
+ #streetPlay button{padding:4px 10px}
+ body.playF:not(.playE) #battle #promptBar.actionHint{bottom:calc(var(--s,8px) + 154px)!important}
+}

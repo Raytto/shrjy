@@ -1,3 +1,5 @@
+/* @include gameplay/jinjiang-boats.js */
+/* @include gameplay/parkboats.js */
 // Jiangtan Park, GP88. Paddling lagoon, riverside island, 6200 m² of sand on the south edge.
 Object.assign(civicSigns,{
  514:['成都江滩公园','J I A N G T A N    P A R K','#206557','#f5f9e7'],
@@ -75,14 +77,15 @@ const RiverSport=(()=>{
       const o=take(u,v,1.337,.154,2.674,.154,0xffb825);poles.push(o);
       form(o,u,.747,v,.283,1.493,.28,sign>0?0xf67530:0x36a0ba,4,A,0,0,1,1,1,pillars)
    }
-   const o=anchor(null,'trim',X,1.903,Z,abs(cos(A))*9.44,1.134,abs(sin(A))*9.44,0x3e4b4a,0,false);
+   const o=anchor(null,'trim',X,1.903,Z,abs(cos(A))*9.44,1.134,abs(sin(A))*9.44,0x3e4b4a,0,true);
+   o.oriented=o.multi=o.noDeck=true;
    for(let i=0;i<=6;i++)form(o,X,1.363+i*.18,Z,9.477,i===0||i===6?.088:.021,.04,i===0||i===6?0xfffbe1:0x354044,4,A);
    for(let i=-20;i<=20;i++){
       const [u,v]=U(x+i*.225,z);form(o,u,1.903,v,.018,1.079,.023,0x303e41,4,A)
    }
    for(let p of poles){p.footRails=[o]}
    const [s,t]=U(x,z+7.536);
-   sand.push({x:s,z:t,mid:{x:X,z:Z},idx:sand.length,o,poles,b:null,times:0,miss:0,success:0,chain:0})
+   sand.push({x:s,z:t,mid:{x:X,z:Z},idx:sand.length,o,poles})
  }
  function parasol(x,z,rot,k){
    const c=[0xd1694a,0x3db9b3,0xf7ca53,0xf19764][k%4],o=take(x,z,1.213,.112,2.426,.112,0xb29b79,rot,49,pillars);
@@ -112,8 +115,9 @@ const RiverSport=(()=>{
     return h
  }
 
+ /* @include city/expo/riverside-crescent.js */
 function build(row,array){
-    sand.length=0;
+    reset();sand.length=0;
     for(let k=0;k<2;k++)house(633.577+k*2.498,372.72+k*2.981,k);
     kioskSign(88,633.29,374.56,5.026,-1.97,517);
     kioskSign(88,584.32,391.513,7.033,-1.143,514);
@@ -150,27 +154,14 @@ function build(row,array){
        const [X,Z]=P(x,z);
        if(freePlot(X,Z,2.702,2.31,a,1,1.648))parkBench(X,Z,a,'江滩 · 观水台')
     }
-    for(let [u,v,sign] of [[596,318,1],[599,330,-1],[599,340,1],[606,321,-1],[614.83,318.4,1]]){
-        const x=P(u,v),w=31.836,d=20.522,a=sign<0?.177:-.31;
-        if(!freePlot(...x,w,d,a,1.58,3.344))continue;
-        const b=cornerOffice(R,u,v,w,d,141.44,45,'龙湖 · 世纪峰景',{skin:412,glass:0xf2ece6,frame:0xc7b9a0,arcs:2,rad:4.08,poster:0,side:1,rot:a,pitch:3.47,lip:.272,clad:2.141,edge:true});
-        for(let l=0;l<9;l++){
-           let x=streetSide(b,0);
-           for(let j=0;j<5;j++){
-             const y=b.H/45*(l*5+j)+.063;
-             const t=x.put(l,'trim',1.721,y,.851,14.82,.226,1.75,0xc1b89e,48);
-             x.trim(t,1.72,y+.595,1.713,14.67,.99,.176,0x7194a2,6,3,.262)
-           }
-        }
-    }
-    row(88,'龙湖 · 世纪峰景','ivory',45,32.994,20.68,-.119,[[597.21,302.88],[609.24,308.96],[596.72,310],[616.77,327.97,42,.157],[606.99,335.72,45,-.274]],2);
+    riversideHomes();
     row(88,'世纪 · 河畔驿站','white',2,33.12,15.184,.077,[[600.38,385.03,2,1.222],[592.28,393.721,1,-.45],[631.438,400.61,1,.336],[632.351,406.861,1,.727]]);
-    row(88,'成达佳园','ash',29,41.115,17.79,.335,[[570.72,406.16,29,.648],[578.83,405.64,26,.811],[574.73,415.477,23,.742],[580.63,420.32,24,.402],[578.591,432.773,26,.283],[572.732,425.64,25,.013],[558.817,421.713,27,.314],[563.413,432.284,25,-.096]]);
     row(88,'新会展 · 桐梓林','sky',24,39.7,17.884,.228,[[557.84,438.321],[568.3,439.17],[585.29,431.81,23,-.151],[589.056,422.34,4,.269,44.44,26.938,'gold'],[594.488,428.31],[604.17,429],[603.122,421.499,7,-.043,33.177,18.026,'fog'],[617.57,422,4,.463,49.41,24.312,'warm'],[610.274,427.26,5,.613,35.199,20.113,'ink']]);
     row(88,'江心 · 草坪展厅','white',2,25.24,15.15,.23,[[660.774,326.441,2,-.377],[666.92,327.3,1,-.561],[665.433,342.29,2,-1.265]]);
     row(88,'府河人家','ash',13,41.6,17.83,.137,[[686.66,316.56,9,.772],[693.128,311.368],[685.28,327.71,17,-.155],[693.63,332.421,14,-.766],[685.066,339.77],[692.973,344.74],[687.817,352.8],[686.112,363.924,13,.571],[693.81,369.79],[688.22,380.62,5,.061,56.718,23.007,'ink']]);
-    for(let j of [[660.26,329,669.83,371.82,121,28,1.36],[570,281,630,344,398,553,1.286],[636,319,652,379,212,81,1.389],[568,349,597,415,393,72,1.142],[600,339,633,387,240,715,1.344],[554,404,602,437,276,122,1.286],[624,364,650,380,171,212,1.268],[622,395,648,429,133,269,1.38],[680,283,697,391,121,512,1.126]])grove(88,...j,(x,z)=>x>597&&x<626&&z>392&&z<414||x>630&&x<637&&z>369&&z<380||x>633&&x<646&&z>379&&z<395);
-    for(let a of [[591.981,369,595.41,344],[606.62,305.13,593.18,317.68],[639.48,399.237,632.558,411.997],[637.913,368.18,629.84,358.34],[583.16,379.82,593.88,384.19],[608.168,343.38,596,351.35],[571,416,581.147,407.349]])hedgerow(88,...a,1.263,536,7.83);
+    const avoid=shelteredPlots(88,/^龙湖 · 世纪峰景|^成达佳园/);
+    for(let j of [[660.26,329,669.83,371.82,121,28,1.36],[570,281,630,344,398,553,1.286],[636,319,652,379,212,81,1.389],[568,349,597,415,393,72,1.142],[600,339,633,387,240,715,1.344],[554,404,602,437,276,122,1.286],[624,364,650,380,171,212,1.268],[622,395,648,429,133,269,1.38],[680,283,697,391,121,512,1.126]])grove(88,...j,(x,z)=>avoid(x,z)||x>597&&x<626&&z>392&&z<414||x>630&&x<637&&z>369&&z<380||x>633&&x<646&&z>379&&z<395);
+    for(let a of [[591.981,369,595.41,344],[606.62,305.13,593.18,317.68],[639.48,399.237,632.558,411.997],[637.913,368.18,629.84,358.34],[583.16,379.82,593.88,384.19],[608.168,343.38,596,351.35],[571,416,581.147,407.349]])hedgerow(88,...a,1.263,536,7.83,0,avoid);
  }
 
  const sandColors=[0xffc934,0xf8fcff,0x1789ca];
@@ -181,68 +172,7 @@ function build(row,array){
        drops.add(trs(m1,x+sin(a)*r,y,z+cos(a)*r,5.47*r/n,.041,.068,a),color,7)
     }
  };
- function target(c){
-    const n=c.times%5,u=[0,1.889,-2.45,2.59,-1.644][n],v=-[4.944,3.551,5.94,6.285,3.447][n];
-    return {x:c.mid.x+u*cos(A)+v*sin(A),z:c.mid.z-u*sin(A)+v*cos(A),r:[2.19,1.843,1.577,1.443,1.33][n]}
- }
- function near(){
-    if(!guard||vehicle||shootout||race||playing(guard)||player.fly||player.swim||player.stool||player.y>1.02||player.y<-.442||director)return null;
-    for(let c of sand)if(abs(player.x-c.x)<2.96&&abs(player.z-c.z)<2.96&&netOn(c)&&blip(c,player)<2.74)return c;
-    return null
- }
- // The dotted arc and the physics step use the same initial velocity and the same gravity.
- function flight(c){
-    const y=1.875,h=6.987,G=14.22;
-    const T=(h+sqrt(h*h+2*G*(y-.128)))/G;
-    const L=clamp(13.29+player.p*18.71,7.056,20.165);
-    const a=player.a,x=player.x+sin(a)*.413,z=player.z-cos(a)*.413;
-    const dx=L*sin(a),dz=-L*cos(a);
-    const v=(x-c.mid.x)*sin(A)+(z-c.mid.z)*cos(A),dv=dx*sin(A)+dz*cos(A);
-    const net=-v/(abs(dv)>.0001?dv:.0001);
-    const u=(x+net*dx-c.mid.x)*cos(A)-(z+net*dz-c.mid.z)*sin(A);
-    const time=net*T,y2=y+h*time-.5*G*time*time;
-    const blocked=net>0&&net<1&&abs(u)<4.815&&y2<2.549;
-    return {x,z,y,T,h,G,dx,dz,blocked,net,t:0}
- }
- function serve(){
-    const c=near();if(!c)return false;
-    if(c.b||c.miss>0)return true;
-    c.b=flight(c);
-    player.wave=.419;kick=.098;handFire=fireKey=false;sfx('bonk',.67);return true
- }
- function hint(){
-   const c=near();if(!c)return '';
-   if(c.b)return '沙排发球  '+(c.times%5+1)+' / 5';
-   return (touchUI?'点发球':'按 E 发球')+'　转向瞄准，抬头增加距离'
- }
- const proj=(b,s)=>[b.x+b.dx*s,b.y+b.h*b.T*s-.5*b.G*b.T*b.T*s*s,b.z+b.dz*s];
- function result(c,b){
-    const dest=target(c),r=hypot(b.x+b.dx-dest.x,b.z+b.dz-dest.z),hit=r<dest.r+.1&&!b.blocked;
-    c.times++;
-    if(hit){
-       c.chain++;c.success++;
-       guard.serves=(guard.serves||0)+1;
-       award(r<.55?240:165,'江滩 · 落点');sfx('chime',.7)
-    }else c.chain=0;
-    const tick=(hit?(r<.55?'压中圆心':'漂亮发球'):b.blocked?'触网了，抬高点':'偏了 '+max(.1,r-dest.r).toFixed(1)+' 米');
-    if(c.times%5===0){
-       const gain=c.success>=3&&typeof addSnacks==='function'&&addSnacks(1);
-       guard.bestServe=max(guard.bestServe||0,c.success);
-       toast('沙排五球　命中 '+c.success+' / 5'+(gain?'　零食 +1':''),2.82);c.success=0
-    }else toast(tick+'　'+c.success+' 中 / '+c.times%5+' 球',1.35)
- }
- function tick(dt){
-   for(const c of sand){
-      c.miss=max(0,c.miss-dt);
-      const b=c.b;if(!b)continue;
-      if(!guard||!netOn(c)||playing(guard)||vehicle||blip(player,c)>31||director){c.b=null;continue}
-      b.t+=dt;
-      if(!b.end&&b.t>=b.T*(b.blocked?b.net:1)){
-         b.end=b.t;result(c,b);sfx('bonk',.326)
-      }
-      if(b.end&&b.t-b.end>.624){c.b=null;c.miss=.122}
-   }
- }
+ /* @include gameplay/beach-match.js */
  function paintBall(x,y,z,spin){
    frag.add(trs(m1,x,y,z,.273,.273,.273,spin),sandColors[0],4);
    for(let i=1;i<3;i++){
@@ -250,55 +180,6 @@ function build(row,array){
       frag.add(trs(m1,x+sin(h)*.043,y+cos(h)*.043,z,.228,.228,.284,h,0,spin),sandColors[i],4)
    }
  }
- function draw(){
-   const c0=near();
-   for(let c of sand){
-      if(blip(camera.position,c)>96||!netOn(c))continue;
-      const b=c.b;
-      if(!b){
-         const y=groundAt(c.x,c.z,.28);
-         paintBall(c.x,y+.155,c.z,.4);
-         if(guard&&blip(player,c)<42&&!playing(guard))ringFloorCross(c)
-      }else{
-         const s=b.end?(b.blocked?b.net:1):min(1,b.t/b.T);
-         let [x,y,z]=proj(b,s);
-         if(b.end){
-            const f=b.t-b.end;
-            if(b.blocked){x-=f*b.dx*.139;z-=f*b.dz*.139;y=max(.128,y-f*4)}
-            else{x+=f*b.dx*.239;z+=f*b.dz*.239;y+=abs(sin(f*7.42))*.713*(1-f)}
-         }
-         paintBall(x,y,z,b.t*6.467)
-      }
-      if(c0!==c||b?.end)continue;
-      const t=target(c);
-      ring(t.x,.089,t.z,t.r,0xffcd3a,26,sim*.437);
-      ring(t.x,.089,t.z,.55,0xff7c4f,12);
-      if(!b){
-         const f=flight(c);
-         for(let j=2;j<=13;j++){
-            const [x,y,z]=proj(f,j/13);
-            drops.add(trs(m1,x,y,z,.086,.076,.076,sim),f.blocked?0xfb6731:0x97ffe9,7)
-         }
-         ring(f.x+f.dx,.081,f.z+f.dz,.308,0xa0ffdc,10)
-      }
-   }
- }
- function hud(){
-    if(!guard||vehicle||playing(guard)||director||!sand.length||abs(player.x-sand[0].x)>119)return;
-    const c=near();
-    if(c&&!c.b?.end){
-       const t=target(c),a=projected(t.x,1.085,t.z),heading=atan2(t.x-player.x,player.z-t.z),delta=atan2(sin(heading-player.a),cos(heading-player.a));
-       const advice=abs(delta)>1.023?(delta<0?'← 向左转到球网':'向右转到球网 →'):'发球靶　'+(c.times%5+1)+' / 5';
-       if(a.in)worldText(advice,a.x,a.y-10,'#ffe269',15);
-       else worldText(advice,innerWidth*.5,innerHeight*.339,'#ffdb71',14)
-    }else if(!c){
-       let n=0;for(let p of sand){
-          if(blip(player,p)>32||!netOn(p))continue;
-          const a=projected(p.x,1.119,p.z);
-          if(a.in){worldText('沙排发球',a.x,a.y,'#ffda7d',13);if(++n>=2)break}
-       }
-    }
- }
- return {lakes,build,sand,near,serve,hint,tick,hud,draw,target}
+ /* @include gameplay/beach-view.js */
+ return {lakes,build,sand,near,serve,hint,tick,hud,draw,reset,receive,peer,control,cameraAt,label,active:()=>!!current,match:()=>current?.s}
 })();
-

@@ -1,0 +1,19 @@
+/* Aiming stays unobscured. Only the small action itself receives input. */
+#alCue{position:absolute;left:calc(50% + clamp(28px,5vw,76px));top:50%;transform:translateY(-50%);
+ display:grid;gap:4px;z-index:18;pointer-events:none;justify-items:start;max-width:42vw;
+ color:#e6f8fa;font:700 clamp(12px,1.12vw,16px)/1.22 system-ui,"Microsoft Yahei",sans-serif}
+#alCue[hidden],body:not(.arMode) #alCue,body.arWaiting #alCue,#sheet:not([hidden])~#alCue{display:none}
+#alCue button,#alCue small{margin:0;min-width:0;padding:7px 11px;min-height:32px;
+ background:linear-gradient(115deg,#0a1722f7,#10212ade);color:#eaf5f7;font:inherit;
+ border:1px solid #ffffff26;border-radius:7px;box-shadow:0 2px 8px #050e1744;
+ display:flex;align-items:center;gap:8px;white-space:normal;text-align:left}
+#alCue button{border-left:3px solid var(--al);pointer-events:auto;touch-action:manipulation;cursor:pointer}
+#alCue button:hover,#alCue button:focus-visible{background:#17334a;outline:1px solid var(--al)}
+#alCue b{color:#071827;background:var(--al);font-size:12px;text-align:center;line-height:21px;
+ border-radius:4px;min-width:21px;padding:0 2px;font-weight:900}
+#alCue span{color:var(--al)}
+@media (pointer:coarse),(max-width:520px){
+ #alCue{left:auto;right:2%;max-width:42vw;justify-items:end;top:40%;gap:5px}
+ #alCue button{min-height:38px;padding:7px 9px}
+}
+@media (max-height:430px){#alCue{top:38%}#alCue button{min-height:34px}}

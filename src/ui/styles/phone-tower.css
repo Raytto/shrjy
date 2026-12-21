@@ -1,0 +1,96 @@
+/* Sky Stack owns only the app viewport. Keep phone navigation and banners live. */
+#sheet.phone .onPhone:not(.raceSignup) #onContent:has(#skyStack){
+ display:flex;flex:1 1 auto;min-height:0;padding:0;overflow:hidden
+}
+#skyStack{
+ position:relative;isolation:isolate;container-type:size;flex:1 1 auto;min-height:0;width:100%;
+ overflow:hidden;touch-action:none;user-select:none;color:#f9fbff;background:#182f51;
+ font-variant-numeric:tabular-nums;line-height:1.12;text-align:center
+}
+#skyStack [hidden]{display:none!important}
+#skyStack>canvas{display:block;position:absolute;inset:0;width:100%;height:100%;margin:0;pointer-events:none}
+#skyStack .skyHud,#skyStack .skyTags{position:absolute;left:0;right:0;display:flex;align-items:center;pointer-events:none}
+#skyStack .skyHud{
+ top:0;height:clamp(37px,14cqw,50px);padding:0 clamp(34px,14cqw,50px) 0 0;
+ background:linear-gradient(#122d4b,#1a4164);border-bottom:1px solid #a1e9ff5c
+}
+#skyStack .skyHud>div{flex:1 0 0;display:grid;gap:1px}
+#skyStack .skyHud>div+div{border-left:1px solid #f6fbff36}
+#skyStack .skyHud span{font-size:clamp(10px,3.25cqw,13px);color:#cfedff}
+#skyStack .skyHud b{font-size:clamp(13px,5cqw,20px);font-weight:850}
+#skyStack #sky-score{color:#ffdb76}
+#skyStack .skyTags{top:calc(clamp(37px,14cqw,50px) + 5px);padding:0 3cqw;justify-content:space-between}
+#skyStack .skyTags span,#skyStack #sky-tip{
+ font-size:clamp(10px,3.75cqw,14px);font-weight:700;padding:.3em .65em;border-radius:20px;
+ background:#142d4ed9;color:#fbffff
+}
+#skyStack #sky-streak{color:#ffdc67}
+#sheet #skyStack #sky-pause,#sheet #skyStack #sky-drop{
+ margin:0;padding:0;border:0;border-radius:0;box-shadow:none;
+ position:absolute;display:flex;justify-content:center;align-items:center;
+ background:none;color:#fff;min-height:0;min-width:0;transform:none;
+ opacity:1;cursor:pointer;font-family:inherit;line-height:inherit;-webkit-tap-highlight-color:transparent
+}
+#sheet #skyStack #sky-pause{top:0;right:0;width:clamp(34px,14cqw,50px);height:clamp(37px,14cqw,50px);gap:4px}
+#sheet #skyStack :is(#sky-pause,#sky-drop):disabled{visibility:hidden}
+#skyStack #sky-pause i{height:46%;width:4px;border-radius:2px;background:#fff}
+#sheet #skyStack #sky-drop{inset:0;width:100%;height:100%;flex-direction:column;gap:1.2cqh;justify-content:end;padding-bottom:3cqh}
+#skyStack .skyKey{
+ box-sizing:border-box;display:flex;align-items:center;justify-content:center;gap:.42em;
+ min-width:48cqw;height:clamp(30px,9.5cqh,48px);padding:0 4cqw;
+ border:2px solid #15314a;border-radius:28px;background:linear-gradient(#ffe785,#ffb52e);
+ box-shadow:0 3px #173151,inset 0 2px #fff6ac;
+ font-size:clamp(14px,5.5cqw,20px);font-weight:850;color:#152e4e
+}
+#skyStack .skyKey i{font-size:.77em;font-weight:740;font-style:normal}
+#skyStack .skyKey i:empty{display:none}
+#skyStack:not([data-phase=swing]) .skyKey{background:#cae3ed;box-shadow:none;opacity:.79;transform:translateY(2px)}
+#skyStack button:focus-visible,#skyStack button.padFocus{outline:2px solid #fff!important;outline-offset:-3px}
+#sheet #skyStack #sky-drop:is(:focus-visible,.padFocus){outline:none!important}
+#skyStack #sky-drop:is(:focus-visible,.padFocus) .skyKey{outline:2px solid #fff;outline-offset:1px}
+#skyStack #sky-sheet{
+ position:absolute;inset:0;display:grid;place-items:center;background:#071a337f
+}
+#skyStack .skyCard{
+ display:grid;width:min(91%,327px);gap:clamp(6px,2cqh,14px);padding:clamp(8px,4.5cqw,20px);
+ background:linear-gradient(163deg,#264b71,#0d243f);border:1px solid #d7f3ff78;border-radius:6cqw;
+ box-shadow:0 8px 23px #0919336e,inset 0 1px #ffffff25
+}
+#skyStack #sky-title{font-size:clamp(16px,6.9cqw,27px);font-weight:850;color:#ffdf77}
+#skyStack #sky-subtitle{font-size:clamp(10px,3.8cqw,15px);color:#e3f2ff}
+#skyStack .skyTable{font-size:clamp(11px,4.3cqw,17px)}
+#skyStack .skyTable>div{display:grid;grid-template-columns:1fr 1fr 1fr;padding:clamp(3px,1.2cqh,9px) 0}
+#skyStack .skyTable>div:first-child{color:#b7ddf8;font-size:.87em}
+#skyStack .skyTable>div+div{border-top:1px solid #ffffff21}
+#skyStack .skyTable [data-best]{color:#ffdd7d}
+#skyStack .skyButtons{display:flex;gap:2cqw}
+#sheet #skyStack .skyButtons button{
+ flex:1 1 0;display:block;min-width:0;padding:0;min-height:clamp(34px,12cqh,46px);
+ font-size:clamp(11px,4.1cqw,16px);line-height:1.15;white-space:normal;
+ background:#3a5978;color:#fff;border:1px solid #d2eaf958;border-radius:1.6em
+}
+#sheet #skyStack .skyButtons button.primary{color:#112c43;background:#ffce54}
+#skyStack #sky-live{position:absolute;top:0;left:-1000px;width:1px;height:1px;overflow:hidden}
+@container (max-height:320px){
+ #skyStack #sky-tip{font-size:clamp(9px,3.8cqw,11px);padding:.2em .55em}
+ #skyStack .skyKey{height:27px;min-width:43cqw;font-size:13px}
+}
+@container (max-height:265px){
+ #skyStack .skyHud,#sheet #skyStack #sky-pause{height:31px}
+ #skyStack .skyHud>div{gap:0}
+ #skyStack .skyHud span{font-size:9px}
+ #skyStack .skyHud b{font-size:12px}
+ #skyStack .skyTags{top:34px}
+ #skyStack .skyTags span{font-size:9px}
+ #skyStack .skyCard{padding:6px;gap:4px}
+ #skyStack .skyTable>div{padding:2px 0}
+ #skyStack #sky-subtitle{font-size:10px}
+ #skyStack .skyTable{font-size:11px}
+ #skyStack #sky-title{font-size:16px}
+ #skyStack .skyKey{height:23px;font-size:12px}
+}
+@container (max-height:183px){
+ #skyStack .skyCard{gap:2px;padding:3px}
+ #skyStack .skyTable>div{padding:1px 0}
+ #sheet #skyStack .skyButtons button{min-height:30px}
+}

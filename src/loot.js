@@ -25,8 +25,8 @@ const perks={
  spirit:['击败恢复 +1','每击败一只怪物恢复生命',g=>g.drain+=1],
  coil:['攻速 +10%','震荡冷却缩短 10%',g=>{g.rate+=.1;g.coolFactor*=.9}]
 };
-function gearStats(k,level,grade=0){
- const g=guard||{power:1,mag:1,rate:1,holster:1},a=arsenal[k];
+function gearStats(k,level,grade=0,g=guard||{power:1,mag:1,rate:1,holster:1}){
+ const a=arsenal[k];
  const rank=clamp(grade||g.unlocked?.[k]||a.lo,a.lo,a.hi),q=(rank-a.lo)/max(1,a.hi-a.lo);
  const crowns=clamp(floor((rank-1)*.59),0,5),tier=round((rank-1)*.69);
  const pellets=k==='fan'?(rank>=8?9:rank>=5?7:5):1;
@@ -44,7 +44,7 @@ function gearStats(k,level,grade=0){
    orbit:[1.05-.393*q,4+rank*.338,1.27,1.136]
  }[k];
  let base=dpsCurve[rank]*weight*step*(g.rushMode?1.6:1);
- return {...a,k,rank,tier,name:rankName(a,rank),hit:max(1,round(base*g.power/pellets)),interval:step/g.rate,cap:round(rounds*g.mag),reload:max(.49,reload*g.holster),pellets,crowns}
+ return {...a,k,rank,tier,name:(k==='storm'&&g.streetAK?'AK · ':'')+rankName(a,rank),hit:max(1,round(base*g.power/pellets)),interval:step/g.rate,cap:round(rounds*g.mag),reload:max(.49,reload*g.holster),pellets,crowns}
 }
 function novaRank(g){return g.rushMode?10:g.novaLevel||4}
 function novaPower(g){return g.rushMode?1410:g.crowns?round(dpsCurve[novaRank(g)]*.845*g.power):65}
@@ -52,7 +52,9 @@ function equip(k){
  const g=guard;g.path=k;g.slot=0;g.beamTime=g.stacked=0;g.beam=null;g.gear=gearStats(k,g.level);g.clip=g.gear.cap;g.reload=0;g.flash=0;cool=0;tool=0;lifting=.86;
 }
 function refill(){
+ if(Online.arena)return;
  const g=guard;if(!g||g.rushMode||g.reload>0||g.clip>=g.gear.cap||tool!==0)return;
+ if(Online.active&&FieldNet.load(g)<=g.clip)return;
  g.reload=g.gear.reload;tone(187,258,.11,.09,'triangle')
 }
 function needXP(l){return 21+l*7+floor(l*l*.29)+max(l-3,0)*4}
@@ -123,7 +125,7 @@ function rideDrop(g,family,prize=0){
 }
 function grantRideDrop(g,id){
  const rank=min(5,rideRank(g,id)+1);
- creditRide(g,id);
+ creditRide(g,id,true);
  (g.rideRanks??=Array(18).fill(0))[id]=rank;
  for(const a of [cars,parkedRigs])for(const c of a){
     if(!c.dead&&c.ticket===id&&c.invOrigin==='place')applyRideRank(c,id)
@@ -133,7 +135,7 @@ function grantRideDrop(g,id){
 }
 function takeGear(g,path,rank){
  const a=arsenal[path],owned=g.unlocked[path]||0;
- // A newly discovered path does not change the selected slot or interrupt driving.
+ // Passive rewards stay in the pack. Walking up to a street drop can equip it.
  const next=max(owned,min(a.hi,max(rank,owned+1)));
  g.unlocked[path]=next;
  if(g.path===path&&next!==owned){
@@ -163,6 +165,7 @@ function claimCrown(g,p){
  g.novaLevel=max(g.novaLevel||0,grade-1);
  grow(g,true);
  const msg=takeGear(g,path,grade);
+ if(!Online.active)Pack.gained(g,'path-'+path);
  g.earned.push([g.crowns,rankName(arsenal[path],g.unlocked[path]),g.unlocked[path]]);
  g.wonCycle=g.done===5;g.safe=max(g.safe,2.4);
  g.alarm=g.wonCycle?'五轮守卫完成':'第 '+g.done+' 轮守卫完成';
@@ -210,22 +213,46 @@ function dropsFor(n){
  else if(r<(low?.386:.202)||g.kills===6)dropAt(n,'burst');
  else if(r<(low?.428:.239)||g.kills===11)dropAt(n,'plan',floor(needXP(g.level)*.4));
  if(r>.934||g.kills===2)dropAt(n,'firstAid',1);
+ if(g.kills===1||g.kills>0&&g.kills%7===0)dropAt(n,'outfit',g.kills===1?'canvas':['trail','sunset','mint','ember'][g.kills/7%4]);
  if(g.nextRide<4&&g.kills>=g.shipAt[g.nextRide])dropAt(n,'support',g.nextRide++);
 }
 function collect(p){
- if(p.taken)return;p.taken=true;
+ if(p.taken)return;
  const g=guard,k=p.k,t=vehicle||player;
+ if(k==='crown'&&g.phase==='loot'&&p.val===g.done&&!p.path)p.path=routeDrop(g,'web',bountyGrade[g.done],true).path;
+ const incoming=k==='crown'&&p.path?'path-'+p.path:k==='gear'?'path-'+p.val:k==='outfit'?'wear-'+p.val:k==='firstAid'?'slot-6':
+   k==='support'?'car-'+(p.val+14):k==='planV'?'car-'+p.val:null;
+ if(incoming&&!Online.active&&!Pack.canGain(g,incoming)){
+   p.blocked=true;p.moving=false;p.retry=p.age+.7;return false
+ }
+ p.taken=true;
  if(k==='xp'){
    g.xp+=p.val;g.gained+=p.val;g.xpFlash=.29;
    tone(500+(g.kills%6)*69,1088,.118,.05);
    floatLabel(p,'+'+p.val+' XP','#8bffcf',.82)
  }else{
    let msg='';
+   const priorKits=g.firstAid;
+   let intoBag='';
    if(k==='crown')msg=claimCrown(g,p);
-   if(k==='gear')msg=takeGear(g,p.val,p.rank);
-   if(k==='firstAid')msg=collectBlueprint(p);
+   if(k==='gear'){
+     msg=takeGear(g,p.val,p.rank);
+     intoBag='path-'+p.val;
+   }
+   if(k==='firstAid'){
+     msg=collectBlueprint(p);
+     if(g.firstAid>priorKits)intoBag='slot-6'
+   }
+   if(k==='outfit'){
+     const key=p.val,kit=g.kit;
+     const auto=OutfitData.catalog[key].slot==='bag'&&!kit.wear.bag;
+     if(auto)kit.wear.bag=key;
+     else{kit.items[key]=(kit.items[key]||0)+1;intoBag='wear-'+key}
+     kit.rev++;g.packOrder++;msg=(auto?'自动穿戴 ':'拾取 ')+Pack.itemName(key)
+   }
    if(k==='planV'){
       msg=grantRideDrop(g,p.val);
+      intoBag='car-'+p.val;
       if(p.bossKey){
          g.vehicleWins++;if(p.val>=15)g.rides[p.val-14]=true;
          if(p.hint&&g.lastSupport===p.hint){
@@ -246,9 +273,12 @@ function collect(p){
     msg='扩容箱 · 装载 +8%  /  '+p.val+' XP'
    }
    if(k==='support'){
-    g.rides[p.val]=true;g.ready[p.val]=0;grantRideDrop(g,p.val+14);
+    g.rides[p.val]=true;g.ready[p.val]=0;grantRideDrop(g,p.val+14);intoBag='car-'+(p.val+14);
     msg='解锁 '+rigs[p.val].name+(touchUI?' · 点支援调度':' · G 调度');g.lastSupport=msg;g.tipLeft=6.3;
     [391,587,784].forEach((v,i)=>tone(v,v,.27,.11,'triangle',i*.086))
+   }
+   if(!Online.active&&intoBag&&Pack.gained(g,intoBag)){
+     msg=k==='firstAid'?'随身急救包 +1　·　'+Pack.shortcut(g,intoBag,'使用'):msg+' · 已切换'
    }
    if(k!=='support'&&k!=='crown')sfx(k==='gear'?'chime':'place');
    const prize=k==='gear'||k==='planV'||k==='crown';
@@ -257,7 +287,7 @@ function collect(p){
       g.pickPriority=priority;g.pickup=msg;g.pickFor=k==='crown'?3.74:2.42
    }
    g.bloom=.23;
-   floatLabel(p,prize?msg:items[k][0],hexColor(items[k][1]),prize?1.38:.96);
+   floatLabel(p,prize?msg:items[k][0],k==='xp'?hexColor(items[k][1]):ItemGrade.hud(ItemGrade.cargo(p)),prize?1.38:.96);
    if(prize)syncUI()
  }
  g.found[k]=(g.found[k]||0)+1;
@@ -268,25 +298,39 @@ function tickCargo(t){
    let p=cargo[j];if(p.taken){cargo.splice(j,1);continue}p.age+=t;
    const dst=hypot(c.x-p.x,c.z-p.z,c.y+.62-p.y);if(p.local&&dst>36)continue;
     const urgent=p.k==='xp'||p.k==='support'||p.prize;
+   if(p.leaveFirst){if(dst<3.44)continue;p.leaveFirst=false}
+   if(p.blocked&&p.age<p.retry)continue;
    if(!p.moving){
     const level=terrainDeck(p.x,p.z);
     p.y=damp(p.y,level+.63+sin(sim*3+p.id)*.107,5,t);
-    p.moving=p.age>(p.prize?.49:.26)&&(p.local?dst<2.44&&abs(p.y-c.y)<3.2:(dst<g.magnet+(p.k==='support'?10:0)||urgent&&p.age>4.05||g.rest>0));
+    const reach=p.k==='firstAid'||p.k==='med'?3.45:2.44;
+    p.moving=p.age>(p.prize?.49:.26)&&(p.local?dst<reach&&abs(p.y-.62-c.y)<2.6:(dst<g.magnet+(p.k==='support'?10:0)||urgent&&p.age>4.05||g.rest>0));
+    if(p.moving)p.nearby=dst<3.45
    }
    if(p.k==='crown')p.moving=p.age>.85&&(dst<8.8||p.age>3.3);
    if(p.moving){
     let delta=max(.01,hypot(c.x-p.x,c.y+1-p.y,c.z-p.z));
     const a=min(1,t*(21+delta*3.83)/delta);
     p.x+=a*(c.x-p.x);p.z+=a*(c.z-p.z);p.y+=a*(c.y+1-p.y);
-    if(delta<1.07){collect(p);cargo.splice(j,1);continue}
+    if(delta<1.07){collect(p);if(p.taken)cargo.splice(j,1);continue}
    }
-   if(!urgent&&p.age>24&&!['crown','firstAid','planV'].includes(p.k))cargo.splice(j,1);
+   if(!p.local&&!p.blocked&&!urgent&&p.age>24&&!['crown','firstAid','planV'].includes(p.k))cargo.splice(j,1);
  }
 }
 function drawCargo(){
  for(const p of cargo){
-  const {x,y,z,k}=p,c=items[k][1],a=sim*1.7+p.id;
+  const {x,y,z,k}=p,c=k==='xp'?items[k][1]:ItemGrade.glow(ItemGrade.cargo(p)),a=sim*1.7+p.id;
   if(p.local&&(x-camera.position.x)**2+(z-camera.position.z)**2>81*81)continue;
+  if(k==='outfit'){
+   ArenaLoot.reward(x,p.moving?y-.193:terrainDeck(x,z),z,ItemGrade.streetWear(p.val),ItemGrade.cargo(p),p.id,p.moving);
+   continue
+  }
+  if(typeof ArenaLoot!=='undefined'&&(k==='gear'||k==='med'||k==='firstAid')){
+   const level=p.moving?y-.193:terrainDeck(x,z);
+   ArenaLoot.reward(x,Number.isFinite(level)?level:y-.62,z,k==='gear'?ItemGrade.streetWeapon(p.val):'med',
+     ItemGrade.cargo(p),p.id,p.moving);
+   continue
+  }
   if(k==='xp'){
    ridges.add(trs(m1,x,y,z,.38,.665,.38,a,.11),c,7);
    ridges.add(trs(m1,x,y+.036,z,.22,.43,.41,-a,.09),0xdffff9,7);
@@ -301,12 +345,12 @@ function drawCargo(){
     if(k==='crown'){
       model(f,0,.34,0,1.16,.16,1.16,0xf9aa22,7);model(f,0,-.22,0,1.18,.55,1.17,0x86472a);
       for(let i=0;i<5;i++)model(f,(i-2)*.218,.71+.11*(i%2),0,.216,.33+.19*(i%2),.2,0xffde70,7,.2,0,.2,ridges)
-      model(f,0,.02,0,.124,3.61,.132,0xffd347,7)
+      model(f,0,.02,0,.124,3.61,.132,c,7)
     }
     model(f,0,0,0,.73,.66,.73,0x182b45);model(f,0,.12,0,.767,.126,.767,c,7);
     model(f,0,.36,0,.164,.07,.761,c,7);model(f,0,.36,0,.76,.07,.164,c,7);
     if(k==='gear'){
-       const col=arsenal[p.val].color;
+       const col=c;
        model(f,0,.862,0,.442,.579,.443,col,7,a,.527,.627);
        for(let j=0;j<min(5,ceil(p.rank*.5));j++)model(f,(j-2)*.151,-.129,.374,.096,.176,.046,col,7)
     }else if(k==='planV'){
@@ -321,7 +365,7 @@ function drawCargo(){
     let q=(sim*1.28+i/3)%1;drops.add(trs(m1,x+.41*sin(i*2.1),y+1.81*q,z+.43*cos(i*2.1),.055,.122,.055),c,7)
    }
   }
-  billboard(x,y,z,k==='xp'?1.32:2.35,c,.52,3)
+  if(k!=='xp'&&!p.moving&&typeof ArenaLoot!=='undefined')ArenaLoot.crateGlow(p,ItemGrade.cargo(p));
+  else billboard(x,y,z,k==='xp'?1.32:2.35,c,.52,3)
  }
 }
-

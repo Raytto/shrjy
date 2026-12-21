@@ -19,6 +19,7 @@ const Jiaozi=(()=>{
        bar(o,E(i,rad,H-.435),E(i+1,rad,H-.435),.42,.75,0xb83527);
        bar(o,E(i,rad+.235*k,H-.536),E(i+1,rad+.235*k,H-.536),.09,.127,0xffb240,7);
        if(k>0&&abs((i+.5)%20-10)<1.49)continue;
+       const first=o.draw.length;
        for(let j=0;j<2;j++){
           const u=i+j*.5,v=u+.5;
           for(const sign of [-1,1]){
@@ -29,7 +30,8 @@ const Jiaozi=(()=>{
           }
        }
        bar(o,E(i,rad,H+.99),E(i+1,rad,H+.99),.155,.123,0xd6a878);
-       bar(o,E(i,rad,H+.39),E(i+1,rad,H+.39),.11,.12,0xcf522c)
+       bar(o,E(i,rad,H+.39),E(i+1,rad,H+.39),.11,.12,0xcf522c);
+       Streetscape.take(o,first,'walkRail')
      }
    }
    for(let i=0;i<8;i++){
@@ -48,8 +50,10 @@ const Jiaozi=(()=>{
       for(const t of viaRoutes.at(-1).steps){
          for(const s of [-1,1]){
             const o=s<0?t.panels[0]:t.panels.at(-1),rot=-atan2(t.si,t.co),a=t.x-s*t.si*(W*.5-.1),b=t.z+s*t.co*(W*.5-.1);
+            const first=o.draw.length;
             form(o,a,t.y+.427,b,t.half*2+.02,1.15,.22,0xb65034,4,rot,0,atan2(t.grade,1));
-            form(o,a,t.y+1.037,b,t.half*2+.05,.075,.247,0xf5ab60,7,rot,0,atan2(t.grade,1))
+            form(o,a,t.y+1.037,b,t.half*2+.05,.075,.247,0xf5ab60,7,rot,0,atan2(t.grade,1));
+            Streetscape.take(o,first,'walkRail')
          }
          if(!ramp)for(let i=-3;i<=3;i++){
            const x=t.half*i/3.49;

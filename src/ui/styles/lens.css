@@ -1,0 +1,24 @@
+#sheet.phone .onPhone.ios-dark{background:#09090b}
+#sheet.phone .ios-dark footer{display:none}
+#sheet.phone .ios-dark #onContent{padding:0;overflow:hidden}
+.ios-camera{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2cqw;height:100%;text-align:center;background:#09090b}
+.ios-view{position:relative;aspect-ratio:3/4;max-width:100%;max-height:calc(100% - 35cqw);height:133.33cqw;overflow:hidden;background:#222}
+.ios-view canvas{display:block;position:static;width:100%;height:100%;object-fit:cover}
+.ios-composition{position:absolute;inset:0;pointer-events:none;background:linear-gradient(to right,transparent 33.1%,#fff5 33.33%,transparent 33.55%,transparent 66.45%,#fff5 66.67%,transparent 66.9%),linear-gradient(to bottom,transparent 33.1%,#fff5 33.33%,transparent 33.55%,transparent 66.45%,#fff5 66.67%,transparent 66.9%)}
+.ios-view b{position:absolute;left:50%;bottom:3%;transform:translateX(-50%);font-size:12px;font-weight:600;background:#1010119c;color:#ffe049;padding:3px 9px;border-radius:14px}
+.ios-camera-controls{display:flex;width:100%;align-items:center;justify-content:space-around;flex:none;height:23cqw}
+#sheet .ios-camera-controls button{min-width:0;min-height:0;padding:0;width:14cqw;height:14cqw}
+#sheet #iosRoll{border-radius:23%;overflow:hidden;border:0}
+#sheet #iosShoot{width:21cqw;height:21cqw;background:white;border:1.1cqw solid white;box-shadow:inset 0 0 0 .8cqw black;border-radius:50%}
+#sheet #iosZoom{border-radius:50%;font-size:4.9cqw;color:#ffcf54;background:#22262a}
+.ios-camera small{font-size:clamp(10px,3.5cqw,13px);color:#c4c4cb}
+.ios-albumhead{display:flex;justify-content:space-between;align-items:center;font-size:6.2cqw}
+.ios-albumhead small,.ios-detail small{font-size:4cqw;color:#c1d4ed}
+.ios-album{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.9cqw;margin:3cqw 0 6cqw}
+#sheet .ios-album button{position:relative;aspect-ratio:3/4;padding:0;overflow:hidden;border:none;border-radius:1cqw}
+.ios-album button small{position:absolute;top:3px;right:3px;background:#000b;color:white;padding:2px}
+.ios-album img,.ios-detail img{width:100%;height:auto;display:block;object-fit:cover}
+.ios-detail{display:grid;gap:3cqw}
+.ios-empty{display:grid;place-items:center;gap:4cqw;padding:15cqw 0;text-align:center;font-size:15px}
+.ios-empty p{margin:0;font-size:4cqw}
+.ios-empty .ds-icon{width:24cqw}

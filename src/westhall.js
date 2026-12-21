@@ -24,7 +24,7 @@ const WestHall=(()=>{
    }
    // Cabinet shells, inset screens, pixel train, joystick, coin returns and buttons.
    for(let i=0;i<2;i++){
-      const f=setup(-146.04,184.98-1.24*i),{part,box,col,stop}=f;
+      const f=setup(-144.91,184.98-1.24*i,-HPI),{part,box,col,stop}=f;
       const body=part('wallInner',1.035,1.07,2.02,.898,ink),o=body,trim=i?0x54e6f1:0xff5776,alt=i?0x46489d:0x8f2840;
       box(o,0,.51,.038,1.03,.974,.82,alt);
       box(o,0,.143,.051,1.069,.167,.85,ink);
@@ -86,7 +86,7 @@ const WestHall=(()=>{
      stop(o,'billiard','D4 · '+(lane?'二号':'一号')+'台球桌',.93,.017,3.11,1.71)
    }
    {
-     const f=setup(-145.92,199.91),{box,part,col,stop}=f;
+     const f=setup(-144.94,199.91,-HPI),{box,part,col,stop}=f;
      const o=part('wallInner',.617,3.496,1.189,.974,0x275c50);
      box(o,0,.612,0,3.491,1.13,.857,0x175443);
      for(let i=-10;i<=10;i++)box(o,i*.156,.641,.451,.111,.882,.039,0x257055);
@@ -109,7 +109,7 @@ const WestHall=(()=>{
      stop(o,'coffee','D4 · 续命咖啡',1.383,.39,2.18,1.25);
    }
    {
-     const f=setup(-145.88,196.486),{box,part,col,stop}=f,o=part('wallInner',1.109,2.124,2.117,.715,0xe9a360);
+     const f=setup(-144.87,196.486,-HPI),{box,part,col,stop}=f,o=part('wallInner',1.109,2.124,2.117,.715,0xe9a360);
      box(o,0,1.095,-.337,2.17,2.07,.079,0x7c3d25,51);
      for(let s of [-1,1])box(o,s*1.07,1.067,0,.093,2.126,.711,0x904e20,51);
      for(let j=0;j<4;j++){

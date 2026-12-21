@@ -1,0 +1,93 @@
+/* Tabletop controls are kept off the felt. Selected tiles physically rise. */
+body.playingTiles :is(#hud,#battle,#grain,#marks,#atlasQuick,#mapTarget){visibility:hidden!important}
+#sheet.mahjong{display:block;overflow:hidden;padding:0;backdrop-filter:none;background:none}
+#sheet.mahjong[hidden],#sheet.mahjong [hidden]{display:none!important}
+#sheet.mahjong,#sheet.mahjong *{touch-action:none;user-select:none;box-sizing:border-box}
+#teaRoom{position:absolute;inset:0;font-size:clamp(14px,1.14vw,20px);color:#fff9e7;font-weight:700;background:linear-gradient(#01181153,transparent 23%,transparent 76%,#031c1980)}
+#teaRoom button{width:auto;min-width:0;min-height:2.37em;padding:.5em 1.07em;letter-spacing:.04em;border-radius:8px;color:#fff7da;border:1px solid #c2f1df50;background:#224940;font:inherit;white-space:nowrap;cursor:pointer}
+#teaRoom button:hover{filter:brightness(1.21)}
+#teaRoom button.teaHot{color:#192618;border-color:#fff0ae;background:linear-gradient(140deg,#f5bd58,#ffdf8c);box-shadow:0 2px #a55c1a}
+#teaRoom button:disabled{opacity:.5;cursor:default;box-shadow:none}
+#teaTop,#teaBottom,.teaPanel footer,.teaUnit,.teaPanel li,#teaTop>div,.teaSeat{display:flex;gap:.55em;align-items:center}
+#teaTop{position:absolute;inset:clamp(8px,2.5vh,27px) 2.4vw auto;justify-content:space-between;pointer-events:none}
+#teaTop>div:first-child,#teaNotice,#teaBottom,.teaSeat{border:1px solid #dcfada45;border-radius:10px;background:#082821ea;box-shadow:0 4px 19px #0002;padding:.59em .96em}
+#teaTop>div:last-child{pointer-events:auto}
+#teaTop b{color:#f6ce7a;font-size:1.16em;letter-spacing:.12em}
+#teaNotice,#teaBottom,#teaModal,.teaSeat{position:absolute}
+#teaNotice,#teaBottom{left:50%;transform:translateX(-50%);white-space:nowrap}
+#teaNotice{top:3%;font-size:.95em;pointer-events:none}
+#teaBottom{bottom:max(1.8%,8px);padding:.5em .66em}
+#teaHint{padding:0 .58em}
+#teaBottom:empty,#teaNotice:empty,#teaRoom.onIntro :is(#teaSeats,#teaBottom,#teaTop){display:none}
+#teaSeats{pointer-events:none;font-size:.9em}
+.teaSeat{padding:.48em .73em;gap:.48em}
+.teaSeat span{color:#f2d89b}.teaSeat strong{color:#acf4e5}
+.teaSeat.turn{border-color:#ffd177;box-shadow:0 0 0 2px #ffdc8330}
+.teaSeat.won{background:#794935ed}
+.tS0{left:2.4%;bottom:4%}.tS1{right:2.4%;top:49%}.tS2{left:50%;top:11%;transform:translateX(-50%)}.tS3{left:2.4%;top:49%}
+.teaBank{font-variant-numeric:tabular-nums;white-space:nowrap;color:#ffda82}
+.teaBank i{display:inline-grid;place-items:center;color:#664014;background:#f7c955;border-radius:50%;width:1.33em;height:1.33em;font:900 .84em "Microsoft YaHei",sans-serif;border:1px solid #fceb9b;vertical-align:middle}
+.pauseTop .teaBank{font-size:13px;margin-left:auto;margin-right:1em}
+#teaModal{inset:0;display:grid;place-items:center;pointer-events:none;background:linear-gradient(0deg,#03170e5e,#0000000a)}
+.teaPanel{pointer-events:auto;padding:clamp(15px,2.3vw,36px);width:min(480px,94vw);max-height:74dvh;overflow:auto;touch-action:pan-y!important;background:linear-gradient(132deg,#12382ffc,#0b241ffc);box-shadow:0 20px 50px #021a1560;border:1px solid #f8dfa387;border-radius:18px}
+#teaRoom .teaPanel *{touch-action:pan-y}
+.teaPanel h2{color:#ffdb8c;letter-spacing:.18em;font-size:1.54em;margin:0}
+.teaPanel p{color:#dbeae2;font-size:.92em;line-height:1.65;margin:.94em 0;font-weight:500}
+.teaUnit{gap:.42em;margin-top:1.3em}
+#teaRoom .teaUnit button{flex:1;padding:.68em .28em}
+.teaPanel footer{margin-top:1.36em}
+.teaPanel footer button{flex:1}
+.teaPanel ul{list-style:none;margin:.7em 0;padding:0}
+.teaPanel li{font-size:.9em;justify-content:space-between;padding:.66em 0;border-top:1px solid #dcfada2d}
+.teaPanel li span{font-size:.89em;font-weight:500}.teaPanel li strong{min-width:4em;text-align:right}
+.teaPanel .plus{color:#ffdf8e}.teaPanel .minus{color:#8ddac1}
+@media(max-width:900px),(max-height:570px){
+ #teaRoom{font-size:12px}#teaRoom button{min-height:29px;padding:5px 10px}
+ #teaTop>div:first-child,.teaSeat,#teaNotice{padding:5px 7px}
+ #teaNotice{top:15%}.tS2{top:3%}.tS0{bottom:15%}
+ #teaBottom{padding:.33em;bottom:1.1%}
+ #teaSeats{font-size:11px}
+ .teaPanel{max-height:78dvh}
+}
+@media(max-aspect-ratio:6/5){
+ #teaTop{flex-wrap:wrap}.tS1{top:27%}.tS3{top:27%}.tS2{top:19%}
+ #teaBottom{bottom:7%;justify-content:center;flex-wrap:wrap;width:max-content;max-width:97%}
+ #teaHint{width:100%;text-align:center;padding:6px}
+ .tS0{bottom:22%}#teaNotice{top:11%}
+ #teaRoom .teaPanel{max-height:70dvh;margin-top:6vh}
+}
+@media(max-width:520px){
+ #teaTop b{display:none}.teaPanel footer{margin-top:1em}
+ #teaTop>div:first-child{gap:1px;font-size:.92em}
+ #teaTop>div:last-child{gap:3px}#teaTop button{padding:4px 7px}
+ .tS0{bottom:23%}.tS2{top:16%}
+}
+
+#teaTiles{display:none}
+@media(max-width:760px) and (max-aspect-ratio:4/5) and (min-height:480px){
+ #teaBottom:has(#teaTiles){width:min(97%,472px);bottom:max(1%,env(safe-area-inset-bottom));gap:4px 8px}
+ #teaTiles{width:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+ #teaRoom #teaTiles button{padding:0;height:clamp(34px,5.4vh,48px);color:#9c301c;background:#ffffe8;border:none;border-radius:5px;box-shadow:inset 0 -3px #b8d0b8;font:800 clamp(13px,4vw,18px) "Microsoft YaHei",sans-serif}
+ #teaRoom #teaTiles [data-suit="1"]{color:#173c79}
+ #teaRoom #teaTiles [data-suit="2"]{color:#006148}
+ #teaRoom #teaTiles button[aria-pressed="true"]{background:#ffda75;box-shadow:inset 0 -3px #da8035;transform:translateY(-2px)}
+ #teaRoom #teaTiles button:disabled{opacity:.51}
+ #teaBottom:has(#teaTiles) #teaHint{padding:2px 0}
+ #teaRoom:has(#teaTiles) .tS0{bottom:34%}
+}
+/* Keep the opposite player's badge above their face and make the smallest
+   portrait hands tappable without covering the physical tiles. */
+@media(min-aspect-ratio:11/20) and (max-aspect-ratio:4/5){
+ #teaRoom .tS2{top:max(46px,8%)}
+ #teaRoom #teaNotice{top:43%}
+}
+@media(min-aspect-ratio:7/10) and (max-aspect-ratio:4/5){
+ #teaRoom .tS2{top:19%}
+}
+@media(max-width:760px) and (max-aspect-ratio:4/5) and (min-height:480px) and (max-height:559px){
+ #teaRoom:has(#teaTiles) .tS0{bottom:145px}
+ #teaRoom #teaBottom:has(#teaTiles){gap:3px 6px;padding:3px}
+ #teaRoom #teaTiles button{height:32px}
+}
+
+.teaPanel .teaReturn{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#0b302b;z-index:2;color:#ffdf88;padding:5px}

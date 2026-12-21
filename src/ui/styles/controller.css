@@ -1,0 +1,78 @@
+/* Controller mode shares existing screens. A second outline survives bright
+   skyline backgrounds, dark menus, and the white face of a playing card. */
+body.padMode #sheet .padFocus,body.padMode #panel .padFocus{
+ outline:3px solid #85f6ec!important;outline-offset:2px;
+ box-shadow:0 0 0 7px #101e30de,0 0 18px #27ded54a!important;
+ scroll-margin-block:8px
+}
+body.padMode #sheet .padFocus:is([data-card],[data-tile]){
+ outline-color:#ffcb43!important;box-shadow:0 0 0 5px #102031!important
+}
+.padMode #sheet.pause{padding-bottom:47px}
+.padMode .pausePanel{max-height:calc(100dvh - 61px)}
+.padMode .pausePanel kbd:empty,.padMode #belt>button>b,.padMode #sheet kbd:not([data-kb]){display:none}
+.padMode #playNow kbd{background:#153d36;color:#baffd9;width:32px;height:32px;display:grid;place-items:center;line-height:1;font-size:18px;border:1px solid #c2ffdf;border-radius:50%}
+.padMode .controlList section div b{color:#9ceee1}
+.padMode #battle #escapeText{color:#a8ffec}
+.padMode #belt>button.active{border-color:#ffe272}
+.padMode .pkCell.quick b{display:none}
+.padMode #sheet .padFocus:is([data-card],[data-tile]){outline-offset:-2px!important}
+.padMode #padGuide[data-scene=pack]{display:none}
+#padGuide{pointer-events:none;position:fixed;bottom:max(9px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:200;
+ color:#d2fff7;background:#091827ed;border:1px solid #8ee9eb55;box-shadow:0 4px 18px #0004;
+ font:700 clamp(11px,1.04vw,15px)/1.4 system-ui,sans-serif;letter-spacing:.03em;white-space:nowrap;padding:6px 16px;border-radius:8px}
+#padGuide[data-scene=mahjong],#padGuide[data-scene=landlord]{top:6px;bottom:auto;font-size:clamp(11px,1vw,14px)}
+.padMode #sheet.map{padding:6px 0 max(42px,calc(env(safe-area-inset-bottom) + 37px))}
+.padMode #sheet.map .citySheet{height:min(calc(100dvh - 55px - env(safe-area-inset-bottom)),890px)}
+#padGuide[data-scene=map]{bottom:max(6px,env(safe-area-inset-bottom))}
+.pausePanel #padConfig,.pausePanel #padInvert,.pausePanel #padFeedback{width:100%;font-size:13px;min-height:36px;margin-top:9px;padding:6px 12px;color:#b9ede8}
+.pausePanel #padConfig{justify-content:space-between;background:#16364d}
+.pausePanel #padConfig:after{content:'＋';font-weight:700}
+.pausePanel #padConfig[aria-expanded=true]:after{content:'－'}
+#padOptions{background:#0e2031;border-radius:9px;padding:3px 12px 10px}
+#padOptions .sensitivity{margin-top:5px}
+#padOptions .sensitivity input{min-width:58px}
+#padOptions .sensitivity b,#padOptions :is(#padInvert,#padFeedback)[aria-pressed=true]{color:#ffdc75}
+#padOptions p{font-size:12px;line-height:1.5;margin:8px 0 0;color:#b1cedc}
+#padWheel{--diam:min(67vmin,490px);position:fixed;pointer-events:none;z-index:170;inset:0;margin:auto;
+ width:var(--diam);height:var(--diam);border-radius:50%;color:white;
+ background:radial-gradient(circle,#091b2df7 0 41%,#62848dba 41.5%,#0a1c2de3 42% 68%,#7799a885 69%,#0a1c2df3 70%);
+ box-shadow:0 0 0 2px #adfff558,0 13px 50px #0008}
+.padSlot{position:absolute;top:41%;left:41%;height:18%;width:18%;border-radius:24%;display:grid;place-content:center;justify-items:center;
+ transform:rotate(var(--angle)) translateY(calc(var(--diam)*-.38)) rotate(calc(-1*var(--angle)));
+ background:#182d42ed;border:2px solid #587080ad;color:var(--item)}
+.padSlot.spent{opacity:.62}
+.padSlot.chosen{border-color:#82e5cc}
+.padSlot.padPick{background:#ffe18a;color:#092439;box-shadow:0 0 0 3px #fffcd6,0 0 24px #ffeb8377;border-color:#ffc343;opacity:1}
+.padSlot i,.padSlot .glyph{width:calc(var(--diam)*.116);height:calc(var(--diam)*.067);display:block;fill:currentColor}
+.padSlot small{font:800 clamp(9px,1.65vmin,13px) system-ui;color:inherit}
+#padChoice{position:absolute;inset:0;display:grid;place-content:center;gap:6px;text-align:center}
+#padChoice strong{font:900 clamp(14px,2.6vmin,23px) system-ui;color:#ffe082}
+#padChoice small{color:#bee8e6;font:700 clamp(10px,1.66vmin,14px) system-ui}
+@media(min-width:761px),(min-aspect-ratio:4/5),(max-height:479px){
+ .padMode #teaBottom:has(#teaTiles){flex-wrap:wrap;width:min(86vw,860px);justify-content:center;bottom:1.45%;gap:10px}
+ .padMode #teaTiles{width:100%;display:flex;align-items:center;justify-content:center;gap:9px}
+ .padMode #teaRoom #teaTiles button{font-size:clamp(12px,1.18vw,17px);padding:4px;min-width:0;flex:1;max-width:50px;height:clamp(32px,5vh,52px);color:#ac351a;background:#fffbe5;border-radius:5px}
+ .padMode #teaRoom #teaTiles [data-suit="1"]{color:#193689}
+ .padMode #teaRoom #teaTiles [data-suit="2"]{color:#026e58}
+ .padMode #teaRoom #teaTiles [aria-pressed=true]{background:#ffda69;transform:translateY(-5px)}
+}
+@media(max-width:940px),(max-height:530px){
+ #padGuide{font-size:11px;letter-spacing:0;white-space:normal;text-align:center;width:max-content;max-width:97%;padding:4px 7px}
+ #padGuide[data-scene=mahjong]{left:calc(50% + 69px);top:12px}
+ #padChoice small{max-width:105px}
+}
+@media(max-width:760px){
+ #padGuide[data-scene=mahjong],#padGuide[data-scene=landlord]{left:50%;top:max(52px,calc(2.5vh + 36px))}
+ .padMode #teaRoom .tS2{top:max(72px,12%)}
+ .padMode #teaTop b{display:none}
+}
+@media(max-width:760px) and (min-aspect-ratio:4/5),(max-height:479px){
+ .padMode #teaBottom:has(#teaTiles){width:94vw;gap:4px;padding:5px}
+ .padMode #teaTiles{gap:5px}
+ .padMode #teaRoom #teaTiles button{padding:0;font-size:11px;height:27px}
+ #padGuide[data-scene=landlord],#padGuide[data-scene=mahjong]{top:8px;left:calc(50% + 42px)}
+}
+@media(max-width:570px) and (min-aspect-ratio:4/5){
+ #padGuide[data-scene=landlord],#padGuide[data-scene=mahjong]{top:40px;left:50%}
+}

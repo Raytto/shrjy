@@ -11,7 +11,7 @@ function riverBed(x,z){
  return -.5*round(5.37+1.85*k+.46*sin(z*.27)+.35*sin(x*.444+z*.056))
 }
 function seabed(x,z){
- const r=clamp((z-coast)/68);
+ const r=clamp((z-seaStart)/68);
  const raw=-3.97-9.92*r+.79*sin(z*.23+x*.27)+.39*cos(x*.47-z*.29)+.21*sin(z*.8+x*.53)+.81*r*cos(z*.116-x*.074);
  return typeof CoastLife!=='undefined'&&CoastLife.shelf?CoastLife.shelf(x,z,raw):raw
 }
@@ -68,21 +68,42 @@ const shaftMesh=new T.Mesh(new T.PlaneGeometry(2,2),new T.ShaderMaterial({
   vec3 a=cross(dir,raySun);float theta=atan(a.x,a.z);
   float band=dir.x*2.+dir.z*5.+theta*16.+clock*.31;
   float ca=noise(vec2(band,clock*.44))*.46+noise(vec2(band*3.02,clock*.137))*.39+noise(vec2(band*11.17,clock*.36))*.15;
-  float rays=smoothstep(.38,.831,ca)*(.11+.247*pow(max(0.,dot(raySun,dir)),3.))*cycle.x;
+  float spread=smoothstep(.025,.29,length(a));
+  float rays=mix(.22,smoothstep(.38,.831,ca),spread)*(.097+.176*pow(max(0.,dot(raySun,dir)),3.))*cycle.x;
   float vignette=smoothstep(.084,.425,dot(uv,uv));
   float density=(.024+.09*vignette+.034*min(1.,d*.45));
   vec3 shade=mix(vec3(.04,.381,.501),vec3(.087,.41,.326),immersion.z);
   vec3 light=(.744+.25*cycle.x)*vec3(.822,.981,.879);
   vec3 filtered=mix(shade,light,rays/(rays+density));
   float ripple=sin(tex.x*16.+clock*4.)*.23+sin(tex.x*35.+clock*2.7)*.11;
-  float rim=1.-smoothstep(.002,.016,abs(tex.y-.7-.32*ripple));
-  float edge=1.-smoothstep(.0,.12,d);
-  gl_FragColor=vec4(filtered,min(.45,density+rays+.21*rim*edge)*smoothstep(.0,.208,d));
+  // The refracted sky occupies a cone with a 48.6 degree half-angle.
+  // Vary the local surface normal instead of pinning a halo to the HUD.
+  vec2 meet=dir.xz*(.6+d)/max(.22,dir.y)+cameraPosition.xz;
+  float slope=.016*sin(meet.x*2.21+meet.y*.72+clock*1.53)+.013*cos(meet.y*3.7-clock*2.1);
+  float angle=dir.y+slope;
+  float cone=smoothstep(.61,.7,angle),lip=1.-smoothstep(.002,.044,abs(angle-.661));
+  float windowLight=(cone*.19+lip*.25)*(.16+.84*cycle.x)*exp(-d*.093);
+  filtered=mix(filtered,vec3(.72,.94,1.),windowLight);
+  float rim=1.-smoothstep(.002,.022,abs(dir.y-.15-1.92*d-.21*ripple));
+  float edge=1.-smoothstep(.012,.37,d);
+  gl_FragColor=vec4(filtered,min(.49,density+rays+windowLight*.61+.27*rim*edge)*smoothstep(.0,.173,d));
  }`
 }));
 shaftMesh.renderOrder=81;shaftMesh.frustumCulled=false;scene.add(shaftMesh);fxLayers.push(shaftMesh);
 const fishTones=[[0xffad44,0xfff1bf,0xd8531f],[0x436777,0xaff2eb,0x203f62],[0xf6774d,0xfff1df,0xf4eee1],[0x059a98,0xafffbf,0xffbc37],[0x4574e3,0x77d3fc,0xf6d94a]];
 const seaRandom=(i,j)=>{let a=Math.imul((i|0)^Math.imul(j|0,476749),75872831);a=Math.imul(a^(a>>>16),1274126177);return ((a^(a>>>16))>>>0)/4294967296};
+function swimmingHint(){
+ const en=window.parkLanguage.en;
+ // Report the swimmer's depth, not that of a raised chase camera.
+ const d=max(0,currentAt(player.x,player.z).h-player.y-1.015);
+ const label=d<.085?(en?'Surface':'水面'):(en?'Depth ':'潜深 ')+d.toFixed(1)+' m';
+ if(touchUI&&!padActive)return label+(d<.085?(en?' · Hold Rise near shore':' · 近岸按住上浮'):(en?' · Release to hover':' · 松开悬停'));
+ // Brackets keep the pad's X button distinct from the keyboard X
+ // shortcut, which PadHud normally translates to the right stick.
+ if(padActive)return label+(en?' · [B] Dive  [X] Rise':'　[B] 下潜　[X] 上浮');
+ if(d<.085)return label+(en?' · C dive  Space at shore':'　C 下潜　按住空格上岸');
+ return label+(en?' · C dive  Space rise  Release to hover':'　C 下潜　空格上浮　松开悬停')
+}
 function resetDiving(){
  const v=diveState;
  v.fish.length=v.food.length=v.reefs.length=v.bubbles.length=0;v.next=v.entered=0;v.tx=v.tz=1e4;v.immersed=false;
@@ -93,17 +114,17 @@ function seedShoal(who){
  const total=budget.fish;
  // Refresh only the local animal population. Pools are bounded and independent of the combat RNG.
  for(let i=D.fish.length-1;i>=0;i--)if(D.fish[i].dead||(D.fish[i].x-x)**2+(D.fish[i].z-z)**2>26**2)D.fish.splice(i,1);
- if(who.y>21||x<west&&z<coast-25)return;
+ if(who.y>21||CDTerrain.tubeView()||!CDTerrain.plain(x,z)&&x<west&&z<seaStart-25)return;
  if(D.fish.length>=total)return;
  let index=floor(sim*3.7)+round(x*7)+round(z*1.21);
  for(let i=0;i<62&&D.fish.length<total;i++){
     let a=2.399*i+index,l=1.6+18*sqrt(i/62),X=x+l*sin(a),Z=z-l*cos(a);
-    if(X<=worldLeft||X>=east||Z>=south||!overWater(X,Z))continue;
+    if(!CDTerrain.inBounds(X,Z,.4)||!overWater(X,Z))continue;
     if(groundAt(X,Z)>-2.9)continue;
     if(D.fish.some(p=>(p.x-X)**2+(p.z-Z)**2<9.61))continue;
-    let k=index+i*31,count=2+floor(seaRandom(k,5)*4),mode=floor(seaRandom(k,7)*(Z>=coast?5:3));
+    let k=index+i*31,count=2+floor(seaRandom(k,5)*4),mode=floor(seaRandom(k,7)*(Z>=seaStart?5:3));
     let depth=.39+seaRandom(k,8)*min(2.25,abs(groundAt(X,Z))*.54);
-    if(Z>coast+22&&i%3)depth+=seaRandom(k,11)*6.1;
+    if(Z>seaStart+22&&i%3)depth+=seaRandom(k,11)*6.1;
     for(let j=0;j<count&&D.fish.length<total;j++){
       const x1=X+seaRandom(k,j)*2-1,y1=Z+seaRandom(k,j+6)*1.98-.74;
       const h=groundAt(x1,y1);
@@ -116,11 +137,21 @@ function seedShoal(who){
     }
  }
 }
-function driftBubbles(x,y,z,m=4){
+function driftBubbles(x,y,z,m=4,scale=1){
  for(let j=0;j<m&&diveState.bubbles.length<151;j++){
-   const k=diveState.bubbles.length,offset=seaRandom(k,floor(sim*5))*TAU,r=.1+.51*seaRandom(k,j);
+   const k=diveState.bubbles.length,offset=seaRandom(k,floor(sim*5))*TAU,r=(.1+.51*seaRandom(k,j))*scale;
    diveState.bubbles.push({x:x+sin(offset)*r,y:y-.21*seaRandom(k,j+3),z:z+cos(offset)*r,
-                            r:.032+.11*seaRandom(k,j+1),b:.58+1.22*seaRandom(k,j+6),a:offset,t:0})
+                            r:(.032+.11*seaRandom(k,j+1))*scale,b:.58+1.22*seaRandom(k,j+6),a:offset,t:0})
+ }
+}
+function freshFishResult(m){
+ const a=diveState.food,i=a.findIndex(f=>f.source?.seq===m.seq&&f.source.index===m.index);
+ if(i<0)return;
+ if(m.result==='full'){a[i].retry=a[i].t+1.6;return}
+ a.splice(i,1);
+ if(m.result==='taken'){
+   if(m.heal){guard.pickup='鲜鱼　生命 +'+m.heal;guard.pickFor=1.19}
+   sfx('chime',.39)
  }
 }
 function tickDiving(t){
@@ -146,28 +177,54 @@ function tickDiving(t){
    const b=D.bubbles[i];b.y+=b.b*t;b.a+=t*4.26;b.t+=t;
    if(b.t>7||b.y>=currentAt(b.x,b.z).h-.05)D.bubbles.splice(i,1)
  }
- if(player.swim&&player.y<currentAt(player.x,player.z).h-1.6&&sim>D.entered&&!vehicle){
-   D.entered=sim+.83;driftBubbles(o.x+1.16*sin(o.a),o.y+1.26,o.z-1.16*cos(o.a),4)
+ if(player.swim&&!vehicle){
+   const h=currentAt(o.x,o.z).h,stroke=o.swimPhase||0,side=stroke<PI?1:-1;
+   const x=o.x+.71*sin(o.a)+side*.285*cos(o.a),z=o.z-.71*cos(o.a)+side*.285*sin(o.a);
+   if(h-o.y>1.19&&sim>D.entered){
+     D.entered=sim+.82-.23*(o.swimDrive||0);
+     driftBubbles(x,o.y+.91,z,3,.43)
+   }
+   if(h-o.y<1.03&&o.swimDrive>.36&&side!==o.swimSide&&o.vy<1.6){
+     ring(V(x,h+.027,z),.51+.19*o.swimDrive,0xbbeaf1,.43);sfx('splash',.12+.145*o.swimDrive)
+   }
+   o.swimSide=side
  }
  for(let i=D.food.length-1;i>=0;i--){
    const f=D.food[i];
    const d=blip(f,o),dist=hypot(d,o.y+1-f.y);
    f.t+=t;
+   if(f.t>48||d>116){D.food.splice(i,1);continue}
+   if(f.t<f.retry)continue;
+   if(dist<12.1&&guard.hp>=guard.maxHP&&!Pack.canGain(guard,'meal-0',false)){
+     if(dist<3.45){Pack.canGain(guard,'meal-0');f.retry=f.t+1.55}
+     continue
+   }
    if(f.t>.331&&dist<12.1&&o.y<5){
      const k=1-exp(-t*(dist>7?3.32:8));
      f.x=mix(f.x,o.x,k);f.y=mix(f.y,o.y+.81,k);f.z=mix(f.z,o.z,k)
    }else f.y=min(currentAt(f.x,f.z).h+.19,f.y+t*2.29);
    if(dist<1.55&&f.t>.33){
-     D.food.splice(i,1);const g=guard;
-     const healed=plusLife(g,9,f.z>=coast?'海味':'江鲜');
-     if(!healed){const got=addSnacks(1,g);g.pickup=got?'鱼干 × '+g.fishMeals+'　受伤后自动食用':'鱼干已满 · 9 / 9';g.pickFor=1.76}
+     if(Online.active){
+       if(f.source&&Online.send({t:'field.fresh',...f.source}))f.retry=f.t+4;
+       else f.retry=f.t+.9;
+       continue
+     }
+     const g=guard;
+     const healed=plusLife(g,9,f.z>=seaStart?'海味':'江鲜');
+     if(!healed){
+       if(!addSnacks(1,g))continue;
+       g.pickup='鱼干 × '+g.fishMeals+'　受伤后自动食用';g.pickFor=1.76
+     }
      else{g.pickup='鲜鱼　生命 +'+healed;g.pickFor=1.19}
+     D.food.splice(i,1);
      sfx('chime',.39)
-   }else if(f.t>48||d>116)D.food.splice(i,1)
+   }
  }
  const g=guard;
  if(g.fishMeals>0&&g.hp>0&&g.hp<=g.maxHP-5&&g.time>=(g.snackAt||0)&&g.time>g.lastHit+1.71){
-   g.fishMeals--;g.snackAt=g.time+1.95;plusLife(g,9,'鱼干');sfx('chime',.36)
+   g.snackAt=g.time+1.95;
+   if(Online.active)Online.send({t:'field.snack',rev:g.fishRev});
+   else{g.fishMeals--;plusLife(g,9,'鱼干');Pack.refresh(g);sfx('chime',.36)}
  }
 }
 function scareSchool(p,r,primary){
@@ -177,7 +234,10 @@ function scareSchool(p,r,primary){
    const dx=f.x-p.x,dz=f.z-p.z,d=dx*dx+dz*dz+(p.y-f.y)**2;
    if(f===primary||d<r*r){
      f.dead=true;count++;
-     if(count<=3&&diveState.food.length<18)diveState.food.push({x:f.x,y:f.y,z:f.z,t:0,a:f.a,style:f.style});
+     if(count<=3&&diveState.food.length<18&&!Online.arena&&(!Online.active||FieldNet.localShot)){
+       const {x,y,z}=f,source=Online.active?{x,y,z,seq:FieldNet.localShot,index:count-1}:null;
+       diveState.food.push({x,y,z,t:0,a:f.a,style:f.style,source})
+     }
      driftBubbles(f.x,f.y,f.z,6)
    }else if(d<(r+6.72)**2){
      f.a=atan2(dx,-dz);f.scare=1.47
@@ -193,7 +253,8 @@ function scareSchool(p,r,primary){
  return count
 }
 function splashCatch(p,r){
- if(p.y>r+1||p.y< -16||p.z<coast-30&&p.x<west)return;
+ if(p.y>r+1||p.y< -16||p.z<seaStart-30&&p.x<west&&!CDTerrain.plain(p.x,p.z))return;
+ if(CDRoads.inTube(p.x,p.y,p.z))return;
  if(scareSchool(p,r*.953,null)||r>1.45&&overWater(p.x,p.z)){
    const z=p.z,x=p.x;let n=min(45,ceil(7+r*4));
    const h=currentAt(x,z).h,o=V(x,h+.04,z);ring(o,1.8*r,0xbff7ff,.433);
@@ -205,6 +266,7 @@ function splashCatch(p,r){
  }
 }
 function catchOnRay(o,d,limit,a,emit){
+ if(CDTerrain.tubeView())return false;
  let p=null,near=limit;
  for(const f of diveState.fish){
    if(f.dead)continue;
@@ -267,15 +329,21 @@ function paintReef(p){
 }
 function diveView(){
  const D=diveState,p=camera.position;
- const h=currentAt(p.x,p.z).h,d=(h>.014||overWater(p.x,p.z))?clamp(h-p.y,0,31):0;
+ if(CDTerrain.tubeView()){
+   // The channel is above this tunnel. No immersion, wake, fish or
+   // splashes can appear through the liner.
+   D.immersed=false;tide.value.set(0,0,0,0);shaftMesh.geometry.setDrawRange(0,0);
+   deepSea(p.x,p.z,false);return
+ }
+ const water=currentAt(p.x,p.z),h=water.h,d=(h>.014||overWater(p.x,p.z))?clamp(h-p.y,0,31):0;
  const active=d>.019;
- const fresh=p.z<coast&&isRiver(p.x,p.z);
+ const fresh=p.z<seaStart&&isRiver(p.x,p.z);
  tide.value.set(d,h,fresh?1:0,active?1:0);
  shaftMesh.geometry.setDrawRange(0,active?6:0);
- deepSea(p.x,p.z,p.z>coast-67&&p.y<18);
+ deepSea(p.x,p.z,p.z>seaStart-67&&p.y<18);
  if(active!==D.immersed){
    D.immersed=active;
-   if(guard&&!director){sfx('splash',.614);if(active)driftBubbles(p.x,p.y-.17,p.z,14)}
+   if(guard&&!director){sfx('splash',.614);if(active)driftBubbles(p.x,p.y-.28,p.z,9,.65)}
  }
  if(active){solarFill.intensity=.81;sunHand.intensity=1.011;sunHand.color.setRGB(.39,.866,.912)}
  if(p.y>18)return;
@@ -296,7 +364,9 @@ function diveView(){
 function addSnacks(n=1,g=guard){
  if(!g)return 0;
  const prev=g.fishMeals||0;
+ if(Online.active||n<=0||!Pack.canGain(g,'meal-0'))return 0;
  g.fishMeals=min(9,prev+max(0,floor(n)));
+ if(g.fishMeals>prev)Pack.gained(g,'meal-0');
  return g.fishMeals-prev
 }
 

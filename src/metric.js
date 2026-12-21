@@ -3,7 +3,10 @@ const refPoints={92:[592.54,1281.03,3.88817],93:[794.62,2579.24,1.94408],94:[513
 const gx=(id,x)=>(x-refPoints[id][0])*refPoints[id][2],gz=(id,z)=>(z-refPoints[id][1])*refPoints[id][2],gp=(id,x,z)=>[gx(id,x),gz(id,z)];
 const refPixel=(id,x,z)=>[x/refPoints[id][2]+refPoints[id][0],z/refPoints[id][2]+refPoints[id][1]];
 const MX=u=>(u-535)*4.94,MZ=v=>(v-700)*4.94,invU=x=>x/4.94+535,invV=z=>z/4.94+700;
-const west=-2120,east=1080,north=-4880,coast=1880,south=3500,worldLeft=-2600,DZ=north+92;
+const west=-2120,east=1080,worldRight=2000,north=-4880,coast=1880,south=20500,worldLeft=-2600;
+// 'coast' is the end of the fixed 2 m neighbourhood grid, NOT open water.
+// Every maritime POI uses the same translation, including old save anchors.
+const shoreShift=17000,seaStart=coast+shoreShift,seaDatum=-1.2;
 const mapW=east-west,mapH=coast-north;
 const byMap=(id,...points)=>points.map(([x,y,...more])=>[...gp(id,x,y),...more]);
 const riverTrace=[

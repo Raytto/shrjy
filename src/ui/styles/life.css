@@ -1,0 +1,72 @@
+/* App content is local to the phone. No page-sized dialogs or scrim. */
+.ios-tabs{display:grid;grid-template-columns:1fr 1fr;gap:3px;padding:3px;border-radius:13px;background:#050d1a85}
+#sheet .ios-tabs .onBtn{margin:0;font-size:clamp(11px,4.3cqw,15px);padding:6px 0;min-height:34px;white-space:nowrap;background:none;border:none;color:#c5d5e8}
+#sheet .ios-tabs .onBtn.primary{background:#46647d;color:white;box-shadow:0 2px 7px #0002}
+.life-summary{padding:3.6cqw 0}
+.life-pair{display:flex;justify-content:space-between;align-items:center;gap:1.6cqw;font-size:4.3cqw}
+.life-pair b{color:#95f3d0}
+#sheet .life-card{display:grid;gap:2.8cqw;grid-template-columns:100%;padding:3.6cqw;border-radius:5cqw;overflow:hidden;font-size:clamp(12px,4.35cqw,16px)}
+.life-card small,.life-pair small{color:#c4dceb;font-size:clamp(10px,3.8cqw,14px)}
+.life-card p,.life-job p{line-height:1.5;margin:0;font-size:clamp(12px,4cqw,15px);color:#d5e6f3}
+#sheet .life-scene{width:100%;height:auto;border-radius:3cqw;stroke:none;fill:none}
+#sheet .life-link{background:transparent;border:none;font-size:clamp(12px,4cqw,15px);min-height:30px;padding:0;color:#8cdbff}
+.life-job,.life-callhead{position:relative;padding:5cqw;display:grid;gap:2cqw;border-radius:6cqw;margin-bottom:4cqw;
+ background:radial-gradient(circle at 100% 0,#4366b7 0%,transparent 62%),linear-gradient(122deg,#203556,#23336b)}
+.life-job .ds-icon{width:16cqw;height:16cqw}
+.life-job strong{position:absolute;top:8.2cqw;right:6cqw;color:#ffde78;font-size:5cqw}
+.life-job small,.life-callhead span,.life-callhead small{font-size:clamp(11px,4cqw,14px);color:#e6ecf9}
+.life-job b,.life-callhead strong{font-size:clamp(16px,6.1cqw,24px)}
+.life-callhead{grid-template-columns:minmax(0,1fr) auto;align-items:center;
+ background:radial-gradient(circle at 84% 0%,#c45265,transparent 64%),linear-gradient(144deg,#6e3a6d,#562c58)}
+.life-callhead>strong{font-size:clamp(13px,5cqw,19px)}
+.life-callhead>span,.life-callsteps{grid-column:1/-1}
+.life-callsteps{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:.85cqw}
+.life-callsteps i{display:grid;place-items:center;min-height:clamp(17px,7cqw,25px);border-radius:1.8cqw;
+ font:600 clamp(10px,3.8cqw,14px)/1 system-ui;color:#eddee8;background:#230f333d}
+.life-callsteps .done{color:#093f42;background:#a3f5d2}
+.life-callsteps .next{color:#4b235b;background:#ffdd95}
+#sheet #lifeDialNext,#sheet #lifeBatch{width:100%;overflow-wrap:anywhere}
+#sheet .life-contact{display:grid;grid-template-columns:14cqw minmax(0,1fr) auto;width:100%;padding:3cqw 1.8cqw;gap:2.5cqw;
+ border-radius:0;border:0;border-top:1px solid #b3cfff30;min-height:0;text-align:left;color:#f5faff;background:none}
+#sheet .life-contact:disabled{opacity:.68}
+#sheet .life-contact:disabled strong{color:#a6f1d2;background:#1b433f}
+#sheet .life-contact .life-resume{color:#ffdd95}
+.life-contact i,.life-face{display:grid;place-items:center;border-radius:50%;background:linear-gradient(120deg,#68bace,#356b9e);
+ width:14cqw;height:14cqw;color:white;font:600 6cqw/1 "Microsoft YaHei",sans-serif}
+.life-contact:is([data-slot="1"],[data-slot="4"],[data-slot="7"],[data-slot="10"]) i{background:linear-gradient(120deg,#f79a76,#a0407b)}
+.life-contact:is([data-slot="2"],[data-slot="5"],[data-slot="8"]) i{background:linear-gradient(120deg,#7cc4b7,#157368)}
+.life-contact span{display:grid;gap:1cqw;overflow-wrap:anywhere;font-size:clamp(12px,4.5cqw,18px)}
+.life-contact small,.life-call small{font-size:clamp(11px,3.7cqw,13px);color:#c3d6ea;font-weight:500}
+.life-contact strong{font-size:clamp(12px,4cqw,16px);color:#83edcf;background:#284858;border-radius:16px;padding:1.75cqw 3.4cqw}
+.life-call{display:flex;flex-direction:column;align-items:center;gap:2.25cqw;height:100%;min-height:214px}
+.life-face{width:19cqw;height:19cqw;font-size:8cqw;flex:none}
+.life-call>strong{font-size:6.5cqw}
+#lifeTalk{align-self:stretch;display:flex;flex-direction:column;overflow:auto;flex:1;gap:3cqw;padding:1.5cqw 0;scrollbar-width:none}
+#lifeTalk>p{margin:auto;color:#8ae8d6;font-size:17px}
+#lifeTalk>div{display:flex;max-width:85%;align-self:flex-start;align-items:start;flex-direction:column;gap:.9cqw}
+#lifeTalk>div.me{align-self:flex-end;align-items:end}
+#lifeTalk div p{margin:0;padding:2.6cqw 3.8cqw;border-radius:5cqw 5cqw 5cqw 1cqw;
+ background:#3a5469;font-size:clamp(13px,4.55cqw,16px);line-height:1.45}
+#lifeTalk .me p{background:#0979e2;border-radius:5cqw 5cqw 1cqw 5cqw}
+#lifePaid{display:flex;align-items:center;justify-content:space-between;width:100%;padding:2.8cqw 3.5cqw;color:#a8ffe0;font-size:clamp(11px,4.25cqw,15px);border-radius:12px;background:#17493f;border:1px solid #77f6ca48}
+#lifePaid strong{font-size:clamp(13px,5.7cqw,21px);color:#95ffcb}
+#lifeActions{width:100%;display:flex;gap:2.2cqw;min-height:40px}
+#sheet #lifeActions .danger{color:white;background:#d7404f;border:0;border-radius:25px;width:61%;margin:auto}
+#sheet .mn-tags .onBtn{padding:5px 0;min-height:32px;font-size:clamp(11px,3.85cqw,14px)}
+#sheet .mn-app .mn-card{padding:3cqw}
+#sheet .mn-app .mn-two{gap:6px}
+#sheet .mn-two .mn-btn{font-size:4.1cqw;padding-inline:5px}
+#sheet .mn-app .mn-choice{padding:2.6cqw;gap:2cqw}
+@media(max-height:570px){
+ .life-job{padding:3.4cqw 4cqw;gap:1cqw;margin-bottom:2.5cqw}
+ .life-job .ds-icon,.life-job p{display:none}
+ .life-job strong{top:3.4cqw;right:4cqw;font-size:4.4cqw}
+ .life-job small{padding-right:32cqw}
+ .life-job b{font-size:clamp(12px,5.1cqw,16px)}
+ #sheet #lifeRide{gap:2cqw}
+}
+@media(max-height:495px){
+ .life-face{display:none}
+ #sheet .life-card{padding:8px}
+ .life-call{gap:4px;min-height:151px}
+}

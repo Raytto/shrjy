@@ -1,0 +1,42 @@
+#leisureCard{
+ position:absolute;left:50%;top:clamp(68px,12vh,136px);transform:translateX(-50%);
+ display:flex;align-items:center;gap:20px;white-space:nowrap;pointer-events:none;
+ padding:10px 16px 13px;border:1px solid #6acabb91;border-radius:12px;
+ color:#f4fbff;background:linear-gradient(115deg,#092739f5,#102238ef);
+ box-shadow:0 4px 14px #00172440;font:700 clamp(13px,1.18vw,19px)/1.25 "Microsoft YaHei",sans-serif;
+ max-width:94vw;overflow:hidden
+}
+#leisureCard[hidden]{display:none}
+#leisureName{color:#8df6d6}
+#leisureValue{font-variant-numeric:tabular-nums}
+#leisureCard i{position:absolute;bottom:0;left:0;width:100%;height:4px;background:#e6fff72b}
+#leisureFill{display:block;background:#5ce5c3;height:100%;transform:scaleX(0);transform-origin:left}
+#leisureCard.earned{border-color:#fdd765}
+#leisureCard.earned #leisureValue{color:#ffda72}
+#leisureCard.earned #leisureFill{background:#ffce58}
+#battle.onBreak :is(#rest,#switchGuide,#toolTag),#hud.onBreak #cross{display:none!important}
+#battle.onBreak:not(:has(#boss:not([hidden]))) #leisureCard{top:14px}
+#hud.onBreak #fireTouch[data-fit] svg{display:none}
+#hud.onBreak #fireTouch[data-fit]::after{content:attr(data-fit);font-weight:800;font-size:16px}
+#hud.onBreak #fireTouch:not([data-fit]){visibility:hidden}
+#battle.onBreak:has(#warning:not([hidden])) #leisureCard{top:clamp(100px,20vh,175px)!important}
+@media(max-width:760px){
+ #leisureCard{top:clamp(100px,15vh,135px)!important;padding:8px 10px 10px;font-size:12px;gap:10px}
+}
+@media(max-height:460px){
+ #leisureCard{top:52px!important;padding:6px 11px 8px;font-size:12px;gap:10px}
+}
+
+/* Short spoken lines follow the food, even when the close-up leaves the
+   vendor off-screen. Keep this status strip out of the button hit map. */
+#mealQuote{display:none}
+#leisureCard.meal{display:grid;grid-template-columns:1fr auto;gap:4px 15px;min-width:min(290px,89vw);
+ border:none;border-radius:4px;padding:10px 15px 14px;background:#071c2ef2;box-shadow:none;white-space:normal}
+#leisureCard.meal #mealQuote{display:block;grid-column:1/-1;max-width:32em;font-size:13px;line-height:1.5;color:#ebeff4;font-weight:500}
+#leisureCard.meal #mealQuote:before{content:"“"}
+#leisureCard.meal #mealQuote:after{content:"”"}
+#leisureCard.meal #leisureValue{color:#ffd16b}
+#leisureCard.meal #leisureFill{background:var(--ui-select)}
+body:has(#leisureCard.meal:not([hidden])) :is(#speech,#learn,#onToasts [data-kind=guide],#streetVoice[data-tone=hawker]){display:none!important}
+body.onStreet #battle.onBreak #leisureCard.meal{top:clamp(67px,11vh,105px)}
+@media (max-width:640px){body #battle.onBreak #leisureCard.meal,body.onStreet #battle.onBreak #leisureCard.meal{top:105px;width:min(88vw,345px)}}

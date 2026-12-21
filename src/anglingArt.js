@@ -17,27 +17,59 @@ const AnglingArt=(()=>{
  function frame(x,y,z,theta,k=1,p=0,roll=0){trs(basis,x,y,z,k,k,k,theta,p,roll)}
  function bit(x,y,z,w,h,d,c,t=0,a=0,b=0,l=0,B=dyn){B.add(m1.multiplyMatrices(basis,trs(local,x,y,z,w,h,d,a,b,l)),c,t)}
  function ball(x,y,z,w,h,d,c,t=0,a=0,b=0,l=0){bit(x,y,z,w,h,d,c,t,a,b,l,frag)}
- function table(x,y,z,theta,k=1,ghost=false,error=false,tilt=0,roll=0){
+ // Only the wooden structure and playing surface have volume in the street.
+ // Keep one set of dimensions for the placement preview, intact model and
+ // collision rows. There is no persistent draw slot in the dynamic batch.
+ const tableBatch={mesh:{setMatrixAt(){}}};
+ function table(x,y,z,theta,k=1,ghost=false,error=false,tilt=0,roll=0,capture=null,cards=false){
   frame(x,y,z,theta,k,tilt,roll);
   const wood=ghost?(error?0xff583d:0x36e6be):0x643424,felt=ghost?(error?0xd03e24:0x4debc5):0x0d8060;
+  const timber=capture?(u,v,q,w,h,d,c,t)=>{
+   const m=M().multiplyMatrices(basis,trs(local,u,v,q,w,h,d));
+   capture.push({B:tableBatch,k:0,m,c,t})
+  }:bit;
+  timber(0,.677,0,1.344,.128,1.344,wood,51);
+  timber(0,.762,0,1.174,.067,1.174,felt,0);
+  for(let s of [-1,1])for(let f of [-1,1])timber(s*.533,.35,f*.533,.113,.665,.113,wood,51);
+  for(let s of [-1,1]){
+   timber(0,.56,s*.53,1.124,.134,.085,wood,51);
+   timber(s*.53,.56,0,.083,.133,1.124,wood,51);
+   timber(0,.764,s*.628,1.36,.145,.106,wood,51);
+   timber(s*.628,.764,0,.106,.145,1.158,wood,51)
+  }
+  if(capture)return;
   for(let s of [-1,1]){
    for(let f of [-1,1]){
-    bit(s*.533,.35,f*.533,.113,.665,.113,wood,51);
     bit(s*.533,.064,f*.533,.124,.072,.124,brass,5);
     bit(s*.533,.559,f*.533,.126,.057,.126,brass,5)
    }
-   bit(0,.56,s*.53,1.124,.134,.085,wood,51);
-   bit(s*.53,.56,0,.083,.133,1.124,wood,51);
-   bit(0,.764,s*.628,1.36,.145,.106,wood,51);
-   bit(s*.628,.764,0,.106,.145,1.158,wood,51);
    bit(0,.701,s*.682,1.325,.021,.009,brass,5);
    bit(s*.682,.701,0,.01,.021,1.325,brass,5);
    bit(0,.844,s*.603,1.211,.016,.017,brass,5);
    bit(s*.603,.844,0,.017,.016,1.211,brass,5)
   }
-  bit(0,.677,0,1.344,.128,1.344,wood,51);
-  bit(0,.762,0,1.174,.067,1.174,felt,0);
   if(ghost)return;
+  if(cards){
+   // Three face-down hands, three exposed cards, a squared pack and fan.
+   const back=(u,v,q,a)=>{
+     bit(u,q,v,.101,.006,.15,paper,0,a);
+     bit(u,q+.004,v,.087,.003,.137,0x9f2634,0,a);
+     bit(u,q+.006,v,.041,.002,.041,brass,0,a+PI/4)
+   };
+   for(const r of [0,HPI,-HPI])for(let j=-3;j<=3;j++){
+     const a=r+j*.118;
+     back(-sin(a)*.37+sin(r)*.826,cos(r)*.826-cos(a)*.37,.8+.006*(j+3),a)
+   }
+   bit(-.362,.824,-.373,.105,.052,.157,paper,0,.09);
+   back(-.362,-.373,.852,.09);
+   for(let j=-1;j<=1;j++){
+     const u=j*.122,c=j?red:ink;
+     bit(u,.8,0,.106,.007,.157,paper);
+     bit(u,.806,0,.046,.006,.046,c,0,PI/4);
+     for(const s of [-1,1])bit(u+s*.036,.805,s*.057,.014,.006,.021,c)
+   }
+   return
+  }
   // Four walls of double-backed tiles, brass rails, exposed discard pile and two dice.
   bit(0,.798,0,.19,.012,.19,0x213b32,4,0,0,0,wheel);
   for(let s of [-1,1]){
@@ -231,5 +263,5 @@ const AnglingArt=(()=>{
   }
   function ballAt(a,r,c,t=0){frag.add(trs(m1,a.x,a.y,a.z,r,r,r),c,t)}
  }
- return {table,ring,draw,eye}
+ return {table,ring,draw,eye,beam}
 })();

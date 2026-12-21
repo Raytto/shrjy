@@ -130,11 +130,12 @@ function guixiGarden(){
  arcadeWing(27,697,277,741,277,10.591,21,'桂溪广场 · 多功能厅',0x8196a1,7.75,5);
  for(const p of [[690,154,806,154,7.55,1.19,2],[811,179,814,267,7.2,.96,2],[805,304,807,327,8.3,1.08,2],[653,309,753,311,6.778,.861,3],[520,330,689,330,7.54,1.058,5],[709,195,721,221,6.679,.896,8],[730,253,697,251,6.77,.717,9],[497,201,496,318,7.45,.986,1]])stripTrees(27,...p)
 }
-function crossTown(){
- guixiGarden();
- if(typeof fourHigh==='function')fourHigh();
- if(typeof techSouth==='function')techSouth();
- if(typeof publicPitch==='function')publicPitch();
+function crossTown(){for(const _ of crossTownSteps()){}}
+function* crossTownSteps(){
+ guixiGarden();yield;
+ if(typeof fourHigh==='function'){fourHigh();yield}
+ if(typeof techSouth==='function'){techSouth();yield}
+ if(typeof publicPitch==='function'){publicPitch();yield}
  if(typeof riverWest==='function')riverWest()
 }
 function fourHigh(){

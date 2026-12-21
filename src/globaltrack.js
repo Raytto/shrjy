@@ -72,12 +72,19 @@ const GlobalTrack=(()=>{
    return p
  }
  const red=0xe73736,white=0xf5f6ed,blue=0x143354,teal=0x20d9ce,steel=0x82909b,dark=0x232c39;
+ // Reserve the same footprint at placement and at track construction, so
+ // clearing a verge never leaves a service marker on a missing prop.
+ function reserved(x,z,w,d,y=.6){
+   if(x< -910||x> -714||z< -3460||z> -2870)return false;
+   if((x< -865&&x> -908&&z> -3036&&z< -2985)||(x> -868&&x< -844&&z> -3090&&z< -3041))return true;
+   const p=near(x,y,z);
+   return Math.hypot(x-p.x,z-p.z)<11+.5*Math.hypot(d,w)
+ }
  function clear(){
    for(const o of parts){
-     if(o.dead||o.x< -910||o.x> -714||o.z< -3460||o.z> -2870||o.type==='pave'||o.deck||o.b)continue;
+     if(o.dead||o.type==='pave'||o.deck||o.b)continue;
      if(o.w>28||o.d>28||o.y+o.h*.5<.16||o.y-o.h*.5>11)continue;
-     const p=near(o.x,o.y,o.z),pit=(o.x< -865&&o.x> -908&&o.z> -3036&&o.z< -2985)||(o.x> -868&&o.x< -844&&o.z> -3090&&o.z< -3041);
-     if(pit||Math.hypot(o.x-p.x,o.z-p.z)<11+.5*Math.hypot(o.d,o.w))setHidden(o)
+     if(reserved(o.x,o.z,o.w,o.d,o.y))setHidden(o)
    }
  }
  function edge(k,v,y,h,b,col,solid=false,parent=null){
@@ -86,7 +93,8 @@ const GlobalTrack=(()=>{
      l=Math.hypot(dx,dz),a=-Math.atan2(dz,dx),X=x+dx*.5,Z=z+dz*.5,Y=p.y+dy*.5+y;
    if(solid){
      parent=anchor(null,'guardrail',X,Y,Z,Math.abs(dx)+b,h+Math.abs(dy),Math.abs(dz)+b,col);
-     parent.feature=true;parent.ow=l+.04;parent.od=b;parent.oc=dx/l;parent.os=-dz/l
+     parent.feature=parent.raceRail=parent.lowSolid=true;parent.roadPiece='rail';parent.fracture='metal';
+     roadProfile(parent,dx/l,dz/l,l+.04,b,h,dy/l)
    }
    form(parent,X,Y,Z,Math.hypot(l,dy)+.05,h,b,col,col===teal?7:0,a,0,Math.atan2(dy,l));
    return parent
@@ -95,7 +103,7 @@ const GlobalTrack=(()=>{
    const {p,q,c,h,l,da}=k,x=(p.x+q.x)*.5,y=(p.y+q.y)*.5,z=(p.z+q.z)*.5,grade=(q.y-p.y)/l;
    const ext=.05+W*Math.tan(Math.abs(da)*.65),span=l+2*ext,d=.32;
    const o=anchor(null,'bridge',x,y-d*.5,z,Math.abs(c)*span+Math.abs(h)*2*W,d+Math.abs(grade)*span,Math.abs(h)*span+Math.abs(c)*2*W,0x434953);
-   o.top=y;o.deck=true;o.via='globalCircuit';o.ow=span;o.od=2*W;o.oc=c;o.os=-h;
+   o.top=y;o.deck=true;o.via='globalCircuit';roadProfile(o,c,h,span,2*W,d,grade);
    form(o,x,y-d*.5,z,span*Math.hypot(1,grade),d,2*W,0x959eab,1,-Math.atan2(h,c),0,Math.atan(grade),span*.21,3.36);
    indexDeck({x,y,z,co:c,si:h,half:l*.5,width:2*W,grade,below:false,ext,panels:[o]});
    const open=x< -852&&z> -3034&&z< -2983;
@@ -164,5 +172,5 @@ const GlobalTrack=(()=>{
    }
  }
  function build(){clear();segments.forEach(road);paddock()}
- return {build,at,near,get length(){return length}}
+ return {build,at,near,reserved,get length(){return length}}
 })();

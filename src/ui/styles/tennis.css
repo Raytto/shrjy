@@ -1,0 +1,66 @@
+/* The city stays visible under both sports. Keep all controls off the ball path. */
+body.playingTennis :is(#hud,#battle,#grain,#marks,#atlasQuick,#mapTarget){visibility:hidden!important}
+#sheet.tennis{padding:0;background:none;backdrop-filter:none;overflow:hidden}
+#tennisCourt{position:absolute;inset:0;pointer-events:auto;color:#f5ffff;touch-action:none;user-select:none;font:700 clamp(13px,1.36vw,19px)/1.28 "Microsoft YaHei UI",sans-serif;text-shadow:0 1px 2px #1023327a}
+#tennisCourt [hidden],#tennisCourt.tcLobby :is(.tcScore,.tcCue,.tcPad,#tcTalk,#tcRing){display:none!important}
+#tennisCourt :where(.tcScore,.tcTop,.tcCue,.tcPad,#tcTalk,#tcRing){position:absolute;display:flex;align-items:center;gap:11px}
+#tennisCourt :where(.tcScore,.tcCue,#tcTalk,#tcMenu){left:50%;transform:translateX(-50%);border-radius:13px;background:#071e30ee;border:1px solid #ace6e65e;box-shadow:0 7px 22px #0d20354d}
+#tennisCourt .tcScore{top:3%;left:2%;transform:none;padding:6px 20px;gap:1px;flex-direction:column}
+#tennisCourt .tcScore div{display:grid;grid-template-columns:minmax(3em,1fr) auto minmax(3em,1fr);align-items:center;gap:15px;white-space:nowrap}
+#tennisCourt .tcScore span{min-width:0;max-width:11em;overflow:hidden;text-overflow:ellipsis}
+#tennisCourt .tcScore span:first-child,#tennisCourt #tcMenu small:first-child{color:#65efcf;text-align:right}
+#tennisCourt .tcScore span:last-child{color:#ffca61;text-align:left}
+#tcScore{font-size:1.49em;font-variant-numeric:tabular-nums}
+#tcGames{color:#b9cfe3;font-size:.77em;white-space:pre}
+#tennisCourt .tcCue{bottom:3%;padding:9px 17px;font-size:.87em;white-space:nowrap}
+#tcTip{font-size:1.22em;color:#ffd957}
+#tcTip.strike{color:#62ffcc}
+#tcHelp{color:#d7edfa}
+#tennisCourt .tcTop{right:2%;top:3%;z-index:2}
+#tennisCourt button{user-select:none;background:#0b2338ed;border-radius:10px;border:1px solid #fff5;color:white;padding:9px 14px;font:inherit;cursor:pointer;touch-action:none}
+#tennisCourt button:active{transform:translateY(1px);background:#107c77}
+#tennisCourt button:hover,#tennisCourt button:focus-visible{box-shadow:0 0 0 2px #faffe0}
+#tennisCourt .tcPad{display:none}
+#tennisCourt #tcMenu{position:absolute;top:50%;transform:translate(-50%,-50%);width:min(89vw,427px);padding:25px 27px;box-sizing:border-box;text-align:left;background:linear-gradient(142deg,#153c47f7,#071b2bf7 62%);max-height:86vh;overflow-y:auto}
+#tcMenu h2{margin:6px 0;color:white;font-weight:900;font-size:1.54em;line-height:1.35}
+#tcMenu p{margin:7px 0 15px;color:#d6e8f3;font-size:.85em;line-height:1.55}
+#tcMenu p:empty,#tcMenu nav:empty{display:none}
+#tcMenu small{font-size:.76em;overflow-wrap:anywhere}
+#tcMenu nav,#tcMenu .tcRounds{display:flex;gap:9px;align-items:center;margin:12px 0 0}
+#tcMenu nav button,#tcMenu .tcRounds button{flex:1;padding:11px 7px}
+#tcMenu nav button{font-size:.9em}
+#tcMenu .tcRounds{font-size:.84em}
+#tcMenu .tcRounds button[aria-pressed=true]{color:#7bfbd8;border-color:#60ddb9;background:#1b4c4e}
+#tcMenu .tcRule{display:block;color:#afc8d8;margin:9px 0 15px}
+#tcMenu .tcActive,#tennisCourt #tcHit{background:#ffce48;color:#132538;font-weight:900;border-color:#ffe99d}
+#tennisCourt #tcTalk{top:3%;padding:7px 13px;font-size:.8em;border-radius:18px;background:#091d2bd6;pointer-events:none;color:#fff5ce;max-width:90%;width:max-content}
+#tennisCourt #tcRing{left:0;top:0;width:clamp(24px,3.7vmin,47px);aspect-ratio:1;pointer-events:none;border:2px solid;border-radius:50%;color:#ffe990;box-shadow:0 0 0 1px #0005}
+#tcRing i{position:absolute;inset:-2px;border:2px solid;border-radius:50%;box-shadow:0 0 0 1px #0005}
+#tcRing span{position:absolute;left:50%;bottom:145%;transform:translateX(-50%);font-size:13px;white-space:nowrap;background:#071d2edb;padding:2px 7px;border-radius:6px}
+#tennisCourt #tcRing.tcFar{color:#ff918a}
+#tennisCourt #tcRing.tcNow{color:#52ffc1;box-shadow:0 0 13px #62ffc9}
+@media(pointer:coarse),(max-width:860px){
+ #tennisCourt .tcScore{top:9px;left:7px;transform:none;padding:4px 9px;font-size:12px}
+ #tennisCourt .tcScore div{gap:7px}
+ #tennisCourt .tcScore span{max-width:min(7em,17vw)}
+ #tennisCourt .tcTop{top:9px;right:7px;gap:4px}
+ #tennisCourt .tcTop button{font-size:11px;padding:9px 6px}
+ #tennisCourt .tcCue{bottom:66px;padding:6px 9px;max-width:94vw;box-sizing:border-box;white-space:normal}
+ #tennisCourt .tcPad{display:flex;bottom:9px;left:10px;right:10px}
+ #tennisCourt .tcPad button{min-width:55px;min-height:46px;font-size:15px}
+ #tennisCourt #tcHit{margin-left:auto;min-width:78px}
+ #tennisCourt #tcTalk{top:65px}
+}
+@media(max-height:525px){
+ #tennisCourt .tcCue{bottom:13px}
+ #tcHelp{display:none}
+ #tennisCourt #tcTalk{top:9px;max-width:36vw;padding:5px 9px}
+ #tennisCourt #tcMenu{padding:15px 21px;max-height:92vh}
+ #tcMenu p{margin:5px 0;line-height:1.33}
+ #tcMenu .tcRule{margin:7px 0}
+}
+@media(max-width:520px){
+ #tennisCourt .tcTop{flex-direction:column-reverse}
+ #tennisCourt .tcCue{flex-direction:column;gap:2px;max-width:90vw;width:max-content}
+ #tennisCourt #tcTalk{top:92px}
+}

@@ -17,16 +17,34 @@ const Angling=(()=>{
   ['灯笼团子','带一盏暖灯在头顶，喜欢找人结伴。',22,0xffa64b,'fish2']
  ];
  let game=null,memo=null;
+ /* @include gameplay/stone-flight.js */
+ /* @include gameplay/stone-view.js */
+ /* @include gameplay/stone-game.js */
+ /* @include gameplay/fishing-room.js */
  function reset(){
+  if(game)CityLife.endCheers('angling');
+  if(game?.stone)Skipping.clear();
+  Skipping.offer(null);
   ponds.length=tables.length=0;game=memo=null;
   document.body.classList.remove('casting')
  }
- // NorthGates draws three shallow reflecting pools, separately from the river mask.
+ // Separate ornamental ponds from the river mask. The pool surface, float
+ // and reflected eye share the same local level.
+ const pondY=.072;
  function pond(id,x,z,r,k,n,m){
   const a={id,x,z,r,k,n,m,tiles:[]};ponds.push(a);return a.tiles
  }
+ function pondLevel(x,z){
+   let edge=24;
+   for(const p of ponds){
+     if(abs(x-p.x)>p.r+edge||abs(z-p.z)>p.r*p.k+edge)continue;
+     edge=min(edge,hypot(x-p.x,(z-p.z)/p.k)-p.r)
+   }
+   const t=clamp(edge/24);
+   return pondY*(1-t*t*(3-2*t))
+ }
  function surface(x,z){
-  if(x<worldLeft+1||x>=east-1||z<north+1||z>=south-1)return null;
+  if(!CDTerrain.inBounds(x,z,1))return null;
   if(overWater(x,z))return currentAt(x,z).h;
   for(const p of ponds){
    if(abs(x-p.x)>p.r||abs(z-p.z)>p.r*p.k)continue;
@@ -35,7 +53,7 @@ const Angling=(()=>{
      p.id===2?.84+.089*cos(3*q)+.038*sin(6*q):.797+.154*cos(q*5+.419);
    if(u*u+v*v>=rim*rim)continue;
    const i=floor((u/1.036+1)*p.n*.5),j=floor((v/1.036+1)*p.m*.5);
-   if(p.tiles[i*p.m+j]&&!p.tiles[i*p.m+j].dead)return .072
+   if(p.tiles[i*p.m+j]&&!p.tiles[i*p.m+j].dead)return pondY
   }
   return null
  }
@@ -75,13 +93,13 @@ const Angling=(()=>{
    if(!clear)continue;
    const westView=hypot(x-144.416,z-350.285)<10.8&&X<-.68&&y>3.44;
    return {kind:'fish',x:u,y:surface(u,v),z:v,d,X,Z,reach:27,westView,
-    title:westView?'马蹄莲桥 · 西望欧洲中心':z>=coast?'海岸抛竿':inReservoir(u,v)?'湖畔抛竿':h===.072?'水池垂钓':'临水抛竿'}
+    title:westView?'马蹄莲桥 · 西望欧洲中心':z>=seaStart?'海岸抛竿':h===pondY?'水池垂钓':'临水抛竿'}
   }
   return null
  }
  function shore(){
   const p=player;
-  if(!p||!guard||guard.ended||vehicle||p.stool||p.swim||p.fly||!p.ground||director||viewer||race||shootout||playing(guard))return null;
+  if(!p||!guard||guard.ended||vehicle||p.stool||p.swim||p.fly||!p.ground||director||viewer||race||shootout)return null;
   if(!memo||memo.p!==p||memo.x!==p.x||memo.z!==p.z||abs(memo.y-p.y)>.1||memo.a!==p.a||abs(sim-memo.t)>.15){
    memo={p,x:p.x,z:p.z,y:p.y,a:p.a,t:sim,target:aim()}
   }
@@ -89,14 +107,25 @@ const Angling=(()=>{
  }
  function near(extend=0){
   if(!guard||vehicle||player.fly||player.swim||player.stool)return null;
+  let best=null,high=-Infinity;
   for(const o of tables){
    if(o.dead||o.falling||abs(player.y-o.y)>.91)continue;
-   const dx=o.x-player.x,dz=o.z-player.z,d=hypot(dx,dz);
-   if(d>3.48+extend||dx*sin(player.a)-dz*cos(player.a)<d*.28)continue;
-   const t={kind:'table',o,x:o.x,y:o.y+.386,z:o.z,title:'麻将桌',reach:3.48};
-   if(stationClear(t))return t
+   const dx=o.x-player.x,dz=o.z-player.z;
+   if(abs(dx)>3.48+extend||abs(dz)>3.48+extend)continue;
+   const d=hypot(dx,dz),dot=(dx*sin(player.a)-dz*cos(player.a))/max(.01,d);
+   if(d>3.48+extend||dot<.28)continue;
+   // Adjacent tables can both be in reach. Match the direction and distance
+   // weighting used for walk-up services, independent of placement order.
+   const score=dot*2.3-d;
+   if(score<=high)continue;
+   const t={kind:o.cards?'cards':'table',o,x:o.x,y:o.y+.386,z:o.z,
+     title:o.cards?'斗地主':o.houseTable?'四川麻将 · 血战到底':'麻将桌',reach:3.48};
+   if(stationClear(t)){best=t;high=score}
   }
-  return isPlacing(guard)&&guard.planPick===2&&guard.slot===5?null:shore()
+  if(best)return best;
+  // Picking a table up automatically puts it in the player's hands.
+  // E can cast again while the primary button continues placing it.
+  return shore()
  }
  function click(x,y){
   const p=shore();if(!p)return false;
@@ -108,6 +137,7 @@ const Angling=(()=>{
   const {x,z}=r.p,theta=g.rot*HPI,skip=err=>({...def,x,y:r.p.y,z,theta,hidden:true,err});
   if(!g.mahjong)return skip('背包里没有麻将桌');
   if(!r.o||r.o.type==='water'||r.n?.y<.62||r.d>70)return skip('准星对准平面');
+  if(Online.active&&(hypot(player.x-x,player.z-z)>12||abs(player.y-r.p.y)>2.9))return skip('请在身边找一处空地');
   const y=floorAt(x,r.p.y+.04,z,.05),a={...def,x,y,z,theta,err:''};
   if(abs(y-r.p.y)>.49||!Number.isFinite(y))return skip('这里没有支撑');
   if(abs(player.x-x)<1.04&&abs(player.z-z)<1.04)a.err='给自己留点空间';
@@ -118,17 +148,32 @@ const Angling=(()=>{
   }
   return a
  }
+ function install(a,house=null,cards=false){
+  const o=Scenery.furniture(anchor(house,'trim',a.x,a.y+.42,a.z,1.362,.84,1.362,0x643424),'wood');
+  AnglingArt.table(a.x,a.y,a.z,a.theta,1,false,false,0,0,o.draw,cards);
+  o.face=a.theta;o.mahjong=!cards;o.cards=cards;o.houseTable=!!house;
+  o.placedAt=house?-1:sim;tables.push(o);return o
+ }
  function place(g,a){
   if(!g.mahjong||a.err||g!==guard)return;
-  const o=anchor(null,'trim',a.x,a.y+.42,a.z,1.36,.84,1.36,0x177c5e);
-  o.face=a.theta;o.mahjong=true;tables.push(o);
+  if(Online.active){
+    cool=.23;
+    return Online.send({t:'field.table',action:'place',rev:g.fishRev,x:a.x,y:a.y,z:a.z,rot:g.rot})
+  }
+  install(a);
   g.mahjong--;g.planPick=0;g.placements++;beltPick(0,true);cool=.23;cityFeat('tableSet');syncUI();
-  sfx('chime');toast(touchUI?'麻将桌已摆好 · 靠近点收回':'麻将桌已摆好 · 靠近按 E 收回',2.85)
+  sfx('chime');toast(touchUI?'麻将桌已摆好 · 靠近点入座或收回':'麻将桌已摆好 · 靠近按 E 入座或收回',2.85)
  }
  function retrieve(p){
   const o=p.o,i=tables.indexOf(o);
-  if(i<0||o.dead||o.falling||!guard)return;
-  setHidden(o);tables.splice(i,1);guard.mahjong++;sfx('chime');syncUI();toast('麻将桌已收回背包',1.85)
+  if(i<0||o.dead||o.falling||o.houseTable||!guard)return;
+  if(!Pack.canGain(guard,'plan-2'))return;
+  if(Online.active){
+    if(o.tableId)Online.send({t:'field.table',action:'retrieve',rev:guard.fishRev,id:o.tableId});
+    return
+  }
+  setHidden(o);tables.splice(i,1);guard.mahjong++;Pack.gained(guard,'plan-2');
+  sfx('chime');syncUI();toast('麻将桌已收回背包',1.85)
  }
  function next(g,p){
   const found=g.creel||(g.creel=new Set());
@@ -147,26 +192,37 @@ const Angling=(()=>{
   }
   return deck.at(-1)
  }
- function awardCatch(s){
+ function awardCatch(s,receipt=null){
   if(s.awarded)return;
-  s.awarded=true;
   const g=guard,id=s.id,[name,story,hp]=catalog[id],caught=g.creel;
-  const fresh=!caught.has(id);caught.add(id);
-  if(g.fishDeck)g.fishDeck=g.fishDeck.filter(v=>v!==id);
-  const hpUp=hp?plusLife(g,hp,name):0,reserve=hp&&!hpUp?addSnacks(1,g):0;
+  if(Online.active&&!receipt){
+    s.settling=true;s.deadline=performance.now()+8500;
+    if(!Online.send({t:'field.caught',seq:s.seq,inputs:s.inputs}))fail(s,'正在重连，请重新抛竿');
+    return
+  }
+  if(!receipt&&!hp&&!Pack.canGain(g,'plan-2'))return fail(s,'背包已满，整理后再试');
   const key=catalog[id][4],partner=key==='fish1'||key==='fish2';
-  const joined=partner&&OrbTeam.fish(key,catalog[id][3]);
-  if(!hp)g.mahjong++;
+  if(!receipt&&hp&&g.hp>=g.maxHP&&!(partner&&Pack.roomFor(g))&&!Pack.canGain(g,'meal-0'))return fail(s,'背包已满，整理后再试');
+  s.awarded=true;
+  const fresh=receipt?receipt.fresh:!caught.has(id);caught.add(id);
+  if(g.fishDeck)g.fishDeck=g.fishDeck.filter(v=>v!==id);
+  const hpUp=receipt?receipt.heal:hp?plusLife(g,hp,name):0;
+  const reserve=receipt?receipt.stored:hp&&!hpUp&&(!partner||g.fishMeals||Pack.roomFor(g,2))?addSnacks(1,g):0;
+  const joined=receipt?receipt.joined:partner&&OrbTeam.fish(key,catalog[id][3]);
+  if(!hp&&!receipt){g.mahjong++;Pack.gained(g,'plan-2')}
   g.anglingScore=(g.anglingScore||0)+1;
   cityFeat('angler');cityFeat('species',caught.size);
   if(!hp)cityFeat('tableFind');
   s.label=hpUp?'生命 +'+hpUp:reserve?'鱼干 +1':hp?'生命和鱼干已满':'已收入背包 · 可自由摆放';
-  if(partner)s.label=(joined?'新伙伴入队':'三格已满，伙伴游走了')+' · '+s.label;
+  if(partner){
+    if(!hpUp&&!reserve)s.label=g.fishMeals>=9?'鱼干已满':'背包已满，未存鱼干';
+    s.label=(joined?'新伙伴入队':'伙伴未入队')+' · '+s.label
+  }
   s.fresh=fresh;syncUI();sfx('chime',.88);
   tone(587,762,.117,.066,'sine');tone(879,1174,.24,.048,'sine',.13)
  }
  function hud(){
-  return '<div class="fishHud"><div class="fishTop"><div class="fishName"><i></i><span id="fishPlace"></span></div><button type="button" id="fishBack">收竿　'+(touchUI?'×':'Esc')+'</button></div>'+
+  return '<div class="fishHud"><div class="fishTop"><div class="fishName"><i></i><span id="fishPlace"></span></div><button type="button" id="fishBack">收竿　'+(padActive?'B':touchUI?'×':'Esc')+'</button></div>'+
    '<div class="fishBand" id="fishBand"><div class="fishHead" id="fishPercent"></div><div class="fishRail"><div id="fishZone"></div><div id="fishIcon"><svg viewBox="0 0 48 35"><path d="M3 17Q17 -3 34 14L45 7V29L34 21Q17 39 3 17Z" fill="#ffbe43" stroke="#47230e" stroke-width="2"/><circle cx="15" cy="15" r="3" fill="#302517"/></svg></div></div><div class="fishMeter"><i id="fishScore"></i></div></div>'+
    '<div class="fishResult" id="fishResult" hidden><button id="fishTag" type="button" aria-expanded="false" aria-controls="fishPages"></button><h2 id="fishTitle"></h2><div id="fishStory"></div><div id="fishReward"></div></div>'+
    '<div class="fishBottom"><div id="fishHow" aria-live="polite"></div><button id="fishHold" type="button">按住上提</button><div id="fishActions" hidden><button id="fishAgain">再钓一竿</button><button id="fishLeave">收竿</button></div><div id="fishPages" hidden><button data-page="-1" aria-label="上一件">上一件</button><div><b id="fishPageNo"></b><span id="fishPins"></span></div><button data-page="1" aria-label="下一件">下一件</button><button id="fishReturn">返回收获</button></div></div></div>'
@@ -174,6 +230,7 @@ const Angling=(()=>{
  function start(){
   if(gate||paused)return;
   memo=null;const p=shore();if(!p)return;
+  Skipping.offer(null);
   document.body.classList.add('casting');
   openSheet('angling',hud());
   const sheet=$('sheet');
@@ -194,18 +251,24 @@ const Angling=(()=>{
   game={target:p};again();display(.016)
  }
  function again(){
-  const p=game.target,id=next(guard,p),easy=!guard.anglingScore;
+  if(game)CityLife.endCheers('angling');
+  guard.creel??=new Set();
+  const p=game.target,id=Online.active?1:next(guard,p),easy=!guard.anglingScore;
   game={target:p,id,phase:'casting',time:0,clock:0,score:.27,zone:.41,half:easy?.174:.147,
    fish:.48,dy:0,held:false,pointer:null,easy,awarded:false,seed:Math.random()*TAU};
   $('fishPlace').textContent=p.title;
   $('fishHow').textContent='浮漂入水后，用绿色区域跟住鱼';
   $('fishResult').hidden=$('fishActions').hidden=$('fishBand').hidden=true;
-  $('fishHold').hidden=false;$('fishHold').textContent=touchUI?'按住屏幕上提':'按住鼠标或空格上提';
+  $('fishHold').hidden=false;$('fishHold').textContent=padActive?'按住 RT 或 A 上提':touchUI?'按住屏幕上提':'按住鼠标或空格上提';
   $('fishZone').style.height=game.half*200+'%';
-  sfx('splash',.43)
+  sfx('splash',.43);
+  if(Online.active)castRoom(game)
  }
  function exit(placeNow=false){
   if(!game)return;
+  CityLife.endCheers('angling');
+  CityLife.anglers.respond(game);
+  if(game.stone)Skipping.clear();
   const sheet=$('sheet');
   sheet.onpointerdown=sheet.onpointerup=sheet.onpointercancel=sheet.onlostpointercapture=null;
   document.body.classList.remove('casting');game=memo=null;
@@ -214,20 +277,24 @@ const Angling=(()=>{
    guard.planPick=2;beltPick(5,true);
    // Start the preview on a nearby usable patch, keeping free aim and rotation.
    const heading=player.a,look=player.p;
-   let ok=false;
+   let ok=false,best;
    for(let turn of [0,1,-1,2,-2,3,-3,4,-4,5,-5,6]){
     player.a=heading+turn*PI/6;
-    for(let pitch of [-.493,-.682,-.385]){
+    for(let pitch of [-.493,-.682,-.788,-.385]){
      player.p=pitch;viewCamera(.08);
-     if(!placeSpot(guard,placementRay(guard)).err){ok=true;break}
+     const spot=placeSpot(guard,placementRay(guard));
+     if(spot.err)continue;
+     if(hypot(player.x-spot.x,player.z-spot.z)<=3.42){ok=true;break}
+     best??=[player.a,pitch]
     }
     if(ok)break
    }
-   if(!ok){player.a=heading;player.p=look}
+   if(!ok){[player.a,player.p]=best||[heading,look]}
   }
   syncUI();display(.016)
  }
  function key(e,k){
+  if(game?.stone)return Skipping.key(game.stone,e,k);
   if(k==='Tab')return true;
   if(k==='Enter'&&e.target.tagName==='BUTTON')return true;
   e.preventDefault();if(e.repeat)return true;
@@ -242,8 +309,14 @@ const Angling=(()=>{
   }
   return true
  }
- function up(k){if(game&&(k==='Space'||k==='Enter'))game.held=false}
- function release(){if(game){game.held=false;game.pointer=null}}
+ function up(k){
+  if(game?.stone)return Skipping.release(game.stone,k);
+  if(game&&(k==='Space'||k==='Enter'))game.held=false
+ }
+ function release(){
+  if(game?.stone)return Skipping.cancel(game.stone);
+  if(game){game.held=false;game.pointer=null}
+ }
  function complete(s,win){
   s.phase=win?'reeling':'lost';s.time=0;
   $('fishHold').hidden=$('fishBand').hidden=true;$('fishHow').textContent='';
@@ -265,7 +338,7 @@ const Angling=(()=>{
   const [name,story,hp]=catalog[s.book];
   $('fishTitle').textContent=name;
   $('fishStory').textContent=story;
-  $('fishReward').textContent=/^fish/.test(catalog[s.book][4])?'水生伙伴 · 可放出助战 · 恢复 '+hp+' 点生命':hp?'恢复 '+hp+' 点生命 · 满血时做成鱼干':'家具 · 摆好后靠近可收回';
+  $('fishReward').textContent=/^fish/.test(catalog[s.book][4])?'水生伙伴 · 可放出助战 · 恢复 '+hp+' 点生命':hp?'恢复 '+hp+' 点生命 · 满血时做成鱼干':'家具 · 靠近可入座打牌或收回';
   $('fishTag').textContent='锦江图鉴　'+ids.length+' / '+catalog.length+'　·　返回收获';
   $('fishTag').setAttribute('aria-expanded','true');
   $('fishActions').hidden=true;$('fishPages').hidden=false;
@@ -298,30 +371,44 @@ const Angling=(()=>{
    s.hit=abs(s.zone-s.fish)<=s.half;
    s.score=clamp(s.score+t*(s.hit?(s.easy?.316:.264):s.time<1?-.071:-.176));
    if(s.score>=1||s.score<=0||s.time>=29)complete(s,s.score>=1)
-  }else if(s.phase==='reeling'&&s.time>.96)result(s)
+  }else if(s.phase==='reeling'&&!s.settling&&s.time>.96){
+    result(s);
+    CityLife.cheer('fish',player,catalog[s.id][4])
+  }
  }
  function step(t){
   if(!game)return;
-  sim+=t;const n=max(1,ceil(t*90));for(let i=0;i<n;i++)tick(game,t/n);
+  sim+=t;
+  if(game.stone)return Skipping.step(game.stone,t);
+  if(game.req)roomStep(game,t);
+  else{const n=max(1,ceil(t*90));for(let i=0;i<n;i++)tick(game,t/n)}
   if(game.phase!=='bite')return;
   const s=game;
   $('fishIcon').style.bottom=100*s.fish+'%';$('fishZone').style.bottom=100*s.zone+'%';
   $('fishZone').classList.toggle('hooked',s.hit);$('fishHold').classList.toggle('lifting',s.held||s.pointer!==null);
   $('fishPercent').textContent=floor(s.score*100)+'%';$('fishScore').style.height=s.score*100+'%'
  }
- function eye(){AnglingArt.eye(game)}
+ function eye(){if(game?.stone)StoneView.eye(game.stone);else AnglingArt.eye(game)}
  function draw(){
+  if(gate||paused||race||player?.stool||vehicle||!guard||Online.arena)Skipping.offer(null);
+  if(game?.stone&&gate!=='angling'){
+    Skipping.clear();game=memo=null;document.body.classList.remove('casting')
+  }
   for(let i=tables.length-1;i>=0;i--){
    const o=tables[i];
    if(o.dead||o.falling){tables.splice(i,1);continue}
-   if(hypot(camera.position.x-o.x,camera.position.z-o.z,camera.position.y-o.y)<107)
-    AnglingArt.table(o.x,o.y-.42,o.z,o.face)
+   if(!Mahjong.playing(o)&&hypot(camera.position.x-o.x,camera.position.z-o.z,camera.position.y-o.y)<107){
+    const u=clamp((sim-o.placedAt)/.385),a=clamp(u/.764);
+    const bounce=u<.764?.47*(1-a*a):.042*sin((u-.764)/.236*PI);
+    AnglingArt.table(o.x,o.y-.42+bounce,o.z,o.face,.54+.46*(1-(1-a)**3),false,false,.16*(1-a),-.054*(1-a),null,o.cards)
+   }
   }
-  if(game)AnglingArt.draw(game,catalog[game.book??game.id]);
+  if(game?.stone)StoneView.draw(game.stone);
+  else if(game)AnglingArt.draw(game,catalog[game.book??game.id]);
   else if(!gate&&guard&&!isPlacing(guard)&&!director&&!paused&&!viewer){
    const t=shore();if(t)AnglingArt.ring(t.x,t.y+.085,t.z,1.02+.093*sin(sim*3.86),0xffdc74,27,true)
   }
  }
- return {reset,pond,near,click,start,step,draw,eye,release,key,up,retrieve,placement,place,
-  ghost(a){AnglingArt.table(a.x,a.y+.008,a.z,a.theta,1,true,a.err)}}
+ return {response,syncNet,reset,pond,pondY,pondLevel,near,click,start,step,draw,eye,release,key,up,retrieve,placement,place,install,tables,
+  stones:Skipping,ghost(a){AnglingArt.table(a.x,a.y+.008,a.z,a.theta,1,true,a.err)}}
 })();

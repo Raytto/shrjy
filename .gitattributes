@@ -1,10 +1,10 @@
 * text=auto eol=lf
-# The original offline build embeds these files byte-for-byte.
-src/atlas.js -text
-src/metric.js -text
-src/parkreal.js -text
-src/pedestrians.js -text
-src/phototour.js -text
-src/stageMetro.js -text
-src/traffic.js -text
-src/secrets.js -text
+# The game embeds these files byte-for-byte. Count CRLF as a line ending in diffs.
+src/atlas.js -text whitespace=cr-at-eol
+src/metric.js -text whitespace=cr-at-eol
+src/parkreal.js -text whitespace=cr-at-eol
+src/pedestrians.js -text whitespace=cr-at-eol
+src/phototour.js -text whitespace=cr-at-eol
+src/stageMetro.js -text whitespace=cr-at-eol
+src/traffic.js -text whitespace=cr-at-eol
+src/secrets.js -text whitespace=cr-at-eol

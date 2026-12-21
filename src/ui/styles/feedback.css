@@ -1,0 +1,17 @@
+#sheet.ideas,#sheet.ideas *{touch-action:pan-y}
+#sheet #ideaForm{width:min(510px,95vw);box-sizing:border-box;max-height:94dvh;overflow:auto;padding:clamp(15px,3.3vw,28px);color:#f3f7ff;background:linear-gradient(127deg,#122c40,#0e1f32);text-align:left;border:1px solid #8cceef55;box-shadow:0 18px 72px #06101de0;border-radius:18px}
+#ideaForm header,#ideaForm .ideaControls{display:flex;align-items:center;justify-content:space-between;gap:14px}
+#sheet #ideaForm h2{font-weight:900;font-size:clamp(19px,3vw,26px);margin:0}
+#sheet #ideaBack{background:#32475b;border:none;border-radius:50%;color:#e6f4ff;font-size:23px;line-height:1;padding:0;width:32px;height:32px;min-height:32px}
+#ideaForm label{display:block;margin:18px 0 7px;color:#e4eef5;font-size:14px;font-weight:800}
+#ideaForm small,#ideaMeter{font-size:12px;color:#9cbaca;font-weight:500}#ideaMeter{float:right}
+#sheet #ideaForm :is(input,textarea){width:100%;display:block;user-select:text;-webkit-user-select:text;touch-action:auto;cursor:text;resize:vertical;box-sizing:border-box;border-radius:8px;border:1px solid #63839988;background:#081926;color:#f0fbff;outline:0;font:400 16px/1.55 system-ui;padding:10px 12px;letter-spacing:0}
+#sheet #ideaForm input{height:42px}#sheet #ideaForm textarea{min-height:110px;height:clamp(126px,25dvh,234px)}
+#sheet #ideaForm :is(input,textarea):focus{border-color:#7ee5cd;box-shadow:0 0 0 2px #8eead421}
+#sheet #ideaForm :is(input,textarea)::placeholder{color:#7893a6}
+#sheet #ideaNote{font-size:12px;line-height:1.65;color:#a9c0d1;margin:11px 0 18px}
+#sheet #ideaReply{color:#ffcf83;font-weight:750;font-size:13px;line-height:1.6}
+#sheet #ideaReply[data-ok]{color:#85f3cb}
+#sheet #ideaSend{flex-shrink:0;min-width:118px;min-height:44px;padding:9px 16px;border:0;color:#16222c;background:#ffca51;border-radius:8px;font-size:15px;font-weight:900}
+#sheet #ideaForm button:disabled{opacity:.52;cursor:default}
+@media(max-height:520px){#sheet #ideaForm{padding:12px 15px}#ideaForm label{margin:5px 0}#sheet #ideaForm textarea{height:76px;min-height:72px}#sheet #ideaNote{margin:6px auto}#sheet #ideaForm input{height:34px}#sheet #ideaSend{min-height:35px;padding:7px 11px}}

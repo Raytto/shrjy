@@ -26,15 +26,15 @@ def main():
         app = env["Web"]
         cookie = ""
 
-        class Request(app):
-            def __init__(self, path, headers, body=None):
+        class LocalRequest:
+            def __init__(self, path, headers, body=None, method=None):
                 self.path = path
                 self.headers = headers
-                self.command = "GET" if body is None else "POST"
+                self.command = method or ("GET" if body is None else "POST")
                 self.rfile = io.BytesIO(body or b"")
                 self.wfile = io.BytesIO()
                 self.fields = {}
-                (self.do_GET if body is None else self.do_POST)()
+                getattr(self, 'do_' + self.command)()
 
             def send_response(self, code, message=None):
                 self.status = code
@@ -44,6 +44,9 @@ def main():
 
             def end_headers(self):
                 pass
+
+        class Request(LocalRequest, app):
+            pass
 
         def get(path):
             nonlocal cookie
@@ -57,13 +60,41 @@ def main():
             proof = re.search(rb"const visit='([0-9a-f]{24}\.[0-9a-f]{32})'", html)[1]
             return html, proof.decode()
 
-        def track(proof, seq, ms):
+        def track(proof, seq, ms, handler=Request, expected=None):
             data = dict(visit=proof, seq=seq, ready=1, played=1, shown=800, ms=ms, why="tick")
             body = json.dumps(data).encode()
             headers = {"Content-Length": str(len(body)), "Origin": "https://" + env["DOMAIN"]}
-            assert Request("/api/visit", headers, body).status == 204
+            r = handler("/api/visit", headers, body)
+            assert r.status == 204 and r.fields["X-Park-Build"] == (expected or release)
+            assert r.wfile.getvalue() == b""
 
         first, token = get("/")
+        assert env['entry']('/') is env['HTML']
+        default_head = env['entry']('/').partition(b'</head>')[0]
+        assert '<title>守护软件园</title>'.encode() in default_head and '怪兽打完了，办公室也没了。周一照常上班。'.encode() in default_head
+        assert b'<title>Wreck Chengdu</title>' not in default_head
+        assert env['entry']('/?lang=zh') is env['HTML']
+        assert env['entry']('/?lang=&lang=en') is env['HTML']
+        assert env['entry']('/?lang=%22%3E') is env['HTML']
+        for path in ('/?lang=en', '/?qa=1&lang=en-US'):
+            head = env['entry'](path).partition(b'</head>')[0]
+            assert b'<title>Wreck Chengdu</title>' in head and b'<html lang="en">' in head
+            assert b'content="Monsters defeated. Office destroyed. See you Monday."' in head
+            assert b'content="PP"' in head and b'loveaigame:cover' in head
+            assert env['entry'](path).partition(b'</head>')[2] == env['HTML'].partition(b'</head>')[2]
+        marker = re.search(rb'<meta name="park-build" content="([0-9a-f]{16})">', first)[1].decode()
+        release = env["BUILD"] + "-" + marker
+        assert ("const id=current+'-" + marker + "'").encode() in first
+        for path in ("/", "/?qa=1", "/index.html"):
+            r = Request(path, {}, method="HEAD")
+            assert r.status == 200 and r.fields["X-Park-Build"] == release
+            assert r.fields["Cache-Control"] == "private, no-store"
+            assert "Set-Cookie" not in r.fields and r.wfile.getvalue() == b""
+        unknown = Request("/missing", {}, method="HEAD")
+        assert unknown.status == 404 and "X-Park-Build" not in unknown.fields
+        with closing(sqlite3.connect(env["DB"])) as db:
+            assert db.execute("SELECT count(*) FROM visits").fetchone()[0] == 1
+        print("PASS: update probes match the served build and create no visits")
         assert b"const previous='';" in first
         track(token, 2, 660)
         track(token, 1, 40)
@@ -91,6 +122,13 @@ def main():
         check(suggest('ok','0'*25),413,'size')
         check(suggest('空','',Cookie=''),403,'session')
         assert suggest('空',Origin='https://example.invalid').status==403
+        for domain in env['SITES']:
+            origin='https://'+domain
+            check(suggest(' ',Host=domain,Origin=origin),400,'empty')
+            others=set(env['SITES'])-{domain}
+            for other in others:
+                assert suggest(' ',Host=other,Origin=origin).status==403
+            assert suggest(' ',Host=domain,Origin=origin,**{'Sec-Fetch-Site':'cross-site'}).status==403
         check(suggest('建议在桥下\n放一艘小船。'),201,'saved')
         check(suggest('\n建议在桥下 放一艘小船。 ','\u200b'),200,'duplicate')
         check(suggest('  Ｄ４增加花园  ','  玩家  '),201,'saved')
@@ -136,6 +174,35 @@ def main():
             assert old.execute("SELECT submissions,devices FROM feedback_density").fetchone()==(2,2)
         print("PASS: signature + device + body uniqueness, feedback density, upgrade, device rate limit")
         print("PASS: entry, last build, visit duration, stale update, isolated QA, returning browser")
+
+        # Keep the existing visit while replacing the local entry and service.
+        # Each service must announce the shell it actually serves, even when
+        # the game has the same display version before and after a hotfix.
+        entry = stage / "web" / "index.html"
+        original = entry.read_bytes()
+        updated = f"{int(marker, 16) ^ 1:016x}"
+        entry.write_bytes(original.replace(marker.encode(), updated.encode()))
+        with patch.dict(os.environ, STATE_DIRECTORY=str(state)):
+            hotfix = runpy.run_path(str(stage / "service" / "visits.py"))
+
+        class Updated(LocalRequest, hotfix["Web"]):
+            pass
+
+        new_release = env["BUILD"] + "-" + updated
+        track(token, 3, 690, Updated, new_release)
+        assert Updated("/", {}, method="HEAD").fields["X-Park-Build"] == new_release
+        assert Request("/", {}, method="HEAD").fields["X-Park-Build"] == release
+        with closing(sqlite3.connect(env["DB"])) as db:
+            assert db.execute("SELECT seq FROM visits WHERE id=?", (token[:24],)).fetchone() == (3,)
+        entry.write_bytes(original.replace(b'name="park-build"', b'name="old-entry"'))
+        with patch.dict(os.environ, STATE_DIRECTORY=str(state)):
+            legacy = runpy.run_path(str(stage / "service" / "visits.py"))
+
+        class Legacy(LocalRequest, legacy["Web"]):
+            pass
+
+        assert "X-Park-Build" not in Legacy("/", {}, method="HEAD").fields
+        print("PASS: previous session survives a hotfix, old and unmarked shells do not advertise it")
 
 
 if __name__ == "__main__":

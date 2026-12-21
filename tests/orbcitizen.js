@@ -1,22 +1,31 @@
 // Use the same crowd dressing, street camera, pointer action and flight
 // settlement as play. Do not fabricate a second actor for a captured person.
-function checkOrbCitizen({draw,expect,stand,tap}){
+function checkOrbCitizen({draw,expect,stand,tap,equipTestOrb,loadTestOrbBag}){
   beginGame(false,0,true);closeSheet(false);leaveLook(false);
-  tap('Digit3');
-  expect(OrbTeam.held(),'Equip the orb');
+  draw();
+  const empty=equipTestOrb();
+  expect(OrbTeam.held()&&OrbTeam.selected()===null,'Equip the empty orb from its owned position');
   const slots=OrbTeam.slots,random=Math.random;
   OrbTeam.supply.length=0;
   const signature=n=>[n.id,n.name,n.role,n.work,n.courier,n.palette,n.variant,n.hair,n.skin,n.pants,n.card,n.carry,n.vital].join('/');
+  // Freeze pedestrian routes while advancing both the input timer from
+  // run.js and the projectile timer. Never clear an active pickup lockout.
+  const advance=frames=>{
+    for(let i=0;i<frames;i++){
+      cool=max(0,cool-1/60);OrbTeam.tick(1/60)
+    }
+  };
   const settle=(roll=.12)=>{
     try{
       Math.random=()=>roll;
-      for(let i=0;i<82;i++)OrbTeam.tick(1/60)
+      // Travel, the real 1.38 s capture roll and its result hold.
+      advance(192)
     }finally{Math.random=random}
-    cool=0;draw()
+    draw()
   };
   const fire=(roll=.12)=>{useAt(W/2,H/2);settle(roll)};
   const face=(x,y,z,a,p,third=false)=>{
-    stand(x,y,z,a);player.p=p;modeCam=Number(third);followBack=third;cool=kick=0;
+    stand(x,y,z,a);player.p=p;modeCam=Number(third);followBack=third;kick=0;
     viewCamera(1/30);draw()
   };
   // A real ambient slot on its twelfth dressing has the original badge,
@@ -45,17 +54,29 @@ function checkOrbCitizen({draw,expect,stand,tap}){
   reserveCommuters(poolSize);
   const reserve=locals.people.at(-1);
   expect(reserve!==n&&reserve.id!==n.id&&reserve.pooled&&reserve.seated,'Only an empty, separately owned pool slot can replace a captured commuter');
-  expect(OrbTeam.fish('fish1',0x29aaff)&&OrbTeam.fish('fish2',0xff9900),'Fill remaining slots');
-  const kept=slots.slice();
+  expect(OrbTeam.selected()===item&&Pack.selected(guard)==='orb-0','Captured artist is immediately held');
+  const kept=loadTestOrbBag(expect);
+  draw();equipTestOrb();
+  expect(cool>0,'The last pickup blocks an immediately held fire input');
+  const locked=guard.fullNotice||0;
+  useAt(W/2,H/2);
+  expect((guard.fullNotice||0)===locked&&!OrbTeam.roll&&OrbTeam.count===start-2,
+    'A held input cannot spend another orb or start a throw while the pickup is still settling');
+  advance(18);
+  expect(cool===0,'The pickup lockout expires before the full bag attempt');
+  const bag=guard.packCells.slice(),beforeReject=guard.fullNotice||0;
   fire();
-  expect(slots.length===3&&kept.every((p,i)=>p===slots[i])&&OrbTeam.count===start-2,'Full roster blocks a throw without charging');
+  expect(slots.length===kept.length&&kept.every((p,i)=>p===slots[i])&&OrbTeam.count===start-2&&
+    guard.fullNotice>beforeReject&&!OrbTeam.roll&&bag.every((p,i)=>p===guard.packCells[i]),
+    'Full roster warns and blocks a throw without charging or swapping anything');
   face(-167,0,134,PI,-.21);
-  OrbTeam.select(0);useAt(W/2,H/2);
+  equipTestOrb('orb-0');useAt(W/2,H/2);
   const obstacle=()=>piece(null,'block',-167,1.11,135.8,3.2,2.22,.22,0x526981);
   const wall=obstacle();settle();
   expect(n.captured&&n.seated&&slots[0]===item,'A new obstruction during flight keeps the original in its slot');
   setHidden(wall);fire();
   expect(!slots[0]&&!n.seated&&!n.captured&&n.partner.out&&blip(n,player)<6&&blip(n,car)>65,'Release at the new street location');
+  expect(OrbTeam.free()&&OrbTeam.held()&&!OrbTeam.selected()&&!guard.packCells.includes('orb-0'),'Release reopens one cell and restores empty orbs');
   expect(Partners.title(n)==='美术 阿楠'&&signature(n)===identity&&crowd.filter(p=>p===n).length===1,'Preserve name, profession, clothes, health, and identity');
   expect(!Partners.release(item,n.x,n.y,n.z)&&OrbTeam.count===start-2,'An old slot cannot release twice');
   const screen=obstacle();fire();
@@ -69,14 +90,14 @@ function checkOrbCitizen({draw,expect,stand,tap}){
   face(n.x,n.y,n.z-.47,PI,atan2(.71-1.727,.47));
   fire();
   expect(slots[0]?.n===n&&n.captured,'Capture at arm’s length looking down');
-  face(-167,0,134,PI,-.21);OrbTeam.select(0);fire();
+  face(-167,0,134,PI,-.21);equipTestOrb('orb-0');fire();
   expect(!n.captured&&!slots[0]&&signature(n)===identity,'Re-release without duplicating the artist');
   face(-167,0,134,PI,-.21,true);
   const p=projected(n.x,n.y+.74,n.z);
   expect(p.in&&modeCam===1,'Third-person target is on screen');
   useAt(p.x,p.y);settle();
   expect(n.captured&&slots[0]?.n===n&&slots[1]===kept[1]&&slots[2]===kept[2],'Third-person screen ray captures the same person');
-  face(-167,0,134,PI,-.21);OrbTeam.select(0);fire();
+  face(-167,0,134,PI,-.21);equipTestOrb('orb-0');fire();
   const court=crowd.find(p=>p.courtPass&&!p.seated),courier=crowd.find(p=>p.courier&&!p.seated&&!p.partner&&!p.courtPass);
   expect(court&&courier,'Find native courtyard and street commuters');
   let drop=140;
@@ -87,8 +108,14 @@ function checkOrbCitizen({draw,expect,stand,tap}){
     expect(Partners.release(caught,-167,0,drop)===citizen&&signature(citizen)===original&&!citizen.path&&!citizen.courtPass,'A previous route cannot reclaim or redress the released actor');
     drop+=2
   }
-  const pooled=locals.people.find(p=>p.pooled),service=crowd.find(p=>p.vendor);
-  expect(pooled&&service&&!Partners.describe(pooled)&&!Partners.describe(service),'Keep dormant slots and active services protected');
+  const pooled=locals.people.find(p=>p.pooled),service=crowd.find(p=>p.vendor&&!p.seated&&!p.pooled);
+  expect(pooled&&!Partners.describe(pooled)&&!Partners.capture(pooled),'Dormant pool slots cannot be captured');
+  expect(service&&Partners.describe(service)?.echo,'An active vendor offers a portrait only');
+  const stall=service.vendor,look=signature(service),anchor=[service.x,service.y,service.z];
+  const portrait=Partners.capture(service);
+  const stillServing=()=>!service.captured&&!service.seated&&stall===service.vendor&&
+    signature(service)===look&&crowd.includes(service)&&anchor.every((v,i)=>v===[service.x,service.y,service.z][i]);
+  expect(portrait?.echo&&stillServing(),'Taking the portrait must not remove the vendor or interrupt service');
   face(-167,0,127,PI,-.3);
   const boss=spawnMob('web',-167,130.56,1);
   boss.captain=true;boss.spawn=0;
@@ -114,5 +141,10 @@ function checkOrbCitizen({draw,expect,stand,tap}){
   fire();
   expect(slots[0]?.c===vehicleInFront&&!n.captured,'A car genuinely in front shields the person behind it');
   expect(signature(n)===identity&&crowd.filter(o=>o===n).length===1,'The artist remains one entity after repeated transfers');
-  return {citizen:Partners.title(n),id:n.id,car:car.style,slots:slots.length,remaining:OrbTeam.count};
+  const released=Partners.release(portrait,-167,0,145.2);
+  expect(released&&released!==service&&released.orbEcho&&released.orbStandin&&stillServing(),
+    'Release a distinct stand-in without moving the serving vendor');
+  expect(!Partners.describe(service)&&!Partners.release(portrait,-167,0,145.2)&&stillServing(),
+    'The same vendor cannot generate a duplicate while the portrait is out');
+  return {citizen:Partners.title(n),id:n.id,car:car.style,slots:slots.length,empty,remaining:OrbTeam.count};
 }

@@ -10,18 +10,23 @@ const chapters=[
  ['钳卫登陆','躲开巨钳落点，用载具拉开距离',2,3,4,3,3,3,3,1.24,10],
  ['渊冠降临','巨兽的先锋登岸了',3,4,4,3,4,4,5,1.06,12]
 ];
-function eraseRun(){
- const fromLobby=gate==='home'&&!director&&!guard&&!stats.broken&&parts.length>0;
+function eraseRun(prebuilt=false,progress=null){
+ const fromLobby=prebuilt||gate==='home'&&!director&&!guard&&!stats.broken&&parts.length>0;
  clearPack();
  for(const a of [monsters,hazards,cargo,rays,podShots,labels])a.length=0;
  routeSeen=routeHome=-1;routeTimer=0;
- guard=null;gate='';paused=false;mutedUI=false;pauseParent='';sheetWasReleased=false;
- leaveLook(false);cancelInput();$('panel').hidden=true;$('sheet').hidden=true;$('battle').hidden=true;$('marks').hidden=true;
+ guard=null;if(!prebuilt){gate='';paused=false}mutedUI=false;pauseParent='';sheetWasReleased=false;
+ leaveLook(false);cancelInput();$('panel').hidden=true;if(!prebuilt)$('sheet').hidden=true;$('battle').hidden=true;$('marks').hidden=true;
  $('hud').classList.remove('combat','cruising');document.body.classList.remove('inHome');
- $('slow').hidden=false;$('mobTalk').hidden=false;resumeLock=false;hasControl=false;restart(true,fromLobby);
+ $('slow').hidden=false;$('mobTalk').hidden=false;resumeLock=false;hasControl=false;
+ if(progress)return restartSteps(true,false,progress);
+ restart(true,fromLobby);
 }
-function beginGame(free=false,which=0,browse=false,carry=false){
- if(!carry){eraseRun();setHour()}
+function beginGame(free=false,which=0,browse=false,carry=false,prebuilt=false){
+ if(!carry){eraseRun(prebuilt);setHour()}
+ setupRun(free,which,browse,carry,prebuilt)
+}
+function setupRun(free,which,browse,carry,prebuilt){
  const setting=levels[difficulty];
  guard={setting,free,wave:0,loop:0,id:0,dropID:0,level:1,hp:setting.hp,maxHP:setting.hp,ward:setting.ward,maxWard:setting.ward,
    xp:0,roll:floor(Math.random()*4294967295),power:1,rate:1,haste:0,holster:1,crit:.075,mag:1,magnet:11,drain:0,coolFactor:1,time:0,
@@ -40,10 +45,10 @@ function beginGame(free=false,which=0,browse=false,carry=false){
    if(!carry)Object.assign(player,courtStart);
    initQuest(g);equip('pulse');g.slot=2;syncUI();viewCamera(.04);if(!browse)closeSheet(true)
  }else{
-   Object.assign(player,{x:0,y:.32,z:coast+7,p:-.135,a:PI});
+   Object.assign(player,{x:0,y:seaDatum+.32,z:seaStart+7,p:-.135,a:PI});
    initQuest(g);equip('pulse');gate='fleet';deploy(which);if(mouseMode&&!touchUI&&!armed)playMouse()
  }
- syncUI();display(.016);prev=performance.now()
+ syncUI();if(!prebuilt)display(.016);prev=performance.now()
 }
 function startWave(n){
  const g=guard;if(!g||g.free)return;
@@ -66,12 +71,19 @@ function startWave(n){
 }
 function breakWave(){previewChampion()}
 function battleTick(t,elapsed=t){
- const g=guard;if(!g||paused)return;
+ const g=guard;if(!g||paused&&!liveOverlay())return;
+ // A borrowed car may arrive midway through an existing challenge. Pause
+ // that clock and its actors exactly as in a race, without resetting progress.
+ if(vehicle?.circuitTest){
+    if(Circuits.practice())return;
+    vehicle.circuitTest=null
+ }
  if(g.ended){if(!gate)resultScreen();return}
  g.time+=t;if(playing(g)){g.playTime+=t;g.stage+=t}
- battleEffects(t);packTick(t);fleetTick(t);bystanders(t);OrbTeam.tick(t);
+ battleEffects(t);if(!Online.arena){packTick(t);fleetTick(t);bystanders(t);OrbTeam.tick(t)}
  if(typeof streetTick==='function')streetTick(t);
  if(g.free){ferryRun(t);return}
+ if(Online.active)return;
  countChallenge(g,elapsed);
  const c=vehicle||player;
  if(g.phase==='alarm'){

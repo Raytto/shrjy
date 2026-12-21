@@ -1,0 +1,40 @@
+#parkUpdate,#parkMaintenance {
+  color:#f8fbff;background:#102437;border:1px solid #4a6176;
+  width:min(416px,calc(100vw - 32px));max-width:none;max-height:calc(100dvh - 24px);
+  margin:auto;padding:clamp(20px,4vw,28px);border-radius:16px;cursor:default;
+  box-shadow:0 14px 66px #02091380;touch-action:pan-y;overflow-y:auto;overscroll-behavior:contain;
+}
+#parkUpdate:not([open]){display:none}
+#parkUpdate::backdrop{background:rgba(3,10,18,.62)}
+#parkUpdate header{display:flex;align-items:center;justify-content:flex-start;gap:12px}
+#parkUpdate svg{flex:none;width:36px;height:36px;color:#ffce56}
+#parkUpdate h2{margin:0;font-size:23px;line-height:1.35;font-weight:800}
+#parkUpdate small{display:block;margin-top:3px;color:#b7cddb;font:600 13px/1.4 var(--num);letter-spacing:.3px}
+#parkUpdate p{font-size:16px;line-height:1.7;margin:18px 0;color:#ecf3fa}
+#parkUpdate strong{color:#ffda80;font-weight:700}
+#parkUpdate [role=status]{margin:0 0 15px;color:#ffcda3;font-size:14px}
+#parkUpdate [role=status]:empty{display:none}
+#parkUpdate footer{display:flex;gap:12px;margin-top:0}
+#parkUpdate button{
+  flex:1;min-height:48px;padding:9px 6px;justify-content:center;border-radius:9px;font-size:16px;
+  background:#213b51;border:1px solid #5d778d;color:white;cursor:pointer;touch-action:manipulation
+}
+#parkUpdate button:first-child{background:#ffcf59;color:#172432;border-color:#ffcf59}
+#parkUpdate button:focus-visible,#parkUpdate button.padFocus{outline:2px solid white;outline-offset:3px}
+#parkUpdate button:active{transform:translateY(1px)}
+#parkUpdate button:disabled{opacity:.7;cursor:wait}
+@media(hover:hover){#parkUpdate button:hover:not(:disabled){filter:brightness(1.1)}}
+@media(max-height:335px){
+  #parkUpdate{padding:14px 20px}
+  #parkUpdate p{margin:11px 0;line-height:1.5}
+  #parkUpdate h2{font-size:20px}
+  #parkUpdate button{min-height:42px}
+}
+
+#parkMaintenance::backdrop{background:rgba(3,10,18,.72)}
+#parkMaintenance h2{margin:0;font-size:23px;line-height:1.2}
+#parkMaintenance p{font-size:15px;line-height:1.6;color:#d4e5f6;margin:12px 0 0}
+#parkMaintenance time:not([hidden]){display:block;color:#91f4da;font:bold 52px/1.2 ui-monospace,monospace;text-align:center;margin:20px auto 6px}
+#parkMaintenance small:not([hidden]){display:block;color:#bfcee2;font-size:14px;text-align:center}
+#parkMaintenance button{margin-top:22px;border:0;border-radius:10px;background:#ffcd56;color:#162336;min-height:48px;width:100%;font-size:17px;font-weight:800;cursor:pointer}
+#parkMaintenance:not([open]),#parkMaintenance [hidden]{display:none}

@@ -1,0 +1,168 @@
+// Frame work has three deadlines: contacts before motion, the first draw at
+// a new address, and optional scenery after the renderer has submitted a
+// frame. A remote trip may replace a queued destination, never the player.
+const WorldStream=(()=>{
+ let focus=null,trip=null,mask=null,settled=false,lastFrame=0,lastCpu=0;
+ let px=0,pz=0,velocity=0,triangles=0,queue=0;
+ let healthy=0,limited=0,firstStep=true;
+ const en=()=>!!window.parkLanguage?.en;
+ function hide(){
+   if(mask)mask.hidden=true;
+   trip=null;settled=false
+ }
+ function show(done,total){
+   if(!mask){
+     mask=document.createElement('div');mask.id='districtPrep';mask.translate=false;
+     mask.style.cssText='position:fixed;inset:0;background:#071d2ee8;color:#f4fcff;z-index:104;pointer-events:none;text-align:center;font:650 clamp(14px,2vmin,21px)/1.7 system-ui,sans-serif';
+     mask.innerHTML='<div style="position:absolute;width:min(78vw,22em);left:50%;top:50%;transform:translate(-50%,-50%)"><div role="status"></div><div role="progressbar" aria-valuemin="0" style="margin-top:.7em;height:.36em;border-radius:1em;background:#7494a777;overflow:hidden"><div style="background:#81efc3;height:100%;transform-origin:left"></div></div></div>';
+     document.body.appendChild(mask)
+   }
+   mask.hidden=false;
+   const [line,bar]=mask.firstChild.children;
+   const label=en()?'Preparing destination':'正在准备落点';
+   line.textContent=label+'　'+done+' / '+total;
+   bar.setAttribute('aria-label',label);bar.setAttribute('aria-valuemax',total);
+   bar.setAttribute('aria-valuenow',done);bar.firstChild.style.transform='scaleX('+(done/total)+')'
+ }
+ function travel(o){
+   if(!o||capturing||!StreetStart.ready||Subway.active()||director||viewer)return false;
+   const {x,z,y}=o;
+   if(!CDTerrain.inBounds(x,z))return false;
+   if(trip&&abs(trip.x-x)+abs(trip.z-z)<32&&abs(trip.y-y)<120)return true;
+   if(trip)hide();
+   focus={x,z,y};
+   const work=CDRoads.plan(x,z,y,true)+(Horizon.needed?.(x,z)||0)+(Longquan.arrival?.(x,z)||0);
+   if(!work)return false;
+   firstStep=true;lastFrame=healthy=limited=0;trip={x,z,y,total:work+3,pass:0};show(0,trip.total);
+   return true
+ }
+ // A loading frame can span multiple draw passes while local motion
+ // is paused. Do not replay that interval as several ticks of steering
+ // when control returns. Online, input and the challenge clock still
+ // receive their original elapsed times in loop().
+ function stepTime(t){
+   if(!firstStep)return t;
+   firstStep=false;
+   return min(t,1/60)
+ }
+ function waiting(start){
+   if(settled)hide();
+   if(guard?.awaitStart||director||viewer||Subway.active()||!StreetStart.ready){
+     if(trip)hide();
+     focus=null;return false
+   }
+   const o=vehicle||player;
+   if(!o)return false;
+   const {x,z,y}=o;
+   const moved=trip&&(abs(trip.x-x)+abs(trip.z-z)>=32||abs(trip.y-y)>=120);
+   if(!focus||moved||abs(focus.x-x)+abs(focus.z-z)>160||abs(focus.y-y)>290||
+      !trip&&(CDRoads.contactDue(x,z)||Horizon.needed?.(x,z,8420)))travel(o);
+   if(focus){focus.x=x;focus.z=z;focus.y=y}
+   if(!trip)return false;
+   // High packet/input work must not starve a landing. Carry each draw
+   // pass into the next frame at most once, even with a slow controller.
+   const saved=seed,end=max(start+10,performance.now()+3);
+   try{
+     if(!trip.pass){
+       const remaining=CDRoads.pump(end,true);
+       if(!remaining&&Horizon.needed(x,z))Horizon.pump(end,x,z);
+       const east=Longquan.arrival?.(x,z,remaining?0:end)||0;
+       const n=remaining+Horizon.needed(x,z)+east;
+       if(n||!trip.staged&&performance.now()>end-5){
+         trip.staged=!n;
+         show(trip.total-3-n,trip.total);return true
+       }
+       populateView(.001,true);trip.pass++;
+       if(performance.now()>end-5){show(trip.total-2,trip.total);return true}
+     }
+     // The socket, handshake and controller keep ticking during a trip.
+     // Only resume local movement after drawing the committed geometry.
+     if(trip.pass===1){
+       shadowPass();reflectionPass();renderer.setRenderTarget(null);
+       trip.pass++;
+       if(performance.now()>end-4){show(trip.total-1,trip.total);return true}
+     }
+     cameraPass();drawInterface();
+     show(trip.total,trip.total);settled=true;
+     return true
+   }finally{seed=saved}
+ }
+ // The present interval measures GPU/compositor pressure. CPU work for
+ // this frame is already known when spare() runs. A 25 ms target needs
+ // room for driver submission and a second simulation tick. Stop optional
+ // work on a miss and grow the allowance gradually over healthy frames.
+ function allowance(start,raw,now){
+   const cpu=now-start;
+   if(typeof navigator!=='undefined'&&navigator.scheduling?.isInputPending?.()){
+     healthy=limited=0;return 0
+   }
+   if(raw>=24||cpu>=13){
+     healthy=0;
+     // A 30–40 Hz display can leave ample CPU headroom. After twelve
+     // cheap frames allow one small batch even at the 25 ms boundary.
+     if(raw>=24&&raw<36&&cpu<8){
+       if(++limited>=12){limited=0;return now+.62}
+     }else limited=0;
+     return 0
+   }
+   limited=0;
+   healthy=raw<18.5&&cpu<10.5?min(12,healthy+1):max(0,healthy-3);
+   return min(start+13,now+(raw<21?.72+healthy*.16:.45))
+ }
+ function spare(start,raw){
+   if(document.hidden||Subway.active()||trip)return;
+   const o=vehicle||player;
+   if(!o)return;
+   const now=performance.now(),urgent=CDRoads.priority>0;
+   // Keep a runway of more than 2 km before the first distant draw on
+   // slow phones with no Worker. The fallback must not drain in draw().
+   const horizon=Horizon.needed?.(o.x,o.z,10900);
+   // Low-end handsets may never offer a spare 60 Hz frame. Protect the
+   // next tile along the route even there, without draining distant jobs.
+   const free=allowance(start,raw,now);
+   const end=urgent||horizon?max(now+.65,free):free;
+   if(end<now+.15)return;
+   const saved=seed;
+   try{
+     if(urgent)CDRoads.pump(end,true);
+     if(horizon&&performance.now()<end)Horizon.pump?.(end,o.x,o.z);
+     if(free<now+.15)return;
+     if(performance.now()+.31<free)CDRoads.detail?.(free);
+     if(performance.now()<end)GaragePlus.pump?.(end);
+     if(typeof VehiclePieces!=='undefined'&&performance.now()<end)VehiclePieces.pump(end);
+     if(performance.now()<end)Longquan.pump?.(o.x,o.z,end);
+     if(performance.now()<end)Peak.pump?.(end);
+     if(performance.now()<end&&CDRoads.queued)CDRoads.pump(end);
+     if(!horizon&&performance.now()<end)Horizon.pump?.(end,o.x,o.z)
+   }finally{seed=saved}
+ }
+ // Reuse two timestamp arrays. Only a new high-water mark gets a copy.
+ // All intervals are CPU wall times, not GPU execution or packet latency.
+ const stamps=[0,0,0],prior=[0,0,0,0];
+ function mark(i){if(vehicle&&!gate&&!paused)stamps[i]=performance.now()}
+ // Keep high-water evidence local. The preceding frame's CPU time
+ // distinguishes a JS stall from a delayed presentation or browser tick.
+ function sample(start,cpu){
+   const gap=start-lastFrame;
+   if(vehicle&&!gate&&!paused&&!document.hidden&&lastFrame&&gap>34){
+     const q=budget.drivingPeak;
+     if(!q||q.gap<gap){
+       const gl=renderer.info,bytes=performance.memory?.usedJSHeapSize;
+       budget.drivingPeak={gap:round(gap),cpu:round(lastCpu),current:round(cpu),kph:round(abs(velocity)*3.6),
+         at:round(lastFrame),x:round(px),z:round(pz),queue,triangles,
+         tier:budget.tier,geometries:gl.memory.geometries,
+         heap:bytes?round(bytes/1048576):null,costs:prior[0]>=0?prior.map(round):null}
+     }
+   }
+   lastFrame=vehicle&&!gate&&!paused&&!document.hidden?start:0;lastCpu=cpu;
+   if(lastFrame){
+     px=vehicle.x;pz=vehicle.z;velocity=vehicle.sp||0;
+     queue=CDRoads.queued;triangles=renderer.info.render.triangles;
+     if(stamps[0]>=start&&stamps[1]>=stamps[0]&&stamps[2]>=stamps[1]){
+       prior[0]=stamps[0]-start;prior[1]=stamps[1]-stamps[0];
+       prior[2]=stamps[2]-stamps[1];prior[3]=max(0,start+cpu-stamps[2])
+     }else prior[0]=-1
+   }
+ }
+ return {travel,waiting,spare,stepTime,mark,sample,get moving(){return !!trip},pause(){lastFrame=0},reset(){focus=null;hide();firstStep=true;lastFrame=healthy=limited=0;budget.drivingPeak=null}}
+})();

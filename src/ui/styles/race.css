@@ -1,0 +1,169 @@
+/* Two-lap invitational, separate from street time trials */
+#cupInvite{position:fixed;top:calc(env(safe-area-inset-top,0px) + 19%);left:50%;transform:translateX(-50%) skew(-6deg);border:2px solid #eafd8d;color:#132022;background:#d3ff49;z-index:23;border-radius:7px;padding:10px 18px;font-size:clamp(12px,1.25vw,19px);font-weight:950;box-shadow:0 5px 24px #03172588;white-space:nowrap;cursor:pointer}
+#cupInvite[hidden],body:has(#sheet:not([hidden])) #cupInvite,body:has(#postcard:not([hidden])) #cupInvite,body:has(#releaseNote[data-stopped=true]:not([hidden])) #cupInvite{display:none!important}
+@media(max-width:600px){
+ body:has(#cupInvite:not([hidden])) #learn{visibility:hidden}
+ body #cupInvite{top:calc(env(safe-area-inset-top,0px) + 106px)}
+}
+#sheet.cup,#sheet.cup *{touch-action:pan-y}
+#sheet .cupPage{box-sizing:border-box;background:linear-gradient(120deg,#06172afa,#112c3bf5);text-align:left;border:1px solid #9ecce343;border-top:4px solid #d5fc57;padding:clamp(16px,4vw,38px);width:min(660px,95vw);box-shadow:0 20px 82px #061421bd;max-height:95dvh;overflow:auto;color:#f4f7ff}
+#sheet .cupPage h2{margin:6px 0 14px;line-height:1.04;font-size:clamp(26px,5vw,44px);font-style:italic}
+.cupKicker{font:900 12px/1.6 system-ui;letter-spacing:.15em;color:#d5fc57}
+#sheet .cupSub{margin:0;color:#d8eaf4;font-weight:700;font-size:clamp(13px,1.6vw,16px)}
+.cupCars{display:grid;grid-template-columns:repeat(auto-fit,minmax(124px,1fr));margin:20px 0 10px;gap:7px}
+#sheet .cupPage button{border:1px solid #81c6fb44;border-radius:8px;padding:12px 9px;background:#233949;color:white;transition:background .13s,border-color .13s;font-weight:850;min-width:0}
+#sheet .cupCars button{min-height:88px;text-align:left;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;line-height:1.35;gap:9px;font-size:14px}
+.cupCars small{font-weight:800;font-size:11px;color:#b2ccdc}
+#sheet .cupPage button.picked{background:#344931;border-color:#d5fc57;color:#e8ff9a}
+#sheet .cupPage button:hover,#sheet .cupPage button:focus-visible{border-color:#ecffa6;box-shadow:inset 0 0 0 2px #ecffa6}
+.cupHint{font-size:clamp(12px,1.24vw,14px);line-height:1.85;padding:10px 0 0;color:#a5c5da}
+.cupButtons{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+#sheet .cupButtons.ringDirections{margin:5px 0 9px;gap:8px;flex-wrap:nowrap}
+#sheet .cupPage .ringDirections ~ p.cupSub{display:block;font-size:clamp(12px,1.6vw,16px);line-height:1.45}
+#sheet .cupButtons.ringDirections button{display:flex;flex-flow:row;align-items:center;justify-content:center;gap:8px;min-height:42px;flex:1;padding:5px 6px;line-height:1.2}
+#sheet .ringDirections svg{width:clamp(39px,8vw,62px);height:30px;flex:none}
+@media(max-width:500px){#sheet .ringDirections svg{display:none}}
+#sheet .cupButtons button{font-size:clamp(13px,1.5vw,16px);flex:1;padding:12px 7px}
+#sheet .cupButtons .cupGo,#sheet .otherModes [data-cup]{background:#d4ff52;color:#102933}
+.cupTime{font:900 24px/1.5 system-ui;color:#dcff6a;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px}
+.cupTime small{font-size:13px;color:#bad2de}
+.cupRows{margin:12px auto 0;font-size:clamp(12px,1.1vw,14px);font-variant-numeric:tabular-nums}
+.cupRows div{display:grid;grid-template-columns:10% 22% 43% 25%;padding:6px 9px;align-items:center;background:#7dabc011;border-bottom:1px solid #aacde11a}
+.cupRows div.mine{background:#d4ff52;color:#0e2027}
+.cupRows em{text-align:right;font-style:normal}.cupRows span{opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-height:510px){#sheet .cupPage{padding:12px 16px}#sheet .cupPage h2{font-size:24px;display:inline-block;margin:2px 16px 6px 0}.cupKicker{float:right;font-size:10px}.cupCars,.cupButtons{margin:7px 0 0}#sheet .cupCars button{min-height:52px;padding:6px;font-size:12px;gap:4px}.cupHint,.cupRows{font-size:11px;line-height:1.36}.cupRows div{padding:3px 6px}.cupButtons{position:sticky;bottom:0;background:#102531}.cupTime{font-size:16px}}
+
+/* Local race paddocks */
+#sheet .cupPage.paddock{width:min(720px,96vw);padding:clamp(13px,3.2vw,29px);border-top-color:var(--team);--team:#59efd2;background:linear-gradient(138deg,#07161ffa,#163047f9 72%,#132437fa);color:#f5fbff;font-variant-numeric:tabular-nums}
+#sheet .paddock.gold{--team:#ffca52}
+.pitHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#sheet .pitHead h2{font-weight:950;margin:5px 0 10px;font-size:clamp(21px,4.4vw,37px);letter-spacing:.005em}
+.paddock .cupKicker{color:var(--team);font-size:clamp(9px,1.3vw,12px)}
+#sheet .paddockMap{display:block;flex:none;height:auto;width:clamp(96px,20vw,160px)}
+.pitMeta,.pitTip{font-size:clamp(12px,1.45vw,14px);color:#c4d9e6}
+.pitMeta b{color:var(--team)}
+.pitTip{color:#d0e1eb;line-height:1.45}
+.pitClass,.pitSettings{display:flex;gap:6px;margin:14px 0}
+#sheet .pitClass button,#sheet .pitSettings button{flex:1 1 0;font-size:clamp(12px,1.4vw,14px);padding:9px 4px;min-height:37px}
+#sheet .pitSettings button:last-child{flex:1.6}
+#sheet .pitSettings button{background:#0f222f;color:#c8e6ee}
+.pitGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(172px,100%),1fr));gap:7px;margin:11px 0 13px}
+#sheet .pitGrid button{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:6px;position:relative;text-align:left;min-height:60px;overflow:hidden;padding:10px 8px 10px 17px}
+#sheet .pitGrid button i{position:absolute;left:0;top:0;bottom:0;width:6px}
+#sheet .pitGrid button strong{font-size:clamp(14px,2.1vw,19px);font-weight:900;line-height:1.16}
+#sheet .pitGrid button small{color:#bad1df;font-size:11px;font-weight:650}
+#sheet .paddock .picked{background:color-mix(in srgb,var(--team) 13%,#101e29);border-color:var(--team);color:var(--team)}
+#sheet .paddock .cupGo{background:var(--team);color:#0a1e2b}
+#sheet .paddock .cupButtons{position:sticky;bottom:-1px;background:#102231;padding:7px;margin:12px -7px -6px;border-radius:10px}
+#sheet .paddock .cupHint{line-height:1.5}
+#sheet .paddock .cupTime{margin:9px 0;color:var(--team)}
+@media(max-height:530px),(max-width:490px){
+ #sheet .cupPage.paddock{padding:12px;max-height:97dvh}
+ .pitClass,.pitSettings,.pitGrid{margin:8px 0;gap:5px}
+ .pitGrid{grid-template-columns:repeat(auto-fit,minmax(129px,1fr))}
+ #sheet .pitGrid button{min-height:47px;padding:7px 3px 7px 11px;gap:3px}
+ #sheet .pitGrid button small{font-size:10px}
+ #sheet .paddock .cupHint{padding-top:4px;font-size:11px}
+ #sheet .paddockMap{width:86px}
+ #sheet .pitHead h2{font-size:21px;margin:2px 0 6px}
+ #sheet .paddock .cupButtons{margin-top:5px}
+ #sheet .paddock .cupButtons button{font-size:12px;padding:9px 3px;min-width:64px}
+}
+@media(max-height:415px){.paddock .pitTip{display:none}#sheet .pitGrid button strong{font-size:14px}#sheet .pitGrid button{min-height:42px}#sheet .pitClass button,#sheet .pitSettings button{padding:6px 3px;min-height:30px}}
+
+/* The turntable is a cached still, refreshed only by a selection. */
+#sheet .cupPage.paddock:has(.pitGarage){width:min(884px,96vw);padding:clamp(15px,2.6vmin,27px) clamp(17px,3.3vmin,34px)}
+.pitGarage{display:grid;grid-template-columns:1.06fr 1.4fr;gap:14px;align-items:stretch;margin:12px 0}
+#sheet .pitGarage .pitGrid{grid-template-columns:repeat(2,minmax(0,1fr));margin:0;align-content:center;gap:6px}
+#sheet .pitGarage.roadList .pitGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#sheet .pitGarage.roadList button small{white-space:nowrap;font-size:10px}
+#sheet .pitGarage.roadList .pitGrid button{padding:7px 4px 7px 12px;min-height:50px}
+#sheet .pitGarage .pitGrid button:only-child,#sheet .pitGarage .pitGrid button:last-child:nth-child(odd):nth-child(-n+5){grid-column:1/-1}
+#sheet .pitGarage .pitGrid:has(button:nth-child(2):last-child){grid-template-columns:1fr}
+.pitStudio{display:flex;flex-direction:column;justify-content:space-between;align-items:stretch;overflow:hidden;border-radius:9px;border:1px solid #7593a74a;background:linear-gradient(150deg,#395772 0%,#203341 46%,#10212f)}
+#sheet .pitStudio button{flex:1;background:radial-gradient(closest-side at 51% 79%,#020c1ea8,transparent 86%),repeating-linear-gradient(126deg,#ffffff08 0 2px,transparent 2px 26px);position:relative;border:none;padding:0 10px}
+#sheet .pitStudio canvas{width:100%;height:auto;display:block;margin:auto;max-height:158px;object-fit:contain;pointer-events:none}
+#sheet .pitStudio button em{position:absolute;right:9px;top:7px;font-size:11px;color:#d0e7f2;font-weight:700;background:#0615217d;border-radius:6px;padding:3px 6px}
+.pitStudio>div{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:6px;padding:10px 12px;background:#081a29a1;border-top:1px solid #acccd028}
+.pitStudio>div strong{color:var(--team);font-size:16px}
+.pitStudio>div span{font-size:11px;font-weight:750;text-align:right;color:#e6f7ff}
+.pitStudio>div small{font-size:12px;color:#b4d2dc;grid-column:1/-1}
+#sheet .paddock:has(.pitGarage) .cupHint{line-height:1.32;padding-top:5px}
+#sheet .paddock:has(.pitGarage) .pitSettings{margin:9px 0}
+@media(max-height:720px){
+ #sheet .pitHead h2{font-size:29px;margin:3px 0}
+ #sheet .paddockMap{width:133px}
+ #sheet .pitStudio canvas{max-height:135px}
+ #sheet .paddock .cupButtons{margin-top:6px}
+ .pitClass,.pitGarage{margin:9px 0}
+}
+@media(max-width:784px){
+ #sheet .pitGarage.roadList .pitGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #sheet .pitGarage.roadList .pitGrid button{min-height:36px}
+ #sheet .pitGarage.roadList button small{display:none}
+ #sheet .pitGarage .pitGrid button{padding:8px 4px 8px 11px}
+ #sheet .pitGarage .pitGrid button small{font-size:10px}
+ .pitStudio>div{grid-template-columns:1fr;gap:3px}
+ .pitStudio>div span{text-align:left}
+}
+@media(max-width:580px){
+ #sheet .cupPage.paddock:has(.pitGarage){padding:12px;width:min(96vw,460px)}
+ .pitGarage{grid-template-columns:1fr;gap:7px}
+ .pitStudio{display:grid;grid-template-columns:1fr 1fr}
+ #sheet .pitStudio button{padding:0}
+ #sheet .pitStudio button em{font-size:9px;top:0;right:1px}
+ #sheet .pitStudio>div{padding:8px;gap:4px}
+ #sheet .pitStudio>div span,#sheet .pitStudio>div small{font-size:10px;white-space:normal}
+ #sheet .pitStudio>div strong{font-size:14px}
+ #sheet .pitHead h2{font-size:22px}
+ #sheet .paddockMap{width:82px}
+ #sheet .pitGarage .pitGrid button{min-height:39px;gap:2px;padding:5px 3px 5px 10px}
+ #sheet .pitGarage.roadList .pitGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #sheet .pitGarage.roadList .pitGrid button{padding:5px 4px 5px 10px}
+ #sheet .pitGarage.roadList .pitGrid button strong{font-size:12px}
+ #sheet .pitGarage .pitGrid button i{width:4px}
+ #sheet .pitGarage .pitGrid:has(button:nth-child(2):last-child){grid-template-columns:1fr 1fr}
+ #sheet.cup{padding:4px}
+}
+@media(max-height:490px) and (min-width:581px){
+ #sheet .cupPage.paddock:has(.pitGarage){padding:8px 13px;max-height:98dvh}
+ #sheet .pitHead h2{font-size:20px;margin:1px 0 4px}
+ #sheet .pitHead .cupKicker{display:none}
+ #sheet .pitStudio canvas{max-height:91px}
+ #sheet .pitStudio>div{padding:6px 8px}
+ #sheet .pitStudio>div span{display:none}
+ #sheet .pitGrid button small{display:none}
+ #sheet .pitGrid button{min-height:33px}
+ #sheet .paddockMap{width:74px}
+ .pitGarage,.pitClass{margin:5px 0}
+ #sheet .paddock:has(.pitGarage) .pitSettings{margin:6px 0}
+ #sheet .paddock .cupButtons{margin-top:1px;padding:4px}
+ #sheet.cup{padding:3px}
+}
+
+/* Leave the road and vehicle controls visible on un-timed runs. */
+body.circuit-trial:not(.cup-driving) :is(#armory,#equipment,#belt,.packExtra,#pilot,#legendHint,#learn,#cross,#switchGuide,#nextWave,#driveNow,#toolTag,#raidNews,#packToggle,#marks){display:none!important}
+body.circuit-trial #hud.touch #mobile #mobTalk{background:#df513d;color:white;border-color:#ffc7be}
+body.circuit-trial #promptBar{bottom:var(--edge,16px)}
+body.circuit-trial #heroTray{bottom:24px}
+body.circuit-trial #cupInvite.testInvite{top:calc(env(safe-area-inset-top,0px) + 18px);padding:9px 13px;font-size:14px;color:#092831;background:#6aefdf;border-color:#c2f6ec}
+@media(max-width:835px){body.circuit-trial #cupInvite.testInvite{top:calc(env(safe-area-inset-top,0px) + 72px)}}
+
+.pitFormula{display:flex;flex-direction:column;justify-content:center;gap:13px}
+#sheet .pitFormula [data-cup="ride22"]{display:flex;justify-content:space-between;padding:12px 15px;background:#0b2333;color:var(--team);font:800 clamp(13px,1.8vw,17px) ui-monospace,monospace;border-color:#63eee251;cursor:default}
+.pitColours{padding:9px 13px 11px;border:1px solid #BCD4F32B;background:#081c299c;border-radius:10px;font-size:14px;color:#cfe3f0}
+.pitColours b{color:#fff}
+.pitColours>div+div{display:flex;gap:6px;padding-top:10px}
+#sheet .pitColours button{flex:1;display:block;height:43px;padding:3px;color:white;background:linear-gradient(-32deg,#0002 45%,#fff2 46% 58%,transparent 59%),var(--hue);box-shadow:inset 0 0 0 3px #091c29}
+#sheet .pitColours button[aria-pressed=true]{border:2px solid white;padding:3px;box-shadow:inset 0 0 0 3px #14283c}
+@media(max-height:510px),(max-width:580px){
+ .pitFormula{gap:6px}
+ #sheet .pitFormula [data-cup="ride22"]{padding:7px 10px;font-size:12px}
+ .pitColours{font-size:12px;padding:6px 9px}
+ .pitColours>div+div{padding-top:4px;gap:4px}
+ #sheet .pitColours button{height:36px}
+}
+@media(max-width:580px) and (max-height:660px){
+ #sheet .pitFormula [data-cup="ride22"]{display:none}
+ #sheet .pitFormula .pitColours{padding:4px 6px}
+}

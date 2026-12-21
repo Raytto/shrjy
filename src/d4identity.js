@@ -172,7 +172,8 @@ const D4Identity=(()=>{
        gl_FragColor=vec4(mix(glow,paint,edge/max(.001,alpha)),alpha);
      }`
    });
-   lamps=new T.Scene();scene.add(lamps);fxLayers.push(lamps)
+   lamps=new T.Scene();scene.add(lamps);fxLayers.push(lamps);
+   if(typeof warmWorld==='function')warmWorld(new T.Mesh(face,light))
  }
  function west(d,o,u,y,w,j){
    if(j%2===0){d.bracket=o;return}

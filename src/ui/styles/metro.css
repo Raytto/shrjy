@@ -1,0 +1,51 @@
+/* Contextual station actions in the street HUD. Centre the grid without a
+   transform. Keep this frequent, resizable overlay on a flat paint path:
+   the first decorated layer can stall the street compositor on entry. */
+#hud #metroPanel{
+ position:fixed;top:max(8px,var(--s));inset-inline:0;margin-inline:auto;z-index:8;
+ display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:5px 10px;
+ width:fit-content;max-width:min(530px,50vw);padding:7px 10px;contain:layout style paint;
+ background:#0c2234ef;color:#f2f9ff;
+ font:700 clamp(12px,1.02vw,15px)/1.24 var(--num),sans-serif;text-shadow:none;
+ pointer-events:none;user-select:none
+}
+#hud #metroPanel[hidden],#hud #metroPanel [hidden],#hud #metroCatch[hidden],
+#hud #metroPanel #metroGate:disabled,#hud #metroTrace{display:none!important}
+#metroPanel header{display:flex;align-items:center;gap:7px;white-space:nowrap}
+#metroPanel small{font-size:.86em;font-weight:700;color:#9ed5ff}
+#metroPanel strong{font-size:1.06em}
+#metroHint{font-size:.94em;color:#d8f2fb;text-align:center;text-wrap:balance}
+#metroAct,#metroWays{grid-column:1/-1;display:flex;gap:5px;justify-content:center;align-items:stretch}
+#hud #metroPanel button,#hud #metroCatch{
+ font:inherit;letter-spacing:0;line-height:1.18;color:white;background:#203f56;
+ padding:6px 9px;border:0;border-radius:0;cursor:pointer;pointer-events:auto;
+ min-height:30px;max-width:100%;touch-action:manipulation
+}
+#hud #metroPanel button.picked,#hud #metroPanel button:hover{background:#11679a}
+#hud #metroPanel button:disabled{opacity:.65}
+#hud #metroPanel #metroGo{color:#0b2035;background:#ffce5b}
+#hud #metroPanel #metroGate{max-width:45%;color:#a4f3e2}
+#hud #metroCatch{position:fixed;top:0;left:0;padding:7px 11px;border:1px solid #74ffdf;
+ border-radius:18px;color:#d7fff0;background:#08453bf2;box-shadow:0 3px 12px #061c3466;white-space:nowrap;font-size:13px}
+#hud #metroCatch:after{content:'';position:absolute;top:100%;left:50%;border:solid transparent;border-width:6px 5px 0;border-top-color:#74ffdf;transform:translateX(-50%)}
+body.underground.onStreet #onToasts{visibility:visible}
+body.underground #hud :is(#fireTouch,#aimTouch,#leap){opacity:.51}
+body.underground #hud #mobile :is(#mobTalk,#mobBoard){visibility:hidden}
+body.underground #battle :is(#nextWave,#learn,#switchGuide){visibility:hidden}
+#hud.touch #metroPanel button{min-height:40px}
+@media(max-height:560px),(max-width:900px){
+ #hud #metroPanel{top:max(5px,env(safe-area-inset-top));font-size:11px;line-height:1.14;gap:4px;padding:5px 6px;max-width:48vw}
+ #hud #metroPanel button{font-size:11px;padding:5px 7px;min-height:32px}
+ #hud #metroPanel #metroGate{max-width:39%}
+ #metroAct,#metroWays{gap:3px}
+ #metroPanel small{display:none}
+}
+@media(max-width:690px){
+ #hud #metroPanel{max-width:46vw}
+ #hud #metroPanel button{padding:4px 5px;font-size:10.5px;min-height:30px}
+ #metroPanel header{gap:3px}
+ #metroHint{font-size:10px}
+}
+@media(orientation:portrait){
+ #hud #metroPanel{top:calc(76px + var(--s));max-width:92vw}
+}

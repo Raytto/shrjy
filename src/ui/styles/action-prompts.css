@@ -1,0 +1,36 @@
+/* Contextual controls above the belt. Existing overlays retain visibility priority. */
+#battle:not(.racing) #promptBar.actionHint{
+ display:flex!important;align-items:center;justify-content:center;box-sizing:border-box;
+ left:var(--beltMid);bottom:calc(var(--beltBase) + var(--hintLift));
+ height:var(--hintHeight);width:max-content;max-width:var(--hintWidth);
+ padding:0 clamp(8px,1vw,18px);white-space:nowrap;line-height:1;
+ color:#fff;font-weight:800;font-size:var(--hintSize);
+ border:0;border-radius:3px;
+ background:linear-gradient(90deg,#06162666,#061626ed 9px calc(100% - 9px),#06162666);
+ box-shadow:none;text-shadow:0 1px 3px #000;pointer-events:none;transform-origin:center
+}
+#battle #promptBar.actionHint>span{display:block;white-space:nowrap;flex:none}
+#battle #promptBar.actionHint strong{font:900 1em/1 var(--num);color:#87f9dd}
+#battle #promptBar.actionHint .actionKey{
+ display:inline-block;min-width:1.38em;box-sizing:border-box;padding:.125em .21em;
+ text-align:center;color:var(--ui-select);background:#112b3e;border-radius:4px;
+ text-shadow:none;box-shadow:inset 0 0 0 1px #97e7d1b5
+}
+#battle:not(.racing):has(#promptBar.actionHint) #toolTag{
+ bottom:calc(var(--beltBase) + var(--hintLift) + var(--hintHeight) + 7px)
+}
+#battle:not(.racing) #promptBar.hintHidden{display:none!important}
+#battle #rest #nextWave.imminent{color:#fff;background:#a33612;box-shadow:0 0 0 2px #ffbf66,0 3px 10px #190e006e}
+@media(max-width:1050px),(max-height:500px){
+ #battle #rest #nextWave,#battle #rest:has(#learn:not([hidden])) #nextWave{font-size:13px;padding:0 12px;letter-spacing:0}
+}
+@media(max-width:760px){
+ #battle #rest #nextWave,#battle #rest:has(#learn:not([hidden])) #nextWave{font-size:12px;padding:0 8px}
+}
+
+@media (orientation:landscape) and (max-width:660px) and (max-height:420px){
+ #battle.handheld.cab #rest #learn{box-sizing:border-box;min-width:0;max-width:calc(100vw - 324px);font-size:10px;line-height:1.26;padding:4px 6px;gap:4px}
+}
+
+
+#hud #releaseNote[data-stopped=true]{pointer-events:auto}

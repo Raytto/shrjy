@@ -1,11 +1,11 @@
 // Manual vehicle recovery. No world edits or AI teleports. Remembered positions
 // and search results are hints only: all surfaces and occupants can change.
 const VehicleAssist=(()=>{
- const LAND=1,HILL=2,DECK=3,TUNNEL=4,BOAT=5;
+ const LAND=1,HILL=2,DECK=3,TUNNEL=4,BOAT=5,METRO=6;
  const hull={w:2.84,d:5.74,h:1.94,track:1.95,axle:3.6};
  const trail=[];
  let car=null,anchorX=0,anchorZ=0,delay=0,hold=0,dir=1,scan=null,spot=null,age=0,check=0,latest=0;
- const active=c=>!!(c&&!race&&!c.dead&&c.hull>0&&(c.rig?c.support===1:c.def));
+ const active=c=>!!(c&&!race&&!c.dead&&!c.motorRemote&&c.motorEnergy!==0&&c.hull>0&&(c.rig?c.support===1:c.def));
  const dist=(p,q)=>hypot(p.x-q.x,p.z-q.z);
  function forget(c=null){
    car=c;trail.length=0;delay=hold=age=check=latest=0;scan=spot=null;
@@ -14,7 +14,8 @@ const VehicleAssist=(()=>{
  // Locate the current road layer, avoiding the roofs of parallel lanes.
  function layer(c){
    if(c.rig)return BOAT;
-   if(c.x<west)return HILL;
+   if(CDTerrain.metro(c.x,c.y,c.z))return METRO;
+   if(c.x<west||c.x>=east)return HILL;
    if(c.z<coast){
       const bore=c.y<-.12?tunnelLevel(c.x,c.z):null;
       if(bore!=null&&abs(bore-c.y)<1.48)return TUNNEL;
@@ -37,11 +38,15 @@ const VehicleAssist=(()=>{
     return valid
  }
  function road(x,z,k,ref){
-    if(x<worldLeft+1||x>east-1||z<north+1||z>south-1)return null;
+    if(x<CDTerrain.left+1||x>CDTerrain.right-1||z<CDTerrain.top+1||z>CDTerrain.bottom-1)return null;
     const w=currentAt(x,z).h;
     if(k===BOAT)return overWater(x,z)||w>.32?w+.024:null;
     let y;
-    if(k===HILL){
+    if(k===METRO){
+       const cap=ref+1.31;
+       y=CDRoads.support(x,z,ref,1.31)??CDRoads.deck(x,z,cap)??CDRoads.ground(x,z,cap);
+       if(y==null||abs(y-ref)>1.31||!CDRoads.onRoad(x,z,y)&&!CDRoads.inTube(x,y,z))return null
+    }else if(k===HILL){
        if(!Peak.roadAt(x,z))return null;
        y=groundAt(x,z);
     }else if(k===DECK||k===TUNNEL){
@@ -88,7 +93,7 @@ const VehicleAssist=(()=>{
        return abs(r+sx)<side+(w*u+d*v)*.5+abs(sx)&&abs(l+sz-run*.5)<length+(d*u+w*v+run)*.5+abs(sz)
     };
     for(const o of cars)if(test(o,o.def.w,o.def.d,o.def.h,true))return true;
-    for(const o of parkedRigs)if(test(o,o.support===1?2.86:8.14,o.support===1?5.77:9.34,3.2,false))return true;
+    for(const o of parkedRigs)if(o.jinjiang?test(o,o.w,o.d,o.h,false):test(o,o.support===1?2.86:8.14,o.support===1?5.77:9.34,3.2,false))return true;
     for(const n of crowd)if(test(n,.75,.75,1.8,false))return true;
     for(const n of monsters){
        const d=max(1,(n.radius||.65)*2);
@@ -96,11 +101,17 @@ const VehicleAssist=(()=>{
     }
     return false
  }
- function clear(c,p){
-    const f=c.rig?hull:c.def,{x,z,a,k}=p,si=sin(a),co=cos(a),y=road(x,z,k,p.y);
+ function clear(c,p,parked=false){
+    const f=c.jinjiang?c:c.rig?hull:c.def,{x,z,a,k}=p,si=sin(a),co=cos(a);
+    // A stationary overturned car can be righted off-road. Keep both the
+    // horizontal position and layer and recheck occupants on confirmation.
+    if(p.upright&&(abs(c.dynamics?.tilt||0)<PI*.5||hypot(c.sp,c.slip,c.vx,c.vz)>.25||
+       carWater(c)||dist(c,p)>.05||abs(ang(c.a,a))>.04))return false;
+    const sample=(u,v,ref)=>p.upright?contactY(u,v,ref,true):road(u,v,k,ref);
+    const y=sample(x,z,p.y);
     if(y===null||abs(y-p.y)>.72)return false;
-    const width=f.w*.5+.14,len=f.d*.5+.11,run=c.rig?4.45:4.89;
-    const point=(u,v)=>road(x+si*u+co*v,z-co*u+si*v,k,y);
+    const width=f.w*.5+.14,len=f.d*.5+.11,run=parked||p.upright?0:c.rig?4.45:4.89;
+    const point=(u,v)=>sample(x+si*u+co*v,z-co*u+si*v,y);
     const front=point(f.axle*.5,0),rear=point(-f.axle*.5,0),left=point(0,-f.track*.5),right=point(0,f.track*.5);
     if(front===null||rear===null||left===null||right===null)return false;
     const grade=(front-rear)/f.axle,bank=(right-left)/f.track;
@@ -119,8 +130,10 @@ const VehicleAssist=(()=>{
  // This iterator runs only on sustained lack of progress. Preserve the last
  // reliable approach or slide one lane to the side before widening the search.
  function* places(c){
-    const x=c.x,z=c.z,a=c.a,f=c.rig?hull:c.def,w=max(3.14,f.w+.86);
+    const x=c.x,z=c.z,a=c.a,f=c.jinjiang?c:c.rig?hull:c.def,w=max(3.14,f.w+.86);
     const last=trail.at(-1),k0=layer(c);
+    if(!c.rig&&abs(c.dynamics?.tilt||0)>=PI*.5)
+       yield {x,y:c.y,z,a,k:k0,upright:true};
     let k=k0,ref=c.y;
     if(!c.rig&&last&&dist(last,c)<17.5){
        if(k0===LAND&&((last.k===TUNNEL&&c.y<-.23)||(last.k===DECK&&(carWater(c)||c.y>.42)))){
@@ -198,7 +211,9 @@ const VehicleAssist=(()=>{
     if(!active(c)){if(car)forget();return}
     if(c!==car||sim<latest||sim-latest>1.13||hypot(c.x-anchorX,c.z-anchorZ)>46)forget(c);
     latest=sim;
-    remember(c,t);
+    const tipped=abs(c.dynamics?.tilt||0)>=PI*.5;
+    if(!tipped)remember(c,t);
+    else if(hypot(c.sp,c.slip,c.vx,c.vz)>.25){spot=scan=null;age=0;return}
     if(hypot(c.x-anchorX,c.z-anchorZ)>.59||c.grounded===false){
        anchorX=c.x;anchorZ=c.z;spot=scan=null;age=hold=0;return
     }
@@ -210,7 +225,7 @@ const VehicleAssist=(()=>{
        return
     }
     const power=inputY();
-    if(hold<1.37){
+    if(!tipped&&hold<1.37){
        if(abs(power)<.34||isDown('Space','handbrake')){hold=max(0,hold-3*t);return}
        hold+=t;dir=power<0?-1:1;
        if(hold<1.37)return
@@ -222,7 +237,8 @@ const VehicleAssist=(()=>{
  }
  function offer(){
     if(!eligible())return '';
-    return car.rig?'快艇受困 · 退回水面':carWater(car)?'车辆受困 · 返回陆地':'车辆受困 · 移至附近通路'
+    if(spot.upright)return '车辆侧翻 · 原地扶正';
+    return car.rig?(car.jinjiang?car.name:'快艇')+'受困 · 退回水面':carWater(car)?'车辆受困 · 返回陆地':'车辆受困 · 移至附近通路'
  }
  function recover(){
     if(!eligible())return false;
@@ -234,10 +250,18 @@ const VehicleAssist=(()=>{
        pitch,roll,roadAngle:pitch,brakePitch:0,brake:.14,wobble:0,soak:0,grounded:true,
        sliding:0,drift:0,ptrail:null,airParkStamp:-10,nearLens:false});
     if(c.susp)c.susp.fill(0);
+    if(!c.rig&&c.def?.kg)Tyres.reset(c);
+    if(c.jinjiang){c.paddle=0;RigRide.mount(c)}
     Object.assign(player,{x,y:y+.11,z,a,p:c.rig?-.136:-.214,vx:0,vy:0,vz:0,fly:false,ground:true,swim:false});
     driveCam=a;lookFree=0;rush=0;reflectDirty=true;
-    forget();toast(c.rig?'已脱困 · 快艇已回到水面':'已脱困 · 车辆已回到通路',1.48);
+    forget();toast(c.rig?'已脱困 · '+(c.jinjiang?c.name:'快艇')+'已回到水面':p.upright?'已脱困 · 车辆已扶正':'已脱困 · 车辆已回到通路',1.48);
     return true
  }
- return {tick,offer,recover}
+ // Check a visual service vehicle at each step of its own approach path,
+ // including both wheel lines, deck edge, roof clearance and bystanders.
+ function serviceBay(truck,origin,x,z,a,y){
+   const p={x,z,a,y,k:layer(origin)};
+   return clear(truck,p,true)?p:null
+ }
+ return {tick,offer,recover,serviceBay}
 })();

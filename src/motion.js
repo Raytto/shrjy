@@ -1,29 +1,74 @@
 // ─── motion.js ───
-const pressed=new Set(),pad={x:0,y:0},isDown=(...keys)=>keys.some(k=>pressed.has(k)),inputX=()=>clamp((isDown('KeyD')?1:0)-(isDown('KeyA')?1:0)+pad.x,-1,1),inputY=()=>clamp((isDown('KeyW','gas')?1:0)-(isDown('KeyS','reverse')?1:0)-pad.y,-1,1);
+const pressed=new Set(),pad={x:0,y:0},isDown=(...keys)=>keys.some(k=>pressed.has(k));
+const inputX=()=>padActive?Controller.drive.x:clamp((isDown('KeyD')||vehicle&&isDown('ArrowRight')?1:0)-(isDown('KeyA')||vehicle&&isDown('ArrowLeft')?1:0)+pad.x,-1,1);
+const inputY=()=>padActive?Controller.drive.y:touchUI&&isDown('reverse','gas')?(isDown('reverse')?-1:1):clamp((isDown('KeyW','gas')||vehicle&&isDown('ArrowUp')?1:0)-(isDown('KeyS','reverse')||vehicle&&isDown('ArrowDown')?1:0)-pad.y,-1,1);
+const fullThrottle=gas=>gas>=.95||gas>0&&isDown('turbo');
 const carNames=['旅行轿车','海湾出租车','赤焰跑车','港口皮卡'];
-let jumps=0,lastJump=-10,grace=0,footstep=0,vanish=0,rush=0,lastCrash=-10,notice='',until=0,stun=0,lastHorn=-10;
+let jumps=0,lastJump=-10,grace=0,vanish=0,rush=0,notice='',until=0,stun=0,lastHorn=-10;
+const initialAppearance={skin:0xe9a169,palette:0xffae22,pants:0x263a51,hair:0x202530,variant:3};
 function initPlayer(){
- player={...courtStart,y:.012,step:0,swim:false,speed:0,vy:0,vx:0,vz:0,ground:true,fly:false,
- skin:0xe9a169,palette:0xffae22,pants:0x263a51,hair:0x202530,variant:3,down:0,tilt:0,strike:0,id:42,wave:0,panic:0};
- grace=0;footstep=0;vehicle=null;hudPause=false;restorePerspective(null);lastJump=lastCrash=lastHorn=-10;stun=0;rush=0;jumps=0;lookFree=0;
+ player={...courtStart,y:.012,step:0,swim:false,speed:0,vy:0,vx:0,vz:0,ground:true,fly:false,walking:true,
+ ...initialAppearance,down:0,tilt:0,strike:0,id:42,wave:0,panic:0};
+ grace=0;vehicle=null;hudPause=false;restorePerspective(null);lastJump=lastHorn=-10;stun=0;rush=0;jumps=0;lookFree=0;
 }
 const terrainSolid={type:'rock',terrain:true,solid:true,color:0x8a7865};
-function obAt(x,y,z,r=.32,h=1.72,step=.39){
- let found=null;
- if((x<west+r+.1||y<-.07)){
+// Use one footprint for the hedge sides and top, including beds whose
+// foliage is non-solid for vehicles. Never drop a .319 m shoulder through
+// the .29 m foot probe when stepping off an edge.
+function hedgeBed(o){return o.type==='hedge'||o.type==='shrub'&&o.h>=.48}
+function hedgeTop(o,x,z,r){
+ const [u,v]=o.ow?planGap(o,x,z):[max(0,abs(x-o.x)-o.w*.5),max(0,abs(z-o.z)-o.d*.5)];
+ if(u*u+v*v>=r*r)return -Infinity;
+ return o.y+(o.roadHeight||o.h)*.5+(o.roadGrade?o.roadGrade*clamp((x-o.x)*o.oc-(z-o.z)*o.os,-o.ow*.5,o.ow*.5):0)
+}
+function obAt(x,y,z,r=.32,h=1.72,step=.39,chassis=null,query=region){
+ if(typeof WorkshopFront!=='undefined'){
+   const bay=WorkshopFront.hit(x,y,z,r,h,step);if(bay)return bay
+ }
+ let found=null,terrain=null;
+ if(typeof HospitalNet!=='undefined'&&HospitalNet.blocked(x,y,z,r,h,step))return terrainSolid;
+ const roadHit=CDRoads.blocked(x,y,z,r,h,step,chassis?2:true);
+ if(roadHit)return roadHit.cityProp||roadHit.roadFace?roadHit:terrainSolid;
+ if(typeof CDPlaces!=='undefined'&&CDPlaces.blocked(x,y,z,r,h,step))return terrainSolid;
+ if(x+r>=east||z+r>=coast&&x>=196){
+   const level=Longquan.ground(x,z);
+   if(level!==null&&y+max(.37,step)<level)terrain=terrainSolid
+ }
+ if((x<west+r+.1||y<-.07||ParkRelief.near(x,z)&&ParkRelief.get(x,z))&&!CDRoads.inTube(x,y,z)){
    // Check corners too, so we cannot walk through a terraced hillside or an uncut tunnel roof.
    const blocked=(a,b)=>{
      if(Peak.occupied(a,y+step,b)||Peak.occupied(a,y+h-.052,b)||h>1.41&&Peak.occupied(a,y+h*.55,b))return true;
      if(a>=west&&y+step<0&&y+h> -1.1&&!D4Access.inside(a,b)){
-       const q=paving.get(gkey(a,b));if(!q?.dead&&a<east&&b>=north&&b<coast&&!isRiver(a,b)&&!portalSlot(a,b))return true
+       const q=paving.get(gkey(a,b));if(!q?.dead&&!ParkRelief.get(a,b)&&!Arcades.inside(a,b)&&a<east&&b>=north&&b<coast&&!isRiver(a,b)&&!portalSlot(a,b))return true
      }
      return false
    };
    let k=r*.75;
-   if(blocked(x,z)||blocked(x-k,z-k)||blocked(x+k,z-k)||blocked(x-k,z+k)||blocked(x+k,z+k))return terrainSolid
+   if(blocked(x,z)||blocked(x-k,z-k)||blocked(x+k,z-k)||blocked(x-k,z+k)||blocked(x+k,z+k))terrain=terrainSolid
  }
- region(x,z,r+.2,o=>{
-  if(found||!o.solid||o.type==='pave'||o.deck&&y>=o.top-1.25||o.y+o.h*.5<y+step||o.y-o.h*.5>y+h-.04)return;
+ query(x,z,r+.2,o=>{
+  if(found||o.type==='pave')return;
+  if(!chassis&&hedgeBed(o)){
+    const top=hedgeTop(o,x,z,r);
+    if(top>y+min(.07,step)&&top-(o.roadHeight||o.h)<y+h-.04)found=o;
+    return
+  }
+  if(!o.solid&&!o.roadLow&&!o.lowSolid)return;
+  if(o.playRamp){
+    const top=ParkSlides.deck(o,x,z,r);
+    if(top>y+(o.playSide?min(step,.11):step)&&top-(o.playSide ? .437:.117)<y+h-.04)found=o;
+    return
+  }
+  if(chassis&&o.stepBase&&Kerbs.allowed(chassis,o))return;
+  if(o.multi&&o.type!=='floor'&&o.type!=='trim'||o.member||o.faceted||o.oriented){
+    if(Members.touches(o,x,y,z,r,h,step))found=o;
+    return
+  }
+  if(o.roadBounds){if(Streetscape.touches(o,x,y,z,r,h,step))found=o;return}
+  const rise=o.roadGrade?o.roadGrade*clamp((x-o.x)*o.oc-(z-o.z)*o.os,-o.ow*.5,o.ow*.5):0;
+  const high=o.y+rise,half=(o.roadHeight||o.h)*.5;
+  const clearance=o.roadLow||o.lowSolid?min(.13,step):step;
+  if(o.deck&&y>=o.top+rise-1.25||high+half<y+clearance||high-half>y+h-.04)return;
   if(o.ow){
     const [u,v]=planGap(o,x,z);
     if(u*u+v*v<r*r)found=o;
@@ -31,14 +76,30 @@ function obAt(x,y,z,r=.32,h=1.72,step=.39){
   }
   const dx=max(0,abs(x-o.x)-o.w*.5),dz=max(0,abs(z-o.z)-o.d*.5);
   if(dx*dx+dz*dz<r*r)found=o;
- });
- return found;
+ },y);
+ return found||terrain;
 }
 function floorAt(x,y,z,r=.29){
- let top=groundAt(x,z,y+.66)+min(.57,pileMap[pileAt(x,z)]*.38);
+ const road=CDRoads.support(x,z,y,.61);
+ let top=road??(groundAt(x,z,y+.66)+(RubbleNet.active?0:min(.57,pileMap[pileAt(x,z)]*.38)));
+ top=max(top,CDRoads.lotFloor(x,y,z,r));
+ if(typeof HospitalNet!=='undefined')top=max(top,HospitalNet.floor(x,y,z,r));
+ if(typeof CDPlaces!=='undefined')top=max(top,CDPlaces.floor(x,y,z,r));
  region(x,z,r+.11,o=>{
-  if(o.type==='pave'||!o.solid)return;
-  if(o.deck)return;let a=o.y+o.h*.5;
+  if(hedgeBed(o)){
+    const deck=hedgeTop(o,x,z,max(.322,r));
+    if(deck>top&&deck<=y+.073)top=deck;
+    return
+  }
+  if(o.type==='pave'||!o.solid||o.noDeck)return;
+  if(o.playRamp){
+    const deck=ParkSlides.deck(o,x,z,r);
+    if(deck<=y+.472)top=max(top,deck);
+    return
+  }
+  if(o.deck)return;
+  if(o.faceted){top=Members.deck(o,x,y,z,r,top);if(o.draw[0].B.prism)return}
+  let a=o.y+o.h*.5;
   if((a<=top&&!o.cover)||a>y+.472)return;
   if(o.ow){
     const [u,v]=planGap(o,x,z);
@@ -50,10 +111,13 @@ function floorAt(x,y,z,r=.29){
        }
     }
   }else if(abs(x-o.x)<o.w*.5+r&&abs(z-o.z)<o.d*.5+r)top=a;
- });let b=bridgeTop(x,z,y+.61);return b>0&&b<y+.61?max(top,b):top;
+ });
+ if(RubbleNet.any)top=RubbleNet.surface(x,z,y,top);
+ if(road!==null)return top;
+ const b=bridgeTop(x,z,y+.61);return b>0&&b<y+.61?max(top,b):top;
 }
 function cross(o,dx,dz,r=.319,h=1.7){
- let z=clamp(o.z+dz,north+.11,south),x=clamp(o.x+dx,worldLeft+1,east-1);
+ let z=clamp(o.z+dz,CDTerrain.top+.11,CDTerrain.bottom),x=clamp(o.x+dx,CDTerrain.left+1,CDTerrain.right-1);
  if(o===player&&o.swim&&o.y> -1.22&&o.y<0){
    // Allow a shoulder or foot to intersect the last half-metre of water while climbing ashore.
    const reach=.414/(hypot(dx,dz)||1),x1=x+dx*reach,z1=z+dz*reach;
@@ -100,20 +164,47 @@ function parkDoorStride(o,dx,dz){
  o.doorPass=null;return cross(o,dx,dz)
 }
 function inBreak(o){
- return !vehicle&&!o.swim&&!o.fly&&o.y<-.73&&!D4Access.inside(o.x,o.z)&&o.z<coast&&!overWater(o.x,o.z)&&o.y<(tunnelLevel(o.x,o.z)??0)-.73
+ return !vehicle&&!o.swim&&!o.fly&&o.y<-.73&&!CDTerrain.plain(o.x,o.z)&&!CDRoads.inTube(o.x,o.y,o.z)&&!Arcades.inside(o.x,o.z)&&!D4Access.inside(o.x,o.z)&&o.z<coast&&!overWater(o.x,o.z)&&o.y<(tunnelLevel(o.x,o.z)??0)-.73
 }
 function jump(){
  if(vehicle||paused)return;
+ if(Takeover.active())Takeover.cancel(true);
  if(player.stool)standUp(true);
- if(player.swim&&player.y<currentAt(player.x,player.z).h-1.19){player.vy=3.83;player.depth=null;lastJump=-1;return}
- if((!guard||!playing(guard))&&now-lastJump<.335){player.fly=!player.fly;player.vy=0;flightNotice();lastJump=-2;sfx('click');return}
+ if(player.swim){
+   // A press under water starts a gentle ascent. Holding the control
+   // keeps rising, then the bank step below handles the final climb.
+   lastJump=-10;
+   if(player.depth!=null)player.depth=min(currentAt(player.x,player.z).h-.79,player.y+.21);
+   return
+ }
+ if(!Online.active&&!Online.arena&&(!guard||!playing(guard))&&now-lastJump<.335){player.fly=!player.fly;player.vy=0;flightNotice();lastJump=-2;sfx('click');return}
  lastJump=now;if(player.fly)return;
- if(player.ground||player.swim||grace>0){
-   sfx('jump');player.vy=player.swim?(currentAt(player.x,player.z).h<-.28?9.28:6.86):7.85;
+ if(player.ground||grace>0){
+   sfx('jump');player.vy=7.85;
    player.y+=.07;player.ground=false;grace=0;
  }
 }
 // While climbing, do not step under a ledge if the current column reaches open air.
+// A reconnect, a repaired bed or a streamed city tile may put the
+// avatar inside an already solid volume. Resolve before applying input.
+function releaseHedge(o){
+ let top=o.y;
+ region(o.x,o.z,.33,b=>{
+   if(!hedgeBed(b))return;
+   const h=hedgeTop(b,o.x,o.z,.319);
+   if(h>top&&h-b.h<=o.y+.18)top=h
+ });
+ if(top<=o.y+.001)return;
+ if(!obAt(o.x,top,o.z,.319,1.72,.06)){
+   o.y=top;o.vy=max(0,o.vy);return
+ }
+ // Under a canopy with no headroom step out to the nearest open edge.
+ for(let i=1;i<=8;i++)for(let j=0;j<12;j++){
+   const x=o.x+.31*i*cos(j*PI/6),z=o.z+.31*i*sin(j*PI/6);
+   const h=floorAt(x,o.y,z);
+   if(abs(h-o.y)<.43&&!obAt(x,h,z,.322,1.72,.06)){o.x=x;o.z=z;o.y=h;return}
+ }
+}
 function kickSafeStep(o,dx,dz){
  const x=o.x,z=o.z;
  parkDoorStride(o,dx,dz);
@@ -127,30 +218,88 @@ function kickSafeStep(o,dx,dz){
  else if(!obAt(x,o.y,o.z)&&open(x,o.z))o.x=x;
  else{o.x=x;o.z=z}
 }
+// Keyboard movement is hold-to-run. Touch scales the full pace by stick deflection.
+const footRun=(keys,stick)=>padActive?Controller.drive.sprint:
+ !!(stick.x||stick.y||keys.has('ShiftLeft')||keys.has('ShiftRight'));
+const footPace=running=>running?5.68:1.8;
+// One cycle drives propulsion, breathing, arm recovery and the camera.
+// The collision reference remains 79 cm below water at the surface.
+const SwimMotion=(()=>{
+ function stroke(o,flow,forward,side,fast,t){
+   const effort=clamp(hypot(forward,side));
+   const depth=clamp((flow-o.y-.94)/.64);
+   const drive=o.swimDrive=damp(o.swimDrive||0,effort,effort?6:3.7,t);
+   o.swimDip=depth;
+   o.swimPose=damp(o.swimPose||0,1,10,t);
+   o.swimPhase=((o.swimPhase||0)+TAU*t*(.23+drive*(fast?.8:.59)))%TAU;
+   // Two pulls per cycle. At depth, the kick takes over and the glide
+   // between strokes is longer. A backstroke or side sweep is slower.
+   const pull=1+.17*cos(2*o.swimPhase-3.7)*(1-.53*depth);
+   const pace=(fast?5.7:4.27)*(1-.19*depth)*(1-.29*max(0,-forward)-.12*abs(side));
+   return pace*pull*(.8+.2*drive)
+ }
+ function buoyancy(o,ground,surface,t){
+   const up=isDown('Space'),down=isDown('KeyC','ControlLeft');
+   // Keep a *world height* when the controls are released. Do not keep
+   // accumulating a dive request against a shallow bed or a low ceiling.
+   const low=min(surface,ground+.055);
+   if(up||down||o.depth!=null){
+     const dy=up===down?0:up?4.7:-5.6;
+     const target=clamp(o.depth??o.y,o.y-.71,o.y+.62);
+     o.depth=clamp(target+dy*t,low,surface);
+     if(up&&o.depth>=surface-.055||low>=surface-.02)o.depth=null
+   }
+   const target=o.depth??surface;
+   o.vy=damp(o.vy,clamp((target-o.y)*15,-5.65,4.8),20,t);
+   // Do not overshoot a held depth at low frame rates.
+   if((o.depth!=null||o.vy>0)&&t>0&&abs(o.vy*t)>abs(target-o.y)&&o.vy*(target-o.y)>0)o.vy=(target-o.y)/t;
+   return o.depth==null&&o.y>=surface-.11?max(ground,surface):ground
+ }
+ return {stroke,buoyancy}
+})();
 function controlHero(t){
  const o=player;
  o.strike=max(0,o.strike-t);o.wave=max(0,o.wave-t);punchTime=max(0,punchTime-t);waveTime=max(0,waveTime-t);stun=max(0,stun-t);
- if(vehicle)return;
+ // A restored exploration state must not carry personal flight into the street.
+ if(Online.active&&!Online.arena&&o.fly){o.fly=false;o.vy=min(o.vy,0);lastJump=-10}
+ if(!Online.active)MotorNet.curb.tick(t);
+ if(Takeover.tick(t)||vehicle){if(o.playSlide)ParkSlides.leave(o);return}
+ if(o.playSlide&&ParkSlides.tick(o,t))return;
+ if(typeof RiverSport!=='undefined'&&RiverSport.control(t))return;
  Interior.prime(o,0);
- const x=inputX(),z=inputY(),k=1/max(1,hypot(x,z)),m=isDown('ShiftLeft','ShiftRight','turbo');
- if(o.stool&&resting(x,z))return;
+ const x=inputX(),z=inputY(),k=1/max(1,hypot(x,z)),m=o.fly?isDown('ShiftLeft','ShiftRight','turbo'):footRun(pressed,pad);
+ o.walking=!m;
+ if(o.stool&&resting(x,z,t))return;
  const w=currentAt(o.x,o.z),flow=w.h;
- const wasSwimming=o.swim;
- o.swim=(w.bank?w.depth>.66:overWater(o.x,o.z)||flow>.96)&&o.y<flow-.31&&!o.fly;
- if(w.bank&&o.swim&&!wasSwimming){
+ const wasSwimming=o.swim,inTube=CDRoads.inTube(o.x,o.y,o.z);
+ o.swim=!inTube&&(w.bank?w.depth>.66:overWater(o.x,o.z)||flow>.96)&&o.y<flow-.31&&!o.fly;
+ // On the bank the camera rises with the swimmer straightening up,
+ // instead of snapping from horizontal to standing eye height.
+ if(o.swim||o.fly)o.swimExit=0;
+ else if(wasSwimming)o.swimExit=o.swimPose??1;
+ else if(o.swimExit)o.swimExit=o.swimExit>.001?damp(o.swimExit,0,9,t):0;
+ if(!o.swim||!wasSwimming){
+   o.swimPhase=o.swimDrive=o.swimPose=o.swimDip=0;
+   if(!o.swim)o.depth=null
+ }
+ if(o.swim&&!wasSwimming){
+   lastJump=-10;
    ring(V(o.x,flow+.034,o.z),1.62,0xc5f6fc,.46);
    sfx('splash',.45)
  }
- let speed=o.fly?m?26:12:o.swim?5.7:m?10.68:5.68;
+ let speed=o.fly?m?26:12:o.swim?SwimMotion.stroke(o,flow,z*k,x*k,m,t):footPace(m);
  if(stun>0)speed*=.53;if(guard)speed*=1+guard.haste+(guard.espresso>0&&!o.fly&&!o.swim?.28:0);
  const dx=(z*sin(o.a)+x*cos(o.a))*speed*k,dz=(-z*cos(o.a)+x*sin(o.a))*speed*k;
  o.speed=damp(o.speed,hypot(dx,dz),11,t);
- const wind=!o.fly&&flow>o.y+.17?clamp((w.bank?min(w.depth,flow-o.y):flow)*.34,0,.79):0;
- o.vx=damp(o.vx,dx+w.vx*wind,o.ground?15:6.9,t);o.vz=damp(o.vz,dz+w.vz*wind,o.ground?15:6.9,t);
+ // River and sea elevations can be negative. Use the submerged length
+ // there so the mapped current is still felt away from flooded streets.
+ const wind=!o.fly&&flow>o.y+.17?clamp((w.bank?min(w.depth,flow-o.y):o.swim&&flow<=0?min(1.5,flow-o.y):flow)*.34,0,.79):0;
+ const drag=o.swim?(x||z?5.4:3.45):o.ground?15:6.9;
+ o.vx=damp(o.vx,dx+w.vx*wind,drag,t);o.vz=damp(o.vz,dz+w.vz*wind,drag,t);
  if(o.fly){
    o.vy=damp(o.vy,((isDown('Space')?1:0)-(isDown('KeyC','ControlLeft')?1:0))*speed,12,t);
-   o.x=clamp(o.x+o.vx*t,worldLeft,east);o.z=clamp(o.z+o.vz*t,north-35,south);
-   const minY=abs(o.x)<41.8&&o.z<DZ-59?pool+.69:max(groundAt(o.x,o.z)+.04,Peak.floorY+.12);
+   o.x=clamp(o.x+o.vx*t,CDTerrain.left,CDTerrain.right);o.z=clamp(o.z+o.vz*t,CDTerrain.top,CDTerrain.bottom);
+   const minY=max(groundAt(o.x,o.z)+.04,Peak.floorY+.12);
    // Sweep the feet from the previous height. This also catches a thin deck
    // during a fast descent. Only still-standing parts participate in region().
    const from=o.y,contact=o.vy<=0?max(minY,floorAt(o.x,from,o.z)):minY;
@@ -165,10 +314,11 @@ function controlHero(t){
      })
    }
    o.y=to;o.ground=o.vy<=0&&to<=contact+.001;
-   if(o.ground){o.vy=0;grace=.11}
+   if(o.ground){o.fly=false;o.vy=0;grace=.11;lastJump=-10;o.walking=!footRun(pressed,pad);flightNotice()}
    return;
  }
- if(abs(o.x)<42.85&&o.z<DZ-58.53&&o.y<19.45)o.z=DZ-58.45;
+ releaseHedge(o);
+ const beforeX=o.x,beforeZ=o.z;
  kickSafeStep(o,o.vx*t,o.vz*t);
  for(let c of cars){
   if(c.dead||abs(c.y-o.y)>1.32)continue;
@@ -190,13 +340,16 @@ function controlHero(t){
    const lip=(u,v)=>groundAt(u,v,.036)>=-.023;
    if((lip(x-r,z-r)||lip(x+r,z-r)||lip(x-r,z+r)||lip(x+r,z+r))&&!obAt(x,.024,z,.319,1.72))ground=0;
  }
- const swimming=overWater(o.x,o.z)&&ground<flow-.66,atSurface=flow-.79+sin(sim*4)*.07;
+ const swimming=!inTube&&overWater(o.x,o.z)&&ground<flow-.66,atSurface=flow-.79+sin(sim*4)*.07;
  // Holding climb at a low river bank clears the lip without requiring a second jump.
  if(swimming&&flow<-.25&&o.y>=atSurface-.16&&o.y<flow-.15&&isDown('Space')&&abs(x)+abs(z)>.13&&o.vy<2){
    const d=.89/max(.01,hypot(dx,dz)),X=o.x+dx*d,Z=o.z+dz*d;
-   const rim=groundAt(X,Z,flow+1.32);
-   if(!overWater(X,Z)&&rim>flow&&rim<flow+1.22&&!obAt(X,rim+.019,Z,.268,1.73,.08)){
-      o.vy=9.31;o.depth=null;o.ground=false
+   // A beach step or pier can stand slightly above land. A lowered
+   // sea must still allow a swimmer to climb back up to that deck.
+   const seaLip=CDTerrain.sea(o.x,o.z),lift=seaLip?1.76:1.22;
+   const rim=groundAt(X,Z,flow+lift+.1);
+   if(!overWater(X,Z)&&rim>flow&&rim<flow+lift&&!obAt(X,rim+.019,Z,.268,1.73,.08)){
+      o.vy=seaLip?max(9.31,sqrt(42*(rim-o.y+.19))+.23):9.31;o.depth=null;o.ground=false
    }
  }
  if(swimming&&o.y<flow-.29&&(o.vy<=3.98||o.y<atSurface-.23)){
@@ -209,15 +362,7 @@ function controlHero(t){
        if(h>ground&&(isRiver(u,v)||w.bank&&overWater(u,v)))ground=h
      }
    }
-   const up=isDown('Space'),down=isDown('KeyC','ControlLeft');
-   if(down||up||o.depth!=null){
-     if(o.depth==null)o.depth=clamp(o.y,ground+.03,atSurface);
-     o.depth=clamp(o.depth+((up?1:0)-(down?1:0))*(m?7.4:4.33)*t,ground+.05,atSurface);
-     if(up&&o.depth>atSurface-.14)o.depth=null
-   }
-   const y=o.depth??atSurface;
-   o.vy=damp(o.vy,clamp((y-o.y)*13,-6.6,6.6),18,t);
-   if(o.depth==null&&o.y>=atSurface-.11)ground=max(ground,atSurface)
+   ground=SwimMotion.buoyancy(o,ground,atSurface,t);
  }else{
    o.depth=null;
    if((flow>.02||swimming)&&flow>ground+.59)ground=max(ground,atSurface);
@@ -234,31 +379,48 @@ function controlHero(t){
    }
  }else o.kickOut=false;
  if(o.vy>0&&obAt(o.x,o.y+o.vy*t,o.z,.268,1.82,.56)){o.vy=0}
+ // A ramp can descend farther in one tick than gravity moves a resting
+ // avatar. Follow only a short, continuous drop from an existing contact.
+ // A jump, a swimming stroke and a walk off a ledge remain airborne.
+ const follow=o.ground&&o.vy<=0&&!o.swim&&!swimming&&o.y>ground&&
+   o.y-ground<=min(.12,.002+.52*hypot(o.x-beforeX,o.z-beforeZ));
  o.y+=o.vy*t;
- if(o.y<=ground){
+ if(o.y<=ground||follow){
    if(o.vy<-10)shaking=max(shaking,min(.17,-o.vy*.006));
    o.vy=0;o.ground=true;grace=.11;o.y=ground;
  }else{o.ground=false;grace=max(0,grace-t)}
- if(o.ground||o.swim)o.step+=t*max(.5,o.speed*1.63);
- footstep-=t;
- if(o.ground&&o.speed>2.2&&footstep<0){sfx(o.swim?'splash':'step',.31);footstep=2.36/o.speed}
+ Footwork.advance(o,beforeX,beforeZ,t,true);
+ if((x||z)&&o.ground&&typeof ParkSlides!=='undefined'&&ParkSlides.walk(o,beforeX,beforeZ))return;
+ if((x||z)&&o.ground&&!o.swim&&!o.stool)Subway.walk(beforeX,beforeZ);
 }
 function closestActors(){
  const who=vehicle||player;neighbor=null;nearCar=null;
- let md=Infinity,np=6.75;
+ const street=!vehicle&&Online.active&&!Online.arena;
+ let md=Infinity,np=6.75,blockedCar=null,blockedRank=Infinity;
  const rideRank=c=>{
+    if(c.rig&&c.motorId&&c.motorOwner!==Online.me?.id)return;
     if(c.dead||abs(c.y-who.y)>3.35||c===vehicle)return;
     const d=blip(who,c);if(d>(c.rig?7.52:6.66))return;
     const front=((c.x-who.x)*sin(who.a)-(c.z-who.z)*cos(who.a))/max(.4,d);
     const rank=d-(c.wyrm?7.62:0)-front*3.62-(sim-c.lastOut<1.44&&d<3.34?4.36:0)-(c===guard?.newRide&&guard?.rideHold>0?2.94:0)-(c.rig?.92:0);
-    if(rank<md){md=rank;nearCar=c}
+    if(rank>=md)return;
+    // An unavailable car can explain why boarding failed, but must not
+    // mask an accessible street car in this same pass over nearby traffic.
+    if(street&&!MotorNet.seatVerb(c)){
+      if(rank<blockedRank){blockedRank=rank;blockedCar=c}
+      return
+    }
+    md=rank;nearCar=c
  };
  for(const c of cars)rideRank(c);
  if(!vehicle&&guard)for(const c of parkedRigs)rideRank(c);
+ nearCar??=blockedCar;
  for(const n of crowd){
   if(n.seated||abs(n.y-who.y)>3.17)continue;
   const d=blip(who,n),front=((n.x-who.x)*sin(who.a)-(n.z-who.z)*cos(who.a))/max(.5,d);
-  const rank=d-(vehicle?0:front*4.15)+(front<.16?3:0);if(d<=6.36&&rank<np){neighbor=n;np=rank}
+  const spent=street&&d<=6.36&&!n.rescuedDown&&!n.streetTask&&CityLife.finishedChat(n);
+  const rank=d-(vehicle?0:front*4.15)+(front<.16?3:0)+(spent?5.8:0);
+  if(d<=6.36&&rank<np){neighbor=n;np=rank}
  }
 }
 function eject(c,n,side){
@@ -266,7 +428,7 @@ function eject(c,n,side){
  const co=cos(c.a),si=sin(c.a);let best=-1e4;
  for(const [l,d] of [[side*gap,0],[-side*gap,0],[0,-zpad],[0,zpad],[gap,-zpad],[-gap,-zpad],[0,0]]){
    const x=c.x+co*l+si*d,z=c.z+si*l-co*d,y=terrainDeck(x,z,c.y+1.3);
-   if(x<worldLeft+.34||x>east-.34||z<north+.34||z>south-.34||obAt(x,max(c.y,y),z,.44,1.84))continue;
+   if(x<CDTerrain.left+.34||x>CDTerrain.right-.34||z<CDTerrain.top+.34||z>CDTerrain.bottom-.34||obAt(x,max(c.y,y),z,.44,1.84))continue;
    let score=-abs(y-c.y)+(l||d?3:-2);
    if(score>best){n.x=x;n.z=z;best=score}if(score>2.7)break
  }
@@ -274,54 +436,98 @@ function eject(c,n,side){
  n.y=max(c.y+.132,floorAt(n.x,c.y,n.z));
  n.a=c.a;n.vx=0;n.vz=0;n.vy=1.45;
 }
+// The world prompt, touch control and keyboard hint all describe the F action.
+function boardingTarget(){
+ return !vehicle&&!player.stool&&Online.active&&!Online.arena?MotorNet.candidateRide():nearCar
+}
+function boardingVerb(c){
+ if(!c||c.dead)return '';
+ if(Online.active&&!Online.arena)return MotorNet.seatVerb(c);
+ if(c.wyrm)return '骑乘';
+ if(c.support===1)return '上艇';
+ if(c.support>=2)return '登机';
+ if(!c.rig&&c.driver)return MotorNet.curb?.eligible(c)?'坐车':'抢车';
+ return c.style===15?'骑车':'驾驶'
+}
 function board(target=null){
+ if(vehicle?.bumperRide)return BumperPark.leave();
+ if(Takeover.active())return Takeover.cancel(true);
  standUp(true);
  if(vehicle?.rig)return returnRig();
-
+ if(typeof Online!=='undefined'&&Online.active){
+   if(!vehicle)return MotorNet.ride(target);
+   if(vehicle.motorId)MotorNet.exit(vehicle)
+ }
  if(vehicle){
-   const c=vehicle;vehicle=null;c.lastOut=sim;c.door=1.38;c.sp*=.41;c.bot=false;
-   eject(c,player,-1);
+   const c=vehicle;vehicle=null;c.circuitTest=null;c.lastOut=sim;c.door=1.38;c.sp*=.41;c.bot=false;
+   eject(c,player,c.motorSeat>0&&c.motorSeat%2?1:-1);
    if(c.passenger){const n=c.passenger;eject(c,n,1);n.wave=2;say(n,c.trip>12?'谢啦，回头见！':'就在这儿下吧。');n.wait=2.3;n.look=2.23;c.passenger=null;
     if(c.trip>12){award(1600,'顺风车送达');stats.rides++}}
-   player.p=-.074;driveCam=0;restorePerspective(null);player.fly=false;sfx('door');toast(touchUI?'已下车 · 点上车继续驾驶':'已下车 · F 可再次上车');
+   player.p=-.074;driveCam=0;restorePerspective(null);player.fly=false;sfx('door');
+   const localCab=!!c.motorRemote&&!c.motorId;
+   if(localCab)MotorNet.curb.leave(c);
+   toast(c.motorId||localCab?'已下车':touchUI?'已下车 · 点上车继续驾驶':'已下车 · F 可再次上车');
    return;
  }
  closestActors();
  const c=target||nearCar;
  if(!c){if(neighbor)greet();else toast(touchUI?'靠近车辆后点上车':'靠近车辆后按 F 接管驾驶');return}
  if(c.dead||blip(c,player)>(c.rig?7.6:6.71))return;
+ if(c.jinjiang)return JinjiangBoats.board(c);
  if(c.rig)return takeParked(c);
- let taken=false;
- if(c.driver){
-   const n=c.driver;eject(c,n,-1);n.panic=1.12;n.look=.7;n.wait=.25;n.down=.41;n.angry=4.6;n.vx=-cos(c.a)*3.18;n.vz=-sin(c.a)*3.18;
-   c.driver=null;stats.jacked++;taken=true;say(n,'喂！我的车！',1.91);
- }
- if(c.style!==15&&buddy&&!buddy.seated&&blip(c,buddy)<8){c.passenger=buddy;buddy.seated=true;buddy.follow=false;buddy=null}
- c.trip=0;c.bot=false;if(c.response){c.response.f.truck=null;c.response=null;c.siren=false}c.lastTaken=sim;c.steer=c.slip=0;c.door=1.5;vehicle=c;driveCam=c.a;lookFree=0;c.light=.46;
+ if(c.driver&&MotorNet.curb.eligible(c))return MotorNet.curb.boardCar(c);
+ if(c.driver)return Takeover.begin(c);
+ enterRoadVehicle(c,false)
+}
+function enterRoadVehicle(c,taken,tour=false,showHint=true){
+ if(!c.motorId&&!c.motorRemote&&c.style!==15&&c.style!==11&&!c.def.open&&!c.passenger&&buddy&&!buddy.seated&&blip(c,buddy)<8){c.passenger=buddy;buddy.seated=true;buddy.follow=false;buddy=null}
+ c.trip=0;c.bot=false;if(c.response){c.response.f.truck=null;c.response=null;c.siren=false}c.lastTaken=sim;c.steer=c.slip=0;c.door=taken?0:1.5;vehicle=c;driveCam=c.a;lookFree=0;c.light=.46;
  player.a=c.a;player.p=-.214;player.fly=false;player.swim=false;restorePerspective(c);stun=0;
- stats.entered++;award(taken?840:250,taken?'夺车成功':'接管驾驶');sfx('door');if(c.style!==15)sfx('engine');
- toast(carNames[c.style]+(c.style===15?' · 向前加速':touchUI?' · 点右上角按钮切换视角':' · 按 X 切换车内和车外视角'),3);
+ if(!tour){stats.entered++;award(taken?840:250,taken?'夺车成功':'接管驾驶')}
+ if(!taken)sfx('door');if(c.style!==15&&c.motorEnergy!==0)sfx('engine');
+ Tyres.reset(c,true);
+ // Boarding and readying a car are a single action. The atlas supplies
+ // its own driving instructions when it provides a rental.
+ if(!showHint)return;
+ if(c.style===11)return toast(window.parkLanguage?.en?'Release pedals and steer to pivot':touchUI?
+   '松开踏板 · 左右滑动方向盘原地转向':padActive?'松开踏板 · 左右推摇杆原地转向':
+   '松开油门和刹车 · A / D 原地转向 · F 下车',3);
+ if(guard&&!touchUI&&!c.rig)
+   toast(c.style>=15?carNames[c.style]+' · W / ↑ 加速 · F 下车':(followBack?'跟车视角 · 按 X 进车内':'已进入车内 · 按 X 切到车外')+' · F 下车',3);
+ else toast(carNames[c.style]+(c.style===15?' · 向前加速':touchUI?' · 点右上角按钮切换视角':' · 按 X 切换车内和车外视角'),3);
 }
 function greet(){
  closestActors();
  if(vehicle){
   const c=vehicle;if(c.rig){openFleet();return}
-  if(c.style!==15&&neighbor&&!neighbor.rescuedDown&&!c.passenger&&abs(c.sp)<5.5){
+  const rehearsal=typeof StreetEvents!=='undefined'&&StreetEvents.active()==='hornBand';
+  if(!rehearsal&&!Online.active&&!c.motorId&&!c.motorRemote&&c.style!==15&&c.style!==11&&!c.def.open&&neighbor&&!neighbor.rescuedDown&&!c.passenger&&abs(c.sp)<5.5){
     const n=neighbor;n.seated=true;n.follow=false;n.angry=n.panic=0;c.passenger=n;c.trip=0;c.door=1;
     if(buddy===n)buddy=null;
-    toast(n.name+' 上车了，行驶 12 米后下车送达');sfx('door');return;
+    toast(NeighTalk.nickname(n)+' 上车了，行驶 12 米后下车送达');sfx('door');return;
   }
-  if(now-lastHorn>.56){sfx('horn');lastHorn=now;c.light=.64;for(let p of crowd)if(!p.seated&&blip(p,c)<9)p.panic=1.95}
-  if(c.passenger)toast(c.passenger.name+' · '+(c.trip>=12?'按 E 下车送达':'再行驶 '+ceil(12-c.trip)+' 米'));
+  if(now-lastHorn>(rehearsal?.245:.56)){
+    if(typeof Saturday!=='undefined')Saturday.horn();
+    sfx('horn');lastHorn=now;c.light=.64;for(let p of crowd)if(!p.seated&&blip(p,c)<9){
+    CityLife.hornHeard?.(p,c);
+    if(p.walkId)WalkNet.scare(p,p.x-c.x,p.z-c.z);else p.panic=1.95
+  }}
+  if(c.passenger)toast(NeighTalk.nickname(c.passenger)+' · '+(c.trip>=12?'按 E 下车送达':'再行驶 '+ceil(12-c.trip)+' 米'));
   return;
  }
+ if(Online.active&&!buddy&&neighbor&&!CityLife.hello(neighbor))return;
  player.wave=waveTime=1.3;sfx('click');
- if(buddy){buddy.wave=1.84;buddy.wait=1.45;buddy.follow=false;toast(buddy.name+' 和你挥手道别');buddy=null;return}
+ if(buddy){buddy.wave=1.84;buddy.wait=1.45;buddy.follow=false;toast(NeighTalk.nickname(buddy)+' 和你挥手道别');buddy=null;return}
  if(!neighbor){toast(guard?'靠近行人后按 E 打招呼':'靠近行人后按 G 打招呼');return}
- let n=neighbor;n.angry=n.panic=0;n.wave=n.look=1.6;n.wait=.39;n.follow=true;buddy=n;say(n,pick(['走吧，我跟着你！','带我兜一圈？','去大坝那边看看吧。']));stats.greet++;
- toast(n.name+' 会跟着你，上车可以载他一程');award(320,'结伴同行');
+ if(Online.active){
+   if(neighbor.walkId)WalkNet.wave(neighbor);else neighbor.wave=1.6;
+   return
+ }
+ let n=neighbor;n.angry=n.panic=0;n.wave=n.look=1.6;n.wait=.39;n.follow=true;buddy=n;CityLife.hello(n);stats.greet++;
+ toast(NeighTalk.nickname(n)+' 会跟着你，上车可以捎一程');award(320,'结伴同行');
 }
 function bop(target=null){
+ if(RaceProtection.banned()||!vehicle&&SchoolGuard.banned(player))return;
  if(OrbTeam.held())return OrbTeam.cast(W*.5,H*.5);
  if(guard&&tool!==3){pulseGuard();return}
 
@@ -331,6 +537,20 @@ function bop(target=null){
  if(guard){
    const o=camera.position,v=camera.getWorldDirection(V()),d=modeCam?o.distanceTo(V(player.x,player.y+1.727,player.z)):0;
    const r=scanRay(o,v,3.82+d,false),h=hitRay(o,v,r.d,.42)[0];
+   if(SchoolGuard.target(h?.n||r.o,h?.p||r.p))return;
+   if(RaceProtection.flash(RaceProtection.hit(o,v,min(r.d,h?.d??Infinity),.04)))return;
+   if(Online.active&&!Online.arena){
+     const rival=FieldNet.peerHit(o,v,min(r.d,h?.d??Infinity),.31,r.o);
+     if(Online.boards?.punch(o,v,min(r.d,h?.d??Infinity,rival?.d??Infinity)))return;
+     const p=rival&&Online.peers.get(rival.id);
+     if(p&&!p.ride&&blip(p,player)<=3.25&&abs(p.y-player.y)<1.86){
+       if(Online.send({t:'field.punch',rival:p.id,x:p.x,y:p.y+1,z:p.z})){
+         sfx('bonk');ring(rival.p,1.1,0xffdfac,.19)
+       }
+       return
+     }
+   }
+   if(h?.n?.net){Online.send({t:'field.punch',id:h.n.id});sfx('bonk');ring(h.p,1.4,0xffc368,.22);return}
    if(h){wound(h.n,21+guard.level*3,'fist',false,h.p);h.n.kx=sin(player.a)*8;h.n.kz=-cos(player.a)*8;sfx('bonk');ring(h.p,1.4,0xffc368,.22);return}
  }
  let n=target;
@@ -343,12 +563,17 @@ function bop(target=null){
   }
  }
  if(n&&!n.seated&&blip(n,player)<5.96){
-  if(blip(n,player)>3.19){
+  if(RaceProtection.flash(RaceProtection.line(player,n))||SchoolGuard.target(n))return;
+  if(!Online.active&&player.speed<.1&&!inputX()&&!inputY()&&blip(n,player)>3.19){
     let dx=n.x-player.x,dz=n.z-player.z,k=1-2.61/max(.01,hypot(dx,dz));
     if(!obAt(player.x+dx*k,player.y,player.z+dz*k)&&!obAt(player.x+dx*k*.5,player.y,player.z+dz*k*.5)){cross(player,dx*k,dz*k);player.a=atan2(dx,-dz);player.p=-.109}
   }
   if(blip(n,player)>3.83){toast('靠近一点再出拳');return}
   let a=atan2(n.x-player.x,n.z-player.z);
+  if(n.walkId){
+    if(WalkNet.punch(n,a)){sfx('bonk');shaking=.074;ring(V(n.x,n.y+1.29,n.z),1.4,0xffe8ae,.28)}
+    return
+  }
   if(n===buddy){buddy=null;until=0}
   n.follow=false;n.panic=0;n.angry=5.4;say(n,pick(['嘿！','看招！','我可要还手了！']),1.21);n.down=.985;n.vx=sin(a)*6.61;n.vz=cos(a)*6.61;n.vy=3.57;
   n.wait=0;n.look=0;n.wave=0;stats.punch++;
@@ -356,21 +581,26 @@ function bop(target=null){
  }
  if(n&&blip(n,player)>=5.96){toast('再靠近一些');return}
  const ray=scanRay(camera.position,camera.getWorldDirection(V()),3.68+(modeCam?camera.position.distanceTo(V(player.x,player.y+1.727,player.z)):0));
- if(ray.o?.draw){let num=strain(ray.p,1.04,4.73,true);if(num){sfx('bonk');award(55,'徒手拆除')}}
+ if(SchoolGuard.target(ray.o,ray.p))return;
+ if(ray.o?.draw){let num=meleeStrain(ray.p);if(num){sfx('bonk');award(55,'徒手拆除')}}
  else if(ray.o?.type==='car'){ray.o.vx+=sin(player.a)*4;ray.o.vz-=cos(player.a)*4;sfx('bonk')}
 }
 function hitActors(pos,r,f,directHit=null){
  for(let o of crowd){
   if(!StreetDamage.canFall(o))continue;
   let x=o.x-pos.x,z=o.z-pos.z,d=hypot(x,z,o.y+1.1-pos.y);
-  if(d>r*2.8)continue;
+  if(d>r*2.8||RaceProtection.inside(o)||RaceProtection.line(pos,o)||SchoolGuard.target(o))continue;
+  if(o.walkId){
+    if(d<r)StreetDamage.knock(o,{x,z},true);else WalkNet.scare(o,x,z);
+    continue
+  }
   o.heading=atan2(x,z);o.panic=rr(2.3,4.5);o.wave=o.look=o.wait=0;
   if(d<r)StreetDamage.knock(o,{x,z},true);
  }
  for(let c of cars){
    if(c.dead)continue;
    let x=c.x-pos.x,z=c.z-pos.z,d=hypot(x,z,c.y+.89-pos.y);
-   if(d>r*1.5)continue;
+   if(d>r*1.5||RaceProtection.inside(c)||RaceProtection.line(pos,c)||SchoolGuard.target(c))continue;
    let s=f*1.23*(1-d/(1.7*r));
    if(c===vehicle||c.response||race?.car===c||RideEvents.busy(c))continue;
    if(directHit===c)continue;
@@ -381,14 +611,14 @@ function hitActors(pos,r,f,directHit=null){
  }
 }
 function wreck(c){
- if(c.dead)return;
+ if(c.dead||c.motorRemote)return;
+ if(Takeover.involves(c))Takeover.cancel();
  if(c===vehicle){returnRig(true);return}
  c.dead=true;c.bot=false;
  for(let n of [c.driver,c.passenger])if(n){eject(c,n,1);n.panic=4.2;n.down=1.01}
  c.driver=c.passenger=null;
  if(c.style!==15&&guard&&!carWater(c))kindle(V(c.x,c.y+.67,c.z),true);
- if(typeof GarageWear!=='undefined')GarageWear.wreck(c);
- for(let i=0;i<(typeof GarageWear!=='undefined'?(c.style>=15?7:15):c.style>=15?22:48);i++)chip(c.x+rr(-1,1),c.y+.93,c.z+rr(-2,2),rr(-4,4),rr(2,8),rr(-4,4),rr(.16,c.style>=15?.39:.84),i%2?c.color:0x2b3843,5,i%2,1.48,.48);
+ GarageWear.wreck(c);
  for(let j=0;j<(c.style===15?2:10);j++)smoke(c.x,c.y+1,c.z,rr(-1,1),rr(1,3),rr(-1,1),2.44,2.6,0x5f5d55);
  award(320,'车体解体');
 }

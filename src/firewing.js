@@ -8,7 +8,7 @@ const Emberwing=(()=>{
    for(let j=0;j<42;j++){
      const turn=(j%2?-1:1)*ceil(j/2)*.156,d=j<7?78:70+(j%4)*2.88;
      const x=c.x+sin(yaw+turn)*d,z=c.z-cos(yaw+turn)*d;
-     if(x<worldLeft+5||x>east-5||z<north+5||z>south-5)continue;
+     if(x<CDTerrain.left+5||x>CDTerrain.right-5||z<CDTerrain.top+5||z>CDTerrain.bottom-5)continue;
      const y=max(terrainDeck(x,z)+9,c.y+10.4);
      const a=V(c.x,c.y+1.68,c.z),dir=V(x,y+15.5,z).sub(a),len=dir.length();
      const hit=scanRay(a,dir.normalize(),len,false),cut=max(0,len-8-hit.d);
@@ -82,7 +82,7 @@ const Emberwing=(()=>{
      let cost=0,high=0,inside=true;
      for(const [along,across] of [[-32,7],[0,10],[34,8],[54,-13],[53,-36]]){
        const x=c.x+u*along+v*side*across,z=c.z+v*along-u*side*across;
-       if(x<worldLeft+7||z<north+7||x>east-7||z>south-7){inside=false;break}
+       if(x<CDTerrain.left+7||z<CDTerrain.top+7||x>CDTerrain.right-7||z>CDTerrain.bottom-7){inside=false;break}
        const ground=max(terrainDeck(x,z),c.y);
        const obstruction=obAt(x,ground+13,z,8,26);
        if(obstruction){
@@ -138,8 +138,8 @@ const Emberwing=(()=>{
    const aim=hot?58:65,ease=n.wind>0?.075:1;
    const drift=n.dir*(hot?5.6:3.86)*sin(min(1,n.age*.65)*1.57);
    const pull=clamp((d-aim)*.71,-10,16);
-   const x=clamp(n.x+(sin(a)*pull+cos(a)*drift)*t*ease,worldLeft+2,east-2);
-   const z=clamp(n.z+(cos(a)*pull-sin(a)*drift)*t*ease,north+2,south-2);
+   const x=clamp(n.x+(sin(a)*pull+cos(a)*drift)*t*ease,CDTerrain.left+2,CDTerrain.right-2);
+   const z=clamp(n.z+(cos(a)*pull-sin(a)*drift)*t*ease,CDTerrain.top+2,CDTerrain.bottom-2);
    if(n.wind>0&&n.wind<1.68)n.breath=.72;
    const land=max(terrainDeck(x,z),c.y);
    const altitude=land+11.49+2.23*cos(n.age*1.43)+(n.spawn>0?n.spawn*21:0)+(n.molting>0?12:0)-(n.wind>0?4.22:0);
@@ -189,7 +189,6 @@ const Emberwing=(()=>{
    }
  }
  function slain(n){
-   if(guard?.phase==='infinite')Firefriend.received(guard);
    const p=enemyCenter(n);
    for(const h of hazards)if(h.n===n)h.dead=true;
    for(let j=0;j<45;j++){

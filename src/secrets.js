@@ -98,6 +98,8 @@ const Secrets=(()=>{
     // Keep discoveries meaningful for advanced players without demoting existing gear.
     const grade=typeof gift==='string'?max(arsenal[gift].lo,4):0;
     const k=grade&&g.unlocked[gift]>=grade?spare[gift]:gift;
+    const key=(typeof k==='number'?'car-':'path-')+k;
+    if(!Pack.canGain(g,key))return false;
     let msg;
     if(typeof k==='number'){
        creditRide(g,k);
@@ -106,9 +108,9 @@ const Secrets=(()=>{
     }else{
        // Award a separate path. Never substitute a crown, trial shot or challenge flag.
        const rank=g.unlocked[k]=grade;
-       const active=!vehicle&&!isPlacing(g)&&(g.path===k||g.gear.rank<=rank);
-       if(active)equip(k);
-       else if(g.path===k)g.gear=gearStats(k,g.level);
+       Pack.gained(g,key);
+       const active=!vehicle&&g.slot===0&&g.path===k;
+       if(!active&&g.path===k)g.gear=gearStats(k,g.level);
        msg=(active?'已装备 ':'已入包 ')+rankName(arsenal[k],rank)+' Lv.'+rank;
        if(!active)msg+=touchUI?' · 背包切换':' · I 切换'
     }
@@ -166,8 +168,7 @@ const Secrets=(()=>{
        }else if(check&&blip(c,p)<120)p.y=ground(p);
        if(p.age<.33||guard.rushMode||guard.free||gate||director||guard.hp<=0)continue;
        if(abs(c.y-p.y)>1.94||blip(c,p)>2.39)continue;
-       caches.splice(i,1);
-       grant(p)
+       if(grant(p)!==false)caches.splice(i,1)
     }
  }
  function deck(){

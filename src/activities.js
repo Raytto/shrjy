@@ -17,6 +17,7 @@ function drySurface(x,y,z){
  return V(x,deck+.094,z)
 }
 function makeFire(p,o=null,rad=1,hot=true){
+ if(SchoolGuard.target(o,p))return null;
  if(!guard||p.z>=coast||p.x>east||p.x<worldLeft||p.z<north||p.y<-.71||p.y>109||currentAt(p.x,p.z).h>p.y+.04||p.y<.4&&overWater(p.x,p.z))return null;
  for(let i=0;i<fires.length;i++){
    const f=fires[i];if(f.out||p.distanceToSquared(f.p)>5.4)continue;
@@ -48,7 +49,7 @@ function kindle(p,low=false){
     let k=i*HPI+.17;
     const origin=V(p.x+cos(k)*(2.71+i*.36),max(1,p.y+rr(-1.77,1.6)),p.z+sin(k)*(2.71+i*.36));
     let h=scanRay(origin,V(0,-1,0),9.6,false);
-    if(!h.o||h.o.type==='dam'||h.o.falling)continue;
+    if(!h.o||h.o.falling)continue;
     let q=h.p;q.y+=.061;
     const hot=!main&&q.y<19;
     let f=makeFire(q,h.o.terrain?null:h.o,rr(.67,1.22),hot);if(hot)main=f
@@ -78,6 +79,7 @@ function burn(t){
    let f=fires[i],p=f.p;f.life-=t;f.age+=t;
    if(f.life<=0){f.out=true;fires.splice(i,1);continue}
    if(f.out)continue;
+   if(SchoolGuard.target(f.o,p)){quench(f);continue}
    if(f.o?.dead||f.o?.falling){
       const ground=drySurface(p.x,p.y,p.z);
       if(!ground||!f.hot&&p.y-ground.y>2.3){quench(f);continue}
@@ -318,6 +320,7 @@ function emergencyMedic(c){
 function specialAction(x,y){
  const c=vehicle;
  if(!c||c.rig||!onboard[c.style])return false;
+ if((c.style===9||c.style===11)&&SchoolGuard.banned(c))return true;
  if(c.specialReady>sim){cool=min(.054,c.specialReady-sim);return true}
  const v=onboard[c.style];cool=v[3];c.specialReady=sim+cool;c.action=1;
  const g=guard;
@@ -350,7 +353,7 @@ function specialAction(x,y){
     const start=V(c.x+sin(c.a)*1.92,c.y+2.08,c.z-cos(c.a)*1.92);
     const time=clamp(start.distanceTo(p)/99,.165,.694);
     if(!hit&&!ray.o)fadeCast(start,p,0x74ecff,weight,ray.d,time);
-    else podShots.push({start,p:start.clone(),end:p.clone(),time,life:time,h:0,weight,span:hit?.d??ray.d,tgt:hit?.n,heavy:true,dmg:g.rushMode?618:182+g.level*9,r:g.rushMode?10.2:7.3,c:0x74ecff});
+    else podShots.push({start,p:start.clone(),end:p.clone(),time,life:time,h:0,weight,span:hit?.d??ray.d,tgt:hit?.n,hit:hit?.n||ray.o,heavy:true,shot:streetShot('shell'),dmg:g.rushMode?618:182+g.level*9,r:g.rushMode?10.2:7.3,c:0x74ecff});
     glow(start,3.6,0x56faff,.27);sfx('pulse');shaking=.071;g.shots++;
     return true
  }

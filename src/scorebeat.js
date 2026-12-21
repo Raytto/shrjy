@@ -6,6 +6,7 @@ const JinScore=(()=>{
  const info={
   garden:['银杏午后',96],neon:['雨打玻璃',90],road:['向北四公里',120],
   chase:['五街警报',144],titan:['沉钟回响',150],ride:['过弯之后',128],
+  river:['锦江晚风',96],
  };
  function* sample(name){
    let r=279418+name.length*397;
@@ -143,7 +144,8 @@ const JinScore=(()=>{
    [4,5,2,1,0,3,6,7,4,5,2,1,0,3,6,1],
    [2,0,4,1,2,0,6,7,0,1,2,3,0,1,2,5],
    [8,8,10,11,8,10,4,11,8,8,10,9,10,11,8,9],
-   [8,8,10,9,8,8,6,9,10,11,8,8,10,11,9,9]
+   [8,8,10,9,8,8,6,9,10,11,8,8,10,11,9,9],
+   [4,5,2,3,0,6,7,1,4,5,2,3,0,1,6,4]
  ];
  const ginkgo=[
   [[0,71,2.8],[3,74,2.5],[6,78,3.8],[12,76,1.53],[14,74,1.7]],
@@ -154,6 +156,26 @@ const JinScore=(()=>{
   [[0,76,4.5],[6,73,2.2],[9,71,2.71],[14,69,1.8]],
   [[0,66,4.42],[6,64,1.68],[8,62,5.1]],
   [[3,64,1.7],[5,66,3.7],[11,69,1.69],[13,71,2.8]]
+ ];
+ // A flute pickup rises through the sixth, then a plucked answer falls an
+ // octave. Two eight-bar phrases share the park's key and walking pulse.
+ const river=[
+  [[1.5,66,1.2],[3,69,2.4],[6,71,1.6],[8,76,4.5],[14,74,1.8]],
+  [[0,73,3.1],[4,71,1.7],[6,69,5.7],[13,64,2.1]],
+  [[0,66,4.7],[6,71,1.7],[8,74,2.4],[11,73,1.7],[13,71,2.8]],
+  [[0,69,5.6],[7,64,2.2],[10,66,4.6]],
+  [[1.5,67,1.2],[3,71,2.3],[6,74,1.7],[8,78,3.6],[12,76,1.7],[14,74,1.7]],
+  [[0,71,4.2],[5,69,2],[8,67,4],[13,66,2.2]],
+  [[0,64,3.8],[4,67,1.7],[6,69,3.3],[10,71,2.8],[13,74,2.8]],
+  [[0,73,5.8],[7,69,4.3],[14,64,1.8]],
+  [[0,66,2.3],[3,69,2.3],[6,71,1.6],[8,76,2.4],[11,78,2.5],[14,81,1.7]],
+  [[0,76,4.8],[6,73,2.3],[9,71,1.7],[11,69,4.3]],
+  [[1,66,2.3],[4,62,2],[6,66,1.5],[8,71,3.5],[12,74,3.5]],
+  [[0,73,4.6],[6,69,2.4],[9,66,5.6]],
+  [[0,67,3.1],[4,71,1.6],[6,74,4.3],[11,71,1.7],[13,67,2.3]],
+  [[0,69,2.2],[3,73,2.3],[6,76,4.7],[12,73,2.3]],
+  [[0,71,4.6],[6,69,1.7],[8,67,2.3],[11,64,3.6]],
+  [[0,66,5.5],[6,64,1.7],[8,62,6.7]]
  ];
  const shade=[
    [[2,69,1.92],[4,71,2.26],[7,76,2.63],[10,78,1.48],[12,76,1.81],[14,74,1.9]],
@@ -187,9 +209,9 @@ const JinScore=(()=>{
  ];
  function bar(name,n){
     const [title,bpm]=info[name],b=15/bpm,dur=16*b,out=[];
-    const slow=name==='neon'||name==='garden',lofi=name==='neon',drive=name==='road'||name==='ride',fast=name==='ride',war=name==='titan'||name==='chase',big=name==='titan';
+    const breeze=name==='river',slow=name==='neon'||name==='garden'||breeze,lofi=name==='neon',drive=name==='road'||name==='ride',fast=name==='ride',war=name==='titan'||name==='chase',big=name==='titan';
     const p=n%8,section=(n>>3)%8,thin=section===3||section===6&&p<4,fill=p===7;
-    const theme=big?4:war?3:drive?2:lofi?1:0;
+    const theme=breeze?5:big?4:war?3:drive?2:lofi?1:0;
     const ix=n%16,prog=circles[theme],c=chords[prog[ix]],root=c[0],turn=chords[prog[(ix+1)%16]][0];
     const push=(k,i,m,v,d,pan=0,fade=.046,shift=0)=>{out.push({k,t:b*i+shift,m,v,d:b*d,pan,fade})};
     const drum=(k,i,v,p=0)=>push(k,i,0,v,16,p);
@@ -245,6 +267,37 @@ const JinScore=(()=>{
           if(section!==2)hit('brass',i+.042,m,.137,d,.058,.158,.124);
           if(!heavy)hit('volt',i+.091,m+12,.081,d,-.127,.19,.163);
           else if(i%6===0)hit('temple',i+.089,m+12,.082,d,.226,.241,.21)
+       }
+    }else if(breeze){
+       const bare=thin||n<2||n===63,response=p>=4,bridge=section===2||section===6;
+       swell('pad',bare?.077:.066,16,.02,.72);
+       // Broken 3+3+2 electric piano, with room for the answering melody.
+       const notes=p%2?[2,4,3,1,3,4]:[1,3,4,2,4,3];
+       [0,3,6,8,11,14].forEach((i,j)=>{
+          if(bare&&j%2)return;
+          hit('tine',i+.036,c[notes[j]]+(j===4?12:0),j%3?.078:.115,4.75,j%2?.29:-.36,.15,.27)
+       });
+       hit('sub',0,root,bare?.189:.237,bare?10.7:6.22,0,0,.19);
+       if(!bare){
+          hit('sub',7.7,root+12,.15,2.21);
+          hit('sub',10.6,root+7,.181,3.16);
+          if(p%2)hit('sub',14.21,turn,.134,1.4);
+          for(const i of (p%2?[0,7.63,10.61]:[0,6.04,10.62]))drum('thum',i,i?.177:.259);
+          for(const i of [4.06,12.06]){drum('wood',i,.108,.21);drum('sn',i+.064,.079,-.18)}
+          if(fill)for(const i of [13.6,14.1,15.15])drum('clack',i,.065,-.23)
+       }
+       for(let j=0;j<8;j++){
+          if(bare&&j%2===0)continue;
+          drum(j%2?'shaker':'hat',2*j+(j%2?.115:0),j%2?.073:.042,j%2?.34:-.31)
+       }
+       for(const [i,m,d] of river[ix]){
+          if(bridge&&p%2===0&&i>6)continue;
+          const flute=bridge?response:!response;
+          hit(flute?'bamboo':'silk',i+.068,m,flute?.124:.152,d,flute?.092:-.14,.253,.254);
+          if((section===1||section===5||section===7)&&d>3)hit('tine',i+.119,m-12,.069,d+.82,-.28,.16,.37)
+       }
+       if(bridge||section===4){
+          for(const i of [2,5,9,12])hit('silk',i+.14,c[1+i%4]+12,.061,2.33,.39,.22)
        }
     }else if(slow){
        const arp=[1,3,4,2,3,1,3,4];
@@ -340,14 +393,18 @@ const JinScore=(()=>{
 const ParkRadio=(()=>{
  const cache=new Map(),heads=Object.create(null);
  let context=null,bus=null,lane=null,mode='',request='',next=0,pref=57,askedAt=0,lastTime=-1,pick=0;
- const names=Object.keys(JinScore.info);
+ let walk='',level=0;
+ const names=['garden','river','neon','road','chase'],bars=64;
  const choice=()=>names[pick-1];
  function song(){
    if(guard&&playing(guard))return ['alarm','duel','infinite'].includes(guard.phase)?'titan':'chase';
    if(race)return 'ride';
    if(choice())return choice();
    if(vehicle&&vehicle.style!==15)return 'road';
-   return skyPart()===3||BasinRain.noise()>.64?'neon':'garden'
+   if(skyPart()===3||BasinRain.noise()>.64)return 'neon';
+   // Only ordinary daytime walks use the two-song playlist. Keep the
+   // selection and its bar position through weather, combat and menus.
+   return walk||=(Math.random()<.5?'garden':'river')
  }
  function bank(k){
    if(!cache.has(k)){
@@ -358,19 +415,33 @@ const ParkRadio=(()=>{
    }
    return cache.get(k)
  }
- function newLane(k,t){
-   if(lane){lane.g.gain.cancelScheduledValues(t);lane.g.gain.setTargetAtTime(0,t,.127)}
+ function newLane(k,t,downbeat=0){
+   if(lane){
+      const a=lane.g.gain;
+      if(a.cancelAndHoldAtTime)a.cancelAndHoldAtTime(t);
+      else{const v=a.value;a.cancelScheduledValues(t);a.setValueAtTime(v,t)}
+      a.setTargetAtTime(0,downbeat||t,downbeat?.214:.127)
+   }
    const g=ac.createGain();g.gain.value=0;g.connect(bus);
-   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+(mode?.537:.227));
+   g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,downbeat?downbeat+.31:t+(mode?.537:.227));
    lane={g,pan:new Map()};
-   mode=k;request='';next=t+.042;
-   if(!(k in heads))heads[k]=0
+   mode=request=k;next=downbeat||t+.042;
+   if(!(k in heads))heads[k]=0;
+   if(gate==='pause')label(document.querySelector('[data-go=track]'),k)
  }
  function amp(){
-   if(!pref||!soundOn||paused||hudPause||(!guard&&!director)||gate==='home')return 0;
+   if(!pref||!soundOn||!player||guard?.awaitStart||(!guard&&!director)||gate==='home'||
+      document.hidden||!document.hasFocus())return 0;
+   const ui=gate||paused||hudPause||cursorPanel||Online.writingChat||Online.arena&&ArenaFlight.choosing||window.parkViewport?.blocked;
    const cut=shaking>.108?.47:shaking>.062?.71:cascades.length?.77:1;
-   return cut*pref*.0103*(vehicle?1.07:1)*(slow?.598:1)
+   return cut*pref*.0103*(vehicle?1.07:1)*(slow?.598:1)*(ui?.48:1)
  }
+ // The browser may stop giving us frames immediately after focus loss.
+ function silence(){
+    if(bus&&level){bus.gain.setTargetAtTime(0,context.currentTime,.012);level=0}
+ }
+ window.addEventListener('blur',silence);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)silence()});
  function chord(k,bar,t){
    const a=JinScore.bar(k,bar);
    for(const e of a.out){
@@ -394,39 +465,64 @@ const ParkRadio=(()=>{
    return a.dur
  }
  function tick(t,hard=false){
-   if(!ac||!master)return;
+   if(!ac||!master||!waterMix)return;
    if(context!==ac){
-      cache.clear();context=ac;bus=ac.createGain();bus.gain.value=0;bus.connect(master);
+      // Follow the same final filter and limiter as the street, but bypass
+      // its pause gate. The master volume is applied exactly once here.
+      cache.clear();context=ac;bus=ac.createGain();bus.gain.value=level=0;bus.connect(waterMix);
       lane=null;mode=request='';next=0;lastTime=-1
    }
-   const vol=amp();
-   bus.gain.setTargetAtTime(vol,t,vol?.166:.03);
+   lastTime=t;
+   const vol=amp()*initVolume;
+   if(vol!==level){
+      bus.gain.setTargetAtTime(vol,t,!vol?.012:vol<level?.094:.196);level=vol
+   }
    if(!vol)return;
-   const want=song(),cutIn=playing(guard)||race||mode==='ride'||mode==='chase'||mode==='titan';
+   let want=song();
+   const cutIn=playing(guard)||race||mode==='ride'||mode==='chase'||mode==='titan';
+   if(t-next>.28)next=t+.045;
+   if(!pick&&want===walk&&heads[walk]>=bars&&(mode!==walk||next-t<.457)){
+      // Both scores have the same tempo and key. Queue the new first bar
+      // *on* the old downbeat, letting the final chord fade over its attack.
+      const at=mode===walk?max(next,t+.024):0;
+      walk=want=walk==='garden'?'river':'garden';heads[walk]=0;
+      newLane(want,t,at)
+   }
    if(want!==request){askedAt=t;request=want}
    if(!lane||!mode||want!==mode&&(hard||cutIn||t-askedAt>(want==='road'?.49:.94)))newLane(want,t);
-   if(t<lastTime||t-next>.28)next=t+.045;
    if(next-t<.457){
       if(next<t+.016)next=t+.024;
+      if(heads[mode]>=bars&&(mode==='river'||mode==='garden'))heads[mode]=0;
       const i=heads[mode]++;next+=chord(mode,i,next)
    }
-   lastTime=t
+ }
+ function pump(){
+   if(!ac||ac.state!=='running')return;
+   const t=ac.currentTime;
+   if(context!==ac||t<lastTime||t-lastTime>=.068||level&&!soundOn)tick(t)
  }
  function panel(){
    return '<div class="jinMix"><button type="button" data-go="track" title="依次试听漫游音乐，挑战和竞速时自动切换"><span>音乐　'+(pick?'自选':'自动')+'</span><b>♪ '+JinScore.info[song()][0]+'　›</b></button><label>音量 <output id="musicNumber">'+(pref?pref+'%':'关')+'</output><input id="musicRange" type="range" min="0" max="100" step="1" value="'+pref+'" aria-label="背景音乐音量"></label></div>'
  }
- function connect(){
-   const r=$('musicRange');r.oninput=()=>{pref=Number(r.value);$('musicNumber').textContent=pref?pref+'%':'关'};
-   const a=document.querySelector('[data-go=track]');if(!a)return;
+ function label(a,k){
+   if(!a)return;
    a.disabled=!!(race||playing(guard));
-   if(a.disabled){a.firstChild.textContent=race?'赛道音乐':'挑战音乐';a.lastChild.textContent='♪ '+JinScore.info[song()][0]}
+   a.firstChild.textContent=a.disabled?(race?'赛道音乐':'挑战音乐'):'音乐　'+(pick?'自选':'自动');
+   a.lastChild.textContent='♪ '+JinScore.info[k][0]+(a.disabled?'':'　›');
+   if(window.parkLanguage.en)UI.refresh(a)
+ }
+ function connect(){
+   const r=$('musicRange');r.oninput=()=>{pref=Number(r.value);$('musicNumber').textContent=pref?pref+'%':'关';if(ac)tick(ac.currentTime)};
+   const a=document.querySelector('[data-go=track]');if(!a)return;
+   label(a,song());
    a.onclick=e=>{
-     e.stopPropagation();pick=(pick+1)%5;
-     a.firstChild.textContent='音乐　'+(pick?'自选':'自动');a.lastChild.textContent='♪ '+JinScore.info[song()][0]+'　›';mode='';a.blur()
+     e.stopPropagation();pick=(pick+1)%(names.length+1);
+     if(ac)tick(ac.currentTime,true);
+     label(a,song());a.blur()
    }
  }
  function read(){return [mode,JinScore.info[mode]?.[0],pref,pick,heads[mode],cache.size,next,amp()]}
- return {tick,panel,connect,read}
+ return {tick,pump,panel,connect,read}
 })();
 function musicCue(){if(ac&&master)ParkRadio.tick(ac.currentTime,true)}
 

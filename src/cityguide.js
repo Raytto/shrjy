@@ -21,7 +21,7 @@ const CityAddress=(()=>{
      }
    }
    for(let b of parcels){
-      if(b.H<5||!b.name||b.kind==='outer'||b.kind==='canopy'||b.kind==='portal'||b.kind==='sign'||b.kind==='span'||b.kind==='prop')continue;
+      if(b.H<5&&b.kind!=='shopfront'||!b.name||b.kind==='outer'||b.kind==='canopy'||b.kind==='portal'||b.kind==='sign'||b.kind==='span'||b.kind==='prop')continue;
       const name=b.name.replace(/^天府软件园 /,'软件园 ').split(' · ')[0].split('（')[0].replace(/(地铁大厦|国际广场|里) [A-D] 座$/,'$1');
       if(!name||name.length>14)continue;
       index(b.x,b.z,b.x,b.z,hypot(b.w,b.d)*.5+13,{b,name})
@@ -50,6 +50,7 @@ const CityAddress=(()=>{
      const {id,name}=nearest;
      if(id==='magnolia')return '马蹄莲桥';
      if(id==='avenue'){
+       if(p===vehicle&&!p.rig&&abs(cos(p.a))>.68)return (cos(p.a)>0?'北':'南')+' · 天府大道';
        for(let n of RoadReal.nodes)if(abs(n.z-z)<23)return '天府大道 · '+n.road;
        return '天府大道'
      }
@@ -62,6 +63,7 @@ const CityAddress=(()=>{
    return label
  }
  function address(p){
+   const garage=D4Access.garageLabel(p);if(garage)return garage;
    if(p.y<.36&&EastCourt.inside(p.x,p.z))return p.y< -3.73?'下沉庭院 · B1':'D4 · 下沉庭院';
    const room=p.y!=null&&occupiedRoom(p);if(room)return room.tag;
    const {x,z,y=0}=p,last=districts[lastArrival];
@@ -71,13 +73,22 @@ const CityAddress=(()=>{
       if(door&&!door.o.dead&&!door.o.falling&&hypot(x-door.x,z-door.z)<10.35)return 'D4 · 西门大厅';
       return '软件园 D4'
    }
+   if(CDTerrain.mountain(x,z))return y>276?"龙泉山 · 云顶":"龙泉山盘山公路";
+   if(z>=seaStart-120&&typeof CoastLife!=='undefined'){
+      const n=CoastLife.name(p);if(n)return n
+   }
+   if(CDTerrain.metro(x,y,z))return CDRoads.where(x,z,y,p===vehicle&&!p.rig?p.a:null);
    if(z>=1680&&typeof CoastLife!=='undefined'){const n=CoastLife.name(p);if(n)return n}
-   if(z>=coast)return '南湾外海';
+   if(z>=seaStart)return '南湾外海';
    if(x<west)return hypot(x+2300,z+1383)<12?'雪峰观景台':z>73?'西岭 · 南麓':y>64?'西岭 · 望城台':'西岭盘山路';
-   if(z<DZ+85&&abs(x)<108)return z<DZ-61?'北岸水库':'都江堰大坝';
    if(z>335&&z<449&&x>130&&x<165&&y>=.9&&(hypot(x-144.416,z-350.285)<9.7||hypot(x-151.21,z-436.18)<8.34))return "马蹄莲桥";
    if(abs(z+724.8)<14&&abs(x+552)<15)return "天府三街";
+   const pit=CenturyWorks.at(x,z);if(pit)return '世豪中心 · '+pit.tag+'基坑';
+   if(Arcades.inside(x,z)&&y<-.36)return '成都 SKP · '+(y< -4.35?'B2 K 大道':'B1 下沉花园');
+   if(x> -783&&x< -653&&z> -1446&&z< -1378&&y<20)return '东方希望天祥广场 · D5';
+   if(x> -1344&&x< -1223&&z> -1894&&z< -1750&&y<29)return '保利时光里';
    const mark=local(p);if(mark)return mark;
+   const survey=parkAddress(x,z);if(survey)return survey;
    const ex=expoRealName(p);if(ex)return ex;
    if(z< -2700&&z>-3450&&x< -1620)return '锦城湖公园';
    if(z< -3300&&x> -305)return x>70?'金融岛':'锦江 · 金融城';
@@ -121,6 +132,7 @@ const CityAddress=(()=>{
 
 // Schematic route guidance for the in-game road network. Grade-separated decks
 // are deliberately not intersected with surface streets. Dots denote the last walk.
+/* @include chengdu-map/itinerary.js */
 const RouteLine=(()=>{
  const nodes=[],edges=[],ways=[];
  let motoring=false,destination,goal,state=null,computed=-1,currentPin=-1,grandNorth=0,grandSouth=0;
@@ -157,8 +169,15 @@ const RouteLine=(()=>{
       grandNorth=n.z;grandSouth=p[1];
        way({...road,pts:[[n.x-30,n.z+.87],[RoadReal.avenueX(n.z+20)-24.7,n.z+20],[RoadReal.avenueX(p[1]-20)-27.9,p[1]-20],...road.pts]})
    }
-   if(CoastLife.coastRd)way({pts:CoastLife.coastRd,name:'南湾环海路',id:'seaside',width:13.6,kind:'street'});
+   if(CoastLife.coastRd)way({pts:CoastLife.coastRd,name:'华府南路',id:'seaside',width:13.6,kind:'street'});
+   // Both race paddocks now use the eastern street network, including
+   // the ground-level approach beneath Tianfu's pit straight.
    const split=(s,t)=>{const a=t<.0001?s.a:t>.9999?s.b:vertex(s.a.x+s.dx*t,s.a.z+s.dz*t);if(a!==s.a&&a!==s.b)s.marks.push(a);return a};
+   // The financial district service street meets the long eastern
+   // section of Jinshang in its middle. Split only the routing edge.
+   for(const s of spans)if(s.r.id==='jinshang'&&s.x0<896.07&&s.x1>896.07){
+     split(s,(896.07-s.a.x)/s.dx)
+   }
    for(let i=0;i<spans.length;i++){
      const a=spans[i];
      for(let j=0;j<i;j++){
@@ -224,7 +243,18 @@ const RouteLine=(()=>{
  }
  function path(p,dst){
     const end={x:dst.a,z:dst.b},direct=d(p,end),simple={pts:[],dx:end.x-p.x,dz:end.z-p.z,dist:direct,turn:''};
-    if(direct<80||p.fly||p.rig||p.z>=coast||dst.b>coast||p.x<west||dst.id===17||dst.id===28)return simple;
+    const pass=CDTerrain.mountain(p.x,p.z)||CDTerrain.mountain(end.x,end.z);
+    const metro=pass||CDTerrain.metro(p.x,p.y,p.z)||CDTerrain.metro(end.x,dst.feet??0,end.z);
+    const layer=metro&&Number.isFinite(dst.feet)&&abs(dst.feet-p.y)>2.4;
+    const near=!layer&&direct<(metro&&p===vehicle?18:80);
+    if(near&&!(metro&&p===vehicle&&!p.rig&&CDTrip.acrossMedian(p,dst))||p.fly||p.rig||p.z>=seaStart||dst.b>seaStart||dst.id===17||dst.id===28)return simple;
+    if(pass||CDRoads.embeddedStreet(p.x,p.z,p.y)||CDRoads.embeddedStreet(end.x,end.z,dst.feet)||
+       CDTerrain.plain(p.x,p.z)||CDTerrain.plain(end.x,end.z)||CDRoads.inTube(p.x,p.y,p.z)||CDRoads.inTube(end.x,dst.feet,end.z)||
+       CDRoads.surveyedRoad(p.x,p.z,p.y)||CDRoads.surveyedRoad(end.x,end.z,dst.feet)){
+      if(!nodes.length)graph();
+      return CDTrip.path(p,dst,nodes,edges,nearest)||simple
+    }
+    if(p.x<west)return simple;
     if(dst!==destination||motoring!==(p===vehicle)){motoring=p===vehicle;target(dst)}
     if(!goal)return simple;
     const head=nearest(p);if(!head)return simple;
@@ -263,11 +293,11 @@ const RouteLine=(()=>{
  function update(){
     if(!state||currentPin!==pin||sim<computed||sim-computed>.142){
        currentPin=pin;computed=sim;
-       state=pin>=0?path(vehicle||player,districts[pin]):null
+       state=getMapPin()?path(vehicle||player,getMapPin()):null
     }
     return state
  }
- function stroke(g,s,res,base,dst=districts[pin]){
+ function stroke(g,s,res,base,dst=getMapPin()){
     if(!res?.pts.length)return;
     g.save();g.lineJoin='round';g.lineCap='round';g.beginPath();let i=0;
     for(let p of res.pts){if(!i++)g.moveTo(p.x,p.z);else g.lineTo(p.x,p.z)}
@@ -278,6 +308,10 @@ const RouteLine=(()=>{
     g.setLineDash([5/s,5/s]);g.beginPath();g.moveTo(a.x,a.z);g.lineTo(dst.a,dst.b);g.lineWidth=3.4/s;g.strokeStyle='#ffe477';g.stroke();g.restore()
  }
  function reset(){computed=-1;currentPin=-1;state=null}
- return {stroke,update,path,reset}
+ function cab(p,dst){
+    if(!nodes.length)graph();
+    return CDTrip.path({...p,sp:0},dst,nodes,edges,nearest,true)
+ }
+ return {stroke,update,path,reset,cab}
 })();
 

@@ -1,0 +1,15 @@
+/* Pointer-transparent. The wide ring collapses in half a second, then
+   only the small target outline and arrow remain. */
+#smsFocus,#smsFocus *{pointer-events:none!important;position:fixed;box-sizing:border-box}
+#smsFocus{z-index:214000;overflow:visible;--sms-gold:#ffda63}
+#smsFocus i,#smsFocus b,#smsFocus span{position:absolute;display:block}
+#smsFocus i{left:50%;top:50%;width:78px;height:78px;margin:-39px;border:1px solid #ffeb9f;border-radius:50%;opacity:0;animation:msgGather .5s cubic-bezier(.23,.64,.34,1)}
+#smsFocus b{inset:0;border:2px solid var(--sms-gold);border-radius:17px;box-shadow:0 0 0 1px #5d370d88,0 0 11px #ffba2588;animation:msgRing 1.35s ease-in-out .4s infinite}
+#smsFocus span{width:23px;height:22px;left:50%;bottom:calc(100% + 5px);margin-left:-11.5px;filter:drop-shadow(0 2px 2px #311708a0);animation:msgPoint .84s ease-in-out infinite alternate}
+#smsFocus span:after{content:"";display:block;width:100%;height:100%;background:var(--sms-gold);clip-path:polygon(32% 0,68% 0,68% 40%,100% 40%,50% 100%,0 40%,32% 40%)}
+#smsFocus[data-side="below"] span{top:calc(100% + 5px);bottom:auto;animation-direction:alternate-reverse}
+#smsFocus[data-side="below"] span:after{transform:rotate(180deg)}
+@keyframes msgGather{0%{transform:translate(var(--sms-x),var(--sms-y)) scale(var(--sms-zoom));opacity:.14}66%{opacity:.43}100%{transform:translate(0,0) scale(.74);opacity:0}}
+@keyframes msgRing{50%{box-shadow:0 0 0 2px #47280077,0 0 0 6px #ffd45240,0 0 18px #ffc235aa}}
+@keyframes msgPoint{from{transform:translateY(-3px)}to{transform:translateY(3px)}}
+@media(prefers-reduced-motion:reduce){#smsFocus i,#smsFocus b,#smsFocus span{animation:none}}

@@ -1,0 +1,15 @@
+/* The same gate survives cover, menu, sheet and world transitions. */
+#splash #mobileTip{display:none}
+#landscapeGate:not([hidden]){
+ position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;
+ justify-content:center;align-items:center;box-sizing:border-box;padding:14px;
+ text-align:center;color:#f3f8ff;touch-action:none;overscroll-behavior:none;
+ background:radial-gradient(ellipse at 50% 44%,#203e53 0%,#102334 50%,#081424 100%);
+ pointer-events:auto;outline:none;cursor:default
+}
+#landscapeGate svg{width:clamp(58px,22vmin,95px);color:#ffd174;flex:none}
+#landscapeGate h2{margin:clamp(9px,4vmin,24px) 0 6px;font-size:clamp(21px,6vmin,30px);letter-spacing:.05em;line-height:1.28}
+#landscapeGate p{margin:0;color:#c7d7e7;font-size:clamp(13px,3.6vmin,16px);line-height:1.56}
+#landscapeProgress{font-size:13px;color:#90efd9;line-height:1.5;margin-top:12px;font-variant-numeric:tabular-nums}
+#splash:is([hidden],[data-stage=error])~#landscapeGate #landscapeProgress,#landscapeProgress:empty{display:none}
+@media(max-height:245px){#landscapeGate svg{display:none}}

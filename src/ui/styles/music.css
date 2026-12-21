@@ -1,0 +1,10 @@
+.jinMix{margin:9px 0 0;display:grid;grid-template-columns:minmax(112px,1fr) minmax(0,1.45fr);align-items:center;gap:12px;color:#e8f4ff;font-size:12px}
+.jinMix button{min-height:34px;padding:6px 9px;border:none;display:flex;align-items:center;gap:4px 11px;flex-wrap:wrap;justify-content:space-between;font-size:12px;background:#233951}
+.jinMix button b{white-space:nowrap;color:#77f3e6;text-align:left;font-size:inherit}
+.jinMix button:disabled{opacity:.93;pointer-events:none}
+.jinMix label{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.jinMix output{font-weight:800;font-variant-numeric:tabular-nums;min-width:34px;color:var(--gold)}
+.jinMix input{flex:1;min-width:29px;touch-action:none!important;accent-color:#79e3dc;cursor:pointer}
+.jinMix+.sensitivity{margin-top:7px;font-size:12px}
+.jinMix+.sensitivity input{flex:none;width:calc(59.18% - 77px)}
+@media(max-width:540px){.jinMix{gap:8px;grid-template-columns:1fr minmax(0,1.3fr)}.jinMix button{font-size:11px}.jinMix label{font-size:11px;flex-wrap:wrap;gap:0}.jinMix input{min-width:58px}.jinMix output{margin-left:5px}.jinMix+.sensitivity input{width:55%}}

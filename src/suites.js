@@ -8,7 +8,7 @@ const Suites=(()=>{
   ['花事集','BLOOM   STUDIO','#f3c9ae','#782a49'],
   ['方格衣橱','CHECK   /   WEAR','#343237','#efd8b1'],
   ['岛屿茶社','ISLE   TEA','#28594b','#fff0ca'],
-  ['D4   健身房','TRAINING   CLUB','#202835','#d0f679'],
+  ['健身房','GYM','#202835','#d0f679'],
   ['廊下咖啡','ARCADE   COFFEE','#1b4d40','#ffdfae'],
   ['共享厨房','COMMON   KITCHEN','#803320','#ffefd3'],
   ['桌游角','GAME   TABLES','#232f51','#85f3e0'],
@@ -37,7 +37,7 @@ const Suites=(()=>{
   p.home=!p.store&&(p.hotel||['house','suburb','expoGarden'].includes(b.kind)||
    /公寓|住宅|小区|英郡|半岛城邦|青年城|香悦城|和郡|南苑|天悦府|华府西苑|凤凰城|天府天玺|翡翠兰庭|珺临阁|绿水康城|佳园|府河人家|誉峰|中海 ·|中海国际|怡丰花园|鹭瑞苑|天鹅湖花园|十八步岛|嘉年华|锦江岸|D1 · 青年|航天城上城/.test(n));
   if(p.home||p.store)p.office=false;
-  else if(p.wings||b.kind==='campusCourt'||/科创中心|国创中心|峰汇中心|财智中心|世龙国际中心|蜀都中心|航兴国际|AFC 中航|德商国际|金控时代|芯云|中航国际交流|金融城 ·|时代广场|保利国际|金控|领地环球|朗基|广电中心|芯通科技|星宸国际|两江国际|领馆国际城|德必天府|复城国际|吉泰壹号|福年广场|天合凯旋|创新|孵化园/.test(n)&&!(/运动|展厅|配套|纪念/.test(n)||b.H<9))p.office=true;
+  else if(p.wings||b.kind==='campusCourt'||/科创中心|国创中心|峰汇中心|财智中心|世龙国际中心|蜀都中心|航兴国际|AFC 中航|德商国际|金控时代|芯云|中航国际交流|金融城 ·|时代广场|保利国际|金控|领地环球|朗基|广电中心|芯通科技|星宸国际|两江国际|林湾里|德必天府|复城国际|吉泰壹号|福年广场|天合凯旋|创新|孵化园/.test(n)&&!(/运动|展厅|配套|纪念/.test(n)||b.H<9))p.office=true;
  }
  function decor(c,kit){
   const {doc,a,x,z,n,i,j}=c,{b,dx,dz}=doc;

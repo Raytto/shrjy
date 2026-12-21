@@ -1,5 +1,26 @@
 // ─── surface.js ───
 const tileSize=isTouch?256:512;
+// Reserve the same two random samples for each pixel as the original
+// renderer. Draw the expensive grain later in tile-sized idle slots, so
+// the login form can be used while these 60 material swatches are painted.
+const cityGrain=[];
+function reserveSamples(count){
+ let mul=1664525,add=1013904223;
+ for(;count;count>>>=1){
+   if(count&1)seed=(Math.imul(seed,mul)+add)>>>0;
+   add=Math.imul(add,mul+1);mul=Math.imul(mul,mul)
+ }
+}
+function* grainSteps(){
+ const saved=seed;
+ let done=0;
+ for(const paint of cityGrain){
+   paint();done++;
+   if(done%4===0||done===cityGrain.length)StreetStart.checkpoint(0,done+' / '+cityGrain.length);
+   yield
+ }
+ cityGrain.length=0;seed=saved
+}
 function paintCity(){
  const C=document.createElement('canvas'),n=tileSize;C.width=C.height=n*8;
  const c=C.getContext('2d',{willReadFrequently:true});
@@ -12,12 +33,20 @@ function paintCity(){
  }
  function finish(i,grain=0,mask=0){
    c.restore();if(!grain&&!mask)return;
-   let x=i%8*n,y=floor(i/8)*n;let raw=c.getImageData(x,y,n,n),d=raw.data;
-   for(let k=0;k<d.length;k+=4){
-     if(mask&&d[k+2]>d[k]+15&&d[k+2]>72)d[k+3]=150;
-     let q=(rnd()+rnd()-1)*grain;d[k]+=q;d[k+1]+=q;d[k+2]+=q;
-   }
-   c.putImageData(raw,x,y);
+   const first=seed;reserveSamples(n*n*2);
+   cityGrain.push(()=>{
+     let cursor=first;
+     let x=i%8*n,y=floor(i/8)*n;let raw=c.getImageData(x,y,n,n),d=raw.data;
+     for(let k=0;k<d.length;k+=4){
+       if(mask&&d[k+2]>d[k]+15&&d[k+2]>72)d[k+3]=150;
+       // Use the same 32-bit sequence locally. Avoid global RNG writes
+       // and retain the clamped-array rounding of the original colours.
+       const a=(Math.imul(cursor,1664525)+1013904223)>>>0;
+       cursor=(Math.imul(a,1664525)+1013904223)>>>0;
+       const q=((a+cursor)/4294967296-1)*grain;d[k]+=q;d[k+1]+=q;d[k+2]+=q;
+     }
+     c.putImageData(raw,x,y);
+   });
  }
  const text=(s,x,y,size,color,font='Impact, Arial Black, sans-serif',wid=448,bold=false)=>{
  c.font=(bold?'bold ':'')+size+'px '+font;c.fillStyle=color;c.textAlign='center';c.textBaseline='middle';c.fillText(s,x,y,wid)};
@@ -106,7 +135,7 @@ function paintCity(){
  ['FERRY','B A Y   L I N E','#2b4356','#fdf2d3'],['NORTH','T O W E R','#e8e5d3','#233644'],
  ['ALTO','S A L O N','#662b39','#fdb590'],['MOTORS','A U T O  C L U B','#254659','#f5d58c'],
  ['软件园 D 区','→','#1e2a32','#fff'],['04','INTAKE  /  A','#1e424f','#ecebda'],
- ['都江堰','DUJIANGYAN','#163f43','#ffeda7'],['OPEN','24 HRS','#1e282d','#ff875a'],
+ ['天府一街','TIANFU 1ST ST','#163f43','#ffeda7'],['OPEN','24 HRS','#1e282d','#ff875a'],
  ['METRO','M','#1b4062','#fff'],['FUEL','E A S T   B A Y','#be4a35','#ffe191']
  ];
  labels.forEach(([a,b,bg,fg],j)=>{

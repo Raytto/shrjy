@@ -9,55 +9,85 @@ const badges={
  heli:'<path d="M4 12L11 14L16 23L29 25L39 18H60Q73 21 75 34Q74 38 36 36L28 29L8 27Z M48 20V10H20V7H77V10H52V20Z M41 36H46V41H63V36H67V41H75L71 45H36V41H41Z"/><path class="cut" d="M57 23L64 24L68 30H57Z"/>',
  jet:'<path d="M5 11L28 21L39 20L24 4H34L58 20Q73 21 78 26Q74 30 58 32L34 48H24L39 32L28 31L5 41L10 27Z"/><path class="cut" d="M57 26H69M10 26H38"/>'
 };
-function glyph(k){if(k==='orb')return OrbView.icon(k);return '<svg class="glyph" viewBox="0 0 82 52" aria-hidden="true">'+badges[k]+'</svg>'}
+/* @include ui/item-grade.js */
+/* @include ui/item-art.js */
+function glyph(k){return ItemArt.svg(k)||'<svg class="glyph" viewBox="0 0 82 52" aria-hidden="true">'+badges[k]+'</svg>'}
 let sheetWasReleased=false,pausePage='main',pauseParent='';
+// A floating street window owns input (paused/gate), while simulation
+// and drawing continue. Keep real pause, login, races, the arena and
+// solo challenge gates independent of that rule.
+const streetWindows=new Set(['match','pack','phone','fleet','trophy','deskPC','desk','parkLift','receipt','bottle','cake']);
+function liveOverlay(){
+ return streetWindows.has(gate)&&!!guard&&!guard.awaitStart&&!guard.ended&&!director&&!viewer&&
+   !Online.arena&&!raceDriving()&&(Online.active?!!Online.me?.hp:civilianStreet())
+}
+let sheetUnlocked=false;
 function openSheet(name,markup){
+ if(name==='auth'||name==='home'||guard?.awaitStart)sheetUnlocked=false;
+ if(gate==='pack'&&name!=='pack')Pack.resetDrag();
+ if(guard?.awaitStart||name==='home'||name==='auth'||padActive||touchUI)usingHud=false;
+ if(cursorPanel){if(!guard?.awaitStart)usingHud=true;hideCursorPanel()}
+ if(padActive&&name!==gate)PadMenu.reset();
  if(name==='pause'||name==='home')pauseParent='';
  else if(gate==='pause')pauseParent=pausePage;
  if(!gate&&name!=='home'){
    hasControl=armed&&!freeCursor;
+   sheetUnlocked=hasControl&&unlockedChoice;
    sheetWasReleased=freeCursor
  }
  gate=name;paused=name!=='home';
- cancelInput();leaveLook(name==='pause'&&!touchUI);$('sheet').className=name;$('sheet').hidden=false;
+ cancelInput();leaveLook(name==='pause'&&!touchUI);$('sheet').className=name;$('sheet').toggleAttribute('data-live',liveOverlay());$('sheet').hidden=false;
  $('sheet').innerHTML=markup;$('sheet').scrollTop=0;
- if(name!=='home')updateSound()
+ // Esc uses the main panel in free play and the race panel during a cup.
+ // Copy the two-line signature from the cover each time a panel is rebuilt.
+ if(name==='pause'&&pausePage==='main'&&!$('sheet').querySelector('.modeSelect')||name==='cup'&&(race?.cup||race?.course)&&!race.finished){
+   const credit=document.querySelector('#splash .loadCredit');
+   $('sheet').querySelector('.pausePanel,.cupPage')?.append(credit.cloneNode(true))
+ }
+ if(padActive)PadHud.activity();
+ if(name!=='home')updateSound();
+ if(window.parkLanguage.en)UI.refresh($('sheet'))
 }
 function closeSheet(force=false){
  const resuming=force&&gate==='pause';
  if(gate==='pack')Pack.resetDrag();
- if(gate==='map')fromAtlas=false;
+ if(gate==='map'){closeCityView();fromAtlas=false}
  if(!force&&guard&&(pauseParent||guard.awaitStart)){
    openMenu(pauseParent||'main');return
  }
  pauseParent='';
 
- gate='';paused=false;$('sheet').hidden=true;$('sheet').innerHTML='';
+ gate='';paused=false;$('sheet').hidden=true;$('sheet').removeAttribute('data-live');$('sheet').innerHTML='';
  cancelInput();canvas.focus({preventScroll:true});syncUI();
- if(hudPause||sheetWasReleased&&!force)leaveLook();
+ if(padActive)Controller.resume();
+ else if(usingHud||hudPause||sheetWasReleased&&!force)leaveLook();
+ else if(sheetUnlocked&&hasControl&&!touchUI&&mouseMode&&!guard?.awaitStart&&!guard?.lockRetry){
+   freeCursor=false;unlockedChoice=denied=armed=true;resetMouseDelta();syncLook()
+ }
  else if((force||hasControl)&&!touchUI&&mouseMode)playMouse(resuming||!!guard?.awaitStart);
- hasControl=sheetWasReleased=false;prev=performance.now();updateSound()
+ sheetUnlocked=hasControl=sheetWasReleased=false;prev=performance.now();updateSound();
 }
 function resumeGame(){
+ const solo=window.parkOnline&&guard?.awaitStart&&!Online.active;
+ if(solo){
+   if(!StreetStart.ready){StreetStart.start('resume');$('sheet').hidden=true;return}
+   StreetStart.game()
+ }
+ if(Online.hosted&&guard)guard.awaitStart=false;
  // Resume from a trusted click so browsers can grant pointer lock.
- hudPause=false;closeSheet(true)
+ hudPause=false;closeSheet(true);
+ if(solo)enterSoloBoost()
 }
 function resumeUnlocked(){
  guard.awaitStart=guard.lockRetry=false;
+ guard.compatibleLook=true;
  hudPause=false;hasControl=false;pauseParent='';sheetWasReleased=false;closeSheet();
- denied=armed=true;syncLook()
-}
-function mobileAdvice(){
- if($('mobileTip').hidden&&!(touchUI&&navigator.maxTouchPoints>0))return;
- openSheet('mobileAdvice','<section role="dialog" aria-modal="true" aria-labelledby="mobileTitle">'+
-   '<svg aria-hidden="true" viewBox="0 0 54 40" width="54" height="40" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="2.6"><rect x="3" y="2" width="48" height="30" rx="4"/><path d="M27 32v6M16 38h22M9 25h36M15 18l8-8 5 5 4-4 7 7"/></svg>'+
-   '<h2 id="mobileTitle">建议PC浏览器体验</h2><p>手机也能玩，横屏视野更宽。</p>'+
-   '<div><button type="button" data-go="resume">要得</button><button type="button" data-go="resume">不要管我</button></div></section>')
+ freeCursor=usingHud=false;unlockedChoice=denied=armed=true;syncLook()
 }
 function homeScreen(){
- openSheet('home','<div class="brandHome"><svg><use href="#i-wave"/></svg>PARK GUARDIANS <small>成都</small></div>'+
+ openSheet('home','<div class="brandHome"><svg><use href="#i-wave"/></svg><span class="altName">PARK GUARDIANS </span><small translate="no">成都</small></div>'+
  '<div class="homeActions"><button class="cityHome" data-go="tour"><svg><use href="#i-play"/></svg>看演示 <small>42 s</small></button><button class="cityHome" data-go="atlas"><svg><use href="#i-pin"/></svg>天府导览 <small>'+districts.length+' 站</small></button></div><div class="homeBody"><div class="issue"><i></i>成都 · 天府软件园　 /　 SEASON 01</div>'+
- '<h1>守护<span>软件园</span></h1><p>'+(touchUI?'推荐在电脑上用 Chrome 游玩。<br>触屏请横置设备，点「挑战」迎战兽潮。':'从软件园 D4 出发，沿天府大道一路狂飙。<br>按 J 迎战五轮兽潮，或者把整座城市拆了重建。')+'</p>'+
+ '<h1 translate="no" class="homeTitle">'+(window.parkLanguage.en?'Wreck <span>Chengdu</span>':'守护<span>软件园</span>')+'</h1><p>'+(touchUI?'推荐在电脑上用 Chrome 游玩。<br>触屏请横置设备，点「挑战」迎战兽潮。':'从软件园 D4 出发，沿天府大道一路狂飙。<br>按 J 迎战五轮兽潮，或者把整座城市拆了重建。')+'</p>'+
  '<div class="chooseDifficulty">'+levels.map((a,i)=>'<button data-go="diff'+i+'" class="'+(difficulty===i?'picked':'')+'" aria-pressed="'+(difficulty===i)+'">'+a.title+'</button>').join('')+'</div>'+
  '<button class="launch" data-go="start"><svg><use href="#i-play"/></svg>进入街区 <small>ENTER</small></button>'+
  '<div class="otherModes"><button data-go="sea">'+glyph('boat')+'海上漫游</button><button data-go="boost"><svg><use href="#i-cube"/></svg>火力全开</button></div></div>'+
@@ -65,25 +95,31 @@ function homeScreen(){
  '<div class="monsterTag"><i></i> 终局之战 <strong>烬羽 · 天龙</strong></div>')
 }
 function openFleet(){
+ if(Online.active)return MotorNet.open('garage');
  const g=guard||libre;
  let html='<div class="window fleetBox"><div class="eyebrow">FLEET　 /　 天府支援站</div><h2>调度载具</h2><p>'+(g.free?'水陆空全部开放。汽车下海自动展开浮筒。':'击败异兽掉落载具信标，拾取后可随时调度。受损载具会自动维修。')+'</p><div class="garage">';
- for(let i=0;i<4;i++){
+ function offer(i,van=false){
   const active=vehicle?.support===i&&!vehicle.wyrm,locked=!g.rides[i],rest=g.ready[i]>0,disabled=active||locked||rest;
-  html+='<button class="ride" data-go="ride'+i+'" '+(disabled?'disabled':'')+'><div class="rideIcon">'+glyph(['car','boat','heli','jet'][i])+'</div><div><b>'+(i+1)+'　'+rigs[i].name+'</b><p>'+rigs[i].hint+'</p></div><span>'+(active?'驾驶中':locked?(g.kills>=g.shipAt[i]?'拾取信标':g.kills+' / '+g.shipAt[i]+' 击退'):rest?ceil(g.ready[i])+'s':'调度 →')+'</span></button>'
+  const index=van?5:i,def=van?{name:carNames[35],hint:'五挡后驱，和越野车共用调度时间'}:rigs[i];
+  const state=active?i===0&&van!==(vehicle.style===35)?'调度中':'驾驶中':locked?(g.kills>=g.shipAt[i]?'拾取信标':g.kills+' / '+g.shipAt[i]+' 击退'):rest?ceil(g.ready[i])+'s':'调度 →';
+  const grade=van?ItemGrade.vehicle(35):ItemGrade.ride(i===0?4:i+14);
+  html+='<button class="ride" data-grade="'+grade+'" data-go="ride'+index+'" '+(disabled?'disabled':'')+'><div class="rideIcon" style="color:'+ItemGrade.hud(grade)+'">'+glyph(van?'van':['jeep','boat','heli','jet'][i])+'</div><div><b style="color:'+ItemGrade.hud(grade)+'">'+(index+1)+'　'+def.name+'</b><p>'+def.hint+'</p></div><span>'+state+'</span></button>'
  }
+ for(let i=0;i<4;i++)offer(i);
  if(guard&&!guard.free)html+=Firefriend.card(g);
- openSheet('fleet',html+'</div><div class="subNote">快艇优先在附近水域下水　 ·　 再次召唤可找回坐骑</div><button class="back" data-go="resume">返回游戏'+(touchUI?'':'　Esc')+'</button></div>')
+ offer(0,true);
+ openSheet('fleet',html+'</div><div class="subNote">快艇优先在附近水域下水　 ·　 再次召唤可找回坐骑</div><button class="back" data-go="resume">返回游戏'+(padActive?'　B':touchUI?'':'　Esc')+'</button></div>')
 }
 function resultScreen(){
  const g=guard,won=g.ended==='won';if(won){[392,492,587,784,986].forEach((a,i)=>tone(a,a,.62,.115,'triangle',i*.091))}else tone(228,49,.93,.122);
  if(!won)return showRescue();
  const items=[['击退首领',(g.done+(g.dragonWave?1:0))+' 位'],['击退异兽',g.kills],['最高连击','×'+g.best],['战斗用时',minute(g.playTime)],['最终等级','LV '+g.level],['摧毁构件',stats.broken]];
- openSheet('result','<div class="window finalBox"><div class="eyebrow">'+(won?'VICTORY　 /　 守城成功':'DEBRIEF　 /　 防线失守')+'</div><h2>'+(won?'蓉城重见晴空':'再战一次')+'</h2><p>'+(won?'天龙认你为骑手。继续后打开载具调度召唤烬羽。':'最后遭遇 '+(fauna[g.from]?.[0]||'异兽')+'。试试震退、调度载具或换一条强化路线。')+'</p><div class="summary">'+items.map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b></div>').join('')+'</div><div class="subNote">'+g.gear.name+'　 /　 '+g.setting.title+'　 /　 积分 '+score.toLocaleString('en-US')+'</div><button class="launch" data-go="'+(won?'again':'start')+'">'+(won?'带着战利品继续':'重新出发')+' <small>ENTER</small></button><div class="otherModes"><button data-go="endless">开启无尽  ∞</button><button data-go="home">主菜单</button></div></div>')
+ openSheet('result','<div class="window finalBox"><div class="eyebrow">'+(won?'VICTORY　 /　 守城成功':'DEBRIEF　 /　 防线失守')+'</div><h2>'+(won?'蓉城重见晴空':'再战一次')+'</h2><p>'+(won?'五轮守卫完成。继续探索时可以保留本局装备。':'最后遭遇 '+(fauna[g.from]?.[0]||'异兽')+'。试试震退、调度载具或换一条强化路线。')+'</p><div class="summary">'+items.map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b></div>').join('')+'</div><div class="subNote">'+g.gear.name+'　 /　 '+g.setting.title+'　 /　 积分 '+score.toLocaleString('en-US')+'</div><button class="launch" data-go="'+(won?'again':'start')+'">'+(won?'带着战利品继续':'重新出发')+' <small>ENTER</small></button><div class="otherModes"><button data-go="endless">开启无尽  ∞</button><button data-go="home">主菜单</button></div></div>')
 }
 function again(){
  const g=guard;if(!g||g.ended!=='won')return;
  g.phase='ready';g.wonCycle=false;g.boss=null;g.bossPos=null;plusLife(g,g.maxHP);g.ward=g.maxWard;g.ended='';g.finish=0;g.safe=2;
  for(let a of [monsters,hazards,podShots])a.length=0;
- syncGuard();closeSheet(true);toast(g.emberPact?(touchUI?'调度载具 · 召唤天龙，走近后骑乘':'按 G 再按 5 召唤烬羽 · 靠近后按 F 骑乘'):'装备已保留，可提前开启下一轮',4.7)
+ syncGuard();closeSheet(true);toast(g.emberPact?(padActive?'方向键 ↑ 召唤天龙，靠近后按 Y 骑乘':touchUI?'调度载具 · 召唤天龙，走近后骑乘':'按 G 再按 5 召唤烬羽 · 靠近后按 F 骑乘'):'装备已保留，可提前开启下一轮',4.7)
 }
 

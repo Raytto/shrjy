@@ -1,0 +1,40 @@
+[Unit]
+Description=Shouhu Ruanjianyuan | Online Beta room
+After=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=true
+User=shrjy-online
+StateDirectory=shrjy-online
+StateDirectoryMode=0700
+UMask=0077
+WorkingDirectory=@SITE_ROOT@/current/service/online
+Environment=NODE_ENV=production
+EnvironmentFile=/etc/shrjy-online/verification.env
+ExecStart=/usr/bin/node --max-old-space-size=192 server.mjs
+Restart=on-failure
+RestartSec=4
+TimeoutStopSec=12
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectControlGroups=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectKernelLogs=true
+ProtectClock=true
+PrivateDevices=true
+PrivateTmp=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+RestrictSUIDSGID=true
+RestrictRealtime=true
+RestrictNamespaces=true
+LockPersonality=true
+CapabilityBoundingSet=
+MemoryMax=360M
+TasksMax=32
+LimitCORE=0
+
+[Install]
+WantedBy=multi-user.target

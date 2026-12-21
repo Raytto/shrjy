@@ -1,0 +1,42 @@
+/* Keep the map and the normal taxi / navigation actions in the same sheet. */
+.bossMode #atlasTabs,.bossMode #mapKinds button:not([data-kind=monster]),.bossMode .atlasHeading .eyebrow{display:none}
+.bossMode #mapKinds{display:block;float:left;margin:0 6px 10px 0}
+.bossMode #mapKinds [data-kind=monster]{display:flex;min-height:34px;align-items:center;justify-content:center;padding:3px 9px;gap:4px;background:#342933;color:#ffaf8e;border-color:#ff997c88}
+.bossMode #mapKinds [data-kind=monster]::after{content:" ×";font-size:15px}
+.bossMode #bossModes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:10px}
+#bossModes button{min-width:0;min-height:34px;background:#091a2a;color:#c4d7e5;font-weight:700;font-size:12px;border-radius:6px;border:1px solid #30516b;padding:2px}
+#bossModes button[aria-pressed=true]{background:#ffd378;color:#162436;border-color:#ffdc93}
+#bossModes button:focus-visible{outline:2px solid #ffefb2}
+.bossMode #mapGroup{clear:both}
+#siteHint.bossDetails{display:block;padding:7px 9px;background:#081624b8;border:1px solid #92c5df30;border-radius:8px;overflow:visible;white-space:normal;font-variant-numeric:tabular-nums}
+#siteHint.bossDetails>div{display:flex;align-items:baseline;justify-content:space-between;gap:3px;line-height:1.58}
+.bossDetails span{color:#cfdeeb}
+.bossDetails strong{display:block;text-align:right;color:#91e4ce}
+.bossDetails .bossChallenge strong{color:#ffd06b;font-size:13px}
+.bossDetails .bossWhere strong{color:#ff9981}
+#siteRows .placeRow small.bossWait{color:#ffbd94;font-weight:700}
+#siteRows .bossWait:not([hidden])+small{display:none}
+#siteHint.bossDetails .bossDefeated{align-items:center;line-height:1.45;gap:6px}
+.bossDefeated span,.bossDefeated strong{font-weight:800;white-space:nowrap}
+.bossDefeated span{color:#ffc899}
+.bossDetails .bossDrop span,.bossDetails .bossChallenge strong{flex-shrink:0;white-space:nowrap}
+.bossDefeated strong{color:#c5f3ff;font-variant-numeric:tabular-nums}
+@media(max-width:925px),(max-height:629px){
+ .bossMode #bossModes,.bossMode #mapKinds{margin-bottom:5px}
+ .bossMode #mapKinds [data-kind=monster]{min-height:31px;padding:2px 7px}
+ #bossModes button{font-size:11px;min-height:31px}
+ #siteHint.bossDetails{padding:4px 6px}
+ #siteHint.bossDetails>div{line-height:1.38}
+ .bossDetails .bossChallenge strong{font-size:12px}
+}
+@media(max-height:495px),(max-height:650px) and (orientation:portrait){
+ #siteHint.bossDetails{padding:2px 5px}
+ .bossDetails .bossChallenge strong{font-size:11px}
+ .bossMode #mapKinds [data-kind=monster],#bossModes button{min-height:27px}
+ .bossMode #bossModes,.bossMode #mapKinds{margin-bottom:3px}
+}
+@media(max-height:370px) and (orientation:landscape){
+ .bossMode #bossModes{grid-template-columns:.8fr 1fr 1.45fr;gap:2px}
+ .bossMode #mapKinds [data-kind=monster],#bossModes button{font-size:10px;padding:1px}
+}
+body.onStreet:has(#sheet.map:not([hidden]) .bossMode) #onToasts{visibility:hidden}

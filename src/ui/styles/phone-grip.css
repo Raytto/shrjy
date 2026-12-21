@@ -1,0 +1,23 @@
+/* Move the raised phone only. The parked status strip stays next to the HUD. */
+#sheet.phone{
+ --ph-x:min(calc(100vw - var(--ph-w) - max(16px,env(safe-area-inset-right))),calc(67vw - var(--ph-w)*.5))
+}
+@media(orientation:portrait){
+ #sheet.phone{--ph-w:min(88vw,calc(var(--ph-h)*.503),374px);--ph-x:calc((100vw - var(--ph-w))*.5)}
+}
+@media(max-height:570px) and (orientation:landscape){
+ #sheet.phone{--ph-x:min(calc(90vw - var(--ph-w)),calc(62vw - var(--ph-w)*.5))}
+}
+#sheet.phone .ds-grip,body>.ds-grip-out{
+ position:fixed;z-index:2;top:auto;bottom:var(--ph-b);left:var(--ph-x);
+ height:var(--ph-h);width:var(--ph-w);transform-origin:50% 0;
+ pointer-events:none;touch-action:none;user-select:none;overflow:visible;
+}
+#sheet.phone:has(.raceSignup) .ds-grip{display:none}
+body>.ds-grip-out{z-index:142;bottom:auto}
+.ds-grip>svg{
+ display:block;position:absolute;right:100%;width:48%;height:auto;max-width:none;overflow:visible;
+ top:calc(68% - var(--ph-w)*.31);pointer-events:none;fill:none;stroke:none
+}
+.ds-grip>svg+svg{right:auto;left:100%;top:calc(75% - var(--ph-w)*.31);transform:scaleX(-1)}
+#sheet.phone .ios-dismiss{z-index:3}

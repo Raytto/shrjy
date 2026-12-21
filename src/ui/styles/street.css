@@ -1,0 +1,208 @@
+/* One visual language for permanent navigation, live objectives and
+   projected actions. Keep the centre of the road clear during travel. */
+:root{--street-map:clamp(134px,min(12.6vw,22vh),280px)}
+#hud.combat:not(.touch) #atlasQuick .mapRing{width:var(--street-map)}
+body.onStreet #hud.combat:not(.touch) .mini{bottom:calc(var(--s) + 41px)}
+#hud.combat:not(.touch) #atlasQuick .mapLink{
+ font:800 clamp(13px,.88vw,17px)/1.15 var(--num),sans-serif;gap:6px;padding:3px 10px 3px 4px;
+ border-radius:21px;border-color:#c8e0e582;background:#0a1d32f5
+}
+#hud #atlasQuick kbd,#onMobile kbd,#streetAction kbd,#battle .streetKey{
+ display:inline-grid;place-items:center;font:900 1em/1 var(--num),sans-serif;
+ width:1.65em;height:1.65em;min-width:1.65em;border-radius:50%;padding:0;border:1px solid #ffffffe0;
+ color:#07242e;background:#a3f4de;box-shadow:0 1px 3px #0004
+}
+#hud #atlasQuick kbd{background:#ffda6c}
+#hud.combat.touch #atlasQuick kbd{display:none}
+#battle #raidNav #onWalletHud{
+ color:#ffe19a;border-color:#f5cc7266;background:#0a192bef;font:850 clamp(14px,1vw,19px)/1 var(--num);
+ font-variant-numeric:tabular-nums;gap:7px;min-width:82px;padding:5px 12px;order:2
+}
+#onWalletHud svg{width:19px;height:19px;color:#ffc241}
+#battle #raidNav #onWalletHud:hover{border-color:#ffd064}
+#battle #streetTask{
+ position:absolute;top:calc(var(--s) + 81px);left:var(--s);gap:10px;padding:10px 12px;
+ background:linear-gradient(105deg,#102638f5,#0d2131de);border-radius:5px 12px 12px 5px;
+ border:1px solid #9ad5ee37;border-left:4px solid #ffcc56;
+ color:#fff;text-align:left;font:750 clamp(13px,.9vw,16px)/1.32 var(--num),sans-serif;
+ max-width:min(345px,36vw);white-space:normal
+}
+#battle #streetTask:hover{background:#183b50;border-color:#ffcd62}
+#streetTask svg,#streetTask strong{color:#ffda7d}
+#streetTask strong{font-size:1.12em}
+#streetTask span{display:grid;gap:3px}
+#streetTask small{font-size:.88em;color:#c4d9e7;font-variant-numeric:tabular-nums}
+#onMobile{
+ position:absolute;bottom:0;left:calc(var(--s) + var(--street-map)*.5 - 43px);
+ width:86px;height:47px;padding:12px 7px 6px;gap:5px;
+ border:3px solid #537686;border-radius:16px 16px 0 0;border-bottom:0;
+ background:linear-gradient(125deg,#195865,#0d293c);box-shadow:inset 0 0 0 3px #061522,0 2px 8px #00162480;
+ color:#edfffe;font:800 14px/1 var(--num),sans-serif
+}
+#onMobile:before{position:absolute;content:'';top:1px;left:50%;transform:translateX(-50%);width:32px;height:7px;border-radius:0 0 6px 6px;background:#061522}
+#onMobile:hover{border-color:#83e7d6;filter:brightness(1.18)}
+#onMobile #onPhoneKey[hidden]{display:none}
+#sheet.phone{background:radial-gradient(ellipse at center,#021e2640,#0313239c)}
+#sheet .onPhone:not(.raceSignup),.onExitShell{
+ position:relative;overflow:visible;isolation:isolate
+}
+.onPhone:not(.raceSignup):before,.onPhone:not(.raceSignup):after{
+ content:'';position:absolute;pointer-events:none;display:block
+}
+.onPhone:not(.raceSignup):before{
+ width:86px;height:clamp(179px,31vh,340px);right:-82px;bottom:calc(-1 * max(85px,50vh - 292px));z-index:-1;transform:rotate(-12deg);
+ background:linear-gradient(to bottom,#d69858 0 48%,#292f40 48% 56%,#168d82 56% 70%,#107167 70%);
+ clip-path:polygon(0 4%,72% 0,87% 31%,79% 45%,100% 49%,100% 100%,0 100%)
+}
+.onPhone:not(.raceSignup):after{
+ width:38px;height:71px;bottom:49px;right:-33px;border-radius:9px 12px 6px 11px;
+ transform:rotate(-22deg);background:linear-gradient(#ffe0a7 0 40%,#efbc7f 40% 88%,#c18756 88%);
+ box-shadow:0 0 0 2px #613f32,1px 5px 8px #0004
+}
+.onExitShell{position:fixed;pointer-events:none;z-index:125;background:#0c2335;color:white;border:4px solid #587d88;border-radius:26px;box-shadow:0 15px 38px #0005}
+.onExitPage{overflow:hidden;width:100%;height:100%;border-radius:21px;display:flex;flex-direction:column;--onmint:#99f1d8;--onmuted:#cce2ec}
+.onExitPage>*{pointer-events:none!important}
+#battle #streetAction{
+ position:absolute;left:0;top:0;display:flex;align-items:center;gap:7px;
+ padding:5px 12px 5px 6px;border-radius:24px;
+ background:#081b2cf5;color:#fff;border:1px solid #a3f4deaa;box-shadow:0 2px 9px #08152255;
+ font:800 clamp(14px,1vw,18px)/1.16 var(--num),sans-serif;pointer-events:none;
+ white-space:nowrap;will-change:transform
+}
+#streetAction:after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#a3f4de}
+#battle #promptBar:empty{display:none}
+@media(min-width:1011px) and (min-height:581px){
+ #battle:not(.handheld) #heroTray{left:calc(var(--s) + var(--street-map) + 14px);width:clamp(190px,17vw,306px)}
+}
+@media(min-width:851px) and (max-width:1010px) and (min-height:581px){
+ #hud.combat:not(.touch) .mini{bottom:calc(var(--s) + 164px)}
+ body.onStreet #hud.combat:not(.touch) .mini{bottom:calc(var(--s) + 181px)}
+ #battle:not(.handheld) #heroTray{bottom:calc(var(--s) + 48px)}
+}
+@media(max-width:850px),(max-height:580px){
+ :root{--street-map:clamp(86px,13vw,122px)}
+ body.onStreet #hud.combat:not(.touch) .mini{bottom:auto}
+ #hud.combat:not(.touch) #atlasQuick .mapLink{font-size:12px}
+ #battle #streetTask{top:calc(var(--s) + 65px);font-size:12px;max-width:63vw;gap:7px;padding:6px 8px}
+ body.onStreet:has(#streetTask:not([hidden])) #hud.combat .mini{top:calc(var(--s) + 130px)}
+ body.onStreet #battle:not(.handheld) #heroTray{bottom:max(50px,calc(var(--beltBase) + var(--beltSize) + 22px))}
+}
+@media(max-width:670px){
+ #battle #raidNav #onWalletHud{position:absolute;right:0;top:calc(100% + 6px);padding:5px 8px;gap:4px;font-size:14px;min-width:67px}
+ #battle #raidNav #onWalletHud svg{width:15px;height:15px}
+ body.onStreet #battle #escapeText{display:none}
+ body.onStreet #battle #streetTask{left:var(--s);font-size:12px;max-width:min(244px,64vw);gap:4px;top:calc(var(--s) + 64px)}
+ #battle #streetTask>svg{display:none}
+ #onMobile{left:var(--s);width:63px;font-size:12px;gap:3px;padding:10px 3px 3px;height:40px}
+ #battle #streetAction{font-size:13px}
+}
+@media(max-width:505px){
+ .onPhone:not(.raceSignup):before,.onPhone:not(.raceSignup):after{display:none}
+ body.onStreet #battle #streetTask{top:calc(var(--s) + 57px)}
+}
+@media(pointer:coarse){
+ #onMobile{left:var(--s);width:60px;height:44px}
+}
+@media(max-height:480px) and (min-width:600px){
+ body.onStreet:has(#streetTask:not([hidden])) #hud.combat .mini{top:calc(var(--s) + 76px)}
+ body.onStreet #battle #streetTask{left:calc(var(--s) + 132px);max-width:39vw}
+}
+#hud:not(.playing)~#battle #streetAction{pointer-events:auto}
+#battle #streetAction:hover{border-color:#ffcf6f}
+#battle.handheld #streetAction{padding:7px 12px}
+#hud #releaseNote{font-size:14px;top:57%;max-width:min(92vw,480px);white-space:normal;text-align:center}
+
+#sheet .streetExit{display:flex;justify-content:flex-end;grid-template-columns:1fr}
+#sheet .streetExit .uiRisk{
+ width:auto;min-height:42px;border:1px solid #ff9688;color:#fff4f1;
+ background:linear-gradient(#c4433c,#992c31);border-radius:9px;padding:8px 19px;font-size:15px
+}
+#sheet .streetExit .uiRisk:hover{filter:brightness(1.14)}
+#streetAccount{position:fixed;top:max(13px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));z-index:5;text-align:left;max-width:50vw}
+#sheet #streetAccount button{
+ background:#102539f7;border-radius:9px;box-shadow:0 3px 10px #0003;margin:0;
+ padding:7px 11px;color:#fff;min-height:42px;font-size:15px;border:1px solid #accad156
+}
+#sheet #streetAccount button:hover,#sheet #streetAccount button[aria-pressed=true]{border-color:#82f6dd;background:#1e4550}
+#streetAccount[aria-busy]{opacity:.7;pointer-events:none}
+#streetAccount svg{width:32px;height:32px;fill:currentColor;stroke:none}
+#streetAccount b{max-width:min(160px,26vw);overflow:hidden;text-overflow:ellipsis}
+#profileMenu{
+ position:absolute;top:calc(100% + 7px);right:0;width:min(268px,92vw);max-height:calc(100dvh - 82px);
+ overflow:auto;display:grid;gap:8px;background:#0a1c2dfc;box-shadow:0 12px 35px #010d1a99;
+ padding:13px;color:#f2f9ff;border:1px solid #a8ddfa52;border-radius:14px
+}
+#profileMenu>button{width:100%}
+#profileMenu>div{display:flex;gap:6px}
+#profileMenu>div button{flex:1}
+#profileMenu input{width:100%;min-height:42px;font:inherit;color:white;padding:8px;border:1px solid #9eb9cb;border-radius:6px;background:#183347;user-select:text}
+#sheet #profileMenu [data-account=leave],#profileError{color:#ffa193}
+#sheet #profileMenu [data-account=save]{background:#9cefd6;color:#0b302d}
+#profileError:empty{display:none}
+#sheet #profileMenu .onAvatars{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+#sheet #profileMenu .onAvatars button{padding:4px}
+@media(max-width:850px){
+ #streetAccount{top:max(6px,env(safe-area-inset-top));right:10px}
+ #sheet #profileBadge{min-height:34px;padding:4px 7px;font-size:13px}
+ #profileBadge svg{width:25px;height:25px}
+ #sheet.entry:has(#profileBadge){padding-top:52px;max-height:100dvh}
+}
+@media(max-width:835px){
+ #onMobile{bottom:56px;left:var(--s);border-radius:14px;box-shadow:inset 0 0 0 2px #071828}
+ #battle:not(.handheld) #heroTray{bottom:max(105px,calc(var(--beltBase) + var(--beltSize) + 56px))}
+}
+@media(max-width:540px){
+ #onMobile{bottom:calc(46px + env(safe-area-inset-bottom))}
+}
+
+#sheet.receipt{display:flex;align-items:center;justify-content:center;background:#06111f73;padding:14px}
+#sheet .streetReceipt{
+ width:min(368px,100%);max-height:96dvh;overflow:auto;padding:clamp(15px,3vh,28px);
+ border:1px solid #6c8da8;background:radial-gradient(ellipse at 50% 0,#1e474d,#102135 66%);
+ box-shadow:0 18px 84px #031222a6;border-radius:24px;text-align:center;color:#fff
+}
+.streetReceipt header,.receiptRow,.raceReceipt{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.streetReceipt header{justify-content:center}
+.streetReceipt header i{border-radius:50%;font:bold 18px/29px sans-serif;width:29px;background:#98f2d7;color:#0d3131}
+#sheet .streetReceipt h2{font-size:24px;margin:0}
+.receiptTitle,.receiptRow{font-weight:650;font-size:15px;color:#bbd1df;margin-top:10px}
+.receiptRow b{color:#fff;font:800 18px/1 var(--num)}
+.receiptSummary{border-block:1px solid #cbf4f838;padding:18px 0;margin:18px 0}
+.receiptSummary small{display:block;font-size:14px;font-weight:bold;color:#ffdea0}
+#receiptPaid,#racePaid{display:block;color:#ffcd59;font:900 clamp(32px,6vh,48px)/1.28 var(--num);letter-spacing:-.02em}
+#sheet .streetReceipt .uiAction{width:100%;margin-top:22px;min-height:48px;justify-content:center}
+.raceReceipt{padding:0 12px;color:#cbdeee;font-weight:bold;background:#081729c9;border-radius:10px}
+#racePaid{font-size:clamp(23px,4vh,34px)}
+.streetCoin{pointer-events:none;position:fixed;z-index:220;width:26px;height:26px;border-radius:50%;background:#ffcd48;color:#754407;box-shadow:inset 0 0 0 2px #ffef99,0 2px 0 #c07515,0 2px 8px #ffc33e96;font:900 17px/26px var(--num);text-align:center}
+
+/* At phone widths the minimap occupies the first 104px of row two. */
+@media (max-width:640px){
+ #battle #rest #learn.uiStatus{left:112px;right:var(--s);max-width:calc(100vw - 112px - var(--s));transform:none;line-height:1.38}
+ #battle #rest #learn.uiStatus i{font-size:20px}
+}
+
+/* Leave space for the in-car dashboard. */
+@media(orientation:landscape) and (min-width:541px){
+ body.onStreet:has(#battle.handheld.driving) #battle #streetTask{left:calc(var(--s) + 154px);max-width:min(39vw,345px)}
+}
+
+body:has(#streetAction:not([hidden])) #onNames [data-side=self]{display:none}
+
+/* Solo keeps the challenge and ride shortcuts above the work objective. */
+body.soloStreet #battle:not(.handheld) #streetTask{top:calc(var(--s) + 128px)}
+@media(max-width:1240px){
+ body.onStreet #battle.onBreak #leisureCard.parkTrain{top:calc(var(--s) + 49px)!important}
+}
+#battle.onBreak:has(#leisureCard.parkTrain:not([hidden])) #promptBar.actionHint{
+ height:min(31px,var(--hintHeight));font-size:min(16px,var(--hintSize))
+}
+body.soloStreet #battle:not(.handheld):has(#streetTask:not([hidden])) #raidNews{top:calc(var(--s) + 202px)}
+body.soloStreet:has(#battle.handheld #streetTask:not([hidden])):has(#warning:not([hidden])) #onToasts{visibility:hidden}
+body.soloStreet #battle.handheld #streetTask{
+ top:calc(var(--radar-top,var(--s)) + 48px);
+ left:calc(var(--radar-left,var(--s)) + var(--street-radar,110px) + 11px);
+ max-width:min(34vw,310px);font-size:11px;padding:5px 8px;gap:5px
+}
+@media(orientation:portrait){
+ body.soloStreet #battle.handheld #streetTask{top:calc(var(--s) + 133px);left:var(--s);max-width:65vw}
+}

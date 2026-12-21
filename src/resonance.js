@@ -132,7 +132,7 @@ const TownSound=(()=>{
    requestIdleCallback(slice,{timeout:190})
  }
  function play(k,v,rate=1,pan=0,delay=0){
-   if(v<.004||!ac||!master||paused||!soundOn||gate==='home')return;
+   if(v<.004||!ac||!master||paused||hudPause||!soundOn||gate==='home')return;
    if(owner!==ac){cache.clear();marks.clear();owner=ac;count=0;last=0}
    const t=ac.currentTime;
    if(t-last>.064){last=t;count=0}
@@ -154,20 +154,38 @@ const TownSound=(()=>{
    return [clamp((dx*r[0]+dy*r[1]+dz*r[2])/(d+.8),-.92,.92),d]
  }
  function random(){return .894+.205*Math.random()}
+ function material(o,force=5,kind='stone',bit=false){
+    if(!ac||!soundOn||paused||hudPause||gate==='home'||!o)return false;
+    if(FieldAudio.material(o,force,kind,bit))return true;
+    // The first collision can precede decoding. Keep a material-specific cue
+    // on that frame even if this browser cannot decode one of the samples.
+    const [pan,d]=field(o);
+    const k=kind==='glass'?'glass':kind==='wood'||kind==='foliage'?'plank':kind==='metal'?'steel':'mortar';
+    const v=clamp(29/(d+13))*clamp(.2+abs(force)*.044);
+    play(k,(bit?.101:.51)*v,random()*(bit?1.27:1),pan,min(.096,d*.00164));
+    return true
+ }
  function crack(p,list,n,impact){
-    if(!ac||!soundOn||paused)return;
+    if(!ac||!soundOn||paused||hudPause)return;
     const [u,d]=field(p);if(d>213)return;
     const v=clamp((impact?.814:1)*36/(d+16),.13,1)*clamp(.446+Math.log2(1+n+list.length)*.137);
     const sem=1.14-.341*clamp(n*.016+list.length*.025);
     let glass=0,solid=n,wood=0,pole=0;
     for(let i=0;i<min(24,list.length);i++){
-      const o=list[i],q=o.type,h=o.draw?.[0]?.t;
-      if(q==='wall'&&(h===6||h>=62&&h<80||h>=140||o.draw?.length>3))glass++;
-      else if(q==='tree'||q==='block'||q==='wood'||q==='bench')wood++;
-      else if(q==='pave'||q==='core'||q==='floor'||q==='wall'||q==='dam'||q==='bridge')solid++;
-      else pole++
+      const o=list[i],kind=o.draw?PropDebris.material(o):'stone';
+      if(kind==='glass')glass++;
+      else if(kind==='wood'||kind==='foliage')wood++;
+      else if(kind==='metal')pole++;
+      else solid++
     }
-    const lag=min(.177,d*.00158);
+    const lag=min(.096,d*.00164);
+    if(FieldAudio.complete()){
+      if(glass)FieldAudio.play('glass',.84*v,sem*random(),u,lag+.013,.126,'field',d);
+      if(wood)FieldAudio.play('timber',v*(solid||glass?.58:1),random(),u,lag,.111,'field',d);
+      if(solid||list.length>32)FieldAudio.play(list.length>32?'rubble':'stone',.81*v,sem*random(),u,lag,.15,'field',d);
+      if(pole)FieldAudio.play('metal',.59*v,random(),u,lag+.012,.106,'field',d);
+      return
+    }
     if(glass)play(glass<3?'glass':'crystal',.424*v,sem*random(),u,lag+.013);
     if(solid||!wood&&glass>4)play('mortar',.389*v,sem*random(),u,lag);
     if(wood)play('plank',.564*v,random(),u,lag+.013);
@@ -185,6 +203,8 @@ const TownSound=(()=>{
  }
  function tool(k){
     const r=random();
+    if(['pulse','rapid','storm','fan','shell'].includes(k)&&FieldAudio.play('burst',k==='rapid'?.61:k==='shell'?1.23:.92,
+      r*(k==='rapid'?1.37:k==='shell'?.75:1),0,0,.039))return;
     switch(k){
       case 'pulse':play('thud',.432,r*1.16);play('snap',.244,r,.16,.04);break;
       case 'rapid':play('snap',.245,r);play('thud',.261,r*1.33);break;
@@ -201,7 +221,7 @@ const TownSound=(()=>{
  }
  function tick(t){
     if(!soundOn||gate==='home'||paused||!camera)return;
-    const c=camera.position,sub=tide.value.x,wet=overWater(c.x,c.z);
+    const c=camera.position,sub=tide.value.x,wet=!CDTerrain.tubeView()&&overWater(c.x,c.z);
     if(sub>.16){
        if(t>blipAt){
          blipAt=t+.473+Math.random()*1.22;
@@ -237,10 +257,10 @@ const TownSound=(()=>{
     }
  }
  function step(){
-    const o=player,p=o.y>2.6||o.x<west,wet=rainPower()>.35;
+    const o=player,p=o.y>2.6||o.x<west&&!CDTerrain.plain(o.x,o.z),wet=rainPower()>.35&&!CDTerrain.tubeView();
     lastStep=1-lastStep;
     play(wet?'foam':p?'plank':'thud',wet?.198:p?.13:.141,random()*(wet?2.9:p?.76:1.38),lastStep?.174:-.174)
  }
- return {tick,step,tool,wind,crack,warm,play,debug:()=>[pending.length,cues.length,cache.size,[...marks.keys()]]}
+ return {tick,step,tool,wind,crack,warm,play,field,material,debris:(b,s)=>material(b,s,b.material||'stone',true),carDoor:FieldAudio.carDoor,tile:FieldAudio.tile,debug:()=>[pending.length,cues.length,cache.size,[...marks.keys()]]}
 })();
 

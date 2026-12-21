@@ -4,16 +4,17 @@ function scheduleChallenge(g){
  g.nextIn=g.free?null:g.done===0?30:g.done===1?60:180;
 }
 function countChallenge(g,dt){
- if(g.nextIn==null||g.ended||g.free||g.phase!=='ready'&&g.phase!=='loot')return;
- if(gate||director||race||shootout||hudPause||paused||Subway.active()||document.hidden&&!capturing)return;
+ if(g.touring||g.nextIn==null||g.ended||g.free||g.phase!=='ready'&&g.phase!=='loot')return;
+ if(gate||director||race||Circuits.practice()||shootout||Leisure.current()||hudPause||paused||Subway.active()||document.hidden&&!capturing)return;
  g.nextIn=max(0,g.nextIn-dt);
  if(g.nextIn<1e-6&&g.phase==='ready')acceptChallenge(true)
 }
 function challengeLabel(g){
- const name=(touchUI?'':'J　')+(g.done>=captains.length?'开启无尽':'挑战 '+(g.done+1)+' 级');
+ if(g.touring)return (padActive?'LB+↑　':touchUI?'':'J　')+(window.parkLanguage.en?'Tour · Start challenge':'漫游中 · 开启挑战');
+ const name=(padActive?'LB+↑　':touchUI?'':'J　')+(g.done>=captains.length?'开启无尽':'挑战 '+(g.done+1)+' 级');
  if(g.nextIn==null)return name+'　›';
  const left=ceil(max(0,g.nextIn-1e-6));
- return name+'　'+(innerWidth<=760?left+' 秒后开战':left+' 秒后自动开启')
+ return name+'　'+(innerWidth<=(padActive?990:760)?left+' 秒后开战':left+' 秒后自动开启')
 }
 const captains=[
  ['web','绒夜蛛后',GiantArt.size('web'),157,'蛛群母体 · 留意蓄力扑咬'],
@@ -35,13 +36,15 @@ function civilianStreet(){
   return !guard||guard.free||guard.phase==='ready'||guard.phase==='loot'
 }
 function acceptChallenge(auto=false){
+ if(Online.active)return Online.home();
  const g=guard;
  if(!g||g.ended||gate||director)return;
  if(g.phase!=='ready'){
     if(g.phase==='loot')toast('靠近金箱领取战利品 · 稍后自动吸附');
     return
  }
- g.nextIn=null;
+ g.touring=false;g.nextIn=null;
+ if(vehicle?.circuitTest)vehicle.circuitTest=null;
  if(auto!==true&&freeCursor&&!touchUI)playMouse();
  if(typeof stopSport==='function')stopSport(true);
  if(g.free){
@@ -59,119 +62,7 @@ function acceptChallenge(auto=false){
  race=null;rebuildRoutes(1,vehicle||player);startWave(n);syncUI();syncLook();
  if(typeof musicCue==='function')musicCue('raid')
 }
-function patrolSpawn(k,idx){
- const c=vehicle||player,a=vehicle?driveCam:player.a;
- for(let i=0;i<12;i++){
-    const v=a+[0,.224,-.265][idx]*(i%3===1?.54:1)+(i<3?0:rr(-1.1,1.1));
-    const d=idx===0&&i===0?10.28:idx===0?9+rr(0,3):13+rr(1,6);
-    const x=c.x+sin(v)*d,z=c.z-cos(v)*d;
-    if(x<(typeof Peak==='undefined'?west:Peak.minX)+1||x>east-1||z<north+2||z>south-2)continue;
-    const h=terrainDeck(x,z);
-    if(obAt(x,h+.05,z,.57,1.36)||monsters.some(n=>hypot(n.x-x,n.z-z)<1.88))continue;
-    if(i<8&&scanRay(V(c.x,c.y+1.56,c.z),V(x-c.x,h+.63-c.y-1.56,z-c.z).normalize(),d+.2,false).d<d-.41)continue;
-    const n=spawnMob(k,x,z);n.y=h;n.timer=2.88;n.focus=idx===0?1:0;
-    return
- }
- const n=spawnMob(k);n.timer=3
-}
-function previewChampion(){
- const g=guard,def=captains[g.wave-1],c=vehicle||player;
- g.phase='alarm';g.rest=g.wave===5?8.8:g.wave<3?4.2:5.54;
- g.seal=g.rest;g.safe=g.rest+.81;g.ward=g.maxWard;plusLife(g,10);
- g.clip=g.gear.cap;g.reload=g.pulse=0;g.queue=[];g.activeChampion=def;
- g.bossPos=championSpot(def,c);
- g.alarm=def[1]+' 即将出现';g.alarmDetail=def[4];g.alarmTime=g.rest;
- for(let s of cargo)if(!s.local)s.moving=true;
- hazards.length=0;
- for(let i=0;i<3;i++)tone(225-g.wave*5,78,.59,.083,'triangle',i*.48);
- syncGuard()
-}
-// Search in the announced direction first. Score both the footprint and
-// the actual sloped view to the creature, rather than a horizontal ray.
-function giantSpot(def,c,shape){
- const a=vehicle?driveCam:player.a,king=def[0]==='king';
- const margin=min(19,shape.radius*.83),eye=V(c.x,c.y+1.66,c.z);
- // Compare the sightline to the real frontal target, not a point several
- // storeys behind it. One sampled rest pose serves all candidate directions.
- const aim=GiantArt.pose({id:0,kind:def[0],height:shape.height,walk:0,phase:1}).aim;
- let best=Infinity,spot;
- for(let j=0;j<36;j++){
-   const turn=ceil(j*.5)*(j%2?1:-1)*.172,d=shape.entry*(j===0?1:.889+(j%5)*.059);
-   const x=c.x+sin(a+turn)*d,z=c.z-cos(a+turn)*d;
-   if(x<worldLeft+margin||x>east-margin||z<north+margin||z>south-margin)continue;
-   const y=terrainDeck(x,z),high=shape.height;
-   const v=V(x-sin(a+turn)*aim.z,y+(shape.air||0)+aim.y,z+cos(a+turn)*aim.z).sub(eye),L=v.length();
-   const cover=scanRay(eye,v.normalize(),L,false);
-   const probe=obAt(x,y+1.12,z,margin,min(high*.77,52));
-   const cliff=abs(terrainDeck(x+margin,z)-terrainDeck(x-margin,z))+
-         abs(terrainDeck(x,z+margin)-terrainDeck(x,z-margin));
-   // A crown visible above a low rise is a viable approach for the king.
-   const stop=max(0,L-shape.radius*.24-cover.d)/L;
-   const cost=abs(turn)*3.26+(stop>.01?7:0)+stop*(king?21:29)+min(12,cliff*.67)+
-      (probe?(probe.type==='rock'||probe.b?.H>high*.57?23:probe.b?9:3):0)+
-      min(9,abs(y-c.y)*.133)+(king?0:overWater(x,z)?9:0);
-   if(cost<best){best=cost;spot=[x,z]}
-   if(cost<1.18)break
- }
- return spot||spawnLocation(def[0],c)
-}
-function championSpot(def,c){
- const shape=GiantArt.profile(def[0],def[2]);
- if(shape)return giantSpot(def,c,shape);
- const k=def[0],a=vehicle?driveCam:player.a,R=fauna[k][4]*def[2];
- let backup=null,best=1e10;
- for(let i=0;i<22;i++){
-   const turn=i*.138*(i%2?1:-1),d=k==='king'?rr(49,61):clamp(16+R*2.92-i*.24,11,36);
-   const x=c.x+sin(a+turn)*d,z=c.z-cos(a+turn)*d;
-   if(x<(typeof Peak==='undefined'?west:Peak.minX)+2||x>east-2||z<north+3||z>south-3)continue;
-   const y=terrainDeck(x,z);
-   const blocked=obAt(x,y+.11,z,min(2.45,R*.53),2.77);
-   const los=scanRay(V(c.x,c.y+1.58,c.z),V(x-c.x,y+R*.66-c.y-1.58,z-c.z).normalize(),d+1,false);
-   const cost=(blocked?4:0)+max(0,d-.42-los.d)*.72+abs(turn)+abs(y-c.y)*.1;
-   if(cost<best){best=cost;backup=[x,z]}if(!blocked&&los.d>=d-.63&&i<4)break
- }
- return backup||spawnLocation(k,c)
-}
-function releaseChampion(){
- const g=guard,def=g.activeChampion,c=vehicle||player;
- if(def===Emberwing.def)return Emberwing.spawn(g);
- const [k,name,sz,hp]=def;
- const giant=GiantArt.profile(k,sz),announced=g.bossPos&&hypot(c.x-g.bossPos[0],c.z-g.bossPos[1]);
- if(!announced||announced>max(67,(giant?.entry||0)*1.48)||giant&&announced<giant.radius*1.48)g.bossPos=championSpot(def,c);
- let [x,z]=g.bossPos;
- const n=spawnMob(k,x,z,sz);n.captain=true;n.elite=true;
- n.name=name;n.hp=n.top=round(hp*g.setting.tough*(1+g.loop*.46)*(1+g.loop*.28));
- n.walk=0;n.focus=1;n.spawn=1.12;n.timer=1.37;
- n.y=terrainDeck(x,z)+n.air;
- n.speed*=g.wave<3?.83:.93;TownSound.wind(n,true);
- g.phase='duel';g.boss=n;g.adds=6.31;g.summons=0;g.wake=2.08;
- g.alarm=name;g.alarmDetail=def[4];g.alarmTime=2.05;g.rest=0;
- if(k!=='king'){
-    if(!n.flying)g.enemyBreak+=monsterStrike(V(n.x,n.y+1.06,n.z),min(3.6,n.radius+1.22),7);
-    ring(V(n.x,n.y+.5,n.z),n.radius*3.9,0xffaa50,.75);
-    shaking=.075;sfx('fall')
- }
- syncGuard()
-}
-const lastHunters=g=>g.phase==='swarm'&&g.engaged&&!g.queue.length&&monsters.length<=2;
-function fieldTarget(n,c){
- const g=guard;
- if(lastHunters(g)||g.engaged&&!n.roamer&&blip(n,c)>31){n.quarry=null;n.chaseUntil=0;return c}
- if(n.captain||n.kind==='king'||n.focus===1||g.phase==='infinite'&&n.id%5!==1||blip(n,c)<2.93||n.provoke>g.time||n.id%3===0&&g.engaged)return c;
- if(n.chaseUntil>g.time&&n.quarry&&!n.quarry.dead&&!n.quarry.seated&&!n.quarry.rescuedDown)return n.quarry;
- n.chaseUntil=g.time+rr(1.83,4.14);
- let best=null,bd=clamp(blip(n,c)*1.44,8,24);
- const consider=(x,scale=1)=>{let d=hypot(x.x-n.x,x.z-n.z)*scale;if(d<bd){bd=d;best=x}};
- for(const p of crowd)if(!p.seated&&!p.rescuedDown&&abs(p.x-n.x)<21&&abs(p.z-n.z)<21)consider(p,1.12);
- for(const v of cars)if(!v.dead&&v!==vehicle&&abs(v.x-n.x)<24&&abs(v.z-n.z)<24)consider(v,.79);
- if(!best||n.id%4===0)region(n.x,n.z,15,o=>{
-   if(!o.b||o.y>3.85||o.y+o.h*.5<.78||o.type!=='wall'&&o.type!=='core')return;
-   const d=hypot(o.x-n.x,o.z-n.z)*.91;
-   if(d<bd){bd=d;best={x:o.x,z:o.z,y:groundAt(o.x,o.z),wall:o}}
- });
- if(best&&n.id%3===1&&g.lastFight>g.time-3.42)best=null;
- n.quarry=best;return best||c
-}
+/* @include gameplay/challenge/enemy-arrival.js */
 function finishChallenge(n){
  const g=guard;
  if(g.phase!=='duel')return;
@@ -191,13 +82,13 @@ function finishChallenge(n){
    if(hypot(c.x-d.a,c.z-d.b)<79){g.cleared.push(d.short);award(800,'驰援 '+d.short);g.lastSupport=d.short+' · 守卫成功 +800';g.tipLeft=3.21}
    g.aid=-1
  }
- if(n.dragon)Firefriend.received(g);
  g.front=[2,7,12,15,17][g.wave-1];g.boss=null;g.bossPos=null;
  shaking=.14;[329,493,659,784,987].forEach((a,i)=>tone(a,a*1.01,.37,.1,'triangle',i*.095));
  if(typeof musicCue==='function')musicCue('street');
  syncGuard()
 }
 function toNextSite(){
+ if(Online.active)return;
  const g=guard;if(!g||g.free||gate||g.phase!=='ready'||g.front<0)return;
  const id=g.front;g.tripCD=0;warpDistrict(id);g.front=-1;g.aid=id;
  player.p=-.063;g.lastSupport='在 '+districts[id].short+' 附近完成挑战　+800 分';g.tipLeft=5.1;
@@ -209,14 +100,27 @@ function toNextSite(){
 }
 function showRescue(){
  const g=guard;
+ if(g.estateWard){
+   openSheet('result','<div class="window confirmBox respawn"><div class="eyebrow">急诊救援</div><h2>楼体倒塌，已派出救护车</h2><p>前往'+g.estateWard.name+'救治，保留本局装备和进度。</p><button class="launch" data-go="revive">到医院复苏 <small>ENTER</small></button></div>');
+   return
+ }
  openSheet('result','<div class="window confirmBox respawn"><div class="eyebrow">RESCUE　 /　 '+(g.phase==='infinite'?'无尽挑战':'挑战 '+(g.done+1)+' 级')+'</div><h2>救援到了</h2><p>'+(g.boss?g.boss.name:fauna[g.from]?.[0]||'异兽')+' 让你暂时倒下了。复活后恢复全部生命和护盾，保留装备、经验和当前进度。</p><div class="subNote">LV '+g.level+'　'+g.gear.name+'　 /　 本轮击退 '+g.waveKills+'</div><button class="launch" data-go="revive">立即复活 <small>ENTER</small></button></div>')
 }
 function rescuePlayer(){
  const g=guard;if(!g||g.ended!=='lost')return;
+ if(g.estateWard){
+   const {x,y,z,a}=g.estateWard;g.estateWard=null;
+   Object.assign(player,{x,y:y+.046,z,a,fly:false,swim:false,depth:null,ground:true,speed:0});
+   closestActors();viewCamera(.05)
+ }
  g.ended='';plusLife(g,g.maxHP,'复活');g.ward=g.maxWard;g.revives++;g.safe=5.53;g.hurt=0;g.reload=0;g.clip=g.gear.cap;
  g.pulse=0;stun=0;cool=0;player.vy=player.vz=player.vx=0;
- if(obAt(player.x,player.y+.02,player.z,.32,1.7)){
-    const [x,z]=clearSpot(player.x,player.z);player.x=x;player.z=z;player.y=terrainDeck(x,z)
+ if(CDTerrain.tubeView()||obAt(player.x,player.y+.02,player.z,.32,1.7)){
+    const pt=CDTerrain.metro(player.x,player.y,player.z)&&dispatchSpot(player.x,player.z,player.y,player.a,.4);
+    if(pt)Object.assign(player,{x:pt[0],z:pt[1],y:pt[2]+.04,swim:false,fly:false,depth:null});
+    else{
+      const [x,z]=clearSpot(player.x,player.z);player.x=x;player.z=z;player.y=terrainDeck(x,z)
+    }
  }
  ring(V(player.x,player.y+.71,player.z),6,0x6bffbd,.78);
  for(const n of monsters)if(blip(player,n)<6){

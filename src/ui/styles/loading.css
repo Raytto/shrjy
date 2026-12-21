@@ -1,0 +1,19 @@
+#splash{z-index:1000;background:radial-gradient(ellipse at 51% 39%,#21495d 0,#112939 43%,#081627 98%);padding:0 6vw;color:#f8fbfc}
+#splash .loadWrap{width:min(100%,436px);text-align:center}
+#splash .loadMark{display:flex;justify-content:center;align-items:center;gap:19px;text-align:left}
+#splash .loadMark svg{color:#ffd250;height:78px;width:78px}
+#splash .loadMark b{display:block;font:italic 1000 clamp(34px,7.5vw,49px)/1.16 "Microsoft YaHei UI","PingFang SC",sans-serif;letter-spacing:2px}
+#splash .loadMark em{font:italic 900 clamp(10px,2vw,13px)/1.5 var(--num);letter-spacing:.37em;color:#f9c849}
+#splash .loadScene svg{color:#386375;width:100%;height:auto;display:block;margin-top:clamp(15px,5.8vh,65px)}
+#loadTrack{height:7px;background:#07121e;overflow:hidden;border-radius:4px;position:relative}
+#loadTrack i{display:block;width:100%;height:100%;transform:scaleX(0);transform-origin:left;background:linear-gradient(to right,#e8aa26,#ffe276);transition:transform .09s linear}
+#loadTrack:after{content:'';position:absolute;left:80%;inset-block:0;width:2px;background:#081627b8;border-right:1px solid #91e3d698}
+#loadPct{flex:none}
+@media(prefers-reduced-motion:reduce){#loadTrack i{transition:none}#loadTrack i:after{animation:none!important}}
+#loadTrack i:after{content:'';inset:0;position:absolute;background:linear-gradient(110deg,transparent 25%,#fff9,transparent 75%);animation:loadingShine 1.5s linear infinite}
+@keyframes loadingShine{from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+#splash .loadInfo{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;text-align:left}
+#loading{font-size:14px;font-weight:700;color:#cee2eb;font-variant-numeric:tabular-nums}
+#loadPct{color:#ffcf4e;font:900 18px var(--num);font-variant-numeric:tabular-nums}
+#mobileTip{line-height:1.7;color:#b4d1df;font-size:13px;margin:19px 0 0}#loadRetry{margin:17px auto;background:#ffcf4b;color:#16253a;padding:11px 23px;border-radius:5px}
+@media(max-height:450px){#splash .loadMark svg{width:59px;height:59px}#splash .loadScene svg{height:52px}#splash .loadMark b{font-size:29px}}

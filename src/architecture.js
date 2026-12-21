@@ -19,11 +19,11 @@ const localSigns=[
   ['棕榈泉国际中心','PALM SPRINGS','#344057','#f3cc8a'],
   ['四川广播电视台','SCTV','#28334e','#e5efff']
 ];
-function extraTextures(){
- const tiles=21,n=isTouch?96:192,C=document.createElement('canvas');C.width=n*tiles;C.height=n*tiles;
+function* extraTextures(){
+ const tiles=22,rows=23,n=isTouch?92:184,h=isTouch?89:178,C=document.createElement('canvas');C.width=n*tiles;C.height=h*rows;
  const g=C.getContext('2d');g.textAlign='center';g.textBaseline='middle';
- for(let i=0;i<tiles*tiles;i++){
-   g.save();g.translate(i%tiles*n,floor(i/tiles)*n);g.scale(n/512,n/512);g.beginPath();g.rect(0,0,512,512);g.clip();
+ for(let i=0;i<tiles*rows;i++){
+   g.save();g.translate(i%tiles*n,floor(i/tiles)*h);g.scale(n/512,h/512);g.beginPath();g.rect(0,0,512,512);g.clip();
    const label=i<16?(typeof southSigns!=='undefined'?southSigns[i]:null):i<36?localSigns[i-20]:i<52&&typeof skylineSigns!=="undefined"?skylineSigns[i-36]:null;
    if(i>=128&&i<169)cornerSkin(i+172,g);
    else if(i>=169){if(typeof localTexture==="function")localTexture(i+172,g)}
@@ -46,7 +46,10 @@ function extraTextures(){
       line(a,b?199:269,min(460,101*a.length+79),b?186:244,true);
       if(b)line(b,391,min(424,25*b.length+69),b.length>12?73:99,false)
    }else {g.fillStyle='#d2d4d7';g.fillRect(0,0,512,512)}
-   g.restore()
+   g.restore();if((i&7)===7){
+     if((i&31)===31&&typeof StreetStart!=='undefined')StreetStart.checkpoint?.(0,(window.parkLanguage?.en?'Details ':'街景细节 ')+(i+1)+' / '+tiles*rows);
+     yield
+   }
  }
  const t=new T.CanvasTexture(C);t.colorSpace=T.NoColorSpace;t.anisotropy=min(8,renderer.capabilities.getMaxAnisotropy());uniforms.extraMap.value=t;
 }
@@ -69,7 +72,14 @@ function band(b,o,x,y,z,w,h,d,c,t=0,rot=0,rx=0,rz=0,u=1,v=1,B=stat){
  const [xx,zz]=worldPair(b,x,z);form(o,xx,y,zz,w,h,d,c,t,b.rot+rot,rx,rz,u,v,1,B)
 }
 function boardAt(b,l,x,y,z,width,h,id,rot=0,boxColor=0x243945){
- const t=blockAt(b,clamp(l,0,b.levels-1),'trim',x,y,z,width+.23,h+.21,.28,boxColor,4,rot);
+ // Light boxes have a deep printed cassette and a separate metal housing.
+ const shop=id>=590&&id<=610;
+ const t=blockAt(b,clamp(l,0,b.levels-1),'trim',x,y,z,width+.23,h+.21,shop?.118:.28,boxColor,4,rot);
+ if(shop){
+   band(b,t,x+sin(rot)*.209,y,z+cos(rot)*.209,width,h,.30,0xffffff,id,rot);
+   band(b,t,x+sin(rot)*.206,y+h*.54,z+cos(rot)*.206,width+.28,.068,.30,0xffdb95,7,rot);
+   t.fracture='metal';placards.push([t,id]);return t
+ }
  band(b,t,x+sin(rot)*.166,y,z+cos(rot)*.166,width,h,.086,0xffffff,id,rot);
  band(b,t,x+sin(rot)*.186,y+h*.54,z+cos(rot)*.186,width+.28,.048,.13,0xffdb95,7,rot);
  placards.push([t,id]);return t
@@ -110,9 +120,9 @@ function towerAt(x,z,w,d,h,tex,name,opt={}){
    const mid=y+dy*.5,ground=l===0,last=l===n-1;
    const rim=ground||last||detail>1||tex===70||tex===68||l%3===0;
    const ext=last?.58:rim?gap:.15;
-   const slabH=last?.42:rim?.28:.17;
+   const slabH=last?.42:rim?.28:.25;
    if(ground&&detail>1)horizontalSlab(b,0,.08,w,d,0xd3ccc0,48,6,.16);
-   horizontalSlab(b,last?n:l+1,y+dy-.03,w+ext,d+ext,last?cap:rim?frame:STEEL,48,detail>1?5.9:detail?9.9:14,slabH);
+   horizontalSlab(b,last?n:l+1,y+dy-.03-(rim?0:.04),w+ext,d+ext,last?cap:rim?frame:STEEL,48,detail>1?5.9:detail?9.9:14,slabH);
    if(w>6&&d>6)for(const s of [-1,1]){
      blockAt(b,l,'core',s*w*.186,mid,-s*d*.16,detail===2?.56:.92,dy,.86,frame,48);
    }

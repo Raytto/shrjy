@@ -4,7 +4,7 @@
 const BankFlow=(()=>{
  const cells=new Map(),pending=new Map(),patches=new Map(),redraw=new Set();
  const dirs=[[-2,0],[2,0],[0,-2],[0,2]],dt=1/120,width=12;
- const river={get h(){return canal.h},reservoir:true},sea={h:.085,reservoir:true};
+ const river={get h(){return canal.h},reservoir:true},sea={h:seaDatum,reservoir:true};
  const queue=[],changed=[];
  let first=0,time=0,wet=0;
  function at(x,z){
@@ -47,7 +47,7 @@ const BankFlow=(()=>{
    cells.set(id,c);
    for(let j=0;j<4;j++){
       const X=x+dirs[j][0],Z=z+dirs[j][1];
-      const n=isRiver(X,Z)?(Z>coast-24?{h:channelLevel(Z),reservoir:true}:river):Z>=coast&&overWater(X,Z)?sea:cells.get(gkey(X,Z));
+      const n=isRiver(X,Z)?(Z>coast-24||Z<north+110?{h:channelLevel(Z),reservoir:true}:river):Z>=seaStart&&overWater(X,Z)?sea:cells.get(gkey(X,Z));
       if(!n)continue;
       c.near[j]=n;
       if(!n.reservoir){n.near[j^1]=c;mark(n)}
@@ -152,5 +152,26 @@ const BankFlow=(()=>{
    patches.clear();redraw.clear();cells.clear();pending.clear();
    queue.length=changed.length=first=time=wet=0
  }
- return {open,deepen,at,tick,draw,reset}
+ // Repair only the filled-in column. Other cuts keep their water levels
+ // and current, including jobs that cross the boundary of this road tile.
+ function close(x,z){
+   const id=gkey(x,z),c=cells.get(id);
+   WaterBanks.close(id);pending.delete(id);
+   if(!c)return;
+   cells.delete(id);
+   if(c.water.depth>.023)wet=max(0,wet-1);
+   c.water.depth=0;
+   for(let i=0;i<4;i++){
+     const n=c.near[i];c.near[i]=null;
+     if(n&&!n.reservoir){n.near[i^1]=null;mark(n)}
+   }
+   if(!c.tile)return;
+   const tile=c.tile;
+   tile.columns.splice(tile.columns.indexOf(c),1);
+   if(tile.columns.length){redraw.add(tile);return}
+   patches.delete(cellID(floor(x/(2*width)),floor(z/(2*width))));
+   redraw.delete(tile);scene.remove(tile.m);tile.g.dispose();
+   const i=fxLayers.indexOf(tile.m);if(i>=0)fxLayers.splice(i,1)
+ }
+ return {open,close,deepen,at,tick,draw,reset}
 })();

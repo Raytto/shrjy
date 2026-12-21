@@ -19,6 +19,7 @@ const OrbWild=(()=>{
  const def=k=>species[k]||fauna[k];
  const skin=M();
  let serial=0,rounds=null,bell=null;
+ /* @include gameplay/combat/wild-online.js */
  function describe(n){
    if(!n||n.captain||n.giant||n.dragon||n.kind==='king'||n.ally||!def(n.kind))return null;
    const d=def(n.kind);
@@ -33,6 +34,7 @@ const OrbWild=(()=>{
      tx:x,tz:z,homeX:x,homeZ:z,think:0,cool:.74,alert:0,jam:0,pace:0,hit:0}
  }
  function setup(){
+   disconnect();
    serial=0;list.length=allies.length=0;
    // A bounded, deterministic search keeps new trees and park fixtures clear
    // without touching the random sequence that generates the rest of the city.
@@ -50,23 +52,31 @@ const OrbWild=(()=>{
  }
  function release(item,x,y,z){
    const key=item?.kind||item?.id,k=key==='spider'?'web':key==='bee'?'moth':key;
-   if(!def(k)||k==='king')return null;
-   // If a carried item is used again, move its companion instead of cloning it.
-   const idx=allies.findIndex(n=>n.item===item);
+   if(!def(k)||k==='king'||![x,y,z].every(Number.isFinite))return null;
+   if(Online.active&&(!Number.isSafeInteger(item.allyId)||Online.arena))return null;
+   // A duplicate release receipt must not create another companion.
+   const idx=allies.findIndex(n=>n.item===item||item.allyId&&n.item.allyId===item.allyId);
    if(idx!==-1)allies.splice(idx,1)[0].dead=true;
    if(allies.length>=limit){
      const out=allies.shift();out.dead=true;
      ring(enemyCenter(out),.95,0x77ffdd,.28)
    }
-   const n=creature(k,x,terrainDeck(x,z,y+1.5),z,false);
+   const level=floorAt(x,y+.18,z,.245);
+   const n=creature(k,x,Number.isFinite(level)?level:terrainDeck(x,z,y+1.5),z,false);
    n.item=item;n.name=item.name||n.name;n.a=atan2(player.x-x,player.z-z);
    allies.push(n);ring(enemyCenter(n),1.34,n.color,.3);return n
  }
- function hurt(n,amount){
+ function hurt(n,amount,source='ally'){
    if(!n?.wild||n.dead||!(amount>0))return false;
+   if(Online.active&&activeWild){
+     if(Online.arena||!n.den||!Online.connected)return false;
+     if(source==='fist')return Online.send({t:'field.punch',mainWild:n.den,seq:++actionSerial});
+     return false
+   }
    const p=enemyCenter(n),hit=min(n.hp,max(1,round(amount)));
-   n.hp-=hit;n.hurt=.14;n.alert=6.5;
-   floatLabel(p,String(hit),'#fff6c1',.55);
+   n.hp-=hit;n.hurt=.14;n.alert=12.8;n.provoked=true;
+   if(source!=='ally'){hitTick=now+.17;guard.lastTarget=n;guard.tag=1.8}
+   impactNumber(n,hit,0,{down:!n.hp,color:'#fff6c1'});
    spark(p,2.9,n.color);spark(p,2,0xfff6c1);
    if(n.hp>0)return true;
    n.dead=true;n.wind=0;
@@ -78,6 +88,11 @@ const OrbWild=(()=>{
  function sight(from,to){
    const ray=to.clone().sub(from),d=ray.length();
    return d<.36||scanRay(from,ray.normalize(),d,false).d>=d-.24
+ }
+ function exposed(n,from){
+   if(n.dead||n.captured||n.ally||Online.arena||Online.me?.activity||race)return false;
+   const c=vehicle||player,to=enemyCenter(n);
+   return sight(V(c.x,c.y+1.42,c.z),to)&&(!from||sight(from,to))
  }
  function move(n,x,z,pace,dt,reference){
    const dx=x-n.x,dz=z-n.z,d=hypot(dx,dz),angle=atan2(dx,dz),step=min(d,pace*dt);
@@ -103,10 +118,11 @@ const OrbWild=(()=>{
  }
  function wander(n,c,dt){
    const d=blip(n,c),home=hypot(n.x-n.homeX,n.z-n.homeZ);
+   if(n.alert<=0)n.provoked=false;
    const canSee=!vehicle&&!player.fly&&!player.swim&&abs(c.y-n.y)<2.64&&
-     hypot(c.x-n.homeX,c.z-n.homeZ)<15;
+     hypot(c.x-n.homeX,c.z-n.homeZ)<(n.provoked?36:15);
    if(playing(guard)&&canSee&&d<7.2&&n.alert<=0&&sight(enemyCenter(n),V(c.x,c.y+1,c.z)))n.alert=2.9;
-   const hunt=canSee&&n.alert>0&&d<13.4;
+   const hunt=canSee&&n.alert>0&&d<(n.provoked?38:13.4);
    const range=def(n.kind)[5],reach=n.kind==='moth'?4.4:range;
    if(n.wind>0){
      n.wind=max(0,n.wind-dt);
@@ -141,44 +157,32 @@ const OrbWild=(()=>{
  function closest(n,c){
    let best=null,weight=1e4;
    function consider(a){
-     if(a.dead||a.spawn>.24||a.wild&&!(a.alert>0||a.wind>0))return;
+     if(a.dead||a.spawn>.24||a.captured||a.ally||a.bounty||a.hp<=0)return;
      const toHero=blip(a,c)-a.radius,toPet=blip(a,n)-a.radius;
-     if(toHero>14||toPet>16||abs(a.y-c.y)>6.7+a.height*.6)return;
-     const cost=toPet+.37*toHero+(a.wild?4:0);
+     if(toHero>49||toPet>16||hypot(a.x-n.homeX,a.z-n.homeZ)>17.3||abs(a.y-n.y)>3.91)return;
+     const cost=toPet+.28*toHero+(a.wild&&!a.alert?2:0);
      if(cost<weight&&sight(enemyCenter(n),enemyCenter(a))){weight=cost;best=a}
    }
-   if(guard&&!guard.free)for(const a of monsters)consider(a);
+   if(Online.active){
+     for(const a of FieldNet.units)consider(a)
+   }else if(guard)for(const a of monsters)consider(a);
    for(const a of list)consider(a);
    return best
  }
- function follow(n,i,c,dt){
-   const a=c.a||0,back=(vehicle?max(3.6,(c.def?.d||5)*.78):1.57)+(i===2?1.75:0);
-   const side=(i===0?-1:i===1?1:0)*(vehicle?2.15:1.6),X=c.x+side*cos(a)-back*sin(a),Z=c.z+side*sin(a)+back*cos(a);
-   const gap=blip(c,n),ry=n.y-n.air;
-   // A blocked flank can keep making little sideways steps without actually
-   // getting closer. Reunite after that too, or after rapid map travel.
-   if(!n.target&&gap>5.4&&!vehicle){
-     if(n.progress==null||gap<n.progress-.48){n.progress=gap;n.stall=0}
-     else n.stall+=dt
-   }else{n.progress=null;n.stall=0}
-   if(gap>24||n.jam>1.35||n.stall>2||abs(ry-c.y)>4.2&&!player.fly&&!vehicle){
-     n.jam=n.stall=0;n.progress=null;n.spawn=.31;n.think=0;n.target=null;
-     for(let j=0;j<=8;j++){
-       const x=j===8?c.x:X+.61*sqrt(j)*sin(2.4*j),z=j===8?c.z:Z+.61*sqrt(j)*cos(2.4*j);
-       const h=floorAt(x,c.y+.1,z,.25);
-       if(j<8&&(abs(h-c.y)>1.7||obAt(x,h+n.air+.04,z,.39,n.height)))continue;
-       n.x=x;n.z=z;n.y=h+n.air;break
-     }
-   }
+ // Defend the release area. A departing car, train or teleport never
+ // drags a companion across the map or through a blocked passage.
+ function defend(n,i,c,dt){
+   const side=i===0?-1:i===1?1:0;
    if(n.think<=0||n.target?.dead){
      n.target=vehicle||player.fly||player.swim?null:closest(n,c);
      n.think=.205+.034*i
    }
    const t=n.target;
-   if(!t||t.dead||blip(t,c)>16+t.radius){
-     const d=hypot(n.x-X,n.z-Z);
-     move(n,X,Z,d>.33?min(vehicle?51:16,1.21+3*d):0,dt,c);
-     if(d<.38)n.a+=ang(n.a,PI-a)*min(1,dt*4);
+   if(!t||t.dead||t.captured||t.ally||t.net&&!FieldNet.units.includes(t)||blip(t,c)>50){
+     const phase=.87*n.id+.61*n.age;
+     const x=n.homeX+1.28*cos(phase),z=n.homeZ+1.28*sin(phase);
+     const d=hypot(n.x-x,n.z-z);
+     move(n,x,z,d>.31?min(5.74,.92+d*.55):0,dt);
      return
    }
    const dx=t.x-n.x,dz=t.z-n.z,d=hypot(dx,dz),yaw=atan2(dx,dz);
@@ -193,24 +197,37 @@ const OrbWild=(()=>{
    const damage=n.kind==='fish2'?11:ranged?8:n.kind==='slime'?7:9;
    if(ranged)trace(from,to,n.color,.18,.052);
    else ring(to,.79,n.color,.23);
-   if(t.wild)hurt(t,damage);else if(guard&&!guard.free)wound(t,damage,'ally',false,to)
+   if(Online.active)assistTarget(n,t);
+   else if(t.wild)hurt(t,damage);
+   else if(guard&&!t.net)wound(t,damage,'ally',false,to)
  }
  function tick(dt){
-   if(!player||director||race||guard?.ended)return;
+   if(!player||guard?.ended||Online.arena||Online.active&&(!Online.connected||!Online.me?.hp)){
+     allies.length=0;return
+   }
    const c=vehicle||player;
+   for(let i=allies.length-1;i>=0;i--){
+     const n=allies[i];
+     if(hypot(c.x-n.x,c.y-(n.y-n.air),c.z-n.z)<=50)continue;
+     if(activeWild&&n.item?.allyId)Online.send({t:'field.wildPose',gone:n.item.allyId});
+     n.dead=true;allies.splice(i,1);ring(enemyCenter(n),.95,0x77ffdd,.28)
+   }
+   if(director||race||Online.me?.activity)return;
    for(let i=list.length-1;i>=0;i--){
      const n=list[i];
      if(n.dead){list.splice(i,1);continue}
      if(abs(n.x-c.x)>96||abs(n.z-c.z)>96){n.alert=n.wind=n.hit=n.hurt=0;continue}
      n.age+=dt;n.think-=dt;n.cool-=dt;n.hurt=max(0,n.hurt-dt);n.hit=max(0,n.hit-dt);
      n.alert=max(0,n.alert-dt);n.frozen=max(0,n.frozen-dt);
-     if(!n.frozen)wander(n,c,dt)
+     if(n.peer)animate(n,c,dt);
+     else if(!n.frozen)wander(n,c,dt)
    }
    for(let i=0;i<allies.length;i++){
      const n=allies[i];
      n.age+=dt;n.think-=dt;n.cool-=dt;n.spawn=max(0,n.spawn-dt);n.hit=max(0,n.hit-dt);
-     follow(n,i,c,dt)
+     defend(n,i,c,dt)
    }
+   watchPeers(dt)
  }
  // A pear-shaped bell, pulled slightly to one side at the tip. Closing each
  // ring by index keeps the normals continuous as the jelly squashes and hops.
@@ -338,12 +355,13 @@ const OrbWild=(()=>{
    }
  }
  function draw(){
-   if(director||race||gate==='home')return;
+   if(director||race||gate==='home'||Online.arena||Online.me?.activity)return;
    for(const n of list)drawOne(n);
+   for(const n of visitors.values())drawOne(n);
    for(const n of allies)drawOne(n)
  }
  function hud(){
-   if(!player||director||race||mutedUI||gate)return;
+   if(!player||director||race||mutedUI||gate||Online.arena||Online.me?.activity)return;
    const c=vehicle||player;
    for(const n of list){
      if(n.dead||blip(n,c)>24||abs(c.y-n.y)>8)continue;
@@ -359,5 +377,6 @@ const OrbWild=(()=>{
      if(p.in)worldText(n.name,p.x,p.y,'#81ffe2',12)
    }
  }
- return {list,allies,setup,tick,draw,hud,hurt,describe,capture,release}
+ return {list,allies,setup,tick,draw,hud,hurt,describe,capture,release,exposed,
+   connect,disconnect,apply,peers,proposal,get shared(){return activeWild}}
 })();

@@ -1,26 +1,54 @@
-// Three simulated minutes. The clock uses play time, so it also pauses in the pack.
+// The dial moves at a fixed rate in every mode. Only the sun speeds up.
+// Free play can freeze the dial. Online uses the shared room epoch.
 const skyTime={start:14,offset:0,frozen:false,hour:14,night:-1,minute:-1,paint:-1};
 const lampSurface=document.createElement('canvas');lampSurface.width=lampSurface.height=isTouch?288:448;
 const lampG=lampSurface.getContext('2d',{alpha:false}), lampTex=new T.CanvasTexture(lampSurface);
 lampTex.flipY=false;lampTex.generateMipmaps=false;lampTex.minFilter=T.LinearFilter;
-Object.assign(uniforms,{cycle:{value:new T.Vector4(1,0,0,0)},solar:{value:V()},lampOrigin:{value:V()},lampAtlas:{value:lampTex}});
-const shadowGaze=V(),sunAnchor=V(),solarFill=hands.children[0];
+Object.assign(uniforms,{cycle:{value:new T.Vector4(1,0,0,0)},solar:{value:V()},lampOrigin:{value:V()},lampAtlas:{value:lampTex},
+ driveBeam:{value:new T.Vector4()},driveLamp:{value:new T.Vector4()}});
+const sunAnchor=V(),solarFill=hands.children[0];
 function setHour(hour=Math.random()*24,frozen=false){
  const s=skyTime;s.start=((hour%24)+24)%24;s.offset=sim;s.frozen=frozen;
  s.minute=s.night=s.paint=-1;s.hour=s.start;
  reflectDirty=shadowDirty=true
 }
-const daySeconds=180;
-function inGameTime(){return (skyTime.start+24+(skyTime.frozen?0:sim-skyTime.offset)*(24/daySeconds))%24}
-function skyPart(hour=inGameTime()){return hour>=5.27&&hour<7.76?0:hour>=7.76&&hour<16.38?1:hour>=16.38&&hour<18.79?2:3}
-const sunHours=[6.42,12.1,17.61,22.13],hourNames=['晨曦','白昼','落日','夜幕'];
+const daySeconds=360;
+function inGameTime(){if(Online.active)return Online.hour;return (skyTime.start+24+(skyTime.frozen?0:sim-skyTime.offset)*(24/daySeconds))%24}
+// Hermite curves meet at the same speed. On the clock 05:00–21:00 is
+// daylight, with a long twilight at either end of the short dark arc.
+function solarHour(hour){
+ const h=(hour%24+24)%24;
+ if(h>=5&&h<=21){
+   const t=(h-5)/16;
+   return 6+8*t+4*t*t*(3-2*t)
+ }
+ if(h>=3&&h<5){const d=h-3;return 5.08+.42*d+.02*d*d}
+ if(h>=21&&h<23){const t=h-21;return 18+.5*t-.02*t*t}
+ const t=((h+1)%24)/4;
+ return (18.92+1.68*t+8.48*t*t*(3-2*t))%24
+}
+function skyPart(hour=inGameTime()){
+ return hour>=5&&hour<7.7?0:hour>=7.7&&hour<18.3?1:hour>=18.3&&hour<21?2:3
+}
+const sunHours=[5.84,12.9,20.21,1],hourNames=['晨曦','白昼','落日','夜幕'];
+let atlasDriver=null;
 function paintLampAtlas(n){
  const a=uniforms.lampOrigin.value,p=camera.position;
+ // The atlas is throttled. Move the controlled vehicle's beams independently
+ // every frame so they stay attached even on fast turns and elevated decks.
+ const c=n>=.01&&vehicle&&!vehicle.dead&&!vehicle.rig&&vehicle.def?vehicle:null;
+ const lamp=uniforms.driveLamp.value;
+ if(c){
+   const dx=sin(c.a),dz=-cos(c.a),f=c.def.d*.5;
+   uniforms.driveBeam.value.set(c.x+dx*f,c.z+dz*f,dx,dz);
+   const fade=clamp((cos(c.roll||0)-.25)*2);
+   lamp.set(Tyres.bodyY(c),c.hull<c.hullMax*.33?-fade:fade,f,c.brake?1:0)
+ }else lamp.z=0;
  if(n<.01)return;
- if(skyTime.paint>=0&&sim-skyTime.paint<(vehicle?.063:.113)&&sim>=skyTime.paint&&abs(a.x-p.x)<4&&abs(a.z-p.z)<4)return;
- skyTime.paint=sim;
+ if(atlasDriver===c&&skyTime.paint>=0&&sim-skyTime.paint<(vehicle?.063:.113)&&sim>=skyTime.paint&&abs(a.x-p.x)<4&&abs(a.z-p.z)<4)return;
+ atlasDriver=c;skyTime.paint=sim;
  const S=lampSurface.width,u=S/160,d=lampG,w=S*.5;
- a.set(round(p.x),p.x<west+5&&vehicle?vehicle.y:p.x<west+5?p.y-2:0,round(p.z));
+ a.set(round(p.x*u)/u,p.x<west+5&&vehicle?vehicle.y:p.x<west+5?p.y-2:0,round(p.z*u)/u);
  d.setTransform(1,0,0,1,0,0);d.globalCompositeOperation='source-over';d.fillStyle='#000';d.fillRect(0,0,S,S);
  d.globalCompositeOperation='lighter';
  function source(x,z,r,b,tone,angle=0){
@@ -33,7 +61,9 @@ function paintLampAtlas(n){
  }
  for(const c of cars){
    if(c.dead||abs(c.x-a.x)>95||abs(c.z-a.z)>95||!c.bot&&vehicle!==c&&!c.response&&abs(c.sp)<.5&&!c.siren)continue;
-   const dx=sin(c.a),dz=-cos(c.a),f=c.def.d*.5,rad=vehicle===c?13:9.6;
+   if(c.siren)source(c.x,c.z,6.1,6.1,floor(sim*4.12)%2?'#3366ffd9':'#ff172dd9');
+   if(c===atlasDriver)continue;
+   const dx=sin(c.a),dz=-cos(c.a),f=c.def.d*.5,rad=9.6;
    const x=c.x+dx*f,z=c.z+dz*f;
    for(const side of [-1,1]){
      const k=(c.hull/c.hullMax<.33&&side>0);if(k)continue;
@@ -41,7 +71,6 @@ function paintLampAtlas(n){
    }
    source(x+dx*2,z+dz*2,2.74,3.66,'#ffebc8cc',c.a);
    source(c.x-dx*(f+.53),c.z-dz*(f+.53),1.94,1.7,c.brake?'#ff2d2196':'#ff3a2345',c.a);
-   if(c.siren)source(c.x,c.z,6.1,6.1,floor(sim*4.12)%2?'#3366ffd9':'#ff172dd9')
  }
  for(const f of fires)if(abs(f.p.x-a.x)<82&&abs(f.p.z-a.z)<82&&f.p.y<5)source(f.p.x,f.p.z,4.5,4.5,'#ff7a19d2');
  d.setTransform(1,0,0,1,0,0);lampTex.needsUpdate=true
@@ -53,26 +82,38 @@ function placeSunCamera(lens,mat,r,size){
  lens.position.copy(sunAnchor).addScaledVector(sunlight,510);
  lens.lookAt(sunAnchor);lens.updateMatrixWorld();
  const e=lens.matrixWorldInverse.elements,step=2*r/size;
- lens.translateX(e[12]-round(e[12]/step)*step);
- lens.translateY(e[13]-round(e[13]/step)*step);
+ // Transport the previous grid at the point under the camera. A sun that
+ // turns around world (0,0) otherwise sweeps several whole texels per frame
+ // across a stationary pedestrian kilometres from that origin. For a fixed
+ // sun this is exactly integer-texel snapping, even during a fast pan.
+ const prev=mat.elements,p=sunAnchor;
+ for(let i=0;i<2;i++){
+   const phase=lens.userData.shadeGrid?
+     (prev[i]*p.x+prev[i+4]*p.y+prev[i+8]*p.z+prev[i+12])*size*.5: -e[i+12]/step;
+   const shift=(round(phase)-phase)*step;
+   if(i===0)lens.translateX(shift);else lens.translateY(shift)
+ }
+ lens.userData.shadeGrid=true;
  lens.updateMatrixWorld();
  mat.multiplyMatrices(lens.projectionMatrix,lens.matrixWorldInverse)
 }
 function skyShadows(){
- const p=camera.position,d=camera.getWorldDirection(shadowGaze),h=clamp(p.y,0,419);
- const delta=clamp(26+h*1.38,20,378),r=(isTouch?94:118)+round(max(0,h-8)*.229)*4;
- sunAnchor.set(p.x+d.x*delta,max(3,h*.52+d.y*delta*.24),p.z+d.z*delta);
+ // Rotating in place must not drag the transition from fine street shadows
+ // to the coarse district silhouette across the road or river.
+ const p=camera.position,h=clamp(p.y,0,419);
+ const r=(isTouch?94:118)+round(max(0,h-8)*.229)*4;
+ sunAnchor.set(p.x,max(3,h*.52),p.z);
  placeSunCamera(sunCam,lightM,r,shadows.width)
 }
 function motionShadowsView(){
- const p=camera.position,d=camera.getWorldDirection(shadowGaze),h=clamp(p.y,0,419);
- const delta=16+max(0,h-8)*.81,r=68+round(max(0,h-8)*.215)*4;
- sunAnchor.set(p.x+d.x*delta,max(2,h*.76+d.y*delta*.4),p.z+d.z*delta);
+ const p=camera.position,h=clamp(p.y,0,419);
+ const r=68+round(max(0,h-8)*.215)*4;
+ sunAnchor.set(p.x,max(2,h*.76),p.z);
  placeSunCamera(motionCam,motionM,r,motionShadows.width)
 }
 function daylight(){
  BasinRain.update();
- const s=skyTime,h=s.hour=inGameTime(),angle=(h-6)*TAU/24;
+ const s=skyTime,h=s.hour=inGameTime(),angle=(solarHour(h)-6)*TAU/24;
  const u=uniforms.solar.value.set(cos(angle),.921*sin(angle),.388*sin(angle)-.506*cos(angle)*cos(angle)).normalize();
  const sc=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
  const day=sc(-.188,.234,u.y),warm=sc(-.226,.006,u.y)*(1-sc(.054,.395,u.y)),night=1-sc(-.204,.161,u.y),twilight=1-sc(.029,.238,abs(u.y));
@@ -138,8 +179,8 @@ function lampHalos(){
    const s=sin(c.a),z=-cos(c.a);
    for(const j of [-1,1]){
       if(c.hull/c.hullMax<.33&&j>0)continue;
-      if(c===vehicle&&(modeCam||c.nearLens)||c.style>=15&&j>0)continue;
-      const bike=c.style>=15,r=bike?0:c.def.w*j*.329,f=c.def.d*.503;
+      if(c===vehicle&&(modeCam||c.nearLens)||c.def.bike&&j>0)continue;
+      const bike=c.def.bike,r=bike?0:c.def.w*j*.329,f=c.def.d*.503;
       billboard(c.x+s*f-z*r,c.y+c.def.h*.422+sin(c.pitch)*f,c.z+z*f+s*r,1.32,0xfff6dc,.854*k,3);
       billboard(c.x-s*f-z*r,c.y+c.def.h*.441-sin(c.pitch)*f,c.z-z*f+s*r,c.brake?1.32:.799,0xff2f19,.58*k,3)
    }

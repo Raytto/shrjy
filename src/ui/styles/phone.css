@@ -1,0 +1,302 @@
+/* Portrait phone and the status strip occupy the same parking slot. */
+:root{
+ --ph-h:min(82dvh,796px);--ph-w:min(93vw,clamp(264px,calc(var(--ph-h)*.494),374px));
+ --ph-x:min(calc(100vw - var(--ph-w) - max(14px,env(safe-area-inset-right))),calc(79vw - var(--ph-w)*.5));
+ --ph-b:max(39px,calc(50dvh - var(--ph-h)*.5))
+}
+body.onStreet:not(.arMode) #cityTime{display:none!important}
+body:is(.onStreet,.soloStreet):has(#sheet.phone:not([hidden])) :is(#onToasts,#onLink){visibility:hidden!important}
+body:is(.onStreet,.soloStreet):has(#sheet.phone:not([hidden])) :is(#hud,#battle,#marks){visibility:visible}
+#sheet.phone:not([hidden]){display:block;padding:0;overflow:hidden;background:rgb(0 0 0 / 24%);backdrop-filter:none;z-index:134;touch-action:none}
+@media(prefers-reduced-motion:no-preference){
+ #sheet.phone:not([hidden]){animation:phoneCurtainIn .18s ease-out}
+ body:has(>.onExitShell):not(:has(#sheet:not([hidden])))::after{content:'';position:fixed;inset:0;background:#000;pointer-events:none;z-index:133;animation:phoneCurtainOut .2s ease-out both}
+}
+@keyframes phoneCurtainIn{from{background-color:transparent}to{background-color:rgb(0 0 0 / 24%)}}
+@keyframes phoneCurtainOut{from{opacity:.24}to{opacity:0}}
+#sheet.phone:not([hidden]):has(.raceSignup){display:flex;padding:10px}
+#sheet.phone .onPhone:not(.raceSignup),body>.onExitShell{
+ box-sizing:border-box;position:fixed;left:var(--ph-x);top:auto;bottom:var(--ph-b);
+ margin:0;width:var(--ph-w);height:var(--ph-h);max-height:none;max-width:none;
+ display:flex;flex-direction:column;isolation:isolate;overflow:hidden;container-type:inline-size;
+ border:6px solid #101215;border-radius:calc(var(--ph-w)*.124);
+ box-shadow:0 0 0 1px #13151a,0 0 0 2px #9ba3a8,0 0 0 3.5px #484950,0 15px 40px #0311228c;
+ background:linear-gradient(151deg,#163348,#0e1e31 78%);color:#f8fbff;
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif;
+ font-variant-numeric:tabular-nums;line-height:1.3
+}
+body>.onExitShell{bottom:auto;pointer-events:none;z-index:141}
+body>.onExitShell>div:not(.onAlert){overflow:hidden}
+#sheet.phone .ios-dismiss{
+ position:fixed;left:calc(var(--ph-x) + var(--ph-w)/2);bottom:calc(var(--ph-b) - 35px);transform:translateX(-50%);
+ padding:5px 12px;background:#09111fcc;color:#fff;border:1px solid #fff2;font-size:12px;
+ white-space:nowrap;border-radius:20px;font-weight:650;pointer-events:none;text-shadow:0 1px 3px #0006
+}
+#sheet.phone:has(.raceSignup) .ios-dismiss,.onPhone.raceSignup .ds-island,#sheet.phone .raceSignup .ios-homebar{display:none}
+body:is(.onStreet,.soloStreet) #onLayer button#onMobile{
+ --ph-w:clamp(150px,17vw,300px);--ph-x:calc(81vw - var(--ph-w)*.5);
+ position:absolute;top:auto;bottom:-5px;left:var(--ph-x);width:var(--ph-w);min-width:0;height:auto;min-height:0;
+ max-width:none;display:block;border:6px solid #0b0d11;border-bottom:0;background:linear-gradient(120deg,#624b42,#8a7065 65%,#605454);
+ border-radius:calc(var(--ph-w)*.118) calc(var(--ph-w)*.118) 0 0;
+ padding:0 0 5px;overflow:visible;color:white;container-type:inline-size;pointer-events:auto;
+ box-shadow:0 0 0 2px #87909b,0 0 0 3px #42434a,0 -5px 16px #00131e45;transition:bottom .23s
+}
+#onMobile::before,.onPhone:not(.raceSignup):before,.onPhone:not(.raceSignup):after{display:none}
+body:is(.onStreet,.soloStreet) #onLayer #onMobile:hover{bottom:0;filter:none}
+#onMobile .ios-grip{
+ position:absolute;display:flex;align-items:center;justify-content:center;gap:4px;
+ bottom:calc(100% + 11px);left:50%;transform:translateX(-50%);border-radius:20px;
+ white-space:nowrap;background:#05162adb;border:1px solid #daeaff55;padding:3px 9px;font:750 12px/1.15 var(--num),sans-serif
+}
+#onMobile #onPhoneKey{font-size:10px}
+/* Give desktop shortcuts a bottom row of their own, even at the breakpoint
+   where the last inventory slot used to fall under the phone hint. */
+body:is(.onStreet,.soloStreet):not(.arMode) #battle:not(.handheld){--beltBase:55px}
+body:is(.onStreet,.soloStreet):not(.arMode):has(#battle:not(.handheld)) #onMobile .ios-grip{
+ left:auto;right:calc(100% + 16px);bottom:12px;transform:none
+}
+@media(min-width:836px){
+ body:is(.onStreet,.soloStreet):not(.arMode) #battle:not(.handheld) #armory{bottom:var(--beltBase)}
+}
+.ds-island{
+ display:flex;justify-content:space-between;align-items:center;position:relative;
+ flex:none;width:100%;height:clamp(32px,13.9cqw,48px);box-sizing:border-box;
+ padding:0 7cqw;color:white;font:700 clamp(12px,4.7cqw,17px)/1 Arial,sans-serif;
+ text-shadow:0 1px 3px #0004;letter-spacing:-.015em
+}
+.ds-island>b{min-width:18cqw;text-align:center}
+#sheet .ds-island .ios-notch,.ds-island .ios-notch{
+ position:absolute;left:50%;transform:translateX(-50%);top:18%;display:flex;align-items:center;justify-content:center;
+ width:27cqw;height:63%;min-height:0;padding:0;border:0;border-radius:99px;
+ background:#07070a;color:white;font:bold clamp(10px,4cqw,14px)/1 Arial,sans-serif
+}
+.ds-island .ios-notch:after{content:"";position:absolute;right:2.5cqw;width:2.55cqw;aspect-ratio:1;border-radius:50%;background:radial-gradient(closest-side at 38% 36%,#4a5689,#151526 63%,#0d0c17);box-shadow:0 0 1px #959fbe77}
+.ios-count{display:flex;align-items:center;gap:1.4cqw;padding-right:3.4cqw}
+#sheet .ios-count svg,.ios-count svg{width:4.8cqw;height:auto;fill:#79f799;stroke:none}
+.ios-sys{display:flex;gap:1.7cqw;align-items:center}
+#sheet .ios-sys svg,.ios-sys svg{width:13.6cqw;height:auto;stroke:none;fill:currentColor}
+.ios-volt{position:relative;display:grid;place-items:center;line-height:1;min-width:7.4cqw;background:#fff;
+ color:#323239;font-size:clamp(8px,3.1cqw,11px);height:4.2cqw;padding:0 1.3cqw;border-radius:1.3cqw;text-shadow:none}
+.ios-volt:after{content:"";background:#fff9;position:absolute;right:-1.1cqw;width:.8cqw;height:2cqw;border-radius:1px}
+#sheet.phone .onPhone:not(.raceSignup) header{padding:2px 4.2cqw 7px;gap:5px;min-height:0;line-height:1.2;font-size:clamp(14px,5.7cqw,19px)}
+#sheet.phone .onPhone:not(.raceSignup) :is(#onHome,#onHang){
+ width:10.5cqw;height:10.5cqw;min-height:0;padding:0;border-radius:50%;font:600 6cqw/1 var(--num);color:#f0fbff;background:#ffffff14
+}
+#sheet.phone .onPhone:not(.raceSignup) #onContent{padding:1.5cqw 4.1cqw 4cqw;min-width:0;overflow-x:hidden;overflow-y:auto;scrollbar-width:thin}
+#sheet.phone .onPhone:not(.raceSignup) footer{font-size:clamp(10px,3.8cqw,13px);gap:4px;line-height:1.4;padding:4px 6cqw 0;background:transparent;min-height:0}
+#sheet.phone .onPhone:not(.raceSignup) .ios-homebar,.onExitShell .ios-homebar{
+ width:48%;height:6cqw;min-height:14px;flex:none;padding:0;display:grid;place-items:center;margin:0 auto;border:0;background:none
+}
+.ios-homebar:before{content:"";width:80%;height:1.4cqw;border-radius:10px;background:#fff;box-shadow:0 1px 5px #0003}
+#sheet.phone #onAlert:not([hidden]){
+ position:absolute;z-index:8;inset:auto 3.5% max(25px,6%) 3.5%;display:block;
+ padding:11px 13px;border-radius:14px;color:#102236;background:#f6f9fff5;border:1px solid #fff;
+ font:650 13px/1.4 var(--num),sans-serif;text-align:center;box-shadow:0 6px 26px #040a1966;pointer-events:none
+}
+#sheet.phone .ds-wall,.ds-wall{
+ position:absolute;display:block;z-index:-2;inset:0;width:100%;height:100%;stroke:none;fill:none;pointer-events:none
+}
+.ds-desktop::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#160f1d36,#170c1533 38%,#160f1d0d)}
+/* Clip the wallpaper alone. A rounded overflow mask around all the
+   animated glass layers can stall the first desktop composite. The
+   content retains its own clipping and the frame keeps its shadow. */
+@supports (clip-path:inset(0 round 1px)){
+ #sheet.phone .onPhone.ds-desktop:not(.raceSignup){overflow:visible}
+ #sheet.phone .ds-desktop .ds-wall,#sheet.phone .ds-desktop::before{clip-path:inset(0 round calc(var(--ph-w)*.124 - 6px))}
+}
+#sheet.phone .ds-desktop:not(.raceSignup) #onContent{
+ display:flex;flex-direction:column;padding:0;overflow:hidden;position:relative;min-height:0
+}
+.ios-home{display:flex;flex:1;flex-direction:column;min-height:0;padding:1cqw 3.4cqw 0}
+.ios-feed{flex:1;overflow-y:auto;overflow-x:hidden;min-height:0;scrollbar-width:none}
+#sheet .ios-card{
+ display:flex;align-items:center;justify-content:flex-start;gap:2.5cqw;border:1px solid #fff5;
+ padding:3cqw;margin:1.9cqw auto 5.3cqw;width:94%;min-height:0;line-height:1.3;
+ background:linear-gradient(124deg,#3c2c2ec7,#38313f66);backdrop-filter:blur(12px);
+ border-radius:5.5cqw;color:white;box-shadow:inset 0 1px 0 #fff1,0 3px 10px #16132717;text-align:left
+}
+#sheet .ios-card svg{width:13.4cqw;height:13.4cqw;flex:none;stroke:none;fill:initial;border-radius:50%}
+.ios-card span{flex:1;min-width:0;display:grid;gap:.9cqw}
+.ios-card b{font-size:clamp(12px,4.7cqw,17px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ios-card small{font:550 clamp(10px,3.4cqw,13px)/1.2 var(--num),sans-serif;color:#ffffffde}
+.ios-card strong{font:700 clamp(12px,4.7cqw,19px)/1.2 var(--num),sans-serif;letter-spacing:-.025em}
+#sheet .ios-home .ds-grid,.ds-dock,.ios-folder-grid{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5.3cqw 1cqw;margin:0;padding:1.5cqw .8cqw
+}
+#sheet.phone .ds-desktop button.ds-tile,.ds-tile{
+ border:none;display:flex;flex-direction:column;justify-content:start;align-items:center;background:none;
+ text-align:center;min-width:0;min-height:0;padding:0;gap:1.8cqw;overflow:visible;box-shadow:none;
+ color:white;transition:transform .13s;font:560 clamp(10px,3.85cqw,15px)/1.2 -apple-system,"Microsoft YaHei UI",sans-serif
+}
+#sheet.phone .ds-desktop button.ds-tile:active{transform:scale(.91)}
+.ds-sq{position:relative;width:17.5cqw;aspect-ratio:1;display:block}
+.ds-appname{display:block;white-space:nowrap;text-shadow:0 1px 3px #091020ba,0 0 6px #08152566}
+.ds-icon{width:100%;height:100%;aspect-ratio:1;display:grid;place-items:center;border-radius:24%;overflow:hidden;
+ background:linear-gradient(147deg,var(--c1),var(--c2));box-shadow:inset 0 .5px 1px #ffffffbf,0 1px 4px #09102530}
+#sheet.phone .ds-desktop .ds-icon svg,#sheet.phone .ds-icon svg,.ds-icon svg{
+ width:100%;height:100%;border-radius:0;padding:0;background:none;display:block;stroke:none;fill:none;box-shadow:none
+}
+.ds-icon.ds-miniapps{grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);padding:11%;gap:7%;background:#f1e5dd38;
+ box-shadow:inset 0 .5px 1px 1px #fffc,0 1px 4px #10082144;backdrop-filter:blur(10px)}
+.ds-sq i{position:absolute;top:-2.35cqw;right:-2.3cqw;background:#f4434b;color:#fff;border-radius:20px;
+ font:500 clamp(10px,4.3cqw,17px)/1 Arial,sans-serif;box-sizing:border-box;min-width:7.4cqw;height:7.4cqw;
+ padding:1.6cqw;display:grid;place-items:center;box-shadow:0 2px 4px #12071721}
+.ds-dock{grid-template-columns:repeat(4,minmax(0,1fr));padding:3cqw 1.6cqw 3.2cqw;flex:none;border-radius:7.5cqw;box-shadow:inset 0 0 0 1px #fff6;
+ backdrop-filter:blur(16px);background:#e5efff36;overflow:visible}
+.ds-dock .ds-sq{width:15cqw}
+#sheet.phone .ds-desktop .ds-dock button.ds-tile{justify-content:center;min-height:clamp(35px,16.5cqw,60px)}
+.ios-home{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+/* Each page moves by exactly one viewport. The legacy icon grid's
+   horizontal margins and gap would clip the edge buttons and shift page 2. */
+#sheet .ios-home .onApps{display:flex;gap:0;margin-inline:0;overflow:clip;align-items:flex-start;touch-action:pan-y}
+#sheet .ios-home .onApps .ds-grid{box-sizing:border-box;flex:0 0 100%;min-width:0;transform:translateX(var(--offset,0))}
+body.padMode #sheet.phone .onApps .ds-tile.padFocus{outline-offset:-1px;box-shadow:0 0 0 3px #101e30de!important}
+.onApps.paging .ds-grid{transition:transform .23s cubic-bezier(.22,.75,.34,1)}
+.ios-pages{display:flex;align-items:center;justify-content:center;flex:none;height:clamp(26px,9cqw,36px)}
+#sheet.phone .ios-pages button{padding:0;min-height:0;min-width:0;width:max(26px,8cqw);height:100%;display:grid;place-items:center;background:none;border:none;box-shadow:none}
+.ios-pages i{display:block;width:max(6px,2cqw);height:auto;aspect-ratio:1;border-radius:50%;background:#ffffff80;box-shadow:0 1px 3px #13233b50}
+.ios-pages [aria-current=true] i{background:#fff;transform:scale(1.14)}
+@media(prefers-reduced-motion:no-preference){.ios-pages i{transition:background .18s,transform .18s}}
+.padMode .ios-pages::before,.padMode .ios-pages::after{
+ padding:2px 5px;border-radius:5px;border:1px solid #fff7;background:#1928389c;
+ color:white;font:700 10px/1.1 var(--num),sans-serif
+}
+.padMode .ios-pages::before{content:"LB";margin-right:4px}
+.padMode .ios-pages::after{content:"RB";margin-left:4px}
+@media(prefers-reduced-motion:reduce){.onApps.paging .ds-grid{transition:none}}
+.ios-extra{margin:5cqw auto 0;width:94%}
+#sheet .ios-extra>.onBtn{width:100%;font-size:3.8cqw;color:white;border-radius:30px;background:#1d253b65;border-color:#fff4;min-height:8cqw;padding:2cqw}
+.ios-extra .onNote{display:none}
+#iosDrawer{position:absolute;inset:0;display:flex;flex-direction:column;overflow:auto;align-items:center;justify-content:center;gap:6cqw;
+ backdrop-filter:blur(14px);background:#100a2424;text-align:center;z-index:4;border-radius:4px 4px 22px 22px}
+#iosDrawer h3{font-weight:580;letter-spacing:.05em;font-size:8.4cqw;text-shadow:0 1px 4px #0005;margin:0}
+.ios-folder-grid{width:87%;grid-template-columns:repeat(3,minmax(0,1fr));padding:7cqw 4cqw;min-height:min(82cqw,74%);
+ gap:6cqw 2cqw;background:linear-gradient(125deg,#fff4,#fff1);box-shadow:inset 0 0 0 1px #fff5;align-content:start;
+ border-radius:10cqw;animation:ios-zoom .19s ease-out}
+#sheet .ios-folder-back{background:none;color:white;font-size:4cqw;font-weight:500;text-shadow:0 1px 4px #0005;min-height:0;padding:2cqw}
+@keyframes ios-zoom{from{transform:scale(.82);opacity:.6}}
+.ios-arrears{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5cqw;height:100%;text-align:center}
+.ios-arrears .ds-icon{width:24cqw;height:24cqw}
+.ios-arrears small,.ios-arrears p{margin:0;color:#c0cfde;font-size:13px;line-height:1.6}
+.ios-arrears strong{font-size:24px}
+.ios-arrears .onBtn{width:84%}
+@media(max-width:1010px){
+ body:is(.onStreet,.soloStreet) #onLayer button#onMobile{--ph-w:clamp(155px,16vw,202px);--ph-x:calc(100vw - var(--ph-w) - 14px)}
+ #onMobile .ios-grip{font-size:11px}
+}
+@media(max-width:720px){
+ :root{--ph-h:min(89dvh,190vw);--ph-w:min(96vw,calc(var(--ph-h)*.503));--ph-x:calc((100vw - var(--ph-w))*.5)}
+ body:is(.onStreet,.soloStreet) #onLayer button#onMobile{--ph-w:138px;--ph-x:calc(100vw - var(--ph-w) - 10px)}
+ #onMobile .ios-grip{font-size:10px;bottom:calc(100% + 6px)}
+ #onMobile .ios-volt{height:10px;font-size:8px}
+ #onMobile .ios-sys svg{width:23px}
+ #onMobile .ios-sys{gap:3px}
+}
+@media(max-height:570px) and (orientation:landscape){
+ :root{--ph-h:calc(100dvh - 38px);--ph-w:clamp(214px,54dvh,268px);--ph-b:32px;--ph-x:calc(100vw - var(--ph-w) - 12px)}
+ #sheet.phone .ios-dismiss{font-size:10px;bottom:3px}
+ #sheet .ios-card{display:none}
+ .ios-extra{margin:3cqw auto}
+ .ios-pages{height:24px}
+ #sheet .ios-home .ds-grid{row-gap:3.5cqw}
+ #iosDrawer{justify-content:flex-start;gap:3cqw}
+ #iosDrawer h3{font-size:6cqw}
+ body:is(.onStreet,.soloStreet) #onLayer button#onMobile{--ph-w:146px;--ph-x:calc(100vw - var(--ph-w) - 12px)}
+}
+/* On very narrow screens the ten slots need the full width. Keep the
+   hint beside the status strip, with both on their own bottom row. */
+@media(max-width:700px),(max-width:920px) and (orientation:portrait){
+ body.onStreet:not(.arMode) #battle{--beltBase:52px}
+ body:is(.onStreet,.soloStreet) #onLayer button#onMobile{--ph-w:146px;--ph-x:calc(100vw - 158px)}
+ body:is(.onStreet,.soloStreet) #onMobile .ios-grip{left:auto;right:calc(100% + 16px);bottom:12px;transform:none;font-size:11px}
+}
+:root:lang(en) .ios-home .ds-appname,:root:lang(en) #iosDrawer .ds-appname{font-family:Arial,sans-serif;font-size:clamp(8.75px,3.65cqw,13.5px);letter-spacing:-.02em}
+:root:lang(zh) .ios-home [data-app=boss] .ds-appname{font-size:clamp(9px,3.85cqw,15px)}
+@media(max-height:357px) and (orientation:landscape){
+ #sheet .ios-home .ds-grid{row-gap:1.6cqw;padding-block:1cqw}
+ #sheet.phone .ds-desktop .onApps button.ds-tile{gap:.6cqw}
+ #sheet .onApps .ds-sq{width:13.8cqw}
+}
+/* Reserve the rightmost 116 px for the touch jump / enter vehicle keys. */
+@media(orientation:landscape) and (min-width:541px){
+ body:is(.onStreet,.soloStreet):has(#battle.handheld) #onLayer button#onMobile{
+   --ph-w:clamp(119px,14.9vw,168px);--ph-x:calc(100vw - var(--s) - 116px - var(--ph-w))
+ }
+ body:is(.onStreet,.soloStreet):has(#battle.handheld) #onMobile .ios-sys{gap:2px}
+ body:is(.onStreet,.soloStreet):has(#battle.handheld) #onMobile .ios-sys svg{width:18px}
+ body:is(.onStreet,.soloStreet):has(#battle.handheld) #onMobile .ios-volt{height:10px;font-size:8px}
+ body:is(.onStreet,.soloStreet):has(#battle.handheld) #onMobile .ds-island{padding:0 4cqw;font-size:10px}
+ body:is(.onStreet,.soloStreet):has(#battle.handheld) #onMobile .ios-grip{font-size:10px}
+ body.onStreet #battle.handheld{--beltSize:clamp(23px,calc((100vw - 358px)/10),46px)}
+}
+@media(orientation:landscape) and (min-width:541px){
+ body:is(.onStreet,.soloStreet):not(.arMode) #battle.handheld{--beltBase:52px}
+ body:is(.onStreet,.soloStreet):has(#battle.handheld) #onMobile .ios-grip{left:auto;right:calc(100% + 16px);bottom:12px;transform:none}
+}
+@media(orientation:landscape) and (min-width:776px) and (max-width:910px){
+ body.onStreet:not(.arMode) #hud.combat.touch #mobile #aimTouch{--sight-size:44px;bottom:4px}
+}
+.play-list{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;min-width:0;padding:3cqw 1cqw}
+.play-list>*,.play-list p,.play-list [data-venue]>span{min-width:0;overflow-wrap:anywhere;white-space:normal}
+.play-list [data-venue]>span{flex:1 1 auto;line-height:1.38}
+.play-list>div{display:flex;align-items:center;gap:4cqw}
+.play-list>div .ds-icon{flex:none;width:17cqw;height:17cqw}
+.play-list p{margin:0;font-size:clamp(12px,4.1cqw,16px);color:#c8d7e7;line-height:1.55}
+#sheet .play-list [data-venue]{display:flex;width:100%;white-space:normal;align-items:center;gap:2cqw;justify-content:space-between;min-height:50px;text-align:left;padding:3.3cqw;border-radius:3cqw;background:#213449}
+.play-list [data-venue] small{display:block;font-size:.8em;color:#b5cadd;margin-top:.5em;line-height:1.4}
+.play-list [data-venue] strong{flex:none;white-space:nowrap;font-size:.89em;color:#9debdc}
+#sheet .play-list [data-venue]:is(:focus-visible,:hover){background:#2a4963}
+#sheet .play-list [data-venue]:active{background:#366072}
+@media(prefers-reduced-motion:reduce){.ios-folder-grid{animation:none}}
+
+/* The phone and the title screen share the controls, with one full-width
+   action per row here so labels fit even on a short landscape screen. */
+#phoneSettings{display:grid;grid-template-columns:minmax(0,1fr);gap:13px;text-align:left}
+#phoneSettings h3{margin:0 0 6px 4px;color:#a6e8df;font-size:clamp(12px,4.2cqw,15px);line-height:1.4;font-weight:650}
+#phoneSettings .pauseGrid{grid-template-columns:minmax(0,1fr);gap:3px}
+#sheet #phoneSettings section button{
+ width:100%;min-width:0;min-height:44px;padding:9px 11px;gap:5px;justify-content:space-between;
+ line-height:1.3;font-size:clamp(13px,4.6cqw,16px);font-weight:630;text-align:left;white-space:normal;
+ color:#f6fbff;background:#253f56;border:1px solid #aecce026;border-radius:10px;box-shadow:none
+}
+#sheet #phoneSettings .pauseGrid button:only-child,#sheet #phoneSettings .pauseGrid button:first-child{border-top-left-radius:13px;border-top-right-radius:13px}
+#sheet #phoneSettings .pauseGrid button:not(:last-child){border-bottom-left-radius:4px;border-bottom-right-radius:4px}
+#sheet #phoneSettings .pauseGrid button+button{border-top-left-radius:4px;border-top-right-radius:4px}
+#sheet #phoneSettings section button:is(:hover,:focus-visible):not(:disabled){background:#345372;border-color:#aaeadd}
+#sheet #phoneSettings section button:active:not(:disabled){transform:translateY(1px)}
+#sheet #phoneSettings section button:disabled{color:#c5d7e4}
+#phoneSettings button kbd{font:700 12px/1 var(--num);padding:4px 6px;border:1px solid #cce5f359;background:#13283a;color:#b8eaef;border-radius:5px}
+#phoneSettings .lockTip{font-size:12px;line-height:1.42;text-align:left;margin:6px 5px 0;overflow-wrap:anywhere}
+#phoneSettings .jinMix{grid-template-columns:minmax(0,1fr);gap:6px;margin:3px 0 0}
+#phoneSettings .jinMix label,#phoneSettings .sensitivity{font-size:13px;padding:0 5px;line-height:1.5;min-height:36px}
+#phoneSettings .jinMix b{white-space:normal}
+#phoneSettings .sensitivity{display:grid;grid-template-columns:minmax(0,1fr);margin:10px 0;gap:2px}
+#phoneSettings .sensitivity b{float:right;color:#ffdc75}
+#phoneSettings .sensitivity input{width:100%;min-width:0;height:29px;margin:0}
+#phoneSettings #padConfig:after{content:'＋';font-weight:700;color:#a3f4de}
+#phoneSettings #padConfig[aria-expanded=true]:after{content:'−'}
+#phoneSettings #padOptions{padding:6px 8px 9px}
+#phoneSettings #padOptions button+button{margin-top:5px}
+#phoneSettings .sunChoices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;margin-bottom:0}
+#sheet #phoneSettings .sunChoices button{justify-content:center;font-size:13px;text-align:center;padding:6px 2px}
+#phoneSettings .sunChoices button:last-child{grid-column:1/-1}
+#sheet #phoneSettings section button[aria-pressed=true]{color:#b5ffe8;background:#153e40;border-color:#7fdfc8}
+#sheet #phoneSettings section button[aria-pressed=true]:after{content:'✓';font-weight:800}
+#phoneSettings .leaveRun{margin-top:8px}
+#sheet #phoneSettings .leaveRun button{color:#ffd1bf;background:#402c38}
+@media(orientation:landscape) and (max-height:430px){
+ #sheet #phoneSettings section button{padding:7px 8px;min-height:38px}
+ #phoneSettings{gap:10px}
+}
+
+#sheet #onQuickCash{display:none}
+@media(max-height:570px) and (orientation:landscape){
+ #sheet .ds-desktop .ios-sys{display:none}
+ #sheet #onQuickCash{display:block;min-width:0;width:auto;min-height:26px;padding:0 3px;font:bold 11px var(--num);color:#ffde82;background:#102336a6;border:0;box-shadow:none}
+ #sheet #onContent:has(#onBuddies){padding:6px;gap:5px}
+ #onContent:has(#onBuddies)>.onNote{margin:0;font-size:11px}
+ #sheet #onBuddies .onCard{padding:6px;margin:4px 0}
+ #sheet #onBuddies .onGrid{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+ #sheet #onBuddies button{padding:4px 1px;min-width:0;font-size:13px;min-height:38px;white-space:nowrap}
+ #sheet #onBuddies .onBuddy{margin-bottom:5px}
+}

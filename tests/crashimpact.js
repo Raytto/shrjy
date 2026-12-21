@@ -16,7 +16,8 @@ function checkCrashImpact({draw,expect,stand}){
     expect(gentle.crush===0&&abs(gentle.amount-9*1.05*gentle.factor)<.001,'Low speed knock changed');
     expect(hard.crush>.9&&hard.amount>50*1.05*hard.factor,'No closing-speed damage bonus');
     const parallel={...b,a:0,sp:49};
-    expect(roadImpact(c,parallel,x,c.z,50,0,1).crush===0,'Parallel traffic counted as a head-on hit');
+    const brush=roadImpact(c,parallel,x,c.z,50,0,1);
+    expect(brush.crush===0&&brush.amount<2&&roadImpact(c,parallel,x,c.z,49,0,1).amount===0,'Parallel traffic counted as a head-on hit');
     const sparks=glints.length,smog=fumes.length;
     c.sp=50;c.locked=0;
     carMotion(1/60);
@@ -45,13 +46,19 @@ function checkCrashImpact({draw,expect,stand}){
     StreetDamage.strike(b,roof,load);GarageWear.roof(b,roof,load);
     const top=GarageWear.compression(b);
     expect(top.middle>top.nose&&top.middle>top.tail&&top.middle>.68,'A centred roof hit missed the passenger cell');
+    const down=()=>StreetDamage.carRay(b,V(b.x,b.y+b.def.h+1,b.z),V(0,-1,0),3).d;
+    const crushed=down();
+    expect(crushed>1.44,'Bent roof retained the intact collision height');
     draw();
     repairCar(b,load*.5);
     expect(abs(GarageWear.compression(b).fade-.5)<.001,'Roof did not straighten after partial repair');
+    const partial=down();
+    expect(partial>1.18&&partial<crushed-.1,'Repair did not recover roof clearance');
     repairCar(b,b.hullMax);
     expect(!GarageWear.compression(b)&&!GarageWear.stamp(b),'Roof did not reset on repair');
+    expect(abs(down()-1)<.02,'Repair did not restore the full roof collision');
     draw();
-    return {closing:hard.closing,targetHull:hull,driverHull:c.hull};
+    return {closing:hard.closing,targetHull:hull,driverHull:c.hull,roofLoss:[crushed-1,partial-1,down()-1]};
   }finally{
     if(c&&vehicle===c)board();
     for(const v of [c,b]){

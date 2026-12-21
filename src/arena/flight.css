@@ -1,0 +1,104 @@
+/* Keep match navigation independent of street mode phone and race HUDs. */
+.parkFlight :is(#onMobile,#modeButton,#clock,#gameVersion,#waveBadge,#legendHint,#hud .mini,#orbSlots,#escapeText,#releaseGuide),
+.parkPlan :is(#releaseNote,#cross,#marks,#onNames),
+.parkAir :is(#heroTray,#belt,#promptBar,#armory,#centerTip,#camToggle,#raidNews,#marks,#cross,#interact,#context,#releaseNote,#mobile button){display:none!important}
+#parkFlight{
+ --pfSand:#ffc34e;--pfMint:#76f4d8;--pfBase:rgba(9,26,38,.935);--pfEdge:rgba(194,228,249,.26);
+ --pfSide:max(14px,env(safe-area-inset-left));--pfTop:max(14px,env(safe-area-inset-top));
+ position:fixed;inset:0;pointer-events:none;z-index:5;color:#f6fbff;
+ font:700 14px/1.4 "Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums
+}
+#parkFlight[hidden],#parkFlight [hidden]{display:none!important}
+#parkFlight button{pointer-events:auto;cursor:pointer;font:inherit;letter-spacing:0;box-shadow:none;min-height:0;min-width:0}
+#parkFlight :is(button,canvas):focus-visible{outline:2px solid var(--pfMint);outline-offset:4px}
+#parkFlight .pfTint{display:none;position:absolute;inset:0;box-shadow:inset 0 0 min(20vw,190px) #694cff85}
+.parkDanger #parkFlight .pfTint{display:block}
+#parkFlight :is(.pfBar,#pfBoard,#pfChart,.pfGuide>*){
+ background:var(--pfBase);border:1px solid var(--pfEdge);border-radius:12px;
+ box-shadow:0 6px 18px #02112036
+}
+#parkFlight .pfBar{
+ position:absolute;left:50%;top:var(--pfTop);transform:translateX(-50%);
+ display:flex;align-items:center;justify-content:center;gap:12px;padding:8px 15px;white-space:nowrap
+}
+#parkFlight .pfBar div{display:flex;gap:6px;align-items:baseline;padding-right:13px;border-right:1px solid #d2e9f22e}
+#parkFlight .pfBar i{width:7px;height:7px;align-self:center;background:var(--pfMint);box-shadow:0 0 9px #81ffcf91;border-radius:50%}
+#parkFlight .pfBar b{font-size:23px;line-height:1.15}
+#pfTotal{color:#b3cad8;font-size:12px}
+#pfPhase{font-size:13px}
+#pfCountdown{color:var(--pfMint);font:800 18px/1.1 var(--num)}
+.parkDanger #pfCountdown{color:#ffb88e}
+#parkFlight .pfGuide{position:absolute;top:calc(var(--pfTop) + 52px);left:50%;transform:translateX(-50%);display:flex;gap:7px;white-space:nowrap}
+#parkFlight .pfGuide>*{padding:6px 11px;font-size:13px!important;border-radius:8px}
+#parkFlight #pfWarning{background:#431c34e8;border-color:#fdafa362;color:#ffbea9}
+#pfRoute{display:flex;align-items:center;gap:6px;color:var(--pfSand)}
+#pfArrow{font:900 22px/16px Arial}
+#pfDistance{font-style:normal}
+#pfBoard{position:absolute;left:50%;bottom:max(4.3vh,16px);transform:translateX(-50%);padding:14px 19px 15px;width:352px}
+#pfBoard .pfLabel{display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--pfMint);font-size:12px}
+#pfAlt{font-size:13px;color:#cfdfec}
+#pfBoard h2{font-size:21px;line-height:1.3;margin:7px 0 4px;font-weight:850;color:#fff}
+#pfGuideText{font-size:13px;margin:0;color:#cadbe9;font-weight:600}
+#parkFlight #pfJump{
+ margin:12px 0 0;background:var(--pfSand);color:#17212a;
+ border:1px solid #ffe299;border-radius:7px;min-height:38px;font-size:15px;
+ font-weight:850;width:100%;padding:7px 10px;touch-action:manipulation
+}
+#parkFlight #pfJump:hover{background:#ffdc91}
+#pfChart{position:absolute;left:var(--pfSide);bottom:max(var(--pfTop),env(safe-area-inset-bottom));width:clamp(110px,10.2vw,150px);overflow:hidden}
+#pfChart header,#pfChart footer,#pfMapTips,#pfShade{display:none}
+#pfMap{display:block;aspect-ratio:1;width:100%;height:auto;pointer-events:auto;touch-action:manipulation;cursor:zoom-in}
+#pfMapHint{padding:4px;font-size:11px;text-align:center;color:#ffe9b1}
+.parkAir #pfChart{width:min(25vw,31vh,246px);min-width:151px;bottom:auto;top:var(--pfTop)}
+.parkAir #pfChart header,.parkPlan #pfChart header{display:flex;align-items:center;justify-content:space-between;padding:8px 11px;font-size:12px}
+#pfChart header span+span{font-size:11px;color:var(--pfMint)}
+#parkFlight.pfTouch #pfChart{bottom:auto;top:var(--pfTop);width:min(23vw,30vh,118px);min-width:76px}
+#parkFlight.pfTouch #pfChart header{display:none}
+.parkPlan #parkFlight #pfShade{position:absolute;display:block;inset:0;width:100%;height:100%;background:#010b18a1;border:0;padding:0;border-radius:0}
+.parkPlan #parkFlight #pfChart{
+ position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);bottom:auto;
+ width:min(93vw,calc(100dvh - 164px),630px);min-width:0;pointer-events:auto
+}
+.parkPlan #parkFlight #pfMap{cursor:crosshair}
+.parkPlan #parkFlight #pfChart header{display:flex}
+.parkPlan #parkFlight #pfChart footer{display:flex;justify-content:center;padding:7px 12px 12px;gap:10px}
+.parkPlan #parkFlight #pfChart footer button{padding:8px 12px;flex:1;background:#234259;border:0;border-radius:7px;font-weight:800}
+.parkPlan #parkFlight #pfChart footer button:disabled{opacity:.55}
+.parkPlan #parkFlight #pfChart footer #pfClose{background:var(--pfMint);color:#032631}
+.parkPlan #pfMapHint{display:none}
+.parkPlan #pfMapTips{display:block;text-align:center;margin-top:6px;font-size:12px;color:#fbde98}
+@media(max-width:840px),(max-height:520px){
+ #parkFlight{--pfSide:max(8px,env(safe-area-inset-left));--pfTop:max(8px,env(safe-area-inset-top))}
+ #parkFlight .pfBar{gap:8px;font-size:12px;padding:6px 10px}
+ #parkFlight .pfBar div{padding-right:8px;gap:4px}
+ #parkFlight .pfBar b{font-size:18px}
+ #pfTotal,#pfPhase{font-size:11px}
+ #pfCountdown{font-size:15px}
+ #parkFlight .pfGuide{top:calc(var(--pfTop) + 40px)}
+ #parkFlight .pfGuide>*{font-size:11px!important;padding:4px 8px}
+ #pfBoard{width:min(296px,60vw);padding:10px 13px;bottom:max(10px,env(safe-area-inset-bottom))}
+ #pfBoard h2{font-size:17px;margin:4px 0}
+ #pfGuideText{font-size:12px}
+ #parkFlight #pfJump{min-height:32px;padding:5px;margin-top:8px}
+ .parkAir #pfChart{width:min(20vw,33vh);min-width:96px}
+ #pfMapHint{font-size:10px}
+ .parkAir #pfChart header{display:none}
+}
+@media(max-width:570px){
+ #parkFlight .pfBar{left:var(--pfSide);transform:none;font-size:11px}
+ #parkFlight .pfGuide{left:auto;right:8px;transform:none;flex-direction:column;gap:3px;align-items:flex-end}
+ body:not(.parkPlan) #parkFlight #pfChart,body:not(.parkPlan) #parkFlight.pfTouch #pfChart{top:calc(var(--pfTop) + 42px);width:min(27vw,18vh);bottom:auto;min-width:78px}
+ #pfBoard{width:min(92vw,330px)}
+ .parkAir #parkFlight.pfTouch #pfBoard{bottom:max(22px,env(safe-area-inset-bottom));width:min(60vw,280px);left:auto;right:var(--pfSide);transform:none}
+ #pfBoard .pfLabel,#pfAlt{font-size:10px}
+}
+@media(max-height:450px){
+ #pfBoard{width:min(64vw,300px);padding:9px 11px}
+ #pfBoard h2{display:none}
+ #pfBoard .pfLabel{font-size:11px;margin-bottom:3px}
+ #pfBoard p{font-size:11px}
+ .parkPlan #parkFlight #pfChart{width:min(86vw,calc(100dvh - 76px))}
+ .parkPlan #parkFlight #pfChart header,.parkPlan #pfMapTips{display:none!important}
+ .parkPlan #parkFlight #pfChart footer{padding:8px}
+ .parkPlan #parkFlight #pfChart footer button{font-size:12px;padding:6px 3px}
+}

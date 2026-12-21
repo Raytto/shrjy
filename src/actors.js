@@ -1,8 +1,13 @@
 // ─── actors.js ───
+/* @include people/catalog.js */
+/* @include people/model.js */
+/* @include people/world.js */
+/* @include people/view.js */
+/* @include people/studio.js */
 const clothes=[0xbc4a38,0x367692,0x337e62,0x724673,0xd2a157,0x31537b,0xde6e2d,0xd3d4cd,0x26384d],skins=[0xf8bc81,0xd8945a,0x9b5d3f,0xf4bc91,0xdc995c],paint=[0xbedaeb,0xda4b37,0x395a81,0x34674d,0xf4eee0,0x23536e,0xb5b8bf,0xe39e26];
 let neighbor=null,nearCar=null,buddy=null,faceTime=0,waveTime=0,punchTime=0,punchSide=1,driveCam=0,lookFree=0,drift=0,carMode=false;
 const blip=(o,p)=>hypot(o.x-p.x,o.z-p.z);
-const localFrame=M(),partFrame=M(),joint=M(),limb=M(),headMat=M(),baseMat=M();
+const localFrame=M(),partFrame=M(),joint=M(),limb=M(),headMat=M(),baseMat=M(),torsoFrame=M();
 function model(frame,x,y,z,w,h,d,color,id=0,a=0,p=0,r=0,B=dyn,u=1,v=1,ao=1){
  const local=trs(partFrame,x,y,z,w,h,d,a,p,r);B.add(m1.multiplyMatrices(frame,local),color,id,u,v,ao);
 }
@@ -14,57 +19,124 @@ function civilian(x,z,path=null,seated=false){
  crowd.push(n);return n;
 }
 function addCar(x,z,a,color,style=0,bot=false,driver=true){
+ const c=buildCar(x,z,a,color,style,bot,driver);
+ cars.push(c);return c
+}
+// Presentation-only vehicles never join traffic, collisions or the seat registry.
+function buildCar(x,z,a,color,style,bot=false,driver=false){
  const c={type:'car',x,y:max(0,groundAt(x,z)),z,a,color,style,bot,driver:driver?civilian(x,z,null,true):null,passenger:null,sp:bot?rr(5,8):0,vx:0,vz:0,vy:0,turn:0,roll:0,pitch:0,
  brake:0,light:0,door:0,soak:0,dmg:0,dead:false,spin:0,drag:0,trip:0,stop:0,locked:0,slip:0,steer:0};
- prepareCar(c);cars.push(c);return c;
+ return prepareCar(c);
 }
-function initActors(){populateMetro();specialFleet();D4Access.spawn();if(typeof AutoFlow!=='undefined')AutoFlow.reset();Motorbikes.park()}
+/* @include vehicles/shared-bikes.js */
+/* @include vehicles/side-parking.js */
+/* @include vehicles/street-trikes.js */
+/* @include vehicles/street-trike-art.js */
+function initActors(){SharedBikes.reset();SideParking.reset();StreetTrikes.reset();populateMetro();specialFleet();D4Access.spawn();if(typeof AutoFlow!=='undefined')AutoFlow.reset();CDRoads.traffic.reset();Motorbikes.park();Tennis.walkers()}
+// The rig faces local +Z, with its spine along +Y. Preserve the same eye
+// height while going from treading water to the horizontal crawl. Peers
+// infer cadence from speed, so the existing swim flag is sufficient.
+function swimPose(o,hero){
+ const effort=hero?o.swimDrive||0:clamp((o.speed||0)*.235);
+ const dip=hero?o.swimDip||0:clamp((currentAt(o.x,o.z).h-o.y-.94)/.64);
+ const phase=hero?o.swimPhase||0:sim*4.8;
+ const angle=.46+.86*effort+dip*(.45-.27*effort)-.23*clamp((o.vy||0)/4,-1,1);
+ const roll=.16*effort*cos(phase-1.11)*(1-.47*dip);
+ const hip=.933-.695*cos(angle)+.019*cos(phase*2-.8)*(1-dip);
+ return {effort,dip,phase,angle,roll,hip}
+}
+function swimArm(p,q){
+ const wave=p.phase+(q<0?0:PI),pull=sin(wave),reach=cos(wave),drive=p.effort;
+ // Sweep outwards while sculling. Reach, pull and recover at pace;
+ // blending the direction avoids a full turn as the stroke wraps.
+ const x=mix(.79+.13*reach,.18+.33*max(0,-pull),drive);
+ const y=mix(-.31+.1*pull,reach,drive);
+ const z=mix(.29+.24*pull,pull*(pull<0?1-.38*p.dip:1),drive);
+ return {arm:atan2(-z,-y),spread:q*atan2(x,hypot(y,z)),
+    elbow:mix(-.86,-.13-.84*abs(pull)-.28*max(0,-pull),drive)}
+}
 function personMesh(o,hero=false){
+ if(hero&&typeof DanceHall!=='undefined'&&DanceHall.hero(o))return;
+ if(hero&&CityLife.sugar.focused())return;
+ if(hero&&(gate==='bottle'||gate==='cake'||gate==='pebble'))return;
+ if(hero&&gate==='deskPC'&&Workday.focused())return;
  if(!hero&&o.down)StreetDamage.dizzy(o);
- const sitting=hero?!!o.stool:!!o.courtSit,a=hero?PI-(sitting?o.stool.yaw:o.a):o.a,skin=o.skin,color=o.palette,n=o.variant,t=o.step;
+ const outfit=hero||o.racket?.side===1?guard?.kit?.wear:o.outfit;
+ const slide=o.playSlide,seat=slide?.seat||0;
+ const sitting=!!slide||(hero?!!o.stool:!!o.courtSit),a=hero?PI-(o.stool?o.stool.yaw:o.a):o.a,t=o.step||0;
+ const lod=People.detail(o,hero),art=People.art,seed=Number.isFinite(o.id)?o.id:0;
  const companion=!hero&&o.partner;
  const props=!hero&&(!companion||companion.native)&&o.role!=null&&abs(o.x-camera.position.x)+abs(o.z-camera.position.z)<(budget.tier>2?44:21);
  const texting=props&&wantsPhone(o),carry=props&&!o.down&&!o.panic&&!o.swim&&!o.angry&&!o.follow&&o.carry>0&&o.strike<=0;
- const pace=companion?.jog||o.speed;
- let lean=o.tilt,run=clamp(pace/4),wave=o.wave>0,sw=o.swim;
- const flying=hero&&o.fly&&!sw,bend=-1.42*lean+run*(flying?.42:.19)+sw*.59;
- let M0=trs(baseMat,o.x,o.y+(sitting?.998:.84)-(sitting?.41:0)-lean*.56+abs(sin(t))*.064*min(1,o.speed),o.z,1,1,1,a,bend,.14*lean);
+ const gait=!sitting&&!o.swim&&!o.fly&&!o.down&&o.gait;
+ const pace=gait?gait.speed:companion?.jog||o.speed;
+ let lean=o.tilt||0,run=clamp((pace||0)/4),wave=o.wave>0,sw=!!o.swim;
+ const crawl=sw&&(hero||o.streetPeer)&&!sitting&&!o.down?swimPose(o,hero):null;
+ const flying=hero&&o.fly&&!sw,bend=slide?-.114*seat:crawl?crawl.angle:-1.42*lean-(o.flinch||0)*.59+run*(flying?.42:.19)+sw*.59;
+ let M0=trs(baseMat,o.x,slide?o.y+.84-.558*seat:crawl?o.y+crawl.hip:o.y+(sitting?.998:.84)-(sitting?.41:0)-lean*.56+(gait?gait.rise:abs(sin(t))*.064*min(1,o.speed||0)),o.z,1,1,1,a,bend,.14*lean);
+ const activity=hero&&Leisure.current(),pose=activity&&Leisure.body(o,activity);
+ if(pose)M0=pose.matrix;
+ if(o.playScale){
+   M0.elements[13]-=(M0.elements[13]-o.y)*(1-o.playScale);
+   M0.scale(sc.setScalar(o.playScale))
+ }
  if(companion&&companion.scale<1)M0.scale(sc.setScalar(companion.scale));
- let head=headMat.multiplyMatrices(M0,trs(localFrame,0,.695,0,1,1,1,hero?0:wave?sin(sim*4)*.19:sin(sim*.97+o.id)*.15,hero?clamp(-o.p*.56-bend,-.76,.55):o.down>0?.34:texting?.314:sitting?-.07:0));
- model(M0,0,.186,0,.53,.576,.325,color);
- model(M0,0,-.104,0,.49,.157,.344,o.pants);
- model(M0,0,-.036,.012,.526,.053,.357,0x28232a);
- model(M0,0,.427,.117,.19,.12,.128,skin);
- model(M0,0,.181,.173,.035,.39,.023,0xf1d4a5);
- if(n===2||n===3){
-   for(let q of [-1,1])model(M0,.161*q,.21,.179,.067,.481,.036,n===2?0x25323f:0xfbe09b);
-   model(M0,0,.207,-.204,.419,.414,.19,0x283743);
+ // Pelvis and feet follow travel. Aiming, recoil and punches apply
+ // above the belt only, so changing hands never moves a planted foot.
+ const pelvis=M0,combat=(hero||o.streetPeer)&&!pose&&!sitting&&!sw&&!flying&&!o.down;
+ const punch=combat&&o.strike>0?sin(PI*clamp(o.strike/.333)):0;
+ if(crawl)M0=torsoFrame.multiplyMatrices(pelvis,trs(localFrame,0,0,0,1,1,1,crawl.roll));
+ const jumping=hero&&!o.ground&&!sw&&!flying&&!sitting&&!pose&&!o.down;
+ const side=hero?punchSide:o.punchSide||1;
+ const supply=hero&&combat&&!o.volley&&!punch&&!shootout&&AutoEquip.art(guard);
+ const armed=combat&&!o.volley&&!punch&&!supply&&(hero?guard&&tool===0&&!shootout:o.heldGun);
+ const recoil=armed?(hero?clamp(kick*1.7):o.recoil||0):0;
+ const focus=hero&&armed&&aimBlend&&!Online.arena&&HeroLook.rig(o,-1)?aimBlend:0;
+ if(punch||armed){
+   const twist=punch?-side*punch*.34:-focus*.167;
+   M0=torsoFrame.multiplyMatrices(pelvis,trs(localFrame,0,0,punch*.046-recoil*.028,1,1,1,
+     twist,punch*.089-recoil*.073-run*.093+focus*.047,-focus*.036))
  }
- if(hero)HeroLook.uniform(o,M0,head);
+ // Pelvis/foot anchors stay in world space. Shoulders counter-rotate
+ // against the stride, and unloaded shoulders rise with the breath.
+ if(!pose&&!sitting&&!sw&&!flying&&!o.down&&!punch&&!armed&&!o.heldGun&&!o.handset&&!o.racket){
+   const phase=sim*2.67+seed*.77;
+   M0=torsoFrame.multiplyMatrices(pelvis,trs(localFrame,0,.006*sin(phase),0,1,1,1,
+     (gait?cos(t):sin(t))*run*.105,.014*cos(phase),jumping?-.044:run*.028*sin(t)))
+ }
+ let head=headMat.multiplyMatrices(M0,trs(localFrame,0,.695,0,1,1,1,hero?0:wave?sin(sim*4)*.19:sin(sim*.97+seed)*.15,hero||o.streetPeer?clamp(-(o.p||0)*.56-bend,-.76,.55):o.down>0?.34:texting?.314:sitting?-.07:0));
+ if(crawl){
+   const breathe=clamp((cos(crawl.phase-1.16)-.28)*1.41)*crawl.effort*(1-crawl.dip);
+   const neck=clamp(-bend+.11+.34*crawl.dip-(o.p||0)*.44,-1.17,.41);
+   head.multiplyMatrices(M0,trs(localFrame,0,.695,0,1,1,1,-.46*breathe,neck,crawl.roll*.5))
+ }
+ if(pose)head.multiplyMatrices(M0,trs(localFrame,0,.695,0,1,1,1,0,pose.head));
+ if(o.playPitch)head.multiplyMatrices(M0,trs(localFrame,0,.695,0,1,1,1,0,o.playPitch));
+ const matchOutfit=(hero||o.streetPeer)&&typeof ArenaLoot!=='undefined'&&ArenaLoot.cap(o,hero,M0,head);
+ const style=People.of(o,hero,outfit,matchOutfit);
+ art.torso(style,M0,pelvis,lod);
+ if(style.bag&&!matchOutfit)art.backpack(style,M0,lod);
+ if(!matchOutfit&&flying)HeroLook.uniform(o,M0);
  if(props)workWear(o,M0);
- const rel=props&&typeof StreetRelations!=='undefined'&&StreetRelations.draw(o,M0,head);
+ const face={lod,covered:matchOutfit&&!!(hero?(Online.me?.hat||ArenaKit.kit?.gear?.helmet):(o.arenaHat||o.arenaHelmet)),offset:seed*.317,expression:o.down?'down':o.panic?'panic':punch||o.strike>0?'punch':wave?'wave':o.flinch?'hurt':''};
+ const rel=!hero&&typeof CityLife!=='undefined'&&CityLife.gesture(o,M0,head,face)||props&&typeof StreetRelations!=='undefined'&&StreetRelations.draw(o,M0,head,face);
  const umbrella=props&&rel!==2&&BasinRain.parasol(o,M0);
- model(head,0,0,0,.432,.444,.415,skin);
- model(head,0,.207,-.024,.47,.156,.479,o.hair);
- model(head,0,.082,-.152,.462,.251,.155,o.hair);
- model(head,-.124,.126,.19,.208,.125,.093,o.hair);
- if(n===0||n===3){
-  model(head,0,.271,.017,.481,.15,.495,color);
-  model(head,0,.203,.25,.49,.044,.271,n===3?0x192b3c:color);
- }
- if(n===2||n===5)model(head,0,-.11,-.219,.484,.48,.166,o.hair);
- if(!rel&&n===1)model(head,0,.028,.211,.48,.105,.058,0x182331);
+ art.head(style,head,sim,face);
+ const handsBusy=(matchOutfit||supply)&&ArenaLoot.pose(o,hero,M0,supply)||companion&&Partners.accessories(o,M0,head);
+ const candy=hero&&!handsBusy&&!pose&&CityLife.sugar.body(o,M0,style,lod);
+ const parkArms=!pose&&!o.down&&!punch&&
+   (hero?typeof StreetPlay!=='undefined'&&StreetPlay.pose():o.playArms);
+ const swing=gait?gait.swing:clamp(pace*.72)*(.48+.36*run);
  for(let q of [-1,1]){
-   if(!rel&&n!==1)model(head,q*.112,.017,.21,.053,.056,.021,0x151e23);
-   model(head,q*.221,-.007,-.02,.047,.119,.103,skin);
- }
- if(!rel)model(head,0,-.104,.214,o.panic?.086:.112,o.panic?.072:.027,.021,0x763621);
- const handsBusy=companion&&Partners.accessories(o,M0,head);
- const swing=clamp(pace*.72)*(.48+.36*run);
- for(let q of [-1,1]){
-   let A=flying?.28+q*(.13+sin(sim*2.8)*.056):sin(t)*q*swing;
+   if(pose){Leisure.limbs(o,q,pose,style);continue}
+   let A=flying?.28+q*(.13+sin(sim*2.8)*.056):(gait?cos(t):sin(t))*q*swing;
    let arm=sw?sim*6+q*HPI:-A+.102,sz=q*.084;
    if(sitting)arm=-.66;
+   if(slide){arm=-.48*seat;sz=q*(.082+.41*seat)}
+   if(jumping){arm=-.31+q*.52;sz=q*(.38+.14*clamp(o.vy/6))}
+   const sweep=crawl&&swimArm(crawl,q);
+   if(sweep){arm=sweep.arm;sz=sweep.spread}
+   else if(sw)sz=q*(.25+.12*sin(arm));
    if(carry&&q===-1){
       if(texting){arm=-.61;sz=-.127}
       else if(o.carry===1){arm*=.33;sz=-.153}
@@ -74,33 +146,60 @@ function personMesh(o,hero=false){
    if(o.down>0){arm=.27;sz=q*.99}
    else if(wave&&q===1){arm=-.45;sz=2.42+.34*sin(sim*12)}
    else if(o.panic>.2&&!sw&&!(o.overtime>sim)){arm=-1.5+A;sz=.43*q}
-   if(o.strike>0&&q===(hero?punchSide:1)){arm=-1.53-.49*sin(o.strike*12);sz=0}
-   const held=hero&&HeroLook.rig(o,q);
+   if(punch){
+      arm=q===side?-.55-punch*1.06-bend*.6-clamp(o.p||0,-1,1)*.6:-.41+punch*.17;
+      sz=q===side?q*.16*punch:-q*.17
+   }else if(o.strike>0&&q===1){arm=-1.53-.49*sin(o.strike*12);sz=0}
+   const shared=q===-1&&!punch&&(o.handset||o.heldGun);
+   if(shared){
+     arm=o.handset?-.63:-.79-clamp(o.p||0,-1,1)*.64-bend+.028*sin(t)*swing;
+     sz=o.handset?-.35:-.16
+   }
+   const held=hero&&!o.volley&&!candy&&HeroLook.rig(o,q);
    if(held){
       arm=HeroLook.arm(o,q,swing,bend);
-      sz=q===1?-.53:-.155
+      sz=q===1?-.53:mix(-.155,.284,focus)
    }else if(flying&&!wave)arm=.25;
-   if(!handsBusy&&rel!==2&&!(umbrella&&q===1)){
-     joint.multiplyMatrices(M0,trs(localFrame,q*.354,.358,0,1,1,1,0,arm,sz));
-     model(joint,0,-.117,0,.176,.294,.235,color);
-     limb.multiplyMatrices(joint,trs(localFrame,0,-.263,0,1,1,1,0,held?-.67-clamp(o.p,-1,1)*.35:q===-1&&texting?-1.47:q===-1&&carry&&o.carry===4?-1.284:o.strike>0?-.13:-(.13+run*1.05)));
-     model(limb,0,-.106,0,.151,.237,.18,skin);model(limb,0,-.25,0,.17,.147,.189,hero?0x263e49:skin);
-     if(held)HeroLook.hand(o,q,limb);
-     if(q===-1&&carry)commuterHand(o,limb,texting);
+   if(armed&&(held||shared))arm+=run*.09-recoil*.11;
+   if(o.volley){const lift=sin(PI*clamp(o.volley.hit/.38));arm=-.58-lift*1.41;sz=-q*(.14+.26*lift)}
+   const shooting=hero&&shootout&&(!shootout.b||shootout.b.elapsed<.42);
+   if(shooting){
+     const lift=shootout.b?1-clamp(shootout.b.elapsed*2.38):courtLaunch(shootout).value;
+     arm=-1.71-.75*lift;sz=-q*.49
    }
-   joint.multiplyMatrices(M0,trs(localFrame,.134*q,-.116,0,1,1,1,0,sitting?-1.4:A-.11,lean*q*.34));
-   model(joint,0,-.15,0,.205,.316,.246,o.pants);
-   limb.multiplyMatrices(joint,trs(localFrame,0,-.306,0,1,1,1,0,sitting?1.52:flying?.36-q*.21:max(.048,run*(.61+q*cos(t)*.65))));
-   model(limb,0,-.142,0,.19,.317,.217,o.pants);model(limb,0,-.32,.043,.209,.128,.326,0x242736);model(limb,0,-.368,.062,.216,.054,.34,0xd3cbb9);
+   if(!handsBusy&&!(candy&&q===-1)&&rel!==2&&!(umbrella&&q===1)&&!(o.racket&&Tennis.arm(o,q,M0))&&
+      !(parkArms&&parkArms(q,M0,art,style,lod))){
+     joint.multiplyMatrices(M0,trs(localFrame,q*.354,.358,0,1,1,1,0,arm,sz));
+     limb.multiplyMatrices(joint,trs(localFrame,0,-.263,0,1,1,1,0,sweep?sweep.elbow:shooting?-.63:punch?(q===side?-1.07+.96*punch:-1.62):o.handset&&shared?-1.53:held||shared?-.67-clamp(o.p||0,-1,1)*.35:q===-1&&texting?-1.47:q===-1&&carry&&o.carry===4?-1.284:o.strike>0?-.13:-(.13+run*1.05)));
+     if(focus&&q===1)HeroLook.support(o,style,joint,limb,lod,focus);
+     else{
+       art.upper(style,joint,lod);
+       art.lower(style,limb,lod);
+       art.palm(style,BModel.frame(limb,0,-250,0),q,lod);
+       if(shared)HeroLook.peer(o,limb);
+       if(held)HeroLook.hand(o,q,limb);
+       if(q===-1&&carry)commuterHand(o,limb,texting);
+     }
+   }
+   if(o.streetKickUntil>sim&&CityLife.npcs.leg(o,q,pelvis,style,lod))continue;
+   if(gait&&Footwork.leg(o,q,pelvis,a,style,lod))continue;
+   const flutter=crawl?crawl.phase*3:0;
+   const thigh=slide?mix(-.11,-1.51+slide.slope,seat):sitting?-1.4:crawl?-.08+.24*q*sin(flutter):sw?.46+q*.28*sin(sim*8):jumping?(q>0?-.82:.09):A-.11;
+   const shin=slide ? .08+.194*seat:sitting?1.52:crawl?.21+.16*q*sin(flutter-1.24):sw?.31+q*.24*cos(sim*8):jumping?(q>0?.68:.98):flying?.36-q*.21:max(.048,run*(.61+q*cos(t)*.65));
+   joint.multiplyMatrices(pelvis,trs(localFrame,.134*q,-.116,0,1,1,1,0,thigh,lean*q*.34));
+   art.thigh(style,joint,q,lod);
+   limb.multiplyMatrices(joint,trs(localFrame,0,-.306,0,1,1,1,0,shin));
+   art.shin(style,limb,q,lod);
+   art.shoe(style,BModel.frame(limb,0,-275,0,sw?.48:jumping?.28:0),q,lod)
  }
 }
-function carMesh(c){if(c?.def?.motorbike)return Motorbikes.draw(c);if(typeof GaragePlus!=='undefined'&&c&&c.style<15)return GaragePlus.draw(c,carMeshStock);return carMeshStock(c)}
+function carMesh(c){if(c?.def?.bumper)return BumperPark.drawCar(c);if(c?.def?.trike)return TrikeArt.draw(c);if(c?.def?.motorbike)return Motorbikes.draw(c);if(typeof GaragePlus!=='undefined'&&c&&(c.style<15||c.style>=22))return GaragePlus.draw(c,carMeshStock);return carMeshStock(c)}
 function carMeshStock(c){if(typeof GarageWear!=='undefined'&&!c.dead&&c.hullMax&&c.hull<c.hullMax)return GarageWear.car(c,carMeshBase);return carMeshBase(c)}
 function carMeshBase(c){
  if(c===vehicle&&(modeCam===1&&typeof drawCab==='function'||c.nearLens&&modeCam===0&&!viewer&&!director))return;
  if(c.style>=15)return drawCycle(c);
  if(c.style>=4){Motor.draw(c);return}
- if(c!==vehicle&&(camera.position.x-c.x)**2+(camera.position.z-c.z)**2>102*102){
+ if(c!==vehicle&&(camera.position.x-c.x)**2+(camera.position.z-c.z)**2>204*204){
     const m=trs(baseMat,c.x,c.y,c.z,1,1,1,-c.a,c.pitch,c.roll);
     model(m,0,.61,0,2.06,.93,4.28,c.color,5);
     model(m,0,1.26,.12,1.88,.761,2.46,0x173143,5);model(m,0,c.def.h-.08,.13,1.84,.2,2.36,c.color,5);
@@ -164,7 +263,7 @@ function carMeshBase(c){
  }
  if(c.driver||ride||c.passenger){
   for(let k of [-1,1]){const actor=k===1?c.passenger:ride?player:c.driver;if(!actor)continue;
-   q(k*.472,.951,-.11,.53,.44,.336,actor.palette,0);q(k*.48,1.226,-.219,.39,.39,.36,actor.skin,0);q(k*.48,1.409,-.21,.416,.14,.38,actor.hair,0)
+   People.chair(actor,chassis,k*.472,.92,-.145,{driver:k<0,scale:rich?.632:.712,wheel:1.83*(c.turn||0),belt:-k})
   }
  }
 }

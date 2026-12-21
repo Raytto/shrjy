@@ -1,0 +1,127 @@
+// World-space roads. Permanent centre lines and their index are shared by
+// physics, the two maps and every level of detail. Street props stream
+// into the same destructible grid as the metre-scale software park.
+/* @include chengdu-map/props.js */
+const CDRoads=(()=>{
+ const places=()=>CDPlaces;
+ const tileSpan=448,step=64,slots=2048;
+ const fine=new Map(),tiles=new Map(),knots=new Map(),segments=[],axes=[],marks=[];
+ const id=(i,j)=>i*slots+j,cell=(x,z)=>floor(x/step)*slots+floor(z/step);
+ const grade=r=>r.kind==='motorway'?0:r.kind==='trunk'?1:r.kind==='primary'?2:r.kind==='secondary'?3:r.kind==='tertiary'?4:r.kind==='service'?6:5;
+ const roadWet={h:-1.2,vx:.08,vz:.17,depth:2.4,city:true};
+ let ready=false,active=false;
+ /* @include chengdu-map/walk-offsets.js */
+ /* @include chengdu-map/deck-offsets.js */
+ /* @include chengdu-map/south-offsets.js */
+ Object.assign(deckOffsets,southernOffsets);
+ /* @include chengdu-map/network.js */
+ /* @include chengdu-map/connections.js */
+ /* @include chengdu-map/east-data.js */
+ /* @include chengdu-map/east-districts.js */
+ /* @include chengdu-map/campus-roads.js */
+ /* @include chengdu-map/survey.js */
+ /* @include chengdu-map/contacts.js */
+ /* @include chengdu-map/brt-data.js */
+ /* @include chengdu-map/stations.js */
+ /* @include chengdu-map/directions.js */
+ /* @include chengdu-map/furniture.js */
+ /* @include chengdu-map/lights.js */
+ /* @include chengdu-map/earth-view.js */
+ /* @include chengdu-map/earth.js */
+ /* @include chengdu-map/shop-atlas.js */
+ /* @include chengdu-map/paving.js */
+ /* @include chengdu-map/junctions.js */
+ /* @include chengdu-map/road-edges.js */
+ /* @include chengdu-map/tianfu.js */
+ /* @include chengdu-map/tianfu-rail.js */
+ /* @include chengdu-map/structures.js */
+ /* @include chengdu-map/footprints-data.js */
+ /* @include chengdu-map/reclaimed-data.js */
+ /* @include chengdu-map/reclaimed.js */
+ /* @include chengdu-map/footprints.js */
+ /* @include chengdu-map/old-homes.js */
+ /* @include chengdu-map/old-shops.js */
+ /* @include chengdu-map/old-courts.js */
+ /* @include chengdu-map/shop-trim.js */
+ /* @include chengdu-map/homes-layout.js */
+ /* @include chengdu-map/homes-detail.js */
+ /* @include chengdu-map/lot-ruptures.js */
+ /* @include chengdu-map/blocks.js */
+ /* @include chengdu-map/gardens.js */
+ /* @include chengdu-map/traffic.js */
+ /* @include chengdu-map/skyline.js */
+ /* @include chengdu-map/stream.js */
+ /* @include chengdu-map/guide.js */
+ // Base roads come before waterways; append the optional expansion
+ // only once the handoff indices of the original network are fixed.
+ function* baseNetwork(){
+   yield* collectBores(CDData.roads);
+   for(let i=0;i<CDData.baseRoads;i++){
+     connect(CDData.roads[i],false);
+     if((i&63)===63)yield
+   }
+   for(let i=0;i<CDData.baseRivers;i++){
+     connect(CDData.rivers[i],true);
+     if((i&7)===7)yield
+   }
+   return completeCorridors();
+ }
+ function* roadSteps(){
+   const expansion=yield* baseNetwork();
+   if(expansion){
+     yield* expansion;
+     yield* eastCorridors();
+     yield* campusRoads()
+   }
+   yield* finishJoints();
+   yield* buildSurvey();
+   prepareStops();yield;
+   yield* prepareBoards();
+   for(let i=0;i<segments.length;i++){
+     const s=segments[i];
+     if(s.k>=0&&(s.y>.5||s.y+s.dy>.5))bearings(s);
+     if((i&4095)===4095)yield
+   }
+   yield;
+   // Shores without a surveyed street still need dry, streamable banks.
+   // Registering the surrounding cells leaves the actual water index alone.
+   for(const lake of SouthLakes.regions)for(let i=0;i<lake.v.length;i+=2){
+     const x=lake.v[i],z=lake.v[i+1];
+     for(const a of [-37,37])for(const b of [-37,37])tile(x+a,z+b).shore=true
+   }
+   prepareFootprints();
+   ready=true; // Lane and collision queries are needed to choose safe stops.
+   yield* destinations();
+   active=true
+ }
+ const loading=mapPreparation(roadSteps);
+ function init(){loading.sync()}
+ function initAsync(){return loading.start()}
+ // Clearance for a circular group of stools, including both sides of a
+ // tile boundary, slip lanes, paths, tapers, bridge shadows and canals.
+ // A parallel parking check already knows the exact edge of its own
+ // segment. Keep every other street, junction, crossing and canal in play.
+ function streetSpace(x,z,r,edge=null){
+   if(!ready||tianfuYardArea(x,z,r))return false;
+   for(let a=floor((x-r)/step);a<=floor((x+r)/step);a++)
+     for(let b=floor((z-r)/step);b<=floor((z+r)/step);b++){
+       const q=fine.get(id(a,b));if(!q)continue;
+       for(const s of q.ways)if(s!==edge&&nearCurve(s,x,z,r+.72))return false;
+       for(const s of q.water)if(nearCurve(s,x,z,r+.8))return false;
+     }
+   return true
+ }
+ function gardenAt(x,z){
+   return gardens.some(([u,v,w,d])=>((x-u)/w)**2+((z-v)/d)**2<1)
+ }
+ // Leave room for the full pad of each pier of the pre-existing circuit.
+ function clearSupport(x,z){
+   const q=fine.get(cell(x,z));
+   return !q||!q.ways.some(s=>nearCurve(s,x,z,8.9))&&!q.water.some(s=>nearCurve(s,x,z,5))
+ }
+ return {init,nearLots,segments,surveyed,clearSupport,slipJoins,surveyedRoad,axes,tiles,tileSpan,id,marks,brtStops,deck,ground,onRoad,wheelSurface,inTube,support,embedded,embeddedStreet,intersectsOldRoad,blocked,water,roadWet,lotFloor,lotHit,ray,
+   initAsync,streetSpace,gardenAt,walkUps:WalkUps,footprintCenter,update,stats,traffic,showStatic,oldCuts,clearVerge,uniforms:cutUniforms,holes,drawMap,trimInk,names,where,displayName,nearest,signedTurns,drivingSnap,accessPoints,roadLevels,
+   roofRoom:WalkUpPlan.plan,roomBelow:LotRupture.roomBelow,
+   vista:Vista,earth,plan,pump,detail,contactDue,vergeSteps,get priority(){return priority},get queued(){return queue.length},
+   pavement:()=>cityMaterial,get active(){return active}};
+})();

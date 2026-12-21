@@ -1,13 +1,25 @@
 // ─── city.js ───
-const parts=[],houses=[],piers=[],grid=new Map(),paving=new Map(),marks=[],sectors=[],track=[],solids=[];
-const cellID=(a,b)=>a*4096+b;
+const parts=[],houses=[],grid=new Map(),paving=new Map(),marks=[],track=[],solids=[];
+// Z now spans over eight thousand 4 m cells. The old 4096 stride aliased
+// a distant block with a different road in the old district.
+const cellID=(a,b)=>a*65536+b;
 const gkey=(x,z)=>cellID(floor(x/2),floor(z/2));
 const groundAt=(x,z,limit=1e4)=>urbanFloor(x,z,limit);
 let pass=0;
-function mapPart(o){
- const crown=o.type==='tree',w=crown?max(o.w,3.64):o.w,d=crown?max(o.d,3.64):o.d;
+function mapPart(o,remove=false){
+ const crown=o.type==='tree',p=o.cityProp?o.over:o.treeTop;
+ const w=p?max(o.w,p.w+2*abs(p.x-o.x)):crown?max(o.w,3.64):o.w,d=p?max(o.d,p.d+2*abs(p.z-o.z)):crown?max(o.d,3.64):o.d;
  const l=floor((o.x-w*.5)/4),r=floor((o.x+w*.5)/4),f=floor((o.z-d*.5)/4),b=floor((o.z+d*.5)/4);
- for(let i=l;i<=r;i++)for(let j=f;j<=b;j++){const k=cellID(i,j);if(!grid.has(k))grid.set(k,[]);grid.get(k).push(o)}
+ for(let i=l;i<=r;i++)for(let j=f;j<=b;j++){
+   const k=cellID(i,j);
+   if(remove){
+     const a=grid.get(k),n=a?.indexOf(o);
+     if(n>=0){a.splice(n,1);if(!a.length)grid.delete(k)}
+   }else{
+     if(!grid.has(k))grid.set(k,[]);
+     grid.get(k).push(o)
+   }
+ }
 }
 function region(x,z,r,fn){
  const token=++pass,ix=floor((x+r)/4),iz=floor((z+r)/4);
@@ -18,9 +30,16 @@ function region(x,z,r,fn){
   }
  }
 }
-function anchor(b,type,x,y,z,w,h,d,color,l=0,solid=true){
+function anchor(b,type,x,y,z,w,h,d,color,l=0,solid=true,treeTop=null){
  const o={b,type,x,y,z,w,h,d,color,l,solid,dead:false,falling:false,draw:[],test:-1};
+ if(treeTop)o.treeTop=treeTop;
  parts.push(o);if(b)b.all.push(o);mapPart(o);return o;
+}
+// The trunk can stop a vehicle. The broader canopy is only a target above
+// the car roof, and shares both the destruction event and the repair timer.
+function streetTrunk(x,z,w,h,color,spread,low,top){
+ return anchor(null,'tree',x,h*.5,z,w,h,w,color,0,true,
+   {x,y:(low+top)*.5,z,w:spread,h:top-low,d:spread})
 }
 function form(o,x,y,z,w,h,d,c,t=0,ry=0,rx=0,rz=0,u=1,v=1,ao=1,B=stat){
  // Encode the local thickness axis alongside ambient occlusion. Pieces split
@@ -42,16 +61,32 @@ function piece(b,type,x,y,z,w,h,d,c,t=0,l=0,rot=0,u=1,v=1,ao=1,B=stat){
  if(b&&type==='wall'&&B===stat&&h>1.05&&max(w,d)>1.2&&min(w,d)<.32){
    if(w<d)w=.32;else d=.32
  }
+ // Give structural concrete a readable cut edge without bulking up glass,
+ // door leaves, cladding, mullions, low fences or non-building props.
+ if(b&&type==='wall'&&B===stat&&h>=2.1&&max(w,d)>=1.6&&min(w,d)<.48&&
+    t!==6&&t!==7&&t!==51&&b.kind!=='tea'&&b.levels>1){
+   if(w<d)w=.48;else d=.48
+ }
+ // Keep the finished floor and stair landings at the original height.
+ if(b&&B===stat&&type==='floor'&&h>=.12&&h<.25&&min(w,d)>1.25&&y>1.8){
+   y-=(.25-h)*.5;h=.25
+ }
+ if(b&&B===stat&&type==='core'&&h>=2.8&&min(w,d)>=.32&&max(w,d)<=1.1&&b.levels>=2){
+   const section=b.levels>8?.82:.72;
+   w=max(w,section);d=max(d,section)
+ }
  const o=anchor(b,type,x,y,z,abs(cos(rot))*w+abs(sin(rot))*d,h,abs(cos(rot))*d+abs(sin(rot))*w,c,l);
  return form(o,x,y,z,w,h,d,c,t,rot,0,0,u,v,ao,B)
 }
 function decor(x,y,z,w,h,d,c,t=0,r=0,p=0,g=0,u=1,v=1,ao=1,B=farfield){form(null,x,y,z,w,h,d,c,t,r,p,g,u,v,ao,B)}
-function setHidden(o){o.dead=true;if(o.litTrack)AvenueLights.off(o);if(o.footRails)for(const part of o.footRails)if(!part.dead)setHidden(part);const a=m1.makeScale(0,0,0);for(const r of o.draw){r.B.mesh.setMatrixAt(r.k,a);r.B.dirty=true}}
+function setHidden(o){if(o.cityProp)return CityProps.hide(o);o.dead=true;if(o.litTrack)AvenueLights.off(o);if(o.footRails)for(const part of o.footRails)if(!part.dead)setHidden(part);const a=m1.makeScale(0,0,0);for(const r of o.draw){r.B.mesh.setMatrixAt(r.k,a);r.B.dirty=true}}
 // Several hand-built landmarks feed their own transforms into the city batch.
 // Classify those once, after construction, without changing draw order or IDs.
-function sealCustomPanels(){
+function* sealCustomPanels(){
  const attr=stat.a;
+ let panel=0;
  for(const b of houses)for(const o of b.all){
+   if(++panel%4096===0)yield;
    if(o.type!=='wall'||o.dead)continue;
    for(const r of o.draw){
      if(r.B!==stat)continue;
@@ -69,13 +104,33 @@ function sealCustomPanels(){
    }
  }
 }
-function resetWorld(){
+function resetWorld(){for(const _ of citySteps()){}}
+function* citySteps(progress){
  streetSeats.clear();Angling.reset();
  if(typeof GarageWear!=='undefined')GarageWear.clear();
  seed=585892;stat.returned=[];
  for(const b of groups){b.mesh.count=0;b.dirty=true}
- grid.clear();paving.clear();lamps.length=0;for(const a of [parts,houses,piers,marks,sectors,track,solids])a.length=0;
- buildMetro();sealCustomPanels();AvenueLights.reset();Understory.place();GlobalTrack.build();Skyline.reset();Peak.reset();Interior.reset();shadowDirty=reflectDirty=true;
+ grid.clear();ParkSlides.reset();paving.clear();lamps.length=0;for(const a of [parts,houses,marks,track,solids])a.length=0;
+ // Build the fixed city against permanent landmarks only. A tile left
+ // behind by a distant camera must never change the next rebuild.
+ CityProps.remap();
+ ParkRelief.prepare();yield;
+ yield* metroSteps(progress);
+ yield* sealCustomPanels();yield;AvenueLights.reset();yield* Understory.placeSteps();progress?.(94,'生成山地');yield;
+ GlobalTrack.build();yield;yield* Circuits.buildSteps();yield;Skyline.reset();progress?.(94.4,'准备西岭碰撞');yield;yield* Peak.resetSteps();yield;ParkRelief.reset();yield;
+ progress?.(94.7,'准备龙泉山碰撞');yield* Longquan.resetSteps();progress?.(95,'整理场景物件');yield;Longquan.index();yield;yield* Interior.resetSteps();yield;yield* CDRoads.vergeSteps();yield;
+ SportsHalls.build();yield;
+ if(typeof Yuanda!=='undefined')Yuanda.south?.();yield;
+ ParkSlides.parks();MatchCorner.build();yield;
+ CityProps.remap(true);yield;CeilingLight.build();yield;yield* Scenery.sealSteps();progress?.(95.5,'整理场景物件');yield;
+ let batch=0;
+ const count=progress&&houses.reduce((n,b)=>n+b.all.length,0);
+ for(const b of houses)for(const o of b.all){Members.register(o);if(++batch%4096===0){progress?.(95.5+.4*batch/count,'整理场景物件',batch+' / '+count);yield}}
+ // New service shells are appended after every legacy building address.
+ yield* HospitalNet.build();yield* WorkshopFront.build();
+ if(typeof Hotpot!=='undefined')Hotpot.build();
+ if(typeof MaltCandy!=='undefined')MaltCandy.build();
+ shadowDirty=reflectDirty=true;
 }
 function roadDist(x){return abs(x-round(x/36)*36)}
 const storey=3.56;
@@ -194,57 +249,3 @@ function makeHouse(x,z,n,m,levels,style,sign,name){
  b.left=b.counts.slice();
  return b;
 }
-function reservoir(){
- if(typeof damReserve==='function')damReserve();
- for(let i=-10;i<=10;i++){
-   const x=i*3.5,z=DZ-61.25;
-   const col={i,x,holes:new Set(),rate:0,flow:0,age:0};sectors.push(col);
-   for(let j=0;j<9;j++){
-     const y=j*2.13+1.06;
-     const o=piece(null,'dam',x,y,z,3.51,2.132,3.1,0xc9c7bd,48,j);
-     o.col=col;piers.push(o);
-     if(j===0)form(o,x,.44,z+.51,3.52,.92,4.4,0x5d6665,48);
-     if(j===7)form(o,x,y,z+1.59,3.52,.52,.16,0xf6b947,45);
-     if(i%3===0){
-      form(o,x,y,z+1.55,.71,2.134,1.2+(8-j)*.38,0xb6b3aa,48);
-      if(j<7)form(o,x+.4,y,z+1.9,.22,2.13,.24,0x655f5b);
-     }else if(j<=5){
-      form(o,x,y,z+1.568,3.37,2.071,.13,0x7c9a9e,49);
-      if(j%2===0)form(o,x,y+.8,z+1.6,3.44,.29,.4,0x375564,4);
-     }
-     if(j===8){
-      form(o,x,y+.99,z+1.74,3.52,.36,.89,0x355866,4);
-      form(o,x,y+2.13,z+1.86,3.54,.094,.13,0xf9b12a);
-      for(let s of [-1,1])form(o,x+s*.88,y+1.6,z+1.87,.081,1.12,.095,0xf8bb46);
-      if(i%3===0){
-       form(o,x,y+2.76,z,2.44,3.31,3.78,0xb34428,49);
-       form(o,x,y+3,z+1.975,2.29,1.42,.35,0x234450,6);
-       form(o,x,y+4.48,z,2.87,.32,4.35,0x313c3e);
-       form(o,x,y+4.87,z,.4,.52,.42,0xff8327,7);
-      }
-     }
-     if(j===6&&abs(i)%3===1)form(o,x,y,z+1.62,2.14,1.85,.23,0xffffff,29);
-   }
- }
- for(let i of [-1,1]){
-  for(let z=DZ-100;z<DZ-44;z+=6)for(let j=0;j<3;j++)decor(i*(45+rr(-4,19)),3,z,rr(13,30),rr(22,46),rr(13,30),pick([0x807e68,0x6b775e,0x758663]),52,rnd(),0,rr(-.35,.35),3,4,1,hills);
-  for(let x=7;x<36;x+=7)decor(x*i,-2,DZ-87,8,4,45,0x567f8b);
- }
- for(let i of [-1,1]){
-   const x=i*32;
-   const p=piece(null,'tower',x,11,DZ-57,5.46,22,5.1,0xc5b8a5,48,0,0,2,8);
-   form(p,x,21,DZ-56.88,6.89,4.43,6.14,0xffffff,14,0,0,0,2,1);
-   form(p,x,23.3,DZ-57,7.2,.47,6.7,0x2a434a);
-   form(p,x,16,DZ-54.25,3.26,4,.56,0xffffff,59);
- }
- const board=piece(null,'trim',0,19.765,DZ-58.65,14.02,3.76,.61,0x163437,4);
- form(board,0,19.765,DZ-58.316,13.65,3.59,.083,0xffffff,40);
- for(const s of [-1,1]){
-   form(board,s*6.95,19.765,DZ-58.237,.146,3.82,.155,0xf7cf6d,4);
-   form(board,0,19.765+s*1.858,DZ-58.27,14.18,.094,.191,0xffd069,7);
-   form(board,s*5.12,18.451,DZ-59.36,.391,2.23,1.16,0x476371,4)
- }
- board.supports=piers.filter(o=>o.l===8&&abs(o.x)<=7);track.push(board);
- for(let x of [-22,-16,16,22])for(let z of [DZ-53,DZ-49])if(x<0)piece(null,'container',x,1.29,z,5.84,2.58,2.59,pick([0xbb5530,0x456d86,0xc89a40]),49);
-}
-

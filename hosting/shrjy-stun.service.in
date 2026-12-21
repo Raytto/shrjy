@@ -1,0 +1,38 @@
+[Unit]
+Description=Shrjy street STUN Binding (UDP only)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+WorkingDirectory=@SITE_ROOT@/network/current
+ExecStart=/usr/bin/node --max-old-space-size=48 stun.mjs
+Restart=on-failure
+RestartSec=3s
+TimeoutStopSec=8s
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+RestrictAddressFamilies=AF_UNIX AF_INET
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+SocketBindDeny=any
+SocketBindAllow=ipv4:udp:3478
+MemoryMax=112M
+CPUQuota=15%
+TasksMax=24
+LimitNOFILE=96
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

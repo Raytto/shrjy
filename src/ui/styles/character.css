@@ -1,0 +1,118 @@
+/* Shared fitting room. Keep the model and the primary action in view while
+   scrolling individual options, including a small landscape viewport. */
+#sheet.auth:not([hidden]):has(.bRoom){display:flex;padding:10px;align-items:center;justify-content:center}
+#sheet .onAuth.bRoom{width:min(890px,calc(100vw - 20px));height:min(676px,calc(100dvh - 24px));max-height:none;display:flex;flex-direction:column;padding:18px;overflow:hidden;gap:12px}
+#sheet .bRoom h2{font-size:23px;margin:0}
+#sheet .bRoom .onBrand{display:none}
+#sheet .bRoom>.onRow{position:absolute;right:18px;top:13px;z-index:2}
+#sheet .bRoom{position:relative}
+#sheet .bRoom #onGo{margin:0;min-height:46px;width:100%;flex:none}
+#sheet .bRoom #onStatus{margin:0;flex:none}
+#sheet .bRoom #onStatus:empty{display:none}
+.bStudio{display:grid;grid-template-columns:40% 1fr;flex:1;min-height:0;gap:18px;font-size:14px;line-height:1.4;color:#f3f9fc;text-align:left}
+.bStudio .bStage{position:relative;isolation:isolate;overflow:hidden;border:1px solid #d4f5ff29;border-radius:14px;background:radial-gradient(ellipse at 48% 47%,#518986,#215164 63%,#102c47)}
+.bStage:before{content:"";position:absolute;inset:56% -30% -5%;background:linear-gradient(#8fe7fb18 1px,transparent 1px),linear-gradient(90deg,#8fe7fb18 1px,transparent 1px);background-size:34px 27px;transform:perspective(100px) rotateX(36deg);mask-image:linear-gradient(transparent,#000)}
+.bStage:after{content:"";position:absolute;bottom:12%;left:20%;width:60%;height:6%;background:radial-gradient(ellipse,#081b2c99,transparent 68%);z-index:-1}
+#sheet.auth .bStudio canvas,.bStudio canvas{position:absolute;inset:7% 0 auto 0;width:100%;height:84%;display:block;touch-action:none;cursor:grab;outline:none;pointer-events:auto}
+.bStage .bLens,.bStage .bTurn,.bBar nav,.bStudio .bMix{display:flex;align-items:center;gap:6px}
+.bStage .bLens,.bStage .bTurn{position:absolute;left:10px;right:10px;justify-content:space-between;top:10px}
+.bStage .bTurn{top:auto;bottom:10px;font-size:12px;color:#d9ebf5}
+.bOptions{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
+.bBar nav{border-bottom:1px solid #d4edff26;padding-bottom:10px}
+#sheet .bStudio button,.bStudio button{display:inline-flex;justify-content:center;align-items:center;gap:6px;color:#e5f2fa;border:1px solid #abcce33b;border-radius:9px;min-height:43px;min-width:0;margin:0;padding:6px 9px;background:#234158;font-family:inherit;font-weight:700;font-size:14px;line-height:1.24;cursor:pointer;box-shadow:0 2px 0 #04132163;white-space:normal}
+#sheet .bStudio button:hover,.bStudio button:hover{background:#355b71}
+#sheet .bStudio button:focus-visible,.bStudio button:focus-visible{outline:2px solid #ffd466;outline-offset:-2px}
+#sheet .bStudio button[aria-pressed=true],.bStudio button[aria-pressed=true]{border-color:#88eccd;background:#124f50;color:#b7ffe9;box-shadow:inset 0 -3px 0 #76e1bb}
+#sheet .bStudio .bLens button,.bStudio .bLens button{font-size:13px;padding:6px 12px;background:#0a2338bc;min-height:37px}
+#sheet .bStudio .bTurn button,.bStudio .bTurn button{font:700 26px/1 system-ui;width:43px;min-height:42px;background:#0a2338bc}
+#sheet .bStudio nav button,.bStudio nav button{flex:1;padding:6px 2px}
+.bStudio .bMix button,#sheet .bStudio .bMix button{flex:1}
+.bScroll{overflow:auto;scrollbar-color:#6e97a6 #142b3e;scrollbar-width:thin;min-height:0;flex:1;padding:1px 5px 6px 1px;overscroll-behavior:contain}
+.bCaption{display:flex;justify-content:space-between;color:#bed6e7;font-weight:600;margin:0 0 7px;font-size:13px}
+.bCaption b{color:#9cedd9}
+.bField{margin:0 0 15px}
+.bChoices,.bPresets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.bPresets,.bField[data-field-key=sex] .bChoices{grid-template-columns:repeat(2,minmax(0,1fr))}
+.bField:is([data-field-key=glasses],[data-field-key=hat]) .bChoices{grid-template-columns:repeat(4,minmax(0,1fr))}
+#sheet .bStudio .bPresets button,.bStudio .bPresets button{justify-content:flex-start;min-height:54px;padding-inline:12px;gap:12px}
+.bPresets span{display:inline-flex;justify-content:center;flex:none;width:32px;height:28px;border-radius:6px;overflow:hidden;box-shadow:0 0 0 1px #fff4}
+.bPresets span i{flex:1}.bPresets span i:first-child{flex:1.7}
+.bScroll p{font-size:13px;margin:15px 0 0;color:#bcd2e2}
+.bSwatches{display:flex;flex-wrap:wrap;gap:4px}
+#sheet .bStudio .bSwatches button,.bStudio .bSwatches button{position:relative;border-radius:50%;padding:4px;background:transparent;border:2px solid transparent;box-shadow:none;min-height:43px;width:43px}
+#sheet .bStudio .bSwatches button[aria-pressed=true],.bStudio .bSwatches button[aria-pressed=true]{border-color:#98fada}
+.bSwatches button i{display:block;background:var(--hue);width:31px;height:31px;box-shadow:inset 0 0 0 1px #ffffff49;border-radius:50%}
+#sheet .bStudio .bSwatches button:not(:has(i)),.bStudio .bSwatches button:not(:has(i)){width:auto;padding-inline:8px;font-size:12px;border-radius:9px;background:#234158}
+#sheet .bStudio .bSwatches button[aria-pressed=true]:not(:has(i)),.bStudio .bSwatches button[aria-pressed=true]:not(:has(i)){border-color:#98fada}
+@media(max-width:630px) and (min-height:510px){
+ #sheet .onAuth.bRoom{padding:12px;gap:9px;height:min(900px,calc(100dvh - 22px))}
+ #sheet .bRoom>.onRow{top:8px;right:12px}
+ #sheet .bRoom h2{font-size:20px}
+ .bStudio{grid-template-columns:1fr;grid-template-rows:40% minmax(0,1fr);gap:10px}
+ .bOptions{gap:7px}.bBar nav{padding:0;border:0}
+ #sheet.auth .bStudio canvas,.bStudio canvas{height:100%;inset:0}
+ .bStage:after{bottom:5%;left:33%;width:34%;height:9%}
+ .bStage .bTurn span{visibility:hidden}
+ #sheet .bStudio .bPresets button,.bStudio .bPresets button{min-height:46px;gap:8px;padding:5px 7px}
+}
+@media(max-height:560px),(max-width:375px){
+ #sheet .onAuth.bRoom{padding:9px 12px;gap:6px;height:calc(100dvh - 16px);border-radius:12px}
+ #sheet .bRoom h2{font-size:18px}
+ #sheet .bRoom>.onRow{top:4px;right:12px}
+ #sheet .bRoom #onGo{min-height:39px;font-size:15px}
+ #sheet .bStudio button,.bStudio button{font-size:12px;min-height:36px;padding:3px 5px}
+ .bOptions,.bBar nav,.bChoices,.bPresets{gap:5px}
+ .bField{margin-bottom:9px}.bBar nav{padding-bottom:3px}
+ #sheet .bStudio .bPresets button,.bStudio .bPresets button{min-height:38px;gap:5px;padding:3px}
+ .bPresets span{width:24px;height:22px}
+}
+@media(max-height:560px) and (min-width:450px){
+ .bStudio{grid-template-columns:36% minmax(0,1fr);grid-template-rows:1fr;gap:10px}
+ #sheet.auth .bStudio canvas,.bStudio canvas{inset:1% 0;height:96%}
+ .bStage:after{bottom:7%}
+ .bStage .bTurn,.bStage .bLens{left:4px;right:4px}.bStage .bTurn span{visibility:hidden}
+ #sheet .bStudio .bLens button,.bStudio .bLens button{min-height:32px;font-size:12px;padding:4px 7px}
+}
+
+#sheet .onAuth #onEdit{margin-top:10px}
+#sheet .bRoom #onStatus{font-size:13px;line-height:1.35}
+#sheet .bRoom #onTitle{padding-right:62px}
+#sheet .onProfile .bAvatar{width:54px;height:54px;flex:none;object-fit:contain;background:#37606f;border-radius:14px}
+#sheet .bRoom #onBack{margin:0;width:auto}
+#sheet .bStudio .bStage{min-width:0;min-height:0}
+#sheet .bStudio button{color-scheme:dark}
+
+/* Tiny portraits are cached renders of the same parts and pose as the
+   large preview, including the current hair dye and spectacles. */
+.bStudio .bMini{display:inline-block;flex:none;width:49px;height:49px;background:linear-gradient(130deg,#5d908f,#16384e);border-radius:8px;overflow:hidden;box-shadow:inset 0 0 0 1px #bbecff29}
+.bStudio .bMini>i{display:block;width:100%;height:100%;background-size:cover;background-position:center 24%;transform:scale(1.1)}
+#sheet .bStudio .bPresets button,.bStudio .bPresets button{padding:6px 10px;gap:12px;min-height:65px}
+.bStudio .bPresets .bSetName{display:flex;flex-direction:column;align-items:flex-start;gap:7px;min-width:0}
+.bStudio .bSetName span{height:6px;width:54px;border-radius:3px}
+.bStudio .bField:is([data-field-key=hair],[data-field-key=face],[data-field-key=hat]) button{flex-direction:column}
+#sheet .bStudio button:has(.bMini),.bStudio button:has(.bMini){padding:6px 3px;gap:5px}
+#sheet .bStudio .bPresets button:has(.bMini),.bStudio .bPresets button:has(.bMini){padding-inline:12px;gap:12px}
+.bStudio .bScroll{scrollbar-gutter:stable}
+@media(min-width:760px) and (min-height:570px){
+ .bStudio .bField:is([data-field-key=hair],[data-field-key=face]) button{flex-direction:row}
+ #sheet .bStudio .bField:is([data-field-key=hair],[data-field-key=face]) button:has(.bMini),.bStudio .bField:is([data-field-key=hair],[data-field-key=face]) button:has(.bMini){justify-content:flex-start;padding-inline:9px;gap:9px}
+}
+@media(max-width:715px),(max-height:560px){
+ .bStudio .bMini{width:42px;height:42px}
+ #sheet .bStudio .bPresets button:has(.bMini),.bStudio .bPresets button:has(.bMini){padding:4px 6px;min-height:51px;gap:7px}
+ .bStudio .bSetName span{width:43px}
+ #sheet .bStudio nav button,.bStudio nav button{font-size:13px;min-height:39px}
+}
+@media(max-width:370px),(max-height:410px){
+ .bStudio .bMini{width:34px;height:34px}
+ #sheet .bStudio .bPresets button:has(.bMini),.bStudio .bPresets button:has(.bMini){gap:5px;min-height:44px}
+ #sheet .bStudio nav button,.bStudio nav button{min-height:35px;font-size:12px}
+}
+@media(min-width:631px) and (max-width:759px){
+ .bStudio{grid-template-columns:38% 1fr;gap:10px}
+}
+
+.bStage :is(.bIdentity,.bIdentityTitle){position:absolute;pointer-events:none;left:3%;top:50%;transform:translateY(-50%);display:grid;justify-items:center;gap:3px;color:#fff;background:#071e30c9;padding:5px;border-radius:8px;font:600 11px/1.2 sans-serif}
+.bStage .bIdentity svg{width:clamp(30px,6vh,48px)}
+.bStage .bIdentity span:last-child{font-size:10px;color:#b3e1ef}
+.bStage .bIdentityTitle{left:auto;right:3%;max-width:65px;text-align:center}

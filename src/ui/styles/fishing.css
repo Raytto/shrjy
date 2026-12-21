@@ -1,0 +1,140 @@
+/* 沿江垂钓 */
+body.casting>:not(#world):not(#sheet):not(#streetVoice){visibility:hidden!important}
+#sheet.angling,#sheet.angling *{touch-action:none;user-select:none}
+#sheet.angling{padding:0;display:block;overflow:hidden;background:linear-gradient(180deg,#03152262 0%,transparent 19%,transparent 68%,#08172080 100%);backdrop-filter:none}
+#sheet.angling[hidden],#sheet.angling [hidden]{display:none!important}
+.fishHud{position:absolute;inset:max(env(safe-area-inset-top),4vh) max(env(safe-area-inset-right),4vw) max(env(safe-area-inset-bottom),4vh) max(env(safe-area-inset-left),4vw);color:#fff;font:700 clamp(13px,1.17vw,21px)/1.4 "Microsoft YaHei UI",sans-serif}
+.fishTop{display:flex;align-items:center;justify-content:space-between}
+.fishName,#sheet.angling button,.fishResult{border:1px solid #c5f9ff4f;border-radius:12px;background:#082738ef;box-shadow:0 5px 24px #03182338}
+.fishName,#sheet.angling button{padding:.61em 1.15em;min-height:2.6em;display:flex;align-items:center;gap:.67em}
+.fishName i{display:inline-block;width:.68em;height:.68em;border-radius:99px;background:#64efc3;box-shadow:0 0 .8em #45edc9}
+#sheet.angling button{font:inherit;color:#fff;cursor:pointer}
+.fishBand{position:absolute;right:3vw;top:50%;height:52vh;transform:translateY(-50%);padding:1em .73em .86em;display:flex;gap:.45em;background:#092b3aed;border:2px solid #88c7bc;border-radius:3em;box-shadow:0 9px 34px #00101e66}
+.fishRail,.fishMeter{position:relative;background:#061b2d;border-radius:3em;width:clamp(30px,3.2vw,65px);box-shadow:inset 0 0 0 1px #9ae2d431}
+.fishMeter{width:.715em;overflow:hidden}
+#fishScore{position:absolute;left:0;bottom:0;width:100%;background:linear-gradient(#f6ea9b,#35ddad);border-radius:1em}
+.fishHead{position:absolute;left:50%;transform:translateX(-50%);bottom:102%;background:#102b3ceb;color:#fff0b7;border-radius:2em;padding:.23em .69em;font-size:1em}
+#fishZone,#fishIcon{position:absolute;bottom:50%;transform:translateY(50%);left:0;width:100%}
+#fishZone{border-radius:2em;background:#2c986e;box-shadow:0 0 0 2px #81efaa;opacity:.89}
+#fishZone.hooked{background:#43e89d;box-shadow:0 0 20px #43e89d;color:white}
+#fishIcon svg{display:block;width:105%;filter:drop-shadow(0 2px 2px #30303380)}
+.fishBottom{position:absolute;bottom:0;width:100%;display:grid;place-items:center;gap:.63em}
+#fishHow{font-size:1.06em;text-shadow:0 1px 3px #00182d,0 1px 13px #001021,0 0 3px #021623}
+#sheet.angling #fishHold,#sheet.angling #fishLeave{background:#ffd47a;color:#182837;border-color:#ffecba;padding:.64em 2em}
+#sheet.angling #fishHold.lifting{background:#68efc8;transform:translateY(-3px)}
+#fishActions{display:flex;gap:.83em}
+#sheet.angling button:hover{filter:brightness(1.115)}
+.fishResult{position:absolute;left:3vw;top:51%;transform:translateY(-50%);max-width:39vw;padding:1.42em 1.8em;border-radius:20px;background:linear-gradient(115deg,#082436fc,#0e3648ed);text-align:left}
+#fishTag{color:#8bead4;font-size:.86em;letter-spacing:.08em}
+#fishTitle{font-size:clamp(23px,3.13vw,70px);font-weight:900;color:#ffdc8c;letter-spacing:.02em;line-height:1.32;margin:.18em 0}
+#fishStory{font-weight:500;font-size:.94em;color:#c4e0eb}
+#fishReward{font-weight:800;color:white;margin-top:1.04em}
+@media(max-aspect-ratio:23/20){.fishResult{top:13%;left:50%;transform:translateX(-50%);max-width:94vw;width:max-content;text-align:center;padding:.71em 1.05em}#fishReward{margin-top:.41em}.fishBand{right:0}.fishName,#sheet.angling button{padding:.57em .77em}#fishHow{font-size:.94em}}
+@media(max-height:480px){.fishBand{top:53%;height:48vh}.fishResult{padding:.87em 1.04em}.fishBottom{gap:.27em}.fishHud{font-size:12px}.fishName,#sheet.angling button{min-height:31px}.fishHead{font-size:11px}}
+
+#sheet.angling #fishTag{min-height:2em;background:transparent;color:#8bead4;border:0;border-radius:5px;letter-spacing:.06em;font-size:.88em;padding:0;box-shadow:none}
+#sheet.angling #fishTag:hover,#sheet.angling #fishTag:focus-visible{color:#fff;text-decoration:underline}
+#fishPages{display:flex;align-items:center;justify-content:center;gap:.8em}
+#fishPages>div{display:grid;justify-items:center;gap:.39em;background:#081e2ded;border-radius:14px;padding:.62em 1.3em}
+#fishPins{display:flex;gap:.38em;align-items:center;height:.9em}
+#fishPins i{display:block;border-radius:50%;width:.57em;height:.57em;background:#466071}
+#fishPins .seen,#fishPins .pick{background:var(--catch)}
+#fishPins .pick{width:.83em;height:.83em;outline:1px solid #fff;outline-offset:2px}
+#fishPageNo{font-variant-numeric:tabular-nums;letter-spacing:.08em;color:#f5deb0}
+#sheet.angling #fishPages button{padding:.4em 1em;min-height:2.8em}
+#sheet.angling #fishPages button:disabled{opacity:.65;cursor:default}
+#sheet.angling #fishReturn{background:#ffd47a;color:#182837}
+@media(max-aspect-ratio:23/20){#fishTag{margin:auto}#fishPages{display:grid;grid-template-columns:auto auto auto;gap:.55em}#fishPages>div{padding:.42em .62em}#sheet.angling #fishReturn{grid-column:1/-1;justify-self:center;min-height:2.3em}}
+@media(max-width:430px){#fishPins{gap:.28em}#sheet.angling #fishPages button{padding:.35em .58em}}
+/* Water's edge. The two actions live together even on a short landscape. */
+#shoreChoices{
+ position:absolute;z-index:6;left:50%;top:40%;transform:translate(-50%,6px);
+ display:flex;gap:6px;align-items:center;pointer-events:none;padding:4px;
+ background:#071722ad;border-radius:17px;box-shadow:0 6px 21px #071a2b54;
+ max-width:calc(100vw - 12px);white-space:nowrap
+}
+#battle #shoreChoices button{
+ display:flex;align-items:center;justify-content:center;gap:7px;
+ min-height:44px;border:1px solid #72e5ccaf;border-radius:13px;pointer-events:auto;
+ color:#e7fcff;background:#102c3cf5;touch-action:manipulation;
+ font:800 clamp(13px,1.1vw,18px)/1.18 var(--num),sans-serif;padding:7px 13px
+}
+#battle #shoreChoices #shoreSkip{border-color:#ffd476b0;background:#2b2a24f5}
+#battle #shoreChoices button:hover{border-color:white}
+#shoreChoices svg,#stoneHud svg{width:1.62em;height:1.24em;color:#91f7dc}
+#shoreSkip svg,#stoneHud .stoneBadge svg{color:#ffcf78}
+#shoreChoices kbd{background:#0c1627a3;color:#d8e8f2;padding:0 6px}
+#battle:has(#shoreChoices:not([hidden])) #promptBar{display:none}
+#stoneHud{
+ position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;
+ box-sizing:border-box;align-items:center;color:#eefbff;
+ font:700 clamp(13px,1.08vw,18px)/1.24 var(--num),sans-serif;
+ padding:max(13px,env(safe-area-inset-top),3vh) max(12px,env(safe-area-inset-right),3.4vw)
+ max(12px,env(safe-area-inset-bottom),3.6vh) max(12px,env(safe-area-inset-left),3.4vw);
+ background:linear-gradient(#051a2c52,transparent 20%,transparent 68%,#06192678)
+}
+#stoneHud .stoneTop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;width:100%}
+#stoneHud .stoneTop>*,
+#stoneHud #stoneMeter,#stoneHud #stoneSummary,#sheet.angling #stoneHud button{
+ display:flex;gap:.54em;align-items:center;justify-content:center;
+ border:1px solid #a8ecf35e;border-radius:15px;background:#0a2335ef;box-shadow:0 4px 18px #05152239;
+ min-height:44px;padding:.56em 1em;box-sizing:border-box;white-space:nowrap
+}
+#stoneHud .stoneBadge{justify-self:start}
+#stoneHud #stoneBack{justify-self:end}
+#stoneHud .stoneScore i{height:1.38em;border-left:1px solid #d8f4ff53;margin:0 .33em}
+#stoneHud .stoneScore span{color:#bed7df}
+#stoneHud .stoneScore b{font:900 1.55em/1 var(--num);font-variant-numeric:tabular-nums;color:#94f6de;min-width:1ch;text-align:right}
+#stoneHud #stoneCount{color:#ffd477}
+#stoneHud #stoneDistance{min-width:3.3ch}
+#stoneHud .stonePanel{display:grid;justify-items:center;gap:.52em;max-width:100%}
+#stoneHud .stoneButtons{display:flex;justify-content:center;gap:8px}
+#stoneHud #stoneHow{font-size:1em;color:#fff;max-width:100%;text-align:center;padding:.38em .83em;
+ background:#061a2bd4;border-radius:11px;text-wrap:balance}
+#stoneHud #stoneSummary{color:#ffdc89;font-size:1.27em;font-weight:900}
+#sheet.angling #stoneHud #stoneHold{padding:.56em 1.55em;color:#182635;background:#ffd172;
+ border:1px solid #ffefc2;font-size:1.07em;min-width:11em}
+#sheet.angling #stoneHud #stoneHold.held{background:#8cf5d3;border-color:#ccffed}
+#stoneHud #stoneMeter{
+ display:grid;grid-template-columns:3.15em 1fr 3.1em;
+ width:min(400px,82vw);padding:.56em .73em;gap:1em
+}
+.stonePebble{height:2.31em;width:100%;position:relative}
+.stonePebble:before{content:'';position:absolute;left:0;right:0;bottom:10%;height:2px;background:#8de9df}
+.stonePebble i{position:absolute;left:6%;width:88%;height:26%;border-radius:70% 48%;
+ top:36%;background:linear-gradient(172deg,#fff3ba,#f7c473 55%,#895628 59%);
+ transform:rotate(calc(-1 * var(--angle)))}
+.stoneAxis{width:100%;height:6px;border-radius:7px;background:#294861;position:relative}
+.stoneAxis b{display:block;width:.92em;height:.92em;border-radius:50%;position:absolute;
+ left:var(--position);top:50%;transform:translate(-50%,-50%);
+ background:#ffd77e;border:2px solid #fff3d0;box-shadow:0 0 10px #fbb4497a}
+.stoneScale{padding-top:.36em}
+.stoneTicks{display:flex;justify-content:space-between;margin-top:.48em;font-size:.77em;color:#c5d9e7}
+#stoneAngle{color:#ffdc87;text-align:right;font-size:1.49em;font-variant-numeric:tabular-nums}
+@media(max-height:490px) and (orientation:landscape){
+ #shoreChoices{gap:4px}
+ #stoneHud .stonePanel{grid-template-columns:minmax(220px,36vw) auto;grid-template-rows:auto auto;column-gap:12px;row-gap:5px}
+ #stoneHud #stoneMeter,#stoneHud #stoneSummary{width:100%;grid-row:2;grid-column:1;padding:.36em .64em}
+ #stoneHud #stoneHow{grid-column:1/-1;grid-row:1;font-size:.93em}
+ #stoneHud .stoneButtons{grid-row:2;grid-column:2}
+ #stoneHud .stoneButtons:has(#stoneHold[hidden]){display:none}
+ #stoneHud .stoneTop>*{padding:.41em .76em}
+ #stoneHud .stoneTop .stoneScore{align-self:start;min-height:35px;padding:.28em .78em;border-radius:12px}
+}
+@media(max-width:546px){
+ #stoneHud .stoneTop>*{gap:.22em;padding:.4em .63em}
+ #stoneHud .stoneBadge b{display:none}
+ #stoneHud .stoneScore i{margin:0 .17em}
+ #stoneHud .stoneScore b{font-size:1.27em}
+ #shoreChoices kbd{font-size:10px;padding:0 2px}
+ #battle #shoreChoices button{padding:6px 8px;gap:4px}
+ #stoneHud .stoneButtons{gap:5px}
+ #sheet.angling #stoneHud .stoneButtons button{padding:.46em .74em}
+ #sheet.angling #stoneHud #stoneHold{min-width:8em;padding:.54em .75em}
+}
+@media(max-width:559px) and (orientation:landscape){
+ #stoneHud .stonePanel{grid-template-columns:1fr;grid-template-rows:auto auto auto;row-gap:3px}
+ #stoneHud #stoneMeter,#stoneHud #stoneSummary{grid-row:1;width:72vw}
+ #stoneHud #stoneHow{grid-row:2}
+ #stoneHud .stoneButtons{grid-row:3;grid-column:1}
+}

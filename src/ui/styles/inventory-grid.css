@@ -1,0 +1,95 @@
+/* The expanded inventory shares a ten-column lattice with the HUD. */
+#sheet.pack{background:radial-gradient(ellipse at 50% 71%,#12334955,#071321b0);padding:4px}
+#sheet.pack .packWindow{--pkGap:clamp(3px,.7vw,8px);--pad:clamp(10px,2.2vw,24px);width:min(94vw,900px,139dvh);max-height:98dvh;overflow:auto;padding:var(--pad);border:1px solid #7992a36e;border-radius:18px;background:linear-gradient(138deg,#182c42fa,#0b1726fc 72%);box-shadow:0 26px 76px #0310238f,inset 0 1px #fff1;scrollbar-width:thin;color:#f7fafb;user-select:none}
+#sheet .packWindow header,#sheet .packWindow footer,.packCaption,#packDetail{display:flex;align-items:center;gap:12px}
+#sheet .packWindow header{padding-bottom:14px;border-bottom:1px solid #c7dffc24}
+#sheet .packWindow h2{font-size:clamp(19px,2.2vw,27px);margin:0;line-height:1.2;font-weight:900}
+.packMark{display:grid;place-items:center;border-radius:11px;width:42px;height:42px;background:#ffc341;color:#172334}
+.packMark .glyph{width:40px;height:36px}
+.packCount{color:#ffcb59;font:900 19px var(--num)}.packCount small{color:#98adbf;font-size:14px}
+#sheet .packWindow button{background:#22354b;border:1px solid #cedcef36;color:#e8eef6;cursor:pointer;touch-action:manipulation;box-shadow:none;min-width:0;font-weight:800}
+#sheet .packWindow footer button,#sheet #packClose{border-radius:8px;min-height:36px;padding:6px 14px;white-space:nowrap;font-size:14px}
+#sheet #packClose{margin-left:auto;color:#172338;background:#ffc344;border-color:#ffd174}
+#packClose kbd{background:#19253824;color:inherit;padding:1px 6px;border-radius:4px;font:800 14px var(--num)}
+#sheet .packWindow button:disabled{opacity:.47;cursor:default}
+#sheet .packWindow button:enabled:hover{filter:brightness(1.17)}
+.packCaption{justify-content:space-between;padding:13px 1px 9px;color:#a6becf;font-size:14px}
+.packCaption b{color:#ffcc60;letter-spacing:1px}
+#packGrid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:var(--pkGap);position:relative;touch-action:none}
+#sheet #packGrid .pkCell{position:relative;display:grid;place-items:center;aspect-ratio:1;width:100%;padding:0;min-height:0;border-radius:clamp(4px,.7vw,10px);color:var(--tone);background:radial-gradient(at 50% 120%,color-mix(in srgb,var(--tone) 12%,transparent),transparent 88%),#1a2b3f;border:1px solid #9dcee632;touch-action:none;cursor:grab;transition:background-color .1s,border-color .1s}
+#sheet #packGrid .pkCell.quick{background-color:#2a3d51;border-color:#ffc45870;box-shadow:inset 0 -3px #eda83642;margin-bottom:calc(var(--pkGap) + 4px)}
+/* Keep tier visible through focus, selection, and low ammo. Gold outlines
+   mark the active item independently from the five fills. */
+:is(#battle #belt,#sheet #packGrid) [data-grade="0"]{--quality:#d6ddea}
+:is(#battle #belt,#sheet #packGrid) [data-grade="1"]{--quality:#29d375}
+:is(#battle #belt,#sheet #packGrid) [data-grade="2"]{--quality:#399dff}
+:is(#battle #belt,#sheet #packGrid) [data-grade="3"]{--quality:#b472fb}
+:is(#battle #belt,#sheet #packGrid) [data-grade="4"]{--quality:#ff8a32}
+#battle #belt button[data-item][data-grade],#sheet #packGrid .pkCell[data-grade]{
+ background:linear-gradient(170deg,color-mix(in srgb,var(--quality) 21%,#071626),color-mix(in srgb,var(--quality) 49%,#081421));
+ border-color:color-mix(in srgb,var(--quality) 70%,#335066)}
+#battle #belt button[data-item][data-grade].active{border-color:#ffe599}
+#sheet #packGrid .pkCell.fixed{cursor:pointer}
+/* The fixed bag button may spill a forty-item load into one extra row.
+   Keep every drop target in the original four-row footprint. */
+#sheet #packGrid:has(> :nth-child(41)) .pkCell{aspect-ratio:1.29}
+#sheet #packGrid .pkCell.fixed::before,#sheet #packGrid .pkCell.fixed::after{content:"";position:absolute;color:#f2f7ffde;box-shadow:0 1px 2px #020b18;pointer-events:none}
+#sheet #packGrid .pkCell.fixed::before{right:9%;top:6%;height:9%;width:6%;border:1px solid currentColor;border-bottom:0;border-radius:60% 60% 0 0}
+#sheet #packGrid .pkCell.fixed::after{right:6%;top:13%;height:10%;width:calc(12% + 2px);background:currentColor;border-radius:22%}
+#sheet #packGrid .pkCell i>svg:not(.glyph),#battle #belt button i>svg:not(.glyph){width:100%;height:100%;max-width:100%;max-height:100%}
+#sheet #packGrid .pkCell.vacant{background:#08132177;border:1px dashed #a4c2df34;cursor:default}
+#sheet #packGrid .pkCell i{position:absolute;inset:14% 5%;display:grid;place-items:center;pointer-events:none}
+#sheet #packGrid .glyph,.packGhost .glyph,#packDetail .glyph{width:100%;height:100%;display:block;filter:drop-shadow(0 2px 1px #030b1a63);pointer-events:none}
+#packGrid .pkCell b,#packGrid .pkCell em{position:absolute;font:900 clamp(10px,1vw,14px)/1 var(--num);text-shadow:0 1px 3px #000,0 0 4px #081524;color:white;pointer-events:none}
+#packGrid .pkCell b{left:7%;top:7%;color:#ffe29b}#packGrid .pkCell em{right:6%;bottom:6%}
+#packGrid .spent i{opacity:.36;filter:grayscale(.46)}
+#sheet #packGrid .pkCell.current{border-color:#ffdc68;box-shadow:0 0 0 2px #ffc038,inset 0 -4px #ffbc2f;background-color:#56452d}
+#sheet #packGrid .pkCell:hover,#sheet #packGrid .pkCell:focus-visible,#sheet #packGrid .pkCell.arrive{border-color:#95ffe7;outline:2px solid #7befd5;outline-offset:0;z-index:1}
+#sheet #packGrid .pkCell.inTransit{opacity:.36}
+#sheet #packGrid .pkCell.arrive{background-color:#24504e}
+.packGhost{width:58px;height:58px;position:fixed;left:0;top:0;z-index:25;background:#192435ef;border:2px solid currentColor;box-shadow:0 7px 15px #01132466;border-radius:9px;padding:3px;pointer-events:none}
+#packDetail{margin:16px 0 13px;min-height:74px;background:#061523a3;border-radius:10px;border-left:4px solid var(--tone);padding:9px 13px}
+#packDetail i{width:60px;height:46px;color:var(--tone);flex:none}
+#packDetail strong{font-size:17px;color:var(--tone)}#packDetail small{margin-left:12px;font:900 14px var(--num)}
+#packDetail p{font-size:13px;line-height:1.4;color:#bdd0de;margin:3px 0 0}
+#sheet .packWindow footer{gap:9px}#sheet .packWindow footer span{font-size:13px;margin-right:auto;color:#afc5d5}
+#sheet .packWindow footer button:last-child{color:#ffcf64}
+#battle .packExtra{position:absolute;bottom:calc(var(--beltBase) + var(--beltSize) + 14px);left:min(calc(var(--beltMid) + var(--beltSize)*4 - 12px),100vw - 78px);color:#f3f7fc;border:1px solid #ccddee58;font-size:12px;padding:3px 9px;pointer-events:auto}
+#battle.racing .packExtra{display:none}
+@media(min-width:501px) and (max-width:640px) and (orientation:portrait){
+ #battle .packExtra{left:calc(var(--beltMid) + var(--beltSize)*2 - 32px)}
+}
+#belt button.fresh:after,#battle button.packExtra.fresh:after{content:"";position:absolute;top:1px;right:1px;width:9px;height:9px;background:#53ffd0;border-radius:50%;box-shadow:0 0 0 2px #112839}
+#battle #rest #learn{padding:8px 15px;gap:9px;max-width:min(95vw,590px);letter-spacing:.1px}
+#battle #rest #learn i{font-size:22px;animation:none}
+#battle #rest #learn span{white-space:normal;text-align:center;text-wrap:balance}
+@media(max-width:780px),(max-height:600px){
+ #sheet.pack .packWindow{--pkGap:4px;--pad:11px;width:min(97vw,143dvh);border-radius:13px}
+ #sheet .packWindow header{padding-bottom:7px;gap:7px}
+ #sheet .packWindow header .packMark{width:30px;height:30px;border-radius:7px}
+ .packMark .glyph{width:29px;height:26px}.packCount{font-size:15px}
+ .packCaption{padding:7px 0;font-size:12px}
+ #sheet .packWindow footer button,#sheet #packClose{padding:4px 8px;min-height:30px;font-size:12px}
+ #sheet .packWindow footer span{font-size:11px}
+ #packDetail{margin:9px 0;padding:6px;min-height:55px;gap:9px}
+ #packDetail i{width:39px;height:34px}#packDetail strong{font-size:14px}#packDetail p{font-size:11px}
+ #battle #rest #learn{font-size:12px;padding:5px 9px;gap:6px}
+}
+@media(max-width:525px){
+ #sheet.pack .packWindow{--pkGap:3px;--pad:7px;width:98vw}
+ #packGrid .pkCell em,#packGrid .pkCell b{font-size:9px}
+ #sheet #packGrid .pkCell i{inset:10% 2%}
+ #sheet .packWindow footer{gap:4px}
+ #sheet .packWindow footer button{font-size:11px;padding:3px 6px}
+ #battle #rest #learn{font-size:11px;max-width:96vw}
+}
+@media(max-height:449px){
+ #sheet.pack .packWindow{--pkGap:3px;--pad:6px;width:min(95vw,131dvh)}
+ #sheet .packWindow header{padding-bottom:3px;border:0}#sheet .packWindow header h2{font-size:16px}
+ #sheet .packWindow header .packMark{height:24px;width:24px}
+ .packCaption{font-size:11px;padding:3px 0}
+ #packDetail{margin:5px 0;font-size:11px;min-height:39px;padding:3px 7px}
+ #packDetail i{height:24px;width:33px}
+ #packDetail p{display:inline;font-size:10px;margin-left:9px}#packDetail strong{font-size:12px}
+ #sheet .packWindow footer button,#sheet #packClose{min-height:24px;font-size:11px}
+}

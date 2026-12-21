@@ -1,0 +1,90 @@
+/* 浣溪茶府 • Three fixed seats, one shared trick, accessible suit-labelled cards. */
+#sheet.landlord{display:block;overflow:hidden;padding:0;background:#0a201acc;backdrop-filter:blur(5px)}
+#sheet.landlord[hidden]{display:none!important}
+#ddRoom{position:absolute;inset:0;display:grid;place-items:center;font-size:clamp(13px,1.32vw,20px);font-weight:700;color:#fff5d6;--gold:#ffd685;--ink:#092e27}
+#ddRoom *{box-sizing:border-box;user-select:none;touch-action:manipulation}
+#ddRoom .ddGame{height:100%;width:min(100%,1560px);display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:1.6vh;padding:2.8vh 3vw 3.9vh;isolation:isolate}
+#ddRoom :where(header,nav,footer,.ddActions,.ddStatus,.ddPlayer,.ddSeats,.ddKitty,.ddPanel li){display:flex;align-items:center;gap:.6em}
+#ddRoom .ddGame,#ddRoom .ddFelt{min-width:0;grid-template-columns:minmax(0,1fr)}
+#ddRoom header{color:#d5e4d8;gap:1em}
+#ddRoom header b{font-size:1.5em;letter-spacing:.14em;color:var(--gold)}
+#ddRoom nav{margin-left:auto}
+#ddRoom button:not(.ddCard){font:inherit;letter-spacing:.04em;min-width:4.5em;padding:.58em 1em;border:1px solid #aad4ba57;border-radius:.6em;color:#f2ffe5;background:#163e35;box-shadow:0 2px 0 #0c1f1c88}
+#ddRoom button.ddHot{background:linear-gradient(#ffe29a,#f0b75c);border-color:#ffe6a0;box-shadow:0 2px 0 #ab6727;color:#3b2914}
+#ddRoom button:disabled{opacity:.44;box-shadow:none;cursor:default}
+#ddRoom button:enabled:is(:hover,:focus-visible){filter:brightness(1.13);border-color:#ffd078}
+#ddRoom .ddFelt{min-height:0;display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:relative;align-items:center;padding:2.5vh 3.4vw 2.8vh;border-radius:2.5em;border:1px solid #c39f60;background:radial-gradient(ellipse at 50% 40%,#29765c,#135743 54%,#093c32 98%);box-shadow:inset 0 0 0 5px #08312466,inset 0 0 0 6px #ddba6744,inset 0 0 47px #001e17bf,0 4px 10px #07151171}
+#ddRoom .ddSeats{justify-content:space-between}
+#ddRoom .ddPlayer{min-width:8.9em;position:relative;gap:.6em;padding:.42em .8em .42em .43em;border-radius:3em .88em .88em 3em;border:1px solid #edddaa45;background:#0d352f}
+#ddRoom .ddPlayer.ddActive{border-color:#f2d580;box-shadow:0 0 0 3px #ffe08b34}
+#ddRoom .ddPlayer svg{width:3em;height:3em;flex:none}
+#ddRoom .ddPlayer span{display:block;color:var(--gold);font-size:.86em}
+#ddRoom .ddCount{margin-left:auto;white-space:nowrap;color:#e0f7ed}
+#ddRoom .ddPlayer em{position:absolute;top:112%;width:100%;text-align:center;color:#fae1a0;font-style:normal}
+#ddRoom .ddKitty{gap:.28em;--cw:clamp(28px,min(4.2vw,7.35vh),67px)}
+#ddRoom .ddBack{width:var(--cw);aspect-ratio:.705;border:3px solid #f4e6c8;border-radius:9%;background:repeating-linear-gradient(45deg,#e3b58c40 1px,transparent 2px 6px),repeating-linear-gradient(-45deg,#e3b58c40 1px,transparent 2px 6px),#88342d;box-shadow:inset 0 0 0 2px #7c2920,0 2px 4px #031a13ae}
+#ddRoom .ddMiddle{min-height:0;display:grid;justify-items:center;align-content:center;gap:1.55vh}
+#ddRoom .ddMark{font-size:clamp(20px,3.2vh,36px);color:#f7e6b4cc;letter-spacing:.22em}
+#ddRoom .ddLead{padding:.26em 1.43em;border-radius:2em;color:#ffdfa0;background:#0d352f94}
+#ddRoom .ddStatus{justify-content:space-between;text-align:center;gap:.8em}
+#ddRoom .ddStatus strong{color:#ffe49c;white-space:nowrap}
+#ddRoom .ddMessage{min-width:0;text-align:left;margin-right:auto;font-weight:600}
+#ddRoom .ddActions{margin-left:auto}
+#ddRoom :is(.ddHand,.ddPlayed){display:grid;justify-content:center;align-content:center;grid-template-columns:repeat(var(--n),minmax(0,var(--step)));min-width:0}
+#ddRoom .ddPlayed{--cw:clamp(32px,min(5.58vw,10.45vh),94px);--step:min(calc(var(--cw)*.75),calc((78vw - var(--cw))/var(--n)));width:100%}
+#ddRoom .ddHand{--cw:clamp(42px,min(6.65vw,13.4vh),114px);--step:min(calc(var(--cw)*.73),calc((91vw - var(--cw))/var(--n)));padding-top:2vh}
+#ddRoom .ddCard{position:relative;display:block;flex:none;align-self:end;width:var(--cw);aspect-ratio:.705;color:#162b36;text-align:left;letter-spacing:-.054em;font:800 calc(var(--cw)*.35)/1 Arial,"Microsoft YaHei",sans-serif;white-space:nowrap;border:1px solid #b9bcab;border-radius:10%;background:linear-gradient(145deg,#fffffa 18%,#fcf3dc 94%);box-shadow:-1px 2px 4px #00171366;transition:transform .1s,background .1s}
+#ddRoom .ddCard.ddRed{color:#b42a26}
+#ddRoom .ddCard b,#ddRoom .ddCard i{position:absolute;left:8%;top:6%;font-style:normal;line-height:1}
+#ddRoom .ddCard i{top:31%;font-size:1.18em}
+#ddRoom .ddCard strong{position:absolute;right:9%;bottom:5%;font-size:1.66em;font-family:Georgia,serif}
+#ddRoom .ddWild :is(b,i){font-size:.9em}
+#ddRoom .ddCard[aria-pressed=true]{transform:translateY(-16%);border-color:#ffcd6a;background:#ffe89f;box-shadow:0 0 0 1px #c4983f,0 3px 4px #00171365}
+#ddRoom .ddShade{position:absolute;inset:0;background:#021e19ae;display:grid;place-items:center}
+#ddRoom .ddPanel{width:min(92vw,33em);padding:1.35em 1.6em;max-height:91vh;overflow:auto;background:#113b32;border:1px solid #e2c28498;border-radius:1.26em;box-shadow:0 .6em 3em #00141488;scrollbar-width:thin}
+#ddRoom .ddPanel,#ddRoom .ddPanel *{touch-action:pan-y}
+#ddRoom .ddPanel h2{margin:0;color:var(--gold);text-align:center;font-size:1.63em}
+#ddRoom .ddPanel p{margin:.84em 0;font-weight:500;line-height:1.62;color:#faecd1}
+#ddRoom .ddPanel ul{margin:.64em 0;padding:0}
+#ddRoom .ddPanel li{padding:.58em 0;border-top:1px solid #ffffee30}
+#ddRoom .ddPanel li b{min-width:3em}
+#ddRoom .ddPanel li strong{margin-left:auto;color:#ffdb87}
+#ddRoom .ddPanel footer{justify-content:center;margin-top:1em}
+@media(max-width:760px){
+ #ddRoom .ddGame{padding-left:2vw;padding-right:2vw}
+ #ddRoom .ddFelt{border-radius:1.6em;padding-left:3vw;padding-right:3vw}
+ #ddRoom .ddPlayer{min-width:7.9em;gap:.32em;padding:.32em .53em .32em .32em}
+ #ddRoom .ddPlayer svg{width:2.3em;height:2.3em}
+ #ddRoom button:not(.ddCard){min-width:4em;padding:.55em .7em}
+}
+@media(max-width:650px) and (min-height:425px){
+ #ddRoom .ddGame{gap:1.5vh;padding-top:1.9vh;padding-bottom:2.4vh}
+ #ddRoom header{padding-inline:1vw}
+ #ddRoom header span{display:none}
+ #ddRoom .ddFelt{padding-block:2vh}
+ #ddRoom .ddStatus{display:grid;grid-template-columns:auto 1fr;gap:1.16vh .47em}
+ #ddRoom .ddMessage{text-align:right;justify-self:end;margin-right:0}
+ #ddRoom .ddActions{grid-column:1/-1;justify-self:center;margin:0;gap:.43em}
+ #ddRoom .ddActions button:not(.ddCard){min-width:clamp(62px,19.5vw,5.3em)}
+ #ddRoom .ddSeats{gap:.31em}
+ #ddRoom .ddPlayer{display:grid;grid-template-columns:auto 1fr;gap:0 .32em;min-width:0;padding:.36em .44em;border-radius:.9em;min-height:4.32em}
+ #ddRoom .ddPlayer svg{width:2em;height:2em}
+ #ddRoom .ddPlayer .ddCount{grid-column:1/-1;justify-self:center;margin:0}
+ #ddRoom .ddKitty{--cw:clamp(28px,9.26vw,43px)}
+ #ddRoom .ddHand{--cw:min(9.2vw,7.1vh);--step:calc(var(--cw) + .15vw);row-gap:2.12vh}
+ #ddRoom .ddHand.ddLarge{grid-template-columns:repeat(var(--half),minmax(0,var(--step)))}
+ #ddRoom .ddPlayed{--cw:min(11.74vw,8.04vh)}
+ #ddRoom .ddMiddle{gap:1.15vh}
+}
+@media(max-height:500px){
+ #ddRoom{font-size:12px}
+ #ddRoom .ddGame{gap:1vh;padding-top:1.45vh;padding-bottom:2.6vh}
+ #ddRoom .ddFelt{padding-block:2.36vh;border-radius:1.5em}
+ #ddRoom button:not(.ddCard){padding:.48em .68em}
+ #ddRoom .ddPlayer{padding:.26em .6em .26em .31em}
+ #ddRoom .ddPlayer svg{width:2.24em;height:2.24em}
+ #ddRoom .ddMessage{margin-right:0}
+ #ddRoom .ddLead{padding:.12em 1em}
+ #ddRoom .ddMiddle{gap:1vh}
+ #ddRoom .ddHand{padding-top:2.4vh}
+}

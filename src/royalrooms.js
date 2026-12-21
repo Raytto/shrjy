@@ -38,13 +38,13 @@ const RoyalRooms=(()=>{
        band(b,a,x,top-.021,z-i*.185,L-.084,.041,.039,j%2?copper:brass,4);
        if(j%2===1)band(b,a,i*(L-.052),top+.419,z,.063,.879,.063,lead,5)
      }
-     const bar=blockAt(b,l,'trim',i*L,Y,(A+B)*.5,.095,t-y-.01,A-B-.018,0x394949,4);bar.solid=false;
+     const bar=blockAt(b,l,'trim',i*L,Y,(A+B)*.5,.095,t-y-.01,A-B-.018,0x394949,4);bar.oriented=bar.noDeck=true;
      // The brass strip follows the rake independent of the player camera.
      band(b,bar,i*(L-.061),y+(i<0?4:12)*dy+.88,(B+A)*.5,.079,.091,(A-B)*sqrt(1+(dy/.412)**2),brass,4,0,-i*atan2(dy,.412));
      band(b,bar,i*(L-.021),Y+.45,(B+C)*.5,.063,.9,.076,lead,4);
      band(b,bar,i*(L-.021),Y+.89,(B+C)*.5,.088,.088,B-C,brass,4);
    }
-   const post=blockAt(b,l,'trim',0,Y+.82,C+.037,1.29,1.19,.086,lead,5);post.solid=false;
+   const post=blockAt(b,l,'trim',0,Y+.82,C+.037,1.29,1.19,.086,lead,5);post.oriented=post.noDeck=true;
    band(b,post,0,Y+.82,C+.099,1.22,1.12,.044,0xffffff,204);
    return o
  }
@@ -65,11 +65,12 @@ const RoyalRooms=(()=>{
    }
  }
  function register(b,l,o,kind,x,y,z,Y,rot){
+   Scenery.furniture(o,'wood');
    const [X,Z]=worldPair(b,x,z),[px,pz]=worldPair(b,x+1.05*sin(rot),z+1.05*cos(rot));
-   (b.indoorStops||(b.indoorStops=[])).push({b,o,kind,title:label[l]+' · '+(kind==='desk'?'临窗双屏':'沙发'),x:X,y,z:Z,a:b.rot+rot,px,pz,reach:2.03,seatY:Y+.034,floor:l+1})
+   (b.indoorStops||(b.indoorStops=[])).push({b,o,kind,sofa:kind==='bench',title:label[l]+' · '+(kind==='desk'?'临窗双屏':'沙发'),x:X,y,z:Z,a:b.rot+rot,px,pz,reach:2.03,seatY:Y+.034,floor:l+1})
  }
  function planter(b,l,y,x,z){
-   const p=blockAt(b,l,'trim',x,y+.29,z,.62,.58,.62,0x645443,5);
+   const p=Scenery.furniture(blockAt(b,l,'trim',x,y+.29,z,.62,.58,.62,0x645443,5));
    band(b,p,x,y+.584,z,.656,.075,.66,brass,4);
    band(b,p,x,y+.89,z,.32,.628,.38,0x31705a);
    for(let i of [-1,1])band(b,p,x+.147*i,y+.903,z+.095*i,.232,.504,.265,i===1?0x4e8d56:0x639558,0,0,0,-i*.49)
@@ -92,21 +93,21 @@ const RoyalRooms=(()=>{
      band(b,p,u,y+1.25,z-.204,.863,.51,.083,coal);
      band(b,p,u,y+1.258,z-.154,.796,.435,.032,0xffffff,221+(l+(s>0?1:0)+(x<0?1:0))%3);
      band(b,p,u,y+.864,z+.156,.491,.034,.149,coal);
-     band(b,p,u,y+.497,z+.801,.513,.133,.436,coal,5);
-     band(b,p,u,y+.79,z+.973,.509,.607,.146,0x3a5661);
-     band(b,p,u,y+.24,z+.747,.12,.493,.119,0x5f6971,4);
-     band(b,p,u,y+.062,z+.747,.445,.105,.429,coal,4)
+     const chair=blockAt(b,l,'chair',u,y+.497,z+.801,.513,.133,.436,coal,5);
+     band(b,chair,u,y+.79,z+.973,.509,.607,.146,0x3a5661);
+     band(b,chair,u,y+.24,z+.747,.12,.493,.119,0x5f6971,4);
+     band(b,chair,u,y+.062,z+.747,.445,.105,.429,coal,4)
    }
  }
  function room(b,l,W,D,ratio){
    const y=l?l*b.step:.122,h=(l+1)*b.step-y,top=l===b.levels-1,X=W/2,Z=D/2;
    if(l<b.levels-1)stair(b,l);
    // Separate stair and floor plates let a player keep their bearings before the HUD updates.
-   let st=blockAt(b,l,'trim',-.85,y+2.72,.509,1.467,.758,.099,coal,5);st.solid=false;
+   let st=blockAt(b,l,'trim',-.85,y+2.72,.509,1.467,.758,.099,coal,5);st.oriented=st.noDeck=true;
    band(b,st,-.85,y+2.72,.572,1.394,.689,.033,0xffffff,300+l);
    for(let s of [-1,1])band(b,st,-.85+.55*s,y+h-.754,.488,.042,1.187,.042,copper,4);
    if(l){
-     let po=blockAt(b,l,'trim',.827,y+2.994,Z-.458,1.349,.692,.086,coal,5);po.solid=false;
+     let po=blockAt(b,l,'trim',.827,y+2.994,Z-.458,1.349,.692,.086,coal,5);po.oriented=po.noDeck=true;
      band(b,po,.827,y+2.994,Z-.512,1.303,.64,.045,0xffffff,300+l,PI);
      for(let s of [-1,1])band(b,po,.827+.483*s,y+3.725,Z-.411,.05,.882,.05,copper,4)
    }

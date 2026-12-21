@@ -33,6 +33,7 @@ function raceSketch(row,i){
  return '<svg aria-hidden="true" viewBox="0 0 136 82"><path d="M13 21h111M13 41h111M13 61h111M22 9v64M46 9v64M70 9v64M94 9v64M118 9v64" stroke="#5a819640" stroke-width=".86"/><polyline points="'+d+'" fill="none" stroke="#040f1e" stroke-linejoin="round" stroke-width="7"/><polyline points="'+d+'" fill="none" stroke="'+raceColors[i]+'" stroke-width="3.6" stroke-linejoin="round"/><circle cx="'+a[0]+'" cy="'+a[1]+'" r="4.1" fill="#111c29" stroke="white" stroke-width="2"/><path d="M'+b[0]+' '+b[1]+' l0 -9 7 0 -1 3 1 3 -6 0" fill="#ffbd48" stroke="#ffc456" stroke-width="1.3"/></svg>'
 }
 function startRace(){
+ if(typeof Online!=='undefined'&&Online.active)return ActivityNet.open('race');
  if(race?.cup||GrandPrix.near())return GrandPrix.menu();
  if(!guard){
     runRace(0);return
@@ -77,7 +78,7 @@ function runRace(index){
  race={row,index:0,stage:index,time:0,splits:[],lastSplit:0,ghost:[],compare:0,started:false,k:0,nearest:0,car,miss:0,off:0,slow:0,delay:0,rewinds:0,split:0,sign:0,tip:'',drift:0,
     best:0,air:0,airTime:0,start:row.start.slice(),lastSpeed:0,blink:0,stop:0,slip:0,wasAir:false};
  raceResult=null;slow=false;$('slow').classList.remove('active');bestTime=rallyRecords.get(row.id)?.time||0;
- recoverRace(true);
+ recoverRace(true);RaceProtection.start(race);
  if(guard){guard.front=-1;guard.tipLeft=0;guard.pickFor=0}
  toast(row.name+'　·　起步开始计时',2.31);
  sfx('chime',.73);syncUI();display(.016)
@@ -142,6 +143,7 @@ function recoverRace(initial=false){
 function endRace(say=true){
  if(race?.cup)return GrandPrix.quit(say);
  if(race&&say)toast('已退出计时赛，车辆可继续驾驶');
+ RaceProtection.leave(race);
  race=null;raceResult=null;
  if($('battle'))$('battle').classList.remove('racing')
 }
@@ -158,6 +160,7 @@ function finishRace(){
  }
  raceResult={...r,medal,faster,key,showUntil:sim+5.26,coast:.84};
  if(vehicle)vehicle.brake=.68;
+ RaceProtection.leave(r,true);
  race=null;
  tone(524,589,.24,.079);tone(658,698,.25,.075,'triangle',.127);tone(780,977,.38,.081,'sine',.278);
  syncUI();toast((key?rideName(racePrize(row))+' 钥匙 +1　'+Pack.shortcut(guard,'car-'+racePrize(row),'放置'):touchUI?'点计时赛再来一场':'U 再来一场'),3.42)
@@ -182,10 +185,10 @@ function raceHud(){
  put('runTime',r.time.toFixed(2)+'s');put('record',bestTime?'最佳 '+bestTime.toFixed(2):'金牌 '+s.gold+'s');
  put('speedBox',vehicle?speedKmh(vehicleSpeed(vehicle))+' km/h'+(r.slip>.51?'　漂移 '+floor(r.drift)+' m':r.air>.3?'　腾空 '+r.air.toFixed(1)+' s':''):'');
  const miss=r.off>1.15||r.miss>.87||r.slow>4.5;
- put('promptBar',!vehicle?'F 重新上车　R 回上个检查点':miss?'R 回到赛道　计时增加 2 秒':!r.started?touchUI?'前推摇杆起步':'W 起步　Shift 加速　空格 手刹':touchUI?'通过光门，点复位回上一个检查点':'Shift 加速　空格 手刹　R 复位　U 路线');
+ put('promptBar',!vehicle?'F 重新上车　R 回上个检查点':miss?'R 回到赛道　计时增加 2 秒':!r.started?touchUI?'按油门起步':'W / ↑ 加速起步　空格 手刹':touchUI?'通过光门，点复位回上一个检查点':'W / ↑ 加速　空格 手刹　R 复位　U 路线');
  if(r.split>0&&r.tip)put('centerTip',r.tip);
  else if(r.started&&r.slow>4.6)put('centerTip',touchUI?'点复位回到赛道':'按 R 回到赛道');
- else if(!r.started&&touchUI&&r.split<=0)put('centerTip','向前推摇杆出发');
+ else if(!r.started&&touchUI&&r.split<=0)put('centerTip','按油门出发');
  if(raceResult)raceResult=null
 }
 function circuit(t){
@@ -244,7 +247,8 @@ function rallyArrow(x,y,z,a,w,c){
  }
 }
 function raceView(){
- if(!race||race.cup)return;
+ Circuits.beacon();
+ if(!race||race.cup)return RouteCup.draw();
  const r=race,row=r.row,goal=r.index,c=vehicle||player;
  for(let i=goal;i<=min(route.length-1,goal+1);i++){
     const [x,z,range,y]=route[i],a=gateAzimuth(row,row.steps[i]),co=cos(a),si=sin(a);

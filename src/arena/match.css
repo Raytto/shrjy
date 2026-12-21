@@ -1,0 +1,63 @@
+#sheet .arPanel{box-sizing:border-box;--amber:#ffc66a;--mint:#7eead5;color:#eaf6ff;width:min(838px,96vw);max-height:94vh;max-height:94dvh;overflow:auto;padding:clamp(12px,2.3vw,26px);background:linear-gradient(142deg,#142e41,#0d1e2c 72%);border:1px solid #83acc452;box-shadow:0 25px 80px #0009;border-radius:19px;text-align:left;font-size:clamp(13px,1.55vw,16px);line-height:1.44;pointer-events:auto;touch-action:pan-y;scrollbar-width:thin}
+#sheet .arPanel button{box-sizing:border-box;background:#19364a;border:1px solid #8bafc547;border-radius:8px;padding:8px 14px;min-height:37px;font:inherit;font-weight:700;color:#f7fcff;transition:background .12s;cursor:pointer;white-space:nowrap;box-shadow:none;letter-spacing:0}
+#sheet .arPanel button:hover:not(:disabled),#sheet .arPanel button:focus-visible{background:#2c5972;outline:2px solid #82ffdf}
+#sheet .arPanel button:disabled{opacity:.46}
+#sheet .arPanel button.arGold{background:var(--amber);color:#33200c;min-width:8em;padding:11px 20px;font-weight:900}
+#sheet .arPanel button.arGold:hover{background:#ffd99a}
+.arPanel :is(header,footer),.arRank>div,.arMedal{display:flex;align-items:center;gap:12px}
+.arPanel header{margin-bottom:16px}
+.arPanel h2{font-size:1.42em;margin:0;letter-spacing:.025em;color:#fff}
+.arPanel header span,.arPanel small,.arPanel p,.arCopy{color:#bccee1}
+.arPanel header span{margin-left:auto;font-weight:650;font-size:.9em}
+.arColumns{display:grid;grid-template-columns:37% 1fr;gap:clamp(14px,2.6vw,27px)}
+.arHero{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;overflow:hidden;background:radial-gradient(ellipse at center,#39667280,#0a1824aa 74%),repeating-linear-gradient(120deg,transparent 0 39px,#c8edff09 39px 40px);border:1px solid #8daab639;border-radius:14px}
+.arHero::after{content:'';position:absolute;bottom:25%;width:65%;height:7%;border:1px solid #7ef2d597;border-radius:50%;box-shadow:0 0 30px #55e9d330,inset 0 0 22px #55e9d330}
+.arAvatar{position:relative;z-index:1;width:95%;display:flex;align-items:center;justify-content:center;height:clamp(175px,37vh,305px)}
+.arAvatar svg{width:100%;height:100%;filter:drop-shadow(6px 9px 10px #06111f88)}
+.arHero>b{font-size:1.18em;margin-top:4px}
+#sheet .arPanel #arForget{border:none;background:transparent;color:#bed0dd;font-size:.82em;padding:4px;min-height:26px;margin-bottom:7px}
+.arRank{min-height:61px;padding:3px 0 0 73px;position:relative}.arCup{filter:drop-shadow(0 2px 1px #0005)}.arRank>.arCup{position:absolute;left:0;top:0;width:64px;height:64px}.arRank>div{justify-content:space-between}.arRank strong{color:var(--mint);font-size:1.11em}
+.arRank .arMeter{margin:6px 0;background:#405568;border-radius:5px;overflow:hidden;height:5px}
+.arMeter i{height:100%;background:linear-gradient(90deg,#32c8b1,#9eebda)}
+.arPick{margin-top:13px}.arPick>b{display:block;font-size:.86em;color:#bfcedc;margin-bottom:6px}
+.arGroup{display:grid;gap:6px}.arhat{grid-template-columns:repeat(4,1fr)}.arweapon{grid-template-columns:repeat(3,1fr)}.arshirt{grid-template-columns:repeat(8,1fr)}
+#sheet .arGroup button{min-width:0;padding:6px 2px;font-size:.9em}
+#sheet .arGroup button[aria-pressed=true]{color:#ffcf86;border-color:var(--amber);background:#46342a}
+#sheet .arshirt button,#sheet .arshirt button[aria-pressed=true]{min-height:28px;background:var(--dye);border:3px solid #ffffff14}
+#sheet .arshirt button[aria-pressed=true]{border-color:white;box-shadow:0 0 0 1px #ffd486}
+.arPanel footer{margin-top:17px;border-top:1px solid #94bfd226;padding-top:13px;justify-content:flex-end;flex-wrap:wrap}
+.arCopy{font-size:.8em;margin-right:auto;flex:1 1 185px}
+.arTiers{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.arTiers .arCup{width:30px;height:30px}.arTiers span{flex:1;display:flex;align-items:center;flex-direction:column;gap:4px;white-space:nowrap;padding:6px 8px;border-radius:4px;background:#274258;color:#c9d9df;font-size:.81em}
+.arTiers .here{color:#122138;background:var(--amber)}
+#arHistory p{font-size:.85em}#arHistory ul{list-style:none;margin:0;padding:0}#arHistory li{display:grid;grid-template-columns:16% 29% 30% 25%;align-items:center;border-top:1px solid #abc8dc30;padding:9px 0}
+#arHistory li em{font-size:.8em;display:block;color:#a9bbc9;font-style:normal}#arHistory li.arWin em{color:var(--amber)}
+#arHistory li.arWin{background:linear-gradient(90deg,#efb14314,transparent)}
+#arHistory li.arEmpty{display:block;padding:25px 0;text-align:center}
+#arHistory li strong{text-align:right;color:var(--amber)}#arHistory li :not(b)>small{display:block;font-size:.77em}
+#sheet #arScores{max-width:550px}.arMedal{justify-content:center;gap:25px}.arMedal strong{font-size:4.2em;line-height:1.3;color:var(--amber)}.arMedal small{font-size:.35em}#arScores p{text-align:center;padding-bottom:12px}
+#arRoof{position:fixed;z-index:14;top:calc(13px + env(safe-area-inset-top));left:50%;translate:-50%;background:#081e2bdf;border:1px solid #84c8c965;border-radius:12px;text-align:center;padding:8px 18px;color:white;pointer-events:none;box-shadow:0 5px 18px #0003;font-size:14px}
+.arPilot{display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:3px}.arPilot :is(svg,img){width:24px;height:24px}.arPilot .arCup{width:31px;height:31px}
+#arRoof b{color:#91efde}#arRoof strong{font-size:1.2em;color:#ffcb6e;font-variant-numeric:tabular-nums}#arRoof small{display:block;margin-top:4px;color:#d7e6fa}
+body.arMode :is(#onMobile,#abilityRow,#promptBar,#toolTag,#belt,#equipment,.packExtra,#legendHint,#onNames span){display:none!important}
+body.arMode.arWaiting #onNames>span:not([hidden]){display:flex!important;align-items:center;gap:4px}
+body.arWaiting #onNames>span>svg{width:18px;height:18px}
+body.arWaiting #onNames>span>.arCup{width:23px;height:23px}
+body.arWaiting :is(#armory,#battle .xp,#akBelt){visibility:hidden}
+@media(max-width:580px){
+ .arRank{padding-left:55px;min-height:50px}.arRank>.arCup{width:48px;height:48px}.arRank>div{gap:5px}.arRank strong{font-size:1em} .arColumns{grid-template-columns:1fr}.arHero{flex-direction:row;flex-wrap:wrap;justify-content:space-evenly}.arHero::after{display:none}.arAvatar{height:116px;width:118px}.arHero>b{max-width:45%}.arHero #arForget{margin:0}.arCopy{flex:1 1 100%}.arPanel header{gap:6px}.arPanel header span{font-size:.73em}.arPanel h2{font-size:1.22em}.arPanel footer{gap:7px}
+ #sheet .arPanel button{padding:6px 9px;font-size:13px}.arPanel .arGroup button{font-size:12px!important}#arHistory li{font-size:11px}#arRoof{top:67px;width:87%;padding:6px;font-size:12px}
+}
+@media(max-height:560px){
+ #sheet .arPanel{max-height:98dvh;padding:9px 13px}.arColumns{grid-template-columns:30% 1fr;gap:13px}.arPanel header{margin-bottom:7px}.arPanel header h2{font-size:17px}.arAvatar{height:138px}.arHero::after{display:none}.arPick{margin-top:5px}.arPick>b{margin:0 0 3px;font-size:11px}.arGroup{gap:4px}#sheet .arPanel button{padding:4px 8px;min-height:27px}#sheet .arGroup button{padding:3px 2px;min-height:22px}.arPanel footer{margin-top:7px;padding-top:6px}.arRank .arMeter{margin:2px 0}#arRoof{font-size:11px;top:4px;padding:6px 9px}
+}
+
+body.parkPlan :is(#alCue,#akBelt,#akAmmo,#onToasts,#akLoading),
+body.arFinished :is(#parkFlight,#arRoof,#battle,#onToasts,#alCue,#akLoading,#mapTarget,#marks,#cross),
+body.arMode:has(#akWindow) #onToasts{display:none!important}
+body.arMode #onToasts{top:16%;transform:translateX(-50%);width:min(39vw,360px)}
+body.arMode #onToasts>div:not(:last-child){display:none}
+body.arMode #onToasts>div:last-child{max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:12px}
+@media(max-width:540px){body.arMode #onToasts{left:auto;right:8px;transform:none;top:19%;width:62vw}}
+#battle #akAmmo div{white-space:nowrap;text-align:right}
+#battle #akAmmo strong{font-size:1.12em;margin-bottom:3px}

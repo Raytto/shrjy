@@ -1,0 +1,111 @@
+#battle:not(.handheld) #rest{transform:none}
+#battle #rest #nextWave{position:fixed;font-variant-numeric:tabular-nums;left:50%;top:clamp(10px,1.85vh,20px);transform:translateX(-50%);background:#ff8a29;color:#201508;border:1px solid #ffb560;box-shadow:0 3px 10px #1b100742,inset 0 1px #ffffff24;border-radius:6px;font-size:14px;font-weight:900;padding:0 22px;white-space:nowrap;line-height:32px;min-height:0;letter-spacing:.5px}
+#battle #rest #learn{position:fixed;top:calc(clamp(10px,1.85vh,20px) + 41px);left:50%;transform:translateX(-50%);padding:4px 10px}
+@media(max-width:900px),(max-height:500px){#battle #rest #nextWave{top:10px;font-size:12px;line-height:27px;padding:0 14px}#battle #rest #learn{top:46px;font-size:10px}}
+@media(max-width:640px){#battle #rest #nextWave{top:58px;font-size:12px;line-height:26px;padding:0 14px}#battle #rest #learn{top:91px;max-width:96vw;white-space:normal}}
+
+#battle:has(#rest:not([hidden]) #nextWave:not([hidden])) #impactStrip{top:calc(clamp(10px,1.85vh,20px) + 44px)}
+#battle:has(#rest:not([hidden]) #learn:not([hidden])) #impactStrip{top:calc(clamp(10px,1.85vh,20px) + 94px)}
+@media(max-width:640px){#battle:has(#rest:not([hidden]) #nextWave:not([hidden])) #impactStrip{top:99px}#battle:has(#rest:not([hidden]) #learn:not([hidden])) #impactStrip{display:none}}
+
+#gameVersion{position:absolute;top:calc(100% + 6px);left:3px;color:rgba(248,251,255,.72);font:600 10px/12px "Segoe UI",Arial,sans-serif;letter-spacing:.65px;text-shadow:0 1px 3px #07152d,0 0 5px #10203980;pointer-events:none;white-space:nowrap;font-variant-numeric:tabular-nums}
+@media(max-width:1120px),(orientation:portrait){#gameVersion{left:auto;right:2px;top:calc(100% + 2px);font-size:9px}}
+#battle.handheld #gameVersion{top:100%;right:1px;left:auto;font-size:9px}
+
+
+/* The two notices remain independently actionable. The reticle stays clear. */
+#hud.combat.aimReady~#battle #escapeText{display:block;color:#e9eff5}
+#hud.aimReady #releaseGuide{display:flex;font-size:11px;color:#e9eff5}
+@media(max-width:840px),(max-height:500px){#hud.aimReady #releaseGuide{display:none}}
+#battle #rest #learn,#battle #switchGuide{
+ position:fixed;z-index:24;display:flex;align-items:center;justify-content:center;
+ gap:14px;width:max-content;max-width:94vw;min-height:0;padding:10px 18px;
+ color:#fff6df;background:linear-gradient(115deg,#201a14f7,#142132f5);
+ border:1px solid #ffa63b;border-radius:10px;box-shadow:0 5px 16px #08112266;
+ cursor:pointer;pointer-events:auto;white-space:normal;text-align:left;
+ font:700 clamp(13px,1.12vw,16px)/1.45 "Microsoft YaHei",sans-serif;letter-spacing:0
+}
+#battle #rest #learn{left:50%;top:calc(clamp(10px,1.85vh,20px) + 47px);transform:translateX(-50%)}
+#battle #switchGuide{left:50%;bottom:calc(var(--beltBase) + var(--beltSize) + 25px);transform:translateX(-50%);
+ background:linear-gradient(115deg,#092938f7,#102239f5);border-color:#70ecdb;color:#defbff}
+#battle #rest #learn strong,#battle #switchGuide strong{display:block;font-size:1.18em;color:#ffc956}
+#battle #switchGuide strong{color:#83f3da}
+#battle #switchGuide kbd{background:#79efd6;color:#082b37;font:900 21px/31px var(--num);min-width:32px;text-align:center;border-radius:6px;box-shadow:0 3px #319681}
+#battle #rest #learn i{font-size:31px}
+#battle #switchGuide:hover{filter:brightness(1.18)}
+#battle #rest:has(#learn:not([hidden])) #nextWave{line-height:37px;font-size:17px}
+#battle:has(#rest:not([hidden]) #learn:not([hidden])) #impactStrip{top:calc(clamp(10px,1.85vh,20px) + 132px)}
+#battle:has(#switchGuide:not([hidden])) :is(#promptBar,#toolTag,#centerTip,#legendHint){visibility:hidden}
+#battle:has(#switchGuide:not([hidden])) #belt [data-item="path-pulse"]{box-shadow:0 0 0 2px #6df7dc,0 0 14px #6df7dca8}
+@media(max-width:900px),(max-height:560px){
+ #battle #rest #learn,#battle #switchGuide{padding:6px 12px;gap:8px;font-size:12px;line-height:1.35}
+ #battle #rest:has(#learn:not([hidden])) #nextWave{font-size:14px;line-height:28px}
+ #battle #rest #learn{top:46px}
+ #battle #switchGuide{bottom:calc(var(--beltBase) + var(--beltSize) + 16px)}
+ #battle:has(#rest:not([hidden]) #learn:not([hidden])) #impactStrip{display:none}
+}
+@media(max-width:640px){#battle #rest #learn{top:94px}}
+@media(max-height:430px){#battle #rest #learn,#battle #switchGuide{font-size:11px;padding:5px 9px}}
+@media(max-width:540px) and (orientation:portrait) and (max-height:569px){
+ #hud.combat.touch #mobile #mobTalk{right:calc(var(--s) + 73px);bottom:calc(var(--s) + 62px)}
+ #hud.combat.touch #mobile #descend{right:calc(var(--s) + 127px);bottom:calc(var(--s) + 62px)}
+}
+@media(prefers-reduced-motion:reduce){#battle #learn i{animation:none}}
+@media(min-width:720px){#battle.onFootFollow:not(.handheld) #centerTip{top:28%}}
+@media(max-width:540px) and (orientation:portrait){
+ #hud.combat.touch #mobile{position:absolute;left:0;right:0;bottom:168px}
+ /* Keep both thumbs clear of the ammo reminder and keep the build action reachable. */
+ #battle.handheld #switchGuide{bottom:154px}
+ body:has(#battle.handheld #switchGuide:not([hidden])) #hud.touch.combat #mobile{bottom:199px}
+ #battle.handheld:not(.driving) #centerTip{top:34%;max-width:76vw;white-space:normal;transform:translate(-50%,-50%)}
+}
+
+/* Keep swim actions in the same thumb cluster as jump and flight. */
+#hud.touch #mobile.swimming :is(#leap,#descend){
+ font-weight:850;font-size:12px;color:#e7fcff;
+ background:linear-gradient(155deg,#17617aef,#0a2949ed);
+ box-shadow:inset 0 0 0 1.5px #7beafa,0 2px 5px #06283a5e
+}
+#hud.touch #mobile.swimming #descend{background:linear-gradient(155deg,#115174ed,#0c1e37f2)}
+#hud.touch #mobile.swimming :is(#leap,#descend):active{color:#042b3a;background:#a2f6ff}
+#battle.swimming:not(.racing) #promptBar.actionHint{
+ height:min(32px,var(--hintHeight));font-size:min(16px,var(--hintSize));
+ font-variant-numeric:tabular-nums;color:#ecffff;background:#062536d9;
+ border:1px solid #80def45c;border-radius:8px;text-shadow:0 1px 3px #002e40
+}
+#battle.swimming.handheld:not(.racing) #promptBar.actionHint{
+ height:min(25px,var(--hintHeight));font-size:min(13px,var(--hintSize))
+}
+/* Keep the reticle, challenge, camera switch and pause actions apart. */
+#battle #camToggle{white-space:nowrap;min-width:56px}
+#hud:has(#releaseNote:not([hidden]))~#battle :is(#centerTip,#promptBar){visibility:hidden}
+#hud #releaseNote{pointer-events:none}
+/* Allow for a three-digit countdown and the longer controller prompt. */
+@media(min-width:641px) and (max-width:1200px){
+ #battle #raidNav{gap:4px}
+ #battle #raidNav button{padding-inline:7px}
+ #battle #raidNav #clock{gap:5px;padding-inline:7px}
+ #battle #runTime{font-size:14px}
+ #battle #record{font-size:11px}
+ #battle #camToggle{font-size:12px}
+}
+@media(min-width:641px) and (max-width:930px){
+ #battle #raidNav #clock #record{display:none}
+}
+@media(min-width:641px) and (max-width:828px){
+ #battle #clock #cityTime{display:none}
+ #battle #clock #runTime{border-left:0;padding-left:0}
+}
+@media(max-width:714px){#battle #raidNav #clock{display:none}}
+@media(max-width:560px){
+ #battle #rest #nextWave{top:70px}
+ #battle #rest #learn{top:105px}
+ #battle #raidNav{gap:3px}
+ #battle #raidNav button{font-size:11px;padding-inline:7px;min-width:26px}
+}
+@media(max-width:360px){
+ #battle #raidNav #modeButton{display:none}
+ #battle #waveBadge{max-width:43vw}
+}
+#battle .waveIcon{background:none}
+#battle .waveIcon svg{width:100%;height:100%}

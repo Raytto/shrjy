@@ -56,10 +56,17 @@ function jitaiBusiness(){
  }
  for(let z of [140,159]){
    const item=site('水电网球场',...gp(35,475.5,z),.16,13.6,1.2,1,0,'prop');
+   const net=[];
    for(let side of [-1,1]){
      const n=blockAt(item,0,'trim',0,.557,side*6.2,.087,1.121,.1,STEEL,4);
-     for(let j=0;j<7;j++)band(item,n,0,.145+j*.148,side*3.1,.031,.037,6.21,j===6?0xede7dd:0x253237,4)
+     const mesh=anchor(item,'guardrail',item.x,.577,item.z+side*3.1,.054,.941,6.21,0x253237);
+     mesh.lowSolid=true;mesh.fracture='metal';net.push(n,mesh);
+     for(let j=0;j<7;j++){
+       band(item,mesh,0,.145+j*.148,side*3.1,.035,.037,6.21,j===6?0xede7dd:0x253237,4);
+       band(item,mesh,0,.565,side*(j+.25)*.917,.035,.88,.031,0x253237,4)
+     }
    }
+   Tennis.add(item.x,item.z,HPI,item.name,net)
  }
  const finance=cornerOffice(35,608,109,53.34,61.12,142.4,35,'天府金融大厦 · 平安银行',{frame:0x797f80,skin:184,side:0,rad:2.824,arcs:1,lip:.56,clad:2.63,bar:5.4,edge:true,light:true,poster:388});
  const ledge=pavilionAt(35,620,24,78.162,25.15,23.361,'金融商务服务厅',{side:2,floors:5,skin:185,trim:1,cap:0xced2c5,retail:1,roof:false});

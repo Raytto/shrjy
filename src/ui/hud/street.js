@@ -1,0 +1,177 @@
+// Map artwork uses a fixed 348 px canvas. Transform positions once, but
+// draw upright glyphs at a constant pixel size regardless of drive zoom.
+const StreetHud=(()=>{
+ const range=d=>d>=1000?(d/1000).toFixed(1)+' km':round(d)+' m';
+ const clock=ms=>{
+   const s=max(0,floor(ms/1000));
+   return String(floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')
+ };
+ function marker(target,x,z,a,scale){
+   const dx=(target.x-x)*scale,dz=(target.z-z)*scale;
+   const u=dx*cos(a)+dz*sin(a),v=dz*cos(a)-dx*sin(a),d=hypot(u,v);
+   const edge=d>140,k=edge?140/d:1;
+   return {u:u*k,v:v*k,angle:edge?atan2(v,u):null}
+ }
+ function icon(g,u,v,target,size,angle=null){
+   g.save();g.translate(u,v);g.scale(size,size);
+   const dark='#102337',driver=target.task==='driver',gold=driver&&target.aboard?'#80f1ce':'#ffd258';
+   g.lineJoin='round';g.lineCap='round';
+   if(angle!==null){
+     g.save();g.rotate(angle);
+     g.fillStyle=gold;g.strokeStyle=dark;g.lineWidth=3.5;
+     g.beginPath();g.moveTo(12,-13);g.lineTo(29,0);g.lineTo(12,13);g.closePath();g.stroke();g.fill();g.restore()
+   }
+   g.beginPath();g.arc(0,0,18,0,TAU);
+   g.strokeStyle=dark;g.lineWidth=7;g.stroke();g.fillStyle=gold;g.fill();
+   g.strokeStyle='#fff2bf';g.lineWidth=2;g.stroke();
+   g.strokeStyle=dark;g.fillStyle=dark;g.lineWidth=2.7;
+   if(driver){
+     // Front view of the car with two contrasting lamps and a cut-out windscreen.
+     g.beginPath();g.moveTo(-11,-1);g.lineTo(-7,-10);g.lineTo(7,-10);g.lineTo(11,-1);
+     g.lineTo(11,8);g.lineTo(-11,8);g.closePath();g.fill();
+     g.fillRect(-10,7,4,4);g.fillRect(6,7,4,4);g.fillStyle=gold;
+     g.beginPath();g.moveTo(-7,-2);g.lineTo(-5,-7);g.lineTo(5,-7);g.lineTo(7,-2);g.closePath();g.fill();
+     g.fillRect(-8,2,4,3);g.fillRect(4,2,4,3);
+     g.restore();return
+   }
+   g.beginPath();g.moveTo(0,-10);g.lineTo(10,-5);g.lineTo(10,6);g.lineTo(0,11);g.lineTo(-10,6);g.lineTo(-10,-5);g.closePath();
+   g.lineTo(0,0);g.lineTo(10,-5);g.moveTo(0,0);g.lineTo(0,11);g.moveTo(-5,-7.5);g.lineTo(5,-2.5);g.stroke();
+   g.restore()
+ }
+ function mini(g,x,z,a,scale){
+   if(Online.arena||!Online.active&&!Online.solo?.workTarget)return;
+   const target=FieldNet.goal();if(!target?.task)return;
+   const q=marker(target,x,z,a,scale);icon(g,q.u,q.v,target,1,q.angle)
+ }
+ function task(target){
+   const el=$('streetTask'),hide=!target?.task||!!gate||!!race||!!Online.me?.activity||!!viewer||mutedUI;
+   if(el.hidden!==hide)el.hidden=hide;
+   if(hide)return;
+   const d=hypot(target.x-(vehicle||player).x,target.z-(vehicle||player).z);
+   const ride=target.task==='driver'?(target.aboard?'drop':'pickup'):'';
+   if((el.dataset.ride||'')!==ride){
+     const path=el.querySelector('svg path');
+     if(ride){
+       el.dataset.ride=ride;
+       path.dataset.parcel??=path.getAttribute('d');
+       path.setAttribute('d','M3 17V10l3-6h12l3 6v7H3M3 10h18M5 17v3M19 17v3M6 13h2m8 0h2')
+     }else{delete el.dataset.ride;path.setAttribute('d',path.dataset.parcel)}
+   }
+   put('streetGoal',target.label);
+   put('streetIncome',Online.money(target.fee));
+   const tip=ride&&MotorNet.driver.message();
+   put('streetProgress',tip||target.stage+'　'+range(d)+'　·　'+clock(Online.serverNow-(target.start||Online.serverNow)));
+ }
+ // Project only targets which the corresponding key can use right now.
+ // Resolve E with the same precedence as streetKey. F is independent.
+ function action(g){
+   const node=$('streetAction');
+   const hide=()=>{if(!node.hidden)node.hidden=true;Angling.stones.offer(null);return false};
+   if(gate||!g||g.ended||vehicle||player.stool||race||Online.arena||Subway.active()||
+      Takeover.active()||!!viewer||mutedUI||director||isPlacing(g)||(player.swim&&nearCar?.jinjiang))return hide();
+   let best,rank=Infinity;
+   function offer(t,y,key,verb){
+     if(!t||!Number.isFinite(t.x)||!Number.isFinite(t.z))return;
+     const p=projected(t.x,y,t.z);if(!p.in)return;
+     const score=hypot((p.x/W-.5)*1.25,p.y/H-.5);
+     if(score>rank||score>.59)return;
+     best={x:round(clamp(p.x,92,max(92,W-92))),y:round(clamp(p.y,69,H-118)),key,verb};rank=score
+   }
+   if(typeof RiverSport!=='undefined'&&RiverSport.near())return hide();
+   if(typeof StreetPlay!=='undefined'&&StreetPlay.active('e'))return hide();
+   const e=Subway.near(),court=!e&&Tennis.near(),stop=!e&&!court&&nearestStop();
+   if(Angling.stones.offer(stop)){node.hidden=true;return true}
+   const eventKey=!padActive&&!touchUI&&Saturday.usesE();
+   const watching=stop&&(CityLife.watching(stop.streetScene)||stop.kind==='bankUncle'&&CityLife.anglers.talking());
+   if(eventKey){/* The matching event label is in the central action strip. */}
+   else if(e)offer(MetroMap.stops[e.i].exits[e.j],player.y+2.26,'E','进站 · '+e.name);
+   else if(court){
+     // The key works anywhere inside the fence, including when facing away
+     // from the net. Keep the prompt anchored even if a peer walks past.
+     best={x:round(W*.5),y:round(H*.735),key:'E',verb:window.parkLanguage.en?'Play tennis':'打网球'};
+     rank=-1
+   }
+   else if(stop){
+     if(!watching&&(stop.kind!=='food'||stationCD(stop)<=0)){
+       const detail=stop.laneSite&&stop.kind==='food'?' · '+ChengduStalls.offer(stop):
+         stop.kind==='food'?' · '+stop.title+' '+(Online.active?'¥'+stop.price:stop.price+' 金币'):
+         stop.kind==='vending'?' · '+stop.title+' '+Leisure.cost+' 金币':stop.title&&stop.kind!=='bench'?' · '+stop.title:'';
+       const dy=stop.laneSite?(stop.kind==='food'?-.29:.27):stop.streetScene?.reserveSeat?-.36:stop.streetScene?.kind==='cake'?.26:stop.streetScene?.13:stop.kind==='flip'?.38:stop.kind==='pebble'?clamp(1.55+sin(player.p)*blip(stop,player),.24,1.38):.82;
+       // On a tall phone the counter is directly behind the thumb buttons.
+       // Use the vendor's hat as the anchor, keeping the face in view.
+       if(stop.laneSite&&stop.host&&touchUI&&H>W)
+         offer(stop.host,stop.host.y+1.96,'E',Leisure.verb(stop)+detail);
+       if(!best)offer(stop,stop.y+dy,'E',Leisure.verb(stop)+detail);
+       // The vacant stool can be below the camera while the player is
+       // still looking directly at the tabletop from the near edge.
+       if(!best&&stop.streetScene?.tiles)
+         offer(stop.streetScene,stop.streetScene.y+1.16,'E',Leisure.verb(stop)+detail)
+     }
+   }else if(neighbor&&!g.free&&!buddy&&!neighbor.panic&&
+       (aidNow()||!neighbor.down&&(!Online.active||CityLife.canGreet(neighbor))&&
+        (!nearCar||blip(player,neighbor)<blip(player,nearCar)+.75)&&blip(player,neighbor)<4.2)){
+     offer(neighbor,neighbor.y+(aidNow()?1.12:2.42),'E',(aidNow()?'救援':Online.active?'打招呼':'邀请同行')+' · '+NeighTalk.nickname(neighbor))
+   }
+   const c=boardingTarget(),ride=boardingVerb(c);
+   if(ride&&!StreetKick.near()&&!(typeof StreetPlay!=='undefined'&&StreetPlay.active('f'))){
+     if(c.jinjiang)rank=Infinity;offer(c,c.y+max(1.7,(c.def?.h||1.5)+.52),'F',c.jinjiang?ride+' · '+c.name:ride)
+   }
+   if(!best){hide();return eventKey||!!watching}
+   let {x,y,key,verb}=best;
+   if(node.hidden)node.hidden=false;
+   if(node.dataset.key!==key)node.dataset.key=key;
+   $('streetButton').hidden=touchUI&&!padActive;
+   put('streetButton',padActive?(key==='F'?'Y':stop?.laneSite||stop?.kind==='pebble'||stop?.kind==='hotpot'||stop?.kind==='malt'||stop?.kind==='bankUncle'?'→':'X'):key);
+   ItemPrice.stall('streetVerb',verb,key==='E'&&stop,g);
+   const street=key==='E'&&!!(stop?.streetScene||stop?.laneSite);
+   if(node.classList.contains('cityOffer')!==street)node.classList.toggle('cityOffer',street);
+   {
+     // English strings wrap on a narrow device. Clamp against the *actual*
+     // button and not just the minimum width used for short stock actions.
+     const label=verb+'|'+W+'|'+H+'|'+touchUI+'|'+padActive+'|'+window.parkLanguage.en+'|'+key;
+     if(node.streetMeasure!==label){
+       node.streetMeasure=label;node.streetWidth=node.offsetWidth;
+     }
+     const half=min(W*.5,node.streetWidth/2+7);
+     x=round(clamp(x,half,W-half));
+     // The first street tip can land directly on the downward-looking
+     // prompt. Keep room for its real line height on short phone screens.
+     if(key==='E'&&(stop?.kind==='pebble'||stop?.kind==='hotpot'||stop?.kind==='malt')&&$('onToasts')?.childElementCount)
+       y=max(y,min(H-80,ceil(H*.4)+node.offsetHeight+7));
+     // Keep both the projected action and the independent thumb controls
+     // usable on short portrait screens, including a wrapped translation.
+     if(touchUI&&y>H*.38){
+       const h=node.offsetHeight;
+       // Work upwards. Moving above the fire control can otherwise leave
+       // the offer on top of a previously checked Talk button.
+       const controls=['mobTalk','mobBoard','fireTouch','aimTouch','leap','descend','stick']
+         .map(id=>$(id)?.getBoundingClientRect()).filter(r=>r?.width&&r.height&&x+half>r.left&&x-half<r.right);
+       for(const r of controls.sort((a,b)=>b.top-a.top)){
+         if(y+10>r.top&&y-h-4<r.bottom)y=min(y,floor(r.top)-11)
+       }
+       y=max(h+5,y)
+     }
+   }
+   const position='translate('+x+'px,'+y+'px) translate(-50%,-100%)';
+   if(node.style.transform!==position)node.style.transform=position;
+   return true
+ }
+ $('streetAction').onclick=()=>{
+   if(gate||!guard||!action(guard)||$('streetAction').hidden)return;
+   if($('streetAction').dataset.key==='F')rideKey();else streetKey();
+   if(!gate&&freeCursor&&!touchUI)playMouse(true)
+ };
+ function locationLine(g,c,trial,streetName){
+   // The road projection is local to the game. No device geolocation.
+   const roaming=!Online.arena&&!race&&!trial&&!g.free&&(Online.active||g.phase==='ready');
+   const deck=$('battle'),line=$('streetLocation');
+   if(deck.classList.contains('roaming')!==roaming)deck.classList.toggle('roaming',roaming);
+   const hidden=!roaming||touchUI;
+   if(line.hidden!==hidden)line.hidden=hidden;
+   if(hidden)return;
+   put('streetPlace',streetName);
+   const [lon,lat]=CDData.lonlat(c.x,c.z);
+   put('streetGeo','≈ '+lat.toFixed(4)+'°N  '+lon.toFixed(4)+'°E')
+ }
+ return {clock,marker,mini,icon,task,action,location:locationLine}
+})();

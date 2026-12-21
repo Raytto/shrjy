@@ -8,7 +8,7 @@ const StreetNav=(()=>{
     return node.edge?.r||node.road
  }
  function lanes(a,r,x,z){
-    if(!r)return 0;
+    if(!r||r.oneway)return 0;
     if(r.kind==='avenue'){
        // Guide new drivers on the surface lanes. Keep existing through traffic
        // on its own side of the planted verge.
@@ -33,7 +33,7 @@ const StreetNav=(()=>{
          else if(off>1.8&&off<18.2&&travelled<12)w=clamp(4.4+round((off-4.4)/3.55)*3.55,4.4,15.05)
        }
        const dot=a?u*a.u+v*a.v:1;
-       let step={x:p.x-v*w,z:p.z+u*w,X:q.x-v*w,Z:q.z+u*w,u,v,r,d,w,turn:0};
+       let step={low:p.y,high:q.y,x:p.x-v*w,z:p.z+u*w,X:q.x-v*w,Z:q.z+u*w,u,v,r,d,w,turn:0};
        if(a){
           const det=a.u*v-a.v*u;
           if(abs(det)>.11&&dot>-.84){
@@ -47,7 +47,8 @@ const StreetNav=(()=>{
              const x=(step.x+a.X)*.5,z=(step.z+a.Z)*.5;
              a.X=step.x=x;a.Z=step.z=z
           }
-          if(dot<.7)step.turn=det<0?-1:1
+          if(dot<.7)step.turn=det<0?-1:1;
+          if(plan.action&&plan.corner===p)step.turn=plan.action.side||1
        }
        steps.push(step);travelled+=d
     }
@@ -67,11 +68,11 @@ const StreetNav=(()=>{
  function draw(){
    laid=0;
    if(pin<0||gate||viewer||director||mutedUI||blocked()||!vehicle||vehicle.rig)return;
-   const path=RouteLine.update(),c=vehicle,d=districts[pin];
+   const path=RouteLine.update(),c=vehicle,d=getMapPin();if(!path||!d)return;
    if(!d||!path)return;
    const final=hypot(c.x-d.a,c.z-d.b);
    if(final<119&&final>10){
-      const y=terrainDeck(d.a,d.b,max(c.y+1.4,2));
+      const y=d.feet??terrainDeck(d.a,d.b,max(c.y+1.4,2));
       if(abs(y-c.y)<9){
         for(let i=0;i<12;i++){
           const a=i*TAU/12,r=2.45+.061*sin(4.7*sim);
@@ -91,8 +92,9 @@ const StreetNav=(()=>{
       for(let s=s0;s<seg.d&&range+s<118;s+=gap){
          const x=seg.x+seg.u*s,z=seg.z+seg.v*s,dd=hypot(x-c.x,z-c.z);
          if(dd>115||dd<4.87||abs(dd-range-s)>55)continue;
-         const h=terrainDeck(x,z,max(1.4,c.y+1.14));
-         if(abs(h-c.y)>min(9,.23*dd+1.64)||h<-.32)continue;
+         const metro=(CDTerrain.plain(x,z)||seg.r?.survey||CDRoads.embedded(x,z))&&seg.low!=null&&seg.high!=null;
+         const h=metro?mix(seg.low,seg.high,s/seg.d)+.058:terrainDeck(x,z,max(1.4,c.y+1.14));
+         if(abs(h-c.y)>min(9,.23*dd+1.64)||!metro&&h<-.32)continue;
          const lit=sin(blink-(range+s)*.137)>.11,small=seg.r?.kind==='park';
          const turn=!!road[j+1]?.turn&&seg.d-s<24;
          arrow(x,z,h+.101,seg.u,seg.v,(small?.82:1.07)*(lit?1.03:.9),turn?0xffc44d:lit?0xaffff0:0x35dbc4,lit);
@@ -105,12 +107,18 @@ const StreetNav=(()=>{
  function guide(plan,c){
     if(!vehicle||vehicle.rig||!plan.turn)return '';
     if(!plan.corner||plan.turn==='前方掉头')return plan.turn;
-    const m=Number.parseInt(plan.turn);
+    const m=plan.turnMetres?round(plan.turnMetres):Number.parseInt(plan.turn);
     if(!Number.isFinite(m))return plan.turn;
+    if(plan.action){
+      const {name,prompt}=plan.action;
+      const when=m<max(24,abs(c.sp)*1.6)?'前方':metres(m);
+      return when+' '+prompt+(m<230&&name&&name.length<=7&&W>896&&!touchUI?' · '+name:'')
+    }
     const left=plan.turn.endsWith('左转');
     const r=plan.corner.road,z=plan.corner.z,x=plan.corner.x;
-    let name=shorten(r?.name||'').split(' · ')[0];
-    if(r&&r.name.includes(' · ')&&plan.corner.next?.x>x)name=r.name.split(' · ')[1];
+    const road=CDRoads.displayName(r?.name||'');
+    let name=shorten(road).split(' · ')[0];
+    if(road.includes(' · ')&&plan.corner.next?.x>x)name=road.split(' · ')[1];
     const hot=m<max(26,abs(c.sp)*1.71);
     const line=(hot?'慢行 ':m>1100?metres(m)+' ':m+' m ')+(left?'↰ 左转':'↱ 右转');
     return m<182&&name&&name.length<=6&&W>896&&!touchUI?line+' · '+name:line

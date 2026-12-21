@@ -26,9 +26,11 @@ function bridge(u,v,angle=0,length=57,width=8.4,height=4.13,flat=11.74){
      const shift=(a,y,w,d,c,t=0)=>form(o,px-a*si,top+y,pz+a*co,span/cos(r)+.037,w,d,c,t,-angle,0,r);
      shift(.122*side,.018,.027,.085,0xffc851);
      shift((width/2-.7)*side,.015,.029,.11,0xf8f6da);
+     const first=o.draw.length;
      shift((width/2-.17)*side,.094,.42,.43,0xe4dfd0,48);
      shift((width/2-.14)*side,.81,.104,.147,0x147887,4);
-     if(i%2===0)form(o,px-(width*.5-.14)*si*side,top+.51,pz+(width*.5-.14)*co*side,.076,.69,.142,0x3a747f,4,-angle)
+     if(i%2===0)form(o,px-(width*.5-.14)*si*side,top+.51,pz+(width*.5-.14)*co*side,.076,.69,.142,0x3a747f,4,-angle);
+     Streetscape.take(o,first,'rampRail')
    }
    if((i===floor(count*.21)||i===floor(count*.79))&&!isRiver(px,pz)){
       for(let side of [-1,1])piece(null,'girder',px-side*width*.36*si,bottom*.5,pz+side*width*.36*co,.94,max(.17,bottom),1.01,0x879494,48,0,-angle);
@@ -45,10 +47,14 @@ function elevatedRoad(p,width,h){
     track.push(o);spans.push(o);o.supports=[];
     const mv=(u,v,y,w,H,d,c,id=0)=>form(o,x+u*cos(t)+v*sin(t),h+y,z-u*sin(t)+v*cos(t),w,H,d,c,id,t);
     mv(0,0,.04,len+.26,.09,width-.27,0xbac0c6,1);
+    const divider=o.draw.length;
     mv(0,0,.156,len+.2,.25,.23,0xedb145);
+    Streetscape.take(o,divider,'curb','stone');
     for(let s of [-1,1]){
+       const first=o.draw.length;
        mv(0,s*(width/2-.25),.32,len+.16,.65,.42,0xbbbebf,48);
        mv(0,s*(width/2-.25),.77,len+.18,.131,.13,0x2b706f,5);
+       Streetscape.take(o,first,'rampRail');
        mv(0,s*(width*.24),.11,len*.51,.036,.14,0xfff9da);
        mv(0,s*(width*.34),-1.06,len+.2,.34,.87,0x59686e,48);
     }
@@ -60,8 +66,10 @@ function elevatedRoad(p,width,h){
     }
     if(i%8===4){
        mv(0,width/2+.11,-.26,4.4,1.33,.13,0xffffff,110);
+       const first=o.draw.length;
        mv(-.51,width/2-.14,2.85,.1,5.66,.11,0x425664);
-       mv(-.51,width/2-1.38,5.64,.14,.19,2.8,0x364c52)
+       mv(-.51,width/2-1.38,5.64,.14,.19,2.8,0x364c52);
+       Streetscape.take(o,first,'lamp')
     }
  }
  for(let o of spans){
@@ -90,7 +98,6 @@ function entrance(u,v,k,angle=0){
  for(let i=0;i<6;i++)blockAt(b,0,'trim',0,.18+i*.19,1.33-i*.479,5.79,.286,.49,0x64788b,48)
 }
 function elm(x,z,r=1,flavor=0){
- if(z<DZ+12&&abs(x)<18)return;
  for(let d of districts){
    const dx=d.x-d.a,dz=d.z-d.b,t=clamp(((x-d.a)*dx+(z-d.b)*dz)/(dx*dx+dz*dz||1),0,.73);
    if(hypot(d.a+t*dx-x,d.b+t*dz-z)<(d.id===15||d.id===16?4.1:2.85))return

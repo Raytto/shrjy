@@ -38,9 +38,8 @@ const Club=(()=>{
  function begin(p){
    held.clear();s={p,mode:p.kind,end:'',t:0,live:false,flash:'',life:0,points:0,rounds:0,alt:!!p.hard};
    if(p.kind==='billiard')poolInit();
-   else if(p.kind==='arcade')runnerInit();
-   else pingInit();
-   $('clubGo').textContent=s.mode==='billiard'?'出杆':s.mode==='arcade'?'出发':'发球';
+   else runnerInit();
+   $('clubGo').textContent=s.mode==='billiard'?'出杆':'出发';
    draw()
  }
  function message(label,t=1.12){s.flash=label;s.life=t}
@@ -50,13 +49,14 @@ const Club=(()=>{
    else tone(354,109,.35,.068,'triangle')
  }
  function open(p){
-   const pool=p.kind==='billiard',arc=p.kind==='arcade',hint=pool?'鼠标瞄准，单击或空格出杆。A / D 微调方向，滑杆调力度，六颗彩球全部落袋即可。':arc?'A / D 或点左右换道，收集 7 张黄车票。避开红色加班单，赶上末班地铁。':'鼠标、触屏或 A / D 左右移拍，碰到球自动回击。用拍边打斜线，先得 5 分获胜。';
-   openSheet('club',css+'<section class="cL" role="dialog" aria-label="'+p.title+'"><header><div class="ch"><small>D4　 /　'+(pool?'BILLIARDS':arc?'ARCADE':'PING PONG')+'</small><h2>'+p.title+'</h2></div><strong id="clubScore"></strong><button id="clubExit">返回　Esc</button></header><canvas width="920" height="500" tabindex="0" id="clubCanvas"></canvas><p>'+hint+'</p><footer><output id="clubTip"></output><button id="clubL">◀ A</button><button id="clubR">D ▶</button>'+(pool?'<label for="clubPower">力度</label><input id="clubPower" type="range" min="18" max="100" value="100">':'')+'<button id="clubGo"></button><button id="clubReset">重来 R</button></footer></section>');
-   roof=$('clubGo');score=$('clubScore');tip=$('clubTip');v=$('clubCanvas');c=v.getContext('2d');
+   if(p.kind==='ping')return Tennis.table(p);
+   const pool=p.kind==='billiard',arc=p.kind==='arcade',hint=pool?'鼠标瞄准，单击或空格出杆。A / D 微调方向，滑杆调力度，六颗彩球全部落袋即可。':'A / D 或点左右换道，收集 7 张黄车票。避开红色加班单，赶上末班地铁。';
+   openSheet('club',css+'<section class="cL" role="dialog" aria-label="'+p.title+'"><header><div class="ch"><small>'+(p.hallLabel||(p.title.startsWith("桂溪")?"桂溪东园":"D4"))+'　 /　'+(pool?'BILLIARDS':'ARCADE')+'</small><h2>'+p.title+'</h2></div><strong id="clubScore"></strong><button id="clubExit">返回　Esc</button></header><canvas width="920" height="500" tabindex="0" id="clubCanvas"></canvas><p>'+hint+'</p><footer><output id="clubTip"></output><button id="clubL">◀ A</button><button id="clubR">D ▶</button>'+(pool?'<label for="clubPower">力度</label><input id="clubPower" type="range" min="18" max="100" value="100">':'')+'<button id="clubGo"></button><button id="clubReset">重来 R</button></footer></section>');
+   roof=$('clubGo');score=$('clubScore');tip=$('clubTip');v=$('clubCanvas');c=UI.canvas(v.getContext('2d'));
    begin(p);
    $('clubReset').onclick=()=>begin(p);$('clubExit').onclick=resume;roof.onclick=action;
    if(pool)$('clubPower').oninput=e=>s.power=+e.target.value;
-   v.onpointermove=e=>{if(s&&!s.end&&e.pointerType!=='touch'||s?.mode==='ping')aim(e)};
+   v.onpointermove=e=>{if(s&&!s.end&&e.pointerType!=='touch')aim(e)};
    v.onpointerdown=e=>{
      if(!s||e.button!==0)return;e.preventDefault();v.focus({preventScroll:true});
      if(s.end)return action();
@@ -74,14 +74,14 @@ const Club=(()=>{
  function side(d){
    if(!s||s.end)return;
    if(s.mode==='arcade'){if(!s.live)action();s.lane=clamp(s.lane+d,0,2);hear(278,.035,.02,'triangle')}
-   if(s.mode==='ping')s.want=clamp(s.want+d*.115,-1,1);
+
    if(s.mode==='billiard'&&!s.live)s.angle+=d*.0068
  }
  function aim(e){
    if(!s||s.end)return;
    let b=v.getBoundingClientRect(),x=(e.clientX-b.left)/b.width*W,y=(e.clientY-b.top)/b.height*H;
    if(s.mode==='billiard'&&!s.live){let a=s.b[0];if(hypot(x-a.x,y-a.y)>9)s.angle=atan2(y-a.y,x-a.x)}
-   if(s.mode==='ping')s.want=clamp((x-460)/336,-1,1)
+
  }
  function key(e,k){
    e.preventDefault();e.stopPropagation();
@@ -97,25 +97,23 @@ const Club=(()=>{
  function action(){
    if(!s)return;if(s.end)return begin(s.p);if(s.live)return;
    if(s.mode==='billiard')strike();
-   else if(s.mode==='ping')serve();
    else{s.live=true;roof.textContent='奔跑中';hear()}
  }
  function step(dt){
    if(!s||gate!=='club')return;
-   const d=(held.has('KeyD')||held.has('ArrowRight')?1:0)-(held.has('KeyA')||held.has('ArrowLeft')?1:0);
+   const d=padActive?Controller.drive.x:(held.has('KeyD')||held.has('ArrowRight')?1:0)-(held.has('KeyA')||held.has('ArrowLeft')?1:0);
    s.t+=dt;if(s.life>0)s.life-=dt;
    if(!s.end){
       if(s.mode==='billiard'){if(s.live)moveBalls(dt);else s.angle+=d*dt*.86}
-      else if(s.mode==='arcade')runShift(dt);
-      else pingShift(dt,d);
+      else runShift(dt);
    }
    draw()
  }
  function draw(){
-   if(s.mode==='billiard')drawPool();else if(s.mode==='arcade')drawShift();else drawPing();
+   if(s.mode==='billiard')drawPool();else drawShift();
    if(s.end){
      box(0,0,920,500,'#0713249c');box(213,172,494,152,'#0e2138f7',15);box(299,172,322,4,s.result?ochre:red);
-     textAt(s.end,460,228,36,s.result?ochre:mist);textAt('空格再来一局　 /　 Esc 返回街区',460,282,20,jade)
+     textAt(s.end,460,228,36,s.result?ochre:mist);textAt(padActive?'A 再来一局　 /　 B 返回街区':'空格再来一局　 /　 Esc 返回街区',460,282,20,jade)
    }else if(s.life>0){box(288,39,344,45,'#071324df',9);textAt(s.flash,460,62,20,ochre)}
  }
 
@@ -280,70 +278,9 @@ function runnerInit(){Object.assign(s,{lane:1,lx:1,items:[],dist:0,since:-.14,se
    c.restore();
    for(let i=0;i<3;i++)textAt('♥',63+36*i,44,32,i<s.hp?red:'#1f314d');
    textAt('23  59',832,44,29,ochre);if(floor(s.t*2)%2)textAt('∶',832,43,25,ochre);
-   if(!s.live&&!s.end){box(251,221,418,97,'#150e36ec',9);textAt('末 班 车 倒 计 时',460,251,28,ochre);textAt('空格出发  ·  黄色拿票，红色加班',460,292,19,jade)}
+   if(!s.live&&!s.end){box(251,221,418,97,'#150e36ec',9);textAt('末 班 车 倒 计 时',460,251,28,ochre);textAt(padActive?'按 A 出发　·　黄色拿票，红色加班':'空格出发  ·  黄色拿票，红色加班',460,292,19,jade)}
    say('车票　'+s.points+' / 7',s.end?(s.hp?'准点下班':'明天再战'):s.live?'还有 '+(7-s.points)+' 张':'赶上地铁 1 号线')
  }
- function pingInit(){Object.assign(s,{px:0,want:0,cpu:0,bx:0,by:.94,vx:0,vy:0,left:0,rally:0,best:0,side:1})}
- function serve(){
-   s.live=true;s.rally=0;s.side=-1;s.bx=s.px;s.by=.94;s.vx=-s.px*.72+sin(s.t*3.65)*.26;s.vy=-.86;
-   roof.textContent='对打中';hear(688,.065)
- }
- function point(win){
-   if(win)s.points++;else s.left++;
-   if(win)hear(867,.19);else tone(437,146,.24,.049);
-   s.by=.94;s.live=false;s.bx=s.px;s.vy=s.vx=0;roof.textContent='发球';
-   if(s.points>=5||s.left>=5)return finish(win?'今天的球王是你！':'同事抢先拿到 5 分',win?'rally5':'');
-   message(win?'好球！  +1':'对手得分',1.05)
- }
- function pingShift(dt,d){
-   s.want=clamp(s.want+dt*d*2.56,-1,1);s.px=damp(s.px,s.want,20,dt);
-   if(!s.live){s.bx=s.px;s.cpu=damp(s.cpu,0,4,dt);return}
-   const m=ceil(dt*120),t=dt/m;
-   for(let i=0;i<m;i++){
-      let drift=.109*sin(8*s.t)+.061*sin(21*s.t),goal=s.vy<0?s.bx+drift:.28*s.bx,skill=.97+.119*s.left;
-      s.cpu+=clamp(goal-s.cpu,-t*skill,t*skill);
-      s.bx+=s.vx*t;s.by+=s.vy*t;
-      if(abs(s.bx)>1){s.bx=Math.sign(s.bx)*.9999;s.vx*=-1;hear(425,.038,.028)}
-      const me=s.vy>0;
-      if(me?s.by>=.96:s.by<=.04){
-         const offset=s.bx-(me?s.px:s.cpu);
-         if(abs(offset)>(me?.255:.225))return point(!me);
-         s.by=me?.957:.043;s.rally++;s.best=max(s.best,s.rally);s.side*=-1;
-         s.vy=s.side*min(1.68,.89+s.rally*.075);
-         s.vx=clamp(me?offset*5.66+s.px*.44+clamp((s.want-s.px)*9,-.53,.53):(.79*sin(s.rally*1.78+s.left*.79)-s.bx)*abs(s.vy)*1.02,-1.7,1.7);
-         hear(me?720:550,.049,.072,'triangle');hiss(3811,928,.026,.026)
-      }
-   }
- }
- function drawPing(){
-   sky('#142b48','#0a172b');
-   const q=(x,y)=>[460+x*(202+y*134),55+y*382];
-   for(let i=-5;i<=5;i++)line(...q(i*.5,-.14),...q(i*.5,1.18),'#88a6bc1d',2);
-   for(let i=0;i<12;i++)line(0,20+i*45,920,20+i*45,'#88a6bc1d',2);
-   box(124,437,672,14,'#071731',4);
-   for(let k of [0,1]){
-     const y=k*.5;
-     c.fillStyle=k?'#207bb3':'#17618f';c.strokeStyle='#d1fafc';c.lineWidth=4;
-     c.beginPath();c.moveTo(...q(-1,y));c.lineTo(...q(1,y));c.lineTo(...q(1,y+.5));c.lineTo(...q(-1,y+.5));c.closePath();c.fill();c.stroke()
-   }
-   line(...q(0,0),...q(0,1),'#dcf9ffb0',3);
-   for(let i=0;i<13;i++)line(...q(-1,i/12),...q(-.96,i/12),'#d9fdff99');
-   textAt('D4',534,312,39,'#aef5ff36');textAt('中 庭 球 场',538,349,17,'#aef5ff4a');
-   box(175,222,570,25,'#031834b0');for(let j=0;j<94;j++)box(177+j*6,222,1,25,'#d2eaff61');
-   for(let j=0;j<4;j++)box(176,224+j*6,568,1,'#d2eaff55');
-   box(171,219,578,4,mist);for(let x of [167,746])box(x,214,8,43,navy);
-   for(let m of [false,true]){
-     let [x,y]=q(m?s.px:s.cpu,m?.98:.02),w=m?71:43;
-     box(x-w,y+2,2*w,19,'#03142d80',10);box(x-8,m?y:y-39,16,38,'#ce9356',4);
-     box(x-w,y-14,w*2,25,m?jade:red,12);box(x-w+6,y-9,w*2-12,5,'#ffffffaa',4)
-   }
-   const [x,y]=q(s.bx,s.by),r=9+s.by*6,h=s.live?14+abs(sin((s.by-.22)*PI*1.81))*41:21;
-   disc(x+4,y,r*.89,'#07152f75');disc(x,y-h,r,'#ffb039');disc(x-2,y-h-3,r*.73,'#ffe763');disc(x-3,y-h-5,r*.4,'#ffffd0');
-   textAt('同事',79,89,23,red);textAt('你',79,388,23,jade);textAt(''+s.left,79,136,44);textAt(''+s.points,79,343,44);
-   textAt('回合',837,142,20,'#bfeafa');textAt(''+s.rally,837,184,36,ochre);
-   if(!s.live&&!s.end&&s.life<=0){box(289,258,342,58,'#0b1c37e8',9);textAt('单击或空格发球',460,287,24,ochre)}
-   say(s.points+'　∶　'+s.left,s.end?'最长回合　'+s.best:s.live?'左右移拍 · 自动回球':'五分制　·　你发球')
- }
- return {open,step,key}
+ return {open,step,key,releasePad(){held.clear()}}
 })();
 

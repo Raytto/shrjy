@@ -1,0 +1,45 @@
+// Lead with the activity so a short preview still explains what to do.
+const mailPreviews={
+ kart:['卡丁车开赛，来十陵跑三圈，看看你能超几台车。','Go-karts in Shiling. Race three laps and see how many karts you can pass.'],
+ fish:['锦江河钓，去马蹄莲桥边找个钓位，抛竿等鱼上钩。','Fish the Jin River. Cast a line by Calla Lily Bridge and wait for a bite.'],
+ hunt:['世界 Boss 悬赏，先看赏金和掉落，再挑目标开打。','World Boss bounties. Check the rewards and loot before picking a target.'],
+ home:['买房看房，挑套喜欢的房子，约中介带你去看。','Homes for sale. Pick a listing and ask an agent for a tour.'],
+ pool:['台球约局，来乐狗西厅一号桌，瞄准袋口开一杆。','Pool at table one. Line up a shot in Legou West Hall.'],
+ tea:['麻将、斗地主，来浣溪茶府挑张桌子坐下开局。','Mahjong or Dou Dizhu? Take a seat at Huanxi Teahouse to start a game.'],
+ hire:['电话销售招人，每打完一通赚5元，点这里跟着箭头开工。','Telesales pays ¥5 a call. Follow the arrows to the company line and finish a call to get paid.'],
+ gp:['天府赛道竞速，报名跑两圈，和七名车手争第一。','Race at Tianfu Circuit. Sign up for two laps against seven other drivers.'],
+ rush:['园区五人赛车，开车到软件园 D4 的发光起点参赛。','Five-car street race. Drive to the glowing start at Software Park D4.'],
+ court:['网球约练，去空场找路人对打，也可以等朋友来。','Play tennis. Find a free court to practice with a local or wait for a friend.'],
+ spin:['乒乓球约战，横移对准来球，试试压着网回一板。','Play table tennis. Move sideways to meet the ball and return it low over the net.'],
+ hoop:['篮球投篮，捡起篮下的球，试试五次能投进几个。','Shoot hoops. Grab the ball under the basket and try five shots.'],
+ sand:['沙滩排球双打，跑进落点圈接球，缺人也能开局。','Beach volleyball doubles. Step into the landing circle to return the ball. Bots fill empty spots.'],
+ dragon:['小龙滑车，来人民公园儿童乐园坐一趟双螺旋过山车。','Ride the Dragon Coaster. Find the twin spirals in the playground at People’s Park.'],
+ bumper:['碰碰车，5币玩60秒，来人民公园撞出高分。','Bumper cars cost 5 coins. Score as many hits as you can in 60 seconds at People’s Park.'],
+ boat:['湖上划船，到少城码头挑条船，双桨一起划就能前进。','Go rowing. Pick a boat at Shaocheng Pier and pull both oars to move forward.'],
+ garden:['相亲角散步，来人民公园树荫下读读征友卡片。','Matchmaking Corner. Read the profiles under the trees at People’s Park.'],
+ cheer:['四中吼楼，每天11:30到14:00来文庙中庭看。','School cheers at Wenmiao. Visit the courtyard between 11:30 and 14:00 each game day.'],
+ gym:['操场攀爬，沿蜀华蓝跑道走到东南角，试试攀爬架。','Climb at Shuhua School. Follow the blue track to the climbing frame in the southeast corner.'],
+ screen:['春熙路街拍，站在太古里对面，拍下盈嘉大厦转角屏。','Chunxi Road photo spot. Frame the corner screen on Yingjia Tower across from Taikoo Li.'],
+ sphere:['王府井街拍，抬头找楼顶的大圆球，拍张地标照。','Wangfujing photo spot. Look up and capture the giant sphere on the roof.'],
+ panda:['动物园拍照，带上手机，去找大熊猫和狮子。','Zoo photography. Take your phone and look for pandas and lions.'],
+ uestc:['成电校园漫步，沿银杏路走走，回头拍张主楼照。','Tour UESTC. Walk under the ginkgo trees and look back for a shot of the main building.'],
+ scu:['川大校园漫步，逛望江明德楼、华西钟楼和江安长桥。','Tour Sichuan University. Visit Mingde Hall at Wangjiang, the clock tower at Huaxi or the long bridge at Jiang’an.'],
+ sat:['抢星期六，追上调休车拿回日历，送到双塔灯箱。','Take Saturday Back. Chase the truck, recover the calendar and deliver it to the Twin Towers sign.'],
+ shift:['折纸飞机，去乐狗三楼打印机取张废稿，飞过两排工位。','Fly a paper plane. Fold a draft from the third-floor printer and aim between the desks.'],
+ subway:['地铁出行，沿入口台阶进站，等列车到站再上车。','Ride the metro. Take the stairs to the platform and wait for the train.'],
+ service:['车辆改装，开进改装店，沿标线停稳就能挑车色。','Customize your car. Park inside the marked bay at a tuning shop to pick a new color.'],
+ trip:['街头竞速，选条附近的赛道，开进发光起点参赛。','Street racing. Choose a nearby course and drive into its glowing start zone.'],
+ wash:['洗车涂鸦，开自己的车去洗车站，洗前先在后窗画张脸。','Car wash doodles. Draw a face on your rear window before washing your car.'],
+ shore:['打水漂，去岸边挑块扁石头，贴着水面扔出去。','Skip stones. Pick a flat stone on the bank and throw it low over the water.'],
+ regatta:['锦江快艇赛等你来！点开地图，到岸边摊位报名。','Jinjiang speedboat race! Tap the map to find a race desk.'],
+ hotpot:['涮火锅，毛肚肥牛随你夹，香菜放不放？','Hotpot! Tripe or beef? Want cilantro in the sauce?'],
+ deskJob:['游戏开发招人，每班赚100元，去软件园 D4 打卡。','Game dev pays ¥100 a shift. Clock in at Software Park D4 and finish your tasks.'],
+ cakeJob:['摆摊卖蛋烘糕，照单夹馅，交给客人一个赚5元。','Sell egg cakes for ¥5 each. Add the requested filling and hand the cake to your customer.'],
+ rideJob:['网约车接单，先看路线，接上乘客送到终点赚车费。','Drive for fares. Check the route, pick up the passenger and get paid at the destination.'],
+ mealJob:['送外卖，选一单去摊口取餐，按备注送到客人手里。','Deliver food. Pick up an order at the stall and follow the customer’s delivery note.'],
+ parcelJob:['跑腿送件，去起点取件，交到收件人手里就能拿钱。','Deliver parcels. Collect a package at the pickup point and get paid when you hand it over.']
+};
+function mailPreview(m){
+ const pair=mailPreviews[m.id];
+ return pair?pair[globalThis.parkLanguage?.en?1:0]:m.preview
+}

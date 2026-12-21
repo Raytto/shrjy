@@ -98,143 +98,32 @@ const OrbView=(()=>{
     if(/^fish/.test(id))return art.fish3;
     return ({web:art.spider,moth:art.bee,shell:art.crab,boat:art.car,van:art.car,moto:art.bike})[id]||art.pet
  }
- let tray,inventory,watches,layoutKey='',layoutDirty=true,signature='';
- const style=`
-#battle.withCompanions #belt{
- --beltSize:var(--orbSize);left:var(--orbMid);padding:var(--orbPad);gap:var(--orbGap)}
-#battle.withCompanions #orbSlots{
- position:absolute;left:var(--orbStart);bottom:var(--beltBase);padding:var(--orbPad);
- border:1px solid #79f9da69;border-radius:10px;box-shadow:0 5px 16px #0413294d,inset 0 1px #afeede21;
- background:linear-gradient(#103643e8,#071827ef)}
-#battle .orbRoster,#sheet .orbRoster{display:flex;gap:var(--orbGap);align-items:center;pointer-events:none}
-#battle .orbRoster button,#sheet .orbRoster button{
- position:relative;display:grid;place-items:center;flex:none;width:var(--orbSize);height:var(--orbSize);min-height:0;padding:0;
- border:1px solid #80ebdc4f;border-radius:6px;color:#d5fff4;
- background:radial-gradient(ellipse at bottom,color-mix(in srgb,var(--glow) 35%,#081929),#112939 84%);
- box-shadow:inset 0 -3px #0b162c73;cursor:pointer;pointer-events:auto}
-#battle .orbRoster .orbGlyph,#sheet .orbRoster .orbGlyph{
- width:89%;height:89%;fill:none;stroke:none;filter:drop-shadow(0 2px 1px #030d199c);pointer-events:none}
-#battle .orbRoster button[aria-pressed=true],#sheet .orbRoster button[aria-pressed=true]{
- border-color:#c8ffec;outline:2px solid #53ffdd;background:linear-gradient(165deg,#2d686b,#12655a);
- box-shadow:0 0 11px #5affd871,inset 0 -3px #54f4cf;transform:translateY(-3px)}
-#battle .orbRoster button:disabled,#sheet .orbRoster button:disabled{
- background:#07162570;border:1px dashed #9cece04a;box-shadow:none;cursor:default;pointer-events:none;opacity:1}
-#battle .orbRoster button:not(:disabled):hover,#sheet .orbRoster button:not(:disabled):hover{border-color:#dcfff7;background:#22726f}
-#battle .orbRoster b,#sheet .orbRoster b{position:absolute;left:2px;top:2px;color:#cbfff3;font:900 11px/1 var(--num);text-shadow:0 1px 3px #000,0 0 3px #000;pointer-events:none}
-#battle.handheld .orbRoster b,#sheet .orbRoster b,.orbRoster button:disabled b{display:none}
-#battle.withCompanions.racing #orbSlots,#battle.withCompanions #orbSlots[hidden]{display:none}
-#battle.orbChosen #belt button[data-item="slot-4"].active{box-shadow:none;outline:none;transform:none;border-color:#b5d4cf45;background:#193444}
-#sheet .packWindow header .orbRoster{--orbSize:clamp(30px,5.25vmin,46px);--orbGap:4px;margin-left:auto}
-#sheet .orbRoster::before{content:"携带";color:#97ead9;margin-right:4px;font-size:13px;font-weight:800}
-@media(max-width:480px){
- #sheet .packWindow header:has(.orbRoster){flex-wrap:wrap;gap:6px}
- #sheet .packWindow header .orbRoster{order:5;flex:1 0 100%;--orbGap:6px}
- #sheet .packWindow header .orbRoster::before{content:"精灵携带格"}
-}
-@media(max-height:360px) and (min-width:481px){
- #sheet .packWindow header .orbRoster{--orbSize:26px}
-}
-`;
- function roster(id){
-   const box=document.createElement('div');
-   box.id=id;box.className='orbRoster';box.setAttribute('role','group');
-   box.setAttribute('aria-label','精灵携带格');
-   for(let i=0;i<3;i++){
-     const btn=document.createElement('button');
-     btn.type='button';btn.dataset.orbSlot=i;
-     btn.onclick=e=>{
-       e.preventDefault();e.stopPropagation();
-       if(!OrbTeam.slots[i])return;
-       btn.blur();
-       if(gate==='pack')closeSheet(true);
-       OrbTeam.select(i);paint()
-     };
-     box.appendChild(btn)
-   }
-   return box
- }
- function update(box,active){
-   const slots=OrbTeam.slots;
-   for(let i=0;i<3;i++){
-     const btn=box.children[i],item=slots[i],key='Shift+'+(i+1);
-     btn.disabled=!item;
-     btn.setAttribute('aria-pressed',String(!!item&&active===i));
-     btn.title=(touchUI?'':key+'　')+(item?item.name:'空携带格');
-     btn.setAttribute('aria-label',btn.title);
-     btn.innerHTML=item?icon(item.id)+'<b>⇧'+(i+1)+'</b>':'';
-     const tint=item?.color;
-     btn.style.setProperty('--glow',typeof tint==='number'?'#'+(tint&0xffffff).toString(16).padStart(6,'0'):tint||azure)
-   }
- }
- // The inventory pauses the game, so its copies cannot depend on a later
- // render tick. Observe the sheet itself, never the draggable grid.
- function packOpened(){
-   inventory=null;
-   if($('sheet').hidden)return;
-   const close=$('packClose');
-   if(!close||!close.closest('.packWindow'))return;
-   inventory=$('orbPackSlots')||roster('orbPackSlots');
-   if(!inventory.isConnected)close.before(inventory);
-   update(inventory,OrbTeam.held()?OrbTeam.selection:-1)
- }
- function init(){
-    const css=document.createElement('style');
-    css.textContent=style;document.head.appendChild(css);
-    tray=roster('orbSlots');$('belt').after(tray);
-    watches=new MutationObserver(packOpened);
-    watches.observe($('sheet'),{childList:true,attributes:true,attributeFilter:['hidden','class']});
-    const watcher=new ResizeObserver(()=>{layoutDirty=true});
-    for(const id of ['heroTray','armory','mobile','stick','battle'])watcher.observe($(id));
-    packOpened()
- }
- // Fit thirteen targets between the actual controls. Keep ten elements
- // in the original belt so inventory drag, number keys and order stay intact.
- function layout(){
-   const battle=$('battle'),belt=$('belt'),w=innerWidth;
-   battle.classList.remove('withCompanions');
-   const b=belt.getBoundingClientRect();
-   if(!b.width){layoutDirty=true;return}
-   const edge=w<520?3:9;
-   let left=edge,right=w-edge;
-   for(const id of ['heroTray','armory','stick','mobBoard','mobTalk','fireTouch','leap','descend']){
-     const r=$(id).getBoundingClientRect();
-     if(!r.width||r.bottom<b.top+1||r.top>b.bottom)continue;
-     if(r.right<w*.5)left=Math.max(left,r.right+6);
-     else if(r.left>w*.5)right=Math.min(right,r.left-6)
-   }
-   const room=right-left,compact=room<540,tiny=room<386;
-   const pad=tiny?2:compact?3:5,gap=tiny?1:compact?2:3,space=tiny?3:5;
-   const target=Math.min(62,Math.max(28,Math.round(belt.firstElementChild?.getBoundingClientRect().width||42)));
-   const size=Math.min(target,Math.floor((room-4*pad-4-gap*11-space)/13));
-   const bw=size*10+9*gap+2*pad+2,ow=size*3+2*gap+2*pad+2;
-   const start=Math.round(left+(room-bw-space-ow)*.5);
-   const vars={orbSize:size,orbPad:pad,orbGap:gap,orbMid:start+bw*.5,orbStart:start+bw+space};
-   for(const [k,v] of Object.entries(vars))battle.style.setProperty('--'+k,v+'px');
-   battle.classList.add('withCompanions');
-   layoutDirty=false
- }
+ // One inventory, on the shared hotbar. The dial is painted in the same
+ // logical screen coordinates as the reticle and disappears with the HUD.
  function paint(){
-   if(!guard||race||viewer||mutedUI||gate==='home'){
-     if(tray)tray.hidden=true;
-     return
+   const q=OrbTeam.roll;if(!q||!guard||!player||gate||race||viewer||mutedUI||paused)return;
+   const point=projected(q.p.x,q.p.y,q.p.z),d=pen,t=q.t,done=q.end!=null;
+   const pulse=sin(13*t-.63),k=clamp(t/1.38),base=100*q.base;
+   const rate=done?q.end:round(clamp(base*(.46+.48*k)+pulse*(15.5-4*k)+5*sin(5*t),3,98));
+   const warm=done&&rate===0,edge=warm?'#ff845f':done?'#76ffd9':amber;
+   const s=clamp(min(W/1010,H/620),.68,1.22);
+   const x=clamp(point.in?point.x:W*.5,72*s,W-72*s),y=clamp(point.in?point.y-86*s:H*.35,97*s,H-142*s);
+   d.save();d.translate(x,y);d.scale(s,s);
+   d.globalAlpha=done?clamp(q.show*6):clamp(t*10+.18);
+   const arc=(r,a,b,c,w)=>{
+     d.beginPath();d.arc(0,0,r,a,b);d.lineWidth=w;d.strokeStyle=c;d.stroke()
+   };
+   d.fillStyle='#071b2aed';d.beginPath();d.arc(0,0,37,0,TAU);d.fill();
+   arc(33,0,TAU,'#355467',4.5);arc(33,-HPI,-HPI+TAU*rate/100,edge,4.5);
+   for(let i=0;i<3;i++){
+     const a=i*TAU/3+t*(done?1.9:4.5);
+     arc(41+(done?q.show*6:pulse),a,a+1.39,done?edge:azure,2.2)
    }
-   if(!tray)init();
-   if(tray.hidden){tray.hidden=false;layoutDirty=true}
-   const key=[innerWidth,innerHeight,touchUI,!!vehicle,!!vehicle?.rig,guard.free].join('/');
-   if(layoutDirty||layoutKey!==key){layoutKey=key;layout()}
-   const active=OrbTeam.held()?OrbTeam.selection:-1;
-   const sig=[active,touchUI,...OrbTeam.slots.map(t=>t?t.id+'/'+t.name+'/'+t.color:'-')].join('|');
-   if(signature!==sig){
-     signature=sig;update(tray,active);
-     $('battle').classList.toggle('orbChosen',active>=0);
-     if(inventory?.isConnected)update(inventory,active)
-   }
- }
- function clear(){
-   if(!tray)return;
-   signature=layoutKey='';layoutDirty=true;
-   tray.hidden=true;inventory=null;
-   $('battle').classList.remove('withCompanions','orbChosen')
+   d.textAlign='center';d.fillStyle='#fff';d.font='900 20px Arial';d.fillText(rate+'%',0,3);
+   d.fillStyle=edge;d.font='bold 11px "Microsoft YaHei UI",Arial';
+   const en=window.parkLanguage?.en;
+   d.fillText(done?rate?(en?'Caught':'成功'):(en?'Free':'逃脱'):(en?'Catch':'收服中'),0,19);
+   d.restore()
  }
  const sea=0x1db7a5,glint=0x64ffdf,gold=0xffb23d,pale=0xfff2cf,shade=0x102334;
  const grip=M(),shell=M(),part=M(),pose=M(),piece=M(),joint=M();
@@ -294,8 +183,8 @@ const OrbView=(()=>{
    // Lower the wrist under the reticle instead of hiding the jewel behind it.
    const narrow=clamp((1.17-hcam.aspect)*1.7);
    const s=clamp(hcam.aspect*.5,.278,.672);
-   const x=mix(clamp(hcam.aspect*.146,.086,.308),.016,narrow)+sin(player.step)*bob*.008-.051*swing;
-   const y=-.183+.059*narrow+.006*cos(2*player.step)*bob+.004*sin(t*2.22)-.061*lifting+.039*swing;
+   const x=mix(clamp(hcam.aspect*.146,.086,.308),.016,narrow)+sin(player.step)*bob*.0035-.051*swing;
+   const y=-.183+.059*narrow+.0025*cos(player.step)*bob+.004*sin(t*2.22)-.061*lifting+.039*swing;
    trs(grip,x,y,-.516-.108*swing,s,s,s,-.257,.071-.186*swing,-.183+.14*swing);
    const body=(x,y,z,w,h,d,c,a=0,p=0,r=0)=>add(hard,grip,x,y,z,w,h,d,c,a,p,r);
    const glove=0x293b4a,cuff=0x136661;
@@ -390,5 +279,5 @@ const OrbView=(()=>{
      billboard(x,y,z,miss?.62:2.8,a,.88*wave,3)
    }
  }
- return {paint,clear,hand,draw,icon}
+ return {paint,hand,draw,icon}
 })();

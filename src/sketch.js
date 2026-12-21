@@ -2,8 +2,9 @@
 // A mask indexed by original draw handles switches the entire parcel in one frame.
 // A damaged plot always reverts to live geometry. No alternate clone in collisions.
 const Skyline=(()=>{
- const cap=14000,out=new Uint8Array(65536),list=[],pinned=[];
- const surface=cube.clone(),material=new T.ShaderMaterial({uniforms,vertexShader:sharedVS.replace('meta=detail;', 'meta=detail;if(abs(normal.x)>.5)meta.y*=length(b[2])/max(.05,length(b[0]));'),fragmentShader:sampleShadow+glnoise+`
+ const cap=14000,out=new Uint8Array(65536),list=[];
+ let plan=new Int16Array(4);
+ const surface=cube.clone(),material=new T.ShaderMaterial({uniforms,vertexShader:sharedVS.replace('meta=detail;', 'meta=detail;if(abs(normal.x)>.5)meta.y*=length(b[2])/max(.05,length(b[0]));'),fragmentShader:sampleShadow+glnoise+nightWindows+`
  uniform float clock;uniform sampler2D facadeMap,extraMap;
  varying vec3 pos,N,tint;varying vec2 st;flat varying vec4 meta;
  void main(){
@@ -15,22 +16,19 @@ const Skyline=(()=>{
   sunShade-=sunColor()*nl*(1.-occ);
   vec3 c=tint*sunShade;
   if(id>1.&&abs(N.y)<.69){
-   float slots=id<128.?8.:19.,i=id-(id<128.?64.:id>=300.?172.:128.);
+   // Match the near shader. The extra sheet has a 23rd row of signs.
+   float slots=id<128.?8.:22.,lines=id<128.?8.:23.,i=id-(id<128.?64.:id>=300.?172.:128.);
    vec2 uv=st*meta.yz;
-   vec2 p=(vec2(mod(i,slots),slots-1.-floor(i/slots))+fract(uv)*.987+.0065)/slots;
-   vec2 dx=dFdx(uv)*.985/slots,dy=dFdy(uv)*.985/slots;
+   vec2 inv=1./vec2(slots,lines);
+   vec2 p=(vec2(mod(i,slots),lines-1.-floor(i/slots))+fract(uv)*.987+.0065)*inv;
+   vec2 dx=dFdx(uv)*.985*inv,dy=dFdy(uv)*.985*inv;
    vec4 col=id<128.?textureGrad(facadeMap,p,dx,dy):textureGrad(extraMap,p,dx,dy);
    c*=col.rgb;
    float glazing=clamp((1.-col.a)*2.7,.0,1.);
    float delta=.14+.27*f;
    vec3 skyTop=mix(vec3(.49,.67,.79),vec3(.16,.255,.352),smoothstep(-.32,.3,v.y));
    c=mix(c,skyTop*mix(.21,1.,cycle.x),glazing*delta);
-   if(cycle.z>.001){
-     vec2 grid=vec2(dot(pos.xz,vec2(1.,.703))*.289,pos.y*.278);
-     float lit=hash(floor(grid));
-     float dots=mix(.16,step(.71,lit),1.-smoothstep(900.,1670.,d));
-     c+=mix(vec3(.593,.792,1.),vec3(.99,.739,.374),smoothstep(.193,.972,lit))*(.14+.79*glazing)*cycle.z*dots;
-   }
+   if(cycle.z>.001&&id>=64.)c+=.83*windowExposure(cycle.z)*windowGlow(id,uv,meta.yz,pos,N,col.a,d);
   }else if(id>1.){
    c*=vec3(.67,.712,.724);
   }else if(meta.w<0.){
@@ -47,7 +45,7 @@ const Skyline=(()=>{
    c+=cycle.z*(.012+.097*alleys*step(.36,noise(pos.xz*.127)));
   }
   c=(c*occlusion-.42)*1.071+.423;
-  float fade=1.-exp(-max(0.,d-15.)*.00020-pow(d*.000493,2.));
+  float fade=cityAir(d);
   c=mix(c,hazeColor(v),fade);
   gl_FragColor=vec4(underwater(c,pos,v,d,clock),1.);
  }`});
@@ -55,6 +53,8 @@ const Skyline=(()=>{
  mesh.frustumCulled=false;mesh.count=0;scene.add(mesh);fxLayers.push(mesh);
  const meta=new T.InstancedBufferAttribute(new Float32Array(4*cap),4);
  surface.setAttribute('detail',meta);
+ const lots=new T.InstancedBufferAttribute(new Int16Array(4*cap),4).setUsage(T.DynamicDrawUsage);
+ surface.setAttribute('lotData',lots);
  const paint=mesh.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3*cap),3);
  for(const a of [paint,meta,mesh.instanceMatrix])a.setUsage(T.DynamicDrawUsage);
  let x=1e8,z=x,L=-1,miss=0;
@@ -72,23 +72,60 @@ const Skyline=(()=>{
      box(a,X-.17*d*sin(r),H+lift*.5,Z-.17*d*cos(r),min(w*.51,14.58),lift,min(9.41,d*.4),r,0xbec1bd)
    }
  }
- function survey(b){
+ function address(dst,offset,x,z,rot,w,d,height,home){
+   const u=d>w?sin(rot):cos(rot),v=d>w?cos(rot):-sin(rot);
+   dst[offset]=round(x*4);dst[offset+1]=round(z*4);
+   dst[offset+2]=round(8192*(v<0?-u:u));
+   dst[offset+3]=round(clamp(height,2.3,8)*1024)*(home?-1:1)
+ }
+ function survey(b,code){
    const {x:X,z:Z,H,w,d,rot}=b,kind=b.kind;
+   const home=kind==='suburb'||b.tex===412||b.tex===413||b.tex===453||
+      kind==='outer'&&(b.tex===436||b.tex===437)||/住宅|云锦|花都|花园|公寓|苑|小区|青年城|酒店/.test(b.name);
+   const floorCount=b.storeys||(b.step>=2.63&&b.step<=5.41?b.levels:max(1,round(H/(home?3.09:4.06))));
+   if(H>=7&&['block','house','outer','suburb','royal','arch','profile','compound','parkRing','campusWing','campusCourt','campusTower','campusTowerC','spawn','northBlock','sctv','diamond','splitArc','expoHotel'].includes(kind)){
+      address(plan,code*4,X,Z,rot,w,d,H/floorCount,home)
+   }
+   if(kind==='twin'&&b.name.startsWith('天府双塔')&&!b.last&&b.active===b.levels){
+     // Each sloping crown is a separate triangular fan. Keep the paired
+     // elliptical glass shafts directly beneath the surviving roof plates.
+     const a=[],s=b.name.endsWith('南塔')?1:-1;
+     for(let j=-4;j<=4;j++){
+       const q=j/4.5,y=H-7.122+7.122*s*q;
+       box(a,X,y*.5,Z+q*d*.457,w*.942*sqrt(1-q*q),y,d*.104,rot,0xdbe6f0,184,1,y/16.86)
+     }
+     list.push({b,code,a,distance:1180});return
+   }
+   if((kind==='gallery'||b.districtShape&&H>=28)&&!b.last&&b.active===b.levels){
+     const a=[];
+     function shape(x,z,w,d,h,r,y=h*.5){box(a,x,y,z,w,h,d,r,0x93aaba)}
+     if(b.districtShape)b.districtShape(shape,H);
+     else{
+       // Carry the two crests of the Global Center beyond the facade
+       // batches. Match the same perimeter curve as the walkable hall.
+       const crest=t=>t<.694?mix(116,99.6,.5-.5*cos(PI*t/.694)):99.6+14.4*pow((t-.694)/.306,1.67);
+       for(let j=-12;j<=12;j++){
+         const t=abs(j)/12,q=w*j/25,h=crest(t),x=X+q*cos(rot),z=Z-q*sin(rot);
+         shape(x,z,w/25,d,h-6,rot);
+         box(a,x,h-3,z,(w+51)/25,6,d+20+34*t**3,rot,0xcedae2)
+       }
+     }
+     if(a.length){list.push({b,code,a,distance:1730});return}
+   }
    if(kind==='frame'&&!b.last&&b.active===b.levels){
-     const a=[],code=list.length+1;
+     const a=[];
      for(let i=0;i<3;i++)for(let j=0;j<3;j++){
        box(a,X+(i-1)*(w*.5-1.593),H*.5,Z+(j-1)*(d*.5-1.593),1.057,H,1.057,0,0xb9b7ae)
      }
      for(let i=1;i<=b.levels;i++)box(a,X,b.step*i-.21,Z,w,.498,d,0,0xb7b7b2);
      if(b.levels>3)box(a,X,H-.5*b.step*min(b.levels-3,4),Z,w+1.35,b.step*min(b.levels-3,4)-.08,d+1.35,0,0x4e7b73);
      list.push({b,code,a,distance:297});
-     for(const o of b.all)for(const r of o.draw)if(r.B.plot)r.B.plot[r.k]=code;
      return
    }
-   if(!['block','house','parkRing','campusWing','suburb','outer'].includes(kind)||H<7||w<6||d<5||w>130||d>130)return;
+   const tower=H>=53&&['twin','profile','northBlock','royal','sctv','diamond','splitArc'].includes(kind);
+   if(!tower&&!['block','house','parkRing','campusWing','suburb','outer'].includes(kind)||H<7||w<6||d<5||w>130||d>130)return;
    if(/海湾大酒店|蓝润置地广场 · T1|远大购物中心|连廊|古镇|门楼|空中花园|天府五街站|景观廊|看台/.test(b.name))return;
    if(b.last||b.active!==b.levels)return;
-   const home=/住宅|云锦|花都|花园|公寓|苑|小区|庭院|青年/.test(b.name);
    let skin=b.tex,tint=b.tint||0xffffff;
    if(!skin||!(skinRepeat[skin])){
       let mass=0;
@@ -98,9 +135,9 @@ const Skyline=(()=>{
       if(!skinRepeat[skin])skin=home?412:184;
    }
    const houses=home||skin===412||skin===413||skin===436||skin===437;
-   const count=b.storeys||max(1,round(H/(houses?3.09:4.06)));
-   const distance=(kind==='outer'||kind==='suburb'?274:houses?384:kind==='campusWing'?620:451)+min(195,H*.73)+.66*max(w,d);
-   const a=[],code=list.length+1;
+   const count=floorCount;
+   const distance=(tower?1370:kind==='outer'||kind==='suburb'?274:houses?384:kind==='campusWing'?620:451)+min(195,H*.73)+.66*max(w,d);
+   const a=[];
    if(b.tiles){
       body(a,X,Z,H,w,d,rot,skin,count,tint,b.frame||0xc8cdcd,3.55,false);
       const drop=min(2.5,d*.206);
@@ -109,67 +146,50 @@ const Skyline=(()=>{
    }else body(a,X,Z,H,w,d,rot,skin,count,tint,b.frame||0xc8cdcd,houses?3.58:1.75);
    if(typeof b.skyTrim==='function')b.skyTrim(a,box);
    list.push({b,code,a,distance});
-   for(const o of b.all)for(const r of o.draw)if(r.B.plot)r.B.plot[r.k]=code
  }
- function outskirts(){
-   // Decorative districts beyond the navigable edge. Deterministic seed, isolated
-   // from traffic, combat and map placement. Leave the south horizon open to sea.
-   let it=32876421;
-   const R=()=>((it=Math.imul(it,1664525)+1013904223|0)>>>0)/4294967296;
-   const plot=(X,Z,dir,n)=>{
-     const ax=dir?0:1,az=1-ax;
-     box(pinned,X,-1.6,Z,dir?3100:5170,2.73,dir?mapH:2640,0,0x739170,0,1,1,-1);
-     for(let q=0;q<n;q++){
-       const D=dir?east+170+R()*1590:north-210-R()*1550;
-       const P=dir?coast-202-R()*(coast-north-310):worldLeft+R()*4270;
-       const U=D*az+ax*P,V=P*az+ax*D;
-       if(!dir&&(hypot(U,V-north)<523||U>74&&U<577&&V>north-916))continue;
-       const w=26+R()*18,d=17+R()*8;
-       const a=(R()-.5)*.47,apt=R()<.78,F=floor(10+R()*28);
-       const material=apt?(R()<.55?412:413):[182,184,187,186][q%4];
-       for(let k=0;k<5;k++){
-         let t=k%3-1,z=floor(k/3),x=U+t*(w+37)+z*16,y=V+z*69;
-         if(dir&&(x<east+95||y>coast-210))continue;
-         const l=F+floor(R()*3);
-         body(pinned,x,y,l*(apt?3.12:4.33),w,d,a,material,l,0xffffff,0xc8c8c4,apt?3.6:1.83,false)
-       }
-     }
-   };
-   plot(east+1550,(north+coast)*.5,1,290);
-   plot(-34,north-1320,0,168);
-   if(typeof urbanEdge==='function')urbanEdge((...args)=>box(pinned,...args),R)
- }
+ // Former north facades occupied real road centres. The streamed
+ // districts now supply the continuing streets and their skyline.
  function reset(){
-    list.length=pinned.length=0;mesh.count=0;out.fill(0);x=1e8;L=-1;miss=0;
-    for(let b of parcels)survey(b);
-    outskirts();DistrictLight.reset()
+    list.length=0;mesh.count=0;out.fill(0);x=1e8;L=-1;miss=0;
+    plan=new Int16Array((parcels.length+1)*4);
+    for(let i=0;i<parcels.length;i++){
+      const b=parcels[i],code=i+1;
+      survey(b,code);
+      if(plan[4*code+3]||list[list.length-1]?.code===code){
+         for(const o of b.all)for(const r of o.draw)if(r.B.plot)r.B.plot[r.k]=code
+      }
+    }
+    DistrictLight.reset()
  }
  function follow(){
    const p=camera.position;
-   if(abs(x-p.x)<23&&abs(z-p.z)<23&&quality===L)return;
+   if(abs(x-p.x)<23&&abs(z-p.z)<23&&quality===L&&!CDRoads.vista?.dirty)return;
    x=p.x;z=p.z;L=quality;
    let n=0,changed=false;
-   const push=r=>{
+   const push=(r,code=0)=>{
      if(n>=cap){miss++;return}
      mesh.instanceMatrix.array.set(r.e,16*n);
+     const a=r.lot||plan,k=code*4;
+     lots.setXYZW(n,a[k],a[k+1],a[k+2],a[k+3]);
      paint.array.set(r.c,n*3);meta.setXYZW(n++,r.t,r.u,r.v,r.m)
    };
    const scale=L===0?.721:L===2?1.161:1;
-   const cut=L===0?2260:L===2?3120:2810;
+   const cut=8720;
    for(const {b,a,distance,code} of list){
      const d=(b.x-x)**2+(b.z-z)**2,D=distance*scale+(out[code]?-18:18);
      const far=(!b.fall&&b.active===b.levels&&!b.last&&d>D*D)?1:0;
      if(out[code]!==far){out[code]=far;changed=true}
-     if(far&&d<cut*cut)for(const r of a)push(r)
+     if(far&&d<cut*cut)for(const r of a)push(r,code)
    }
-   for(const r of pinned)if(r.m<0||(r.e[12]-x)**2+(r.e[14]-z)**2<cut*cut)push(r);
+
+   CDRoads.vista?.draw(push,cap-n);
    if(changed)for(const B of groups)if(B.plot)B.changed=true;
    mesh.count=n;
-   for(const a of [mesh.instanceMatrix,paint,meta]){
+   for(const a of [mesh.instanceMatrix,paint,meta,lots]){
      a.clearUpdateRanges();a.addUpdateRange(0,n*a.itemSize);a.needsUpdate=true
    }
  }
- return {reset,follow,out,damage(b){if(b){x=1e8;DistrictLight.invalidate()}},stats:()=>[list.length,mesh.count,miss,out.reduce((a,b)=>a+b,0)]}
+ return {reset,follow,out,get plan(){return plan},damage(b){if(b){x=1e8;DistrictLight.invalidate()}},stats:()=>[list.length,mesh.count,miss,out.reduce((a,b)=>a+b,0)]}
 })();
 // A slow second shadow cascade uses one occluder per block. A full street render
 // is unnecessary at this resolution. Stagger it independently of the local sun map.
@@ -180,7 +200,7 @@ const DistrictLight=(()=>{
  const space=new T.Scene(),lens=new T.OrthographicCamera(-1280,1280,1280,-1280,1,4641);
  const pieces=new T.InstancedMesh(cube,shadowMat,44000);
  pieces.frustumCulled=false;pieces.count=0;space.add(pieces);
- const texM=M(),m=M(),at=V(),from=V(),cen=V(),gaze=V(),live=[];
+ const texM=M(),m=M(),at=V(),from=V(),cen=V(),live=[];
  Object.assign(uniforms,{districtDepth:{value:wide.depthTexture},districtSize:{value:side},districtM:{value:texM}});
  let rebuild=true,renew=true,frames=0;
  function reset(){
@@ -222,9 +242,8 @@ const DistrictLight=(()=>{
     pieces.count=n;pieces.instanceMatrix.clearUpdateRanges();pieces.instanceMatrix.addUpdateRange(0,n*16);pieces.instanceMatrix.needsUpdate=true;rebuild=false
  }
  function render(){
-   const p=camera.position,dir=camera.getWorldDirection(gaze);
-   const dist=round(173+min(379,p.y*.7));
-   at.set(round((p.x+dir.x*dist)/80)*80,26,round((p.z+dir.z*dist)/80)*80);
+   const p=camera.position;
+   at.set(round(p.x/80)*80,26,round(p.z/80)*80);
    if(!renew&&from.dot(sunlight)>(quality>0?.99989:.9991)&&cen.distanceToSquared(at)<(quality>0?82000:152000))return;
    if(rebuild)fill();
    frames++;renew=false;from.copy(sunlight);cen.copy(at);
@@ -281,11 +300,21 @@ const Understory=(()=>{
  };
  function oak(x,z,k,r=1){
    if(x<west+2||x>east-2||z<north+10||z>coast-3||ranStep(x,z)||ranStep(x+1.65,z)||ranStep(x-1.65,z)||ranStep(x,z-1.65)||ranStep(x,z+1.65)||bridgeTop(x,z)>-.1||obAt(x,.2,z,2.11,4))return false;
-   if(x>-167&&x<-27&&z>256&&z<277||x>-230&&x<-90&&z>-2818&&z<-2794||x>-494&&x<-399&&z>1780||x<-1990&&z>-1269&&z<-1244)return false;
+   if(FlightPark.clearway(x,z,3.4)||x>-230&&x<-90&&z>-2818&&z<-2794||x>-494&&x<-399&&z>1780||x<-1990&&z>-1269&&z<-1244)return false;
    const a=k*.41,dx=sin(a),dz=cos(a);
-   let o=anchor(null,'tree',x,3.434*r,z,.486*r,6.86*r,.485*r,0x564232);
+   const bank=x> -632&&x<355&&z> -276&&z<868;
+   const scale=bank?max(1.19,1.28*r):r;
+   const o=bank?streetTrunk(x,z,.486*r,6.86*scale,0x564232,5.36*scale,2.77*scale,8.012*scale):
+     anchor(null,'tree',x,3.434*r,z,.486*r,6.86*r,.485*r,0x564232);
    o.groveShade=1;
-   form(o,x,2.4*r,z,.45*r,4.8*r,.45*r,0x5c4436,51,a,0,.033,1,3,1,street);
+   form(o,x,2.4*scale,z,.45*r,4.8*scale,.45*r,0x5c4436,51,a,0,.033,1,3,1,street);
+   if(bank&&k%3===0){
+     // Keep the limewash on the same square cross-section as the riverside
+     // trunk. A round sleeve at this scale only showed through as slivers.
+     const shift=(2.4*scale-.667)*sin(.033);
+     form(o,x+shift*dz,.667,z-shift*dx,.45*r+.024,1.334,.45*r+.024,0xe7e9dc,4,a,0,.033,1,1,1,street)
+   }
+   r=scale;
    const c=tints[k%10],s=k%2?1:-1;
    // Give the river walk its own rhythm of plane trees, cypresses and yellow ginkgo.
    const soft=x>-1070&&x<792&&z>-3660&&z<1390&&(k%3!==1||x>-632&&x<355&&z>-276&&z<868)&&greens.size<greens.cap-5890;
@@ -294,12 +323,13 @@ const Understory=(()=>{
       const hues=autumn?[0x927134,0xc09138,0xefbb45,0xffcf5a]:spire?[0x235547,0x285a46,0x4c8851,0x5f9353]:[0x305839,c,tints[(k+1)%10],k%6?0x6d994f:0x88b358];
       const u=spire?.597:autumn?.841:1;
       const stem=spire?1.38:1.03;
-      for(let side of [-1,1])form(o,x+dz*r*.644*side,3.136*r,z-dx*r*.641*side,.187*r,2.396*r,.204*r,0x695041,51,HPI+a,.635*side*s,.091,1,2,.98,street);
+      for(let side of [-1,1])form(o,x+dz*r*.644*side,3.136*r,z-dx*r*.644*side,.187*r,2.396*r,.204*r,0x695041,51,a,0,-.591*side,1,2,.98,street);
       form(o,x,4.489*r,z,4.969*r*u,3.864*r*stem,4.859*r*u,hues[0],52,a,dx*.219,dz*.167,1,1,.934,greens);
       form(o,x+.446*dx*r,6.174*r*stem,z+.578*dz*r,(spire?2.38:4.422)*r,3.673*r*stem,3.804*r*u,hues[2],52,a+.136,.134*dx,.078*dz,1,1,1,greens);
       for(let n=0;n<3;n++){
          const q=a+TAU*n/3+s*.62;
          form(o,x+sin(q)*1.826*r*u,(4.79+n*.437)*r*stem,z+cos(q)*1.826*r*u,2.899*r*u,2.686*r*stem,2.877*r*u,hues[1+n%2],52,q,.177*s,.13,.96,1,1,greens)
+         if(bank)form(o,x+sin(q+.412)*2.134*r*u,(5.21+n*.418)*r*stem,z+cos(q+.412)*2.134*r*u,1.934*r*u,1.873*r*stem,1.899*r*u,hues[2+n%2],52,q+.94,.221*s,-.14,1,1,.967,greens)
       }
       if(!spire)form(o,x-.637*dx*r,7.121*r,z-.799*dz*r,2.91*r*u,2.157*r,2.784*r*u,hues[3],52,1.41*a,.097,-.087,1,1,1,greens)
    }else{
@@ -309,11 +339,13 @@ const Understory=(()=>{
    }
    ++oaks;greenings.push(o);return true
  }
- function place(){
-   let i=0;oaks=0;
+ function place(){for(const _ of placeSteps()){}}
+ function* placeSteps(){
+   let i=0,visit=0;oaks=0;
    for(const row of riverRows){
      let seq=row.p;if(row.planted||parkWaterways.includes(seq))continue;
      for(const side of [-1,1])for(let k=4;k<seq.length-3;k++){
+       if((++visit&255)===0)yield;
        const t=seq[k],j=i++;
        const bound=seq===marinaFork?1:2;
        for(let u=0;u<bound;u++){
@@ -330,6 +362,7 @@ const Understory=(()=>{
    // Keep trunks and crowns out of elevated roads as well as the surface road mask.
    // A tunnel or a tall bridge can still have a tree above or below it.
    for(const o of parts)if(o.type==='tree'&&!o.dead&&o.y<17){
+      if((++visit&255)===0)yield;
       const h=o.y+o.h*.5+1.77;
       for(const [u,v] of [[0,0],[-1.2,0],[1.2,0],[0,-1.2],[0,1.2]]){
         const Y=deckBrowser(o.x+u,o.z+v,h);
@@ -337,21 +370,28 @@ const Understory=(()=>{
       }
    }
    for(const b of plots)if(b.kind==='outer'){
+     if((++visit&63)===0)yield;
      region(b.x,b.z,hypot(b.w,b.d)*.5+1.8,o=>{
         if(o.type!=='tree')return;
         let dx=o.x-b.x,dz=o.z-b.z;
         if(abs(dx*b.co-dz*b.si)<b.w*.5+1.18&&abs(dx*b.si+dz*b.co)<b.d*.5+1.18)setHidden(o)
      })
    }
+   // A tree just outside one south Intime tower can land in the next
+   // doorway. This last planting pass runs after the general trunk cull.
+   const inMall=shelteredPlots(91,/^银泰城 · /);
    for(const b of plots){
+      if((++visit&63)===0)yield;
       const seed=~~abs(b.x*100),t=b.tiles;
       for(let k=0;k<(b.kind==='outer'?2+seed%3:t?4:7);k++){
         const v=k%2?1:-1,a=seed+k*7;
         const [x,z]=worldPair(b,(k<2?-.68:k<4?.66:sin(k*39)*.49)*b.w,v*(b.d*.5+(t?5.87:8.399)+cos(a)*1.8));
+        if(x>-1762&&x< -1302&&z>-232&&z<200&&inMall(...refPixel(91,x,z)))continue;
         oak(x,z,a,.758+.59*abs(sin(a*3.17)))
       }
    }
    for(const o of parts)if(o.type==='tree'&&!o.dead&&o.y<13){
+      if((++visit&255)===0)yield;
       const key=floor(o.x/110)*2048+floor(o.z/110);
       let arr=treeGrid.get(key);if(!arr)treeGrid.set(key,arr=[]);arr.push(o)
    }
@@ -362,5 +402,5 @@ const Understory=(()=>{
       uniforms.roadMap.value.needsUpdate=true;baked=true
    }
  }
- return {paint,place,oak,loaded:()=>baked,stats:()=>[oaks,treeGrid.size,plots.length]}
+ return {paint,place,placeSteps,oak,loaded:()=>baked,stats:()=>[oaks,treeGrid.size,plots.length]}
 })();

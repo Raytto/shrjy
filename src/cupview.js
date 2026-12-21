@@ -69,8 +69,12 @@ body.cup-driving #hud.touch #mobile #leap{right:calc(max(14px,env(safe-area-inse
 #cupView.cp-hand .cp-unit{font-size:10px;margin-top:2px}
 #cupView.cp-hand .cp-best{display:none}
 #cupView.cp-hand #cupGas{display:flex;flex-direction:column;gap:4px;width:74px;height:100px;right:var(--r);bottom:var(--b);font-size:16px;color:#0b1628;background:var(--acid);border-radius:19px;box-shadow:0 4px 0 #9ab92b,inset 0 0 0 2px #fff8;touch-action:none}
+#cupView button{pointer-events:auto}
+#cupBrake{display:none;position:absolute}
+#cupView.cp-hand #cupBrake{display:flex;right:calc(var(--r) + 83px);bottom:var(--b);height:61px;width:69px;touch-action:none;border-radius:17px;background:#dc4b42;color:white;font-size:15px;box-shadow:0 4px 0 #972d27,inset 0 0 0 2px #fff7}
+body.cup-driving #hud.touch #mobile #leap{bottom:calc(max(15px,env(safe-area-inset-bottom)) + 69px);height:47px}
 #cupGas svg{width:30px;height:30px;stroke-width:3}
-#cupGas.active{transform:translateY(3px);filter:brightness(1.14);box-shadow:none!important}
+#cupGas.active,#cupBrake.active{transform:translateY(3px);filter:brightness(1.14);box-shadow:none!important}
 @media(max-width:850px),(max-height:520px){
  #cupView .cp-keys,#cupView .cp-table{display:none}
  #cupView .cp-rank,#cupView .cp-lap{height:49px;padding:1px 16px 0;gap:4px}
@@ -94,8 +98,9 @@ body.cup-driving #hud.touch #mobile #leap{right:calc(max(14px,env(safe-area-inse
  #cupView .cp-kph{font-size:44px}
  #cupView.cp-hand .cp-dial{left:46%;width:84px}
  #cupView.cp-hand .cp-kph{font-size:28px}
+ #cupView.cp-hand #cupBrake{right:calc(var(--r) + 68px);height:50px;width:51px;font-size:12px}
  #cupView.cp-hand #cupGas{width:62px;height:88px;font-size:14px}
- body.cup-driving #hud.touch #mobile #leap{right:calc(max(10px,env(safe-area-inset-right)) + 71px);width:45px;height:45px;font-size:12px}
+ body.cup-driving #hud.touch #mobile #leap{right:calc(max(10px,env(safe-area-inset-right)) + 71px);bottom:calc(max(10px,env(safe-area-inset-bottom)) + 56px);width:45px;height:42px;font-size:12px}
  body.cup-driving #hud.touch #mobile #stick{left:max(10px,env(safe-area-inset-left));width:86px;height:86px}
 }
 @media(max-width:350px){
@@ -106,17 +111,42 @@ body.cup-driving #hud.touch #mobile #leap{right:calc(max(14px,env(safe-area-inse
  #cupView.cp-hand .cp-dial{left:45%;width:76px}
 }
 @media(max-height:340px){#cupView.cp-hand .cp-map{width:94px}#cupView .cp-start{top:39%}}
+#cupView .cp-nav{position:absolute;left:50%;top:var(--t);transform:translateX(-50%);text-align:center;background:var(--glass);border-bottom:3px solid var(--sky);border-radius:6px;padding:8px 20px;white-space:nowrap}
+#cupView .cp-nav b{font-size:clamp(18px,2vw,30px);color:var(--sky)}
+#cupView .cp-nav small{display:block;margin-top:4px;font-size:13px}
+#cupView .cp-nav.warn b{color:#ffca57}
+#cupView .cp-nav.good{background:#0b6357ee;border-color:#affff4}
+#cupView .cp-nav.good b{color:white}
+@media(max-width:860px){#cupView .cp-nav{padding:5px 10px}#cupView .cp-nav small{font-size:11px}}
+@media(max-width:600px){
+ #cupView .cp-nav{top:calc(var(--t) + 108px)}
+ #cupView.cp-hand .cp-nav{top:calc(var(--t) + 105px);left:64%;padding:5px 7px}
+ #cupView .cp-nav b{font-size:15px}
+ #cupView .cp-header .cp-lap{padding:0 12px;gap:4px}
+ #cupView .cp-header .cp-lap b{font-size:24px}
+}
 `;
- let host,ui,rows,dots,route,session,gasID=null,hand,lastMap,lastTable;
+ let host,ui,rows,dots,route,session,gasID=null,brakeID=null,hand,lastMap,lastTable;
  const text=(node,value)=>{if(node.textContent!==value)node.textContent=value};
  const t2=n=>String(n).padStart(2,'0');
+ // Board, laps and receipts share one rounded hundredth. Work from
+ // integral milliseconds first, including at a minute boundary.
+ const hundredths=t=>Math.max(0,Math.floor((Math.round((t||0)*1000)+5)/10));
+ function resultTime(t){
+   const v=hundredths(t);
+   return Math.floor(v/6000)+'′'+t2(Math.floor(v/100)%60)+'.'+t2(v%100)+'″'
+ }
  function clockTime(t){
-   const v=Math.max(0,Math.floor((t||0)*100));
+   const v=hundredths(t);
    return t2(Math.floor(v/6000))+':'+t2(Math.floor(v/100)%60)+'.'+t2(v%100)
  }
  function release(e){
+   if(brakeID!==null&&(e?.pointerId==null||e.pointerId===brakeID)){
+     brakeID=null;pressed.delete('reverse');ui.brake.classList.remove('active');
+     if(e?.pointerId!=null&&gasID!==null)pressed.add('gas')
+   }
    if(gasID===null||e?.pointerId!=null&&e.pointerId!==gasID)return;
-   gasID=null;pressed.delete('gas');pressed.delete('turbo');
+   gasID=null;pressed.delete('gas');
    ui.gas.classList.remove('active')
  }
  function mount(){
@@ -133,10 +163,11 @@ body.cup-driving #hud.touch #mobile #leap{right:calc(max(14px,env(safe-area-inse
     <div class="cp-left">
       <div class="cp-header">
         <div class="cp-rank"><b data-ref="rank"></b><small>名次<em data-ref="total"></em></small></div>
-        <div class="cp-lap"><b data-ref="lap"></b><small>圈数<em>/ 2</em></small><i><u data-ref="bar"></u></i></div>
+        <div class="cp-lap"><b data-ref="lap"></b><small><span data-ref="unit">圈数</span><em data-ref="limit">/ 2</em></small><i><u data-ref="bar"></u></i></div>
       </div>
       <div class="cp-table">${'<div class="cp-row"><strong></strong><span></span><em></em></div>'.repeat(3)}</div>
     </div>
+    <div class="cp-nav" data-ref="nav" hidden><b data-ref="turn"></b><small data-ref="goal"></small></div>
     <div class="cp-clock">
       <div><svg><use href="#i-time"/></svg><b data-ref="clock"></b></div>
       <small><i></i><span data-ref="split"></span></small>
@@ -148,7 +179,7 @@ body.cup-driving #hud.touch #mobile #leap{right:calc(max(14px,env(safe-area-inse
         <use href="#cupLoop" stroke="#e9f5ff" stroke-width="4.2"/>
         <use href="#cupLoop" data-ref="trace" stroke="#61f4ec" stroke-width="4.2" stroke-dasharray="1" stroke-dashoffset="1"/>
         <g data-ref="flag" stroke="#0b1422" stroke-width="1.2"><path fill="#fff" d="M-4-13h12v8H-4zM-4-13V0"/><path fill="#122135" stroke="none" d="M-4-13h4v4h-4zM4-13h4v4H4zM0-9h4v4H0z"/></g>
-        <g data-ref="rivals"></g>
+        <g data-ref="rivals"></g><circle data-ref="checkpoint" r="5.5" stroke="#fff" stroke-width="2" fill="#fa882b"/>
         <path data-ref="arrow" d="M0-9 7 7 0 4-7 7Z" fill="#edff50" stroke="#051324" stroke-width="2"/>
       </svg>
     </div>
@@ -166,21 +197,31 @@ body.cup-driving #hud.touch #mobile #leap{right:calc(max(14px,env(safe-area-inse
       </svg>
       <div class="cp-readout"><b class="cp-kph" data-ref="speed"></b><span class="cp-unit">KM/H</span><span class="cp-best" data-ref="best"></span></div>
     </div>
-    <div class="cp-keys"><span><kbd>Shift</kbd>冲刺</span><span><kbd>X</kbd>视角</span><span><kbd>R</kbd>复位</span><span><kbd>U</kbd>菜单</span></div>
-    <div class="cp-start" data-ref="start"><strong data-ref="count"></strong><div class="cp-lights"><i></i><i></i><i></i></div></div>
-    <div class="cp-ops"><button type="button" data-ref="reset"><svg><use href="#i-reset"/></svg>复位</button><button type="button" data-ref="menu"><svg><use href="#i-menu"/></svg>菜单</button></div>
+    <div class="cp-keys"><span><kbd>W / ↑</kbd>加速</span><span><kbd>X</kbd>视角</span><span><kbd>R</kbd>复位</span><span><kbd>U</kbd>菜单</span></div>
+    <div class="cp-start" data-ref="start"><strong data-ref="count"></strong><div data-ref="model"></div><div class="cp-lights"><i></i><i></i><i></i></div></div>
+    <div class="cp-ops"><button type="button" data-ref="camera">视角</button><button type="button" data-ref="reset"><svg><use href="#i-reset"/></svg>复位</button><button type="button" data-ref="menu"><svg><use href="#i-menu"/></svg>菜单</button></div>
+    <button id="cupBrake" type="button" data-ref="brake" aria-label="刹车或倒车">刹车</button>
     <button id="cupGas" type="button" data-ref="gas" aria-label="按住油门冲刺"><svg><use href="#i-up"/></svg>油门</button>`;
    ui=Object.fromEntries(Array.from(host.querySelectorAll('[data-ref]'),el=>[el.dataset.ref,el]));
    rows=Array.from(host.querySelectorAll('.cp-row'));
    ui.lights=Array.from(host.querySelectorAll('.cp-lights i'));
    ui.reset.onclick=()=>{release();GrandPrix.recover()};
    ui.menu.onclick=()=>{release();GrandPrix.menu()};
+   ui.camera.onclick=()=>cycleCamera();
+   ui.brake.onpointerdown=e=>{
+      e.preventDefault();
+      if(brakeID!==null||!session||session.finished)return;
+      brakeID=e.pointerId;
+      try{ui.brake.setPointerCapture(brakeID)}catch{}
+      pressed.delete('gas');pressed.add('reverse');ui.brake.classList.add('active')
+   };
+   ui.brake.onpointerup=ui.brake.onpointercancel=ui.brake.onlostpointercapture=release;
    ui.gas.onpointerdown=e=>{
       e.preventDefault();
       if(gasID!==null||!session||session.finished)return;
       gasID=e.pointerId;
       try{ui.gas.setPointerCapture(gasID)}catch{}
-      pressed.add('gas');pressed.add('turbo');ui.gas.classList.add('active')
+      if(brakeID===null)pressed.add('gas');ui.gas.classList.add('active')
    };
    ui.gas.onpointerup=ui.gas.onpointercancel=ui.gas.onlostpointercapture=release;
    document.body.appendChild(host)
@@ -188,29 +229,37 @@ body.cup-driving #hud.touch #mobile #leap{right:calc(max(14px,env(safe-area-inse
  // Resample the centreline only on entry. Move the markers in viewBox
  // coordinates, independently of the phone's orientation and pixel ratio.
  function buildMap(r){
-   const length=GlobalTrack.length,points=[],n=512;
+   const track=r.course||r.circuit||GlobalTrack,length=track.length,points=[],n=512;
    let loX=Infinity,hiX=-Infinity,loZ=Infinity,hiZ=-Infinity;
-   for(let i=0;i<n;i++){
-     const {x,z}=GlobalTrack.at(i*length/n);
+   for(let i=0;i<n+(r.course?1:0);i++){
+     const {x,z}=track.at(i*length/n);
      loX=Math.min(loX,x);hiX=Math.max(hiX,x);loZ=Math.min(loZ,z);hiZ=Math.max(hiZ,z);
      points.push({x,z})
    }
    const s=Math.min(148/Math.max(1,hiX-loX),112/Math.max(1,hiZ-loZ));
    const X=x=>88+(x-(loX+hiX)*.5)*s,Z=z=>72+(z-(loZ+hiZ)*.5)*s;
-   ui.path.setAttribute('d','M'+points.map(p=>X(p.x).toFixed(2)+' '+Z(p.z).toFixed(2)).join('L')+'Z');
-   ui.flag.setAttribute('transform','translate('+X(points[0].x)+' '+Z(points[0].z)+')');
-   ui.rivals.innerHTML='<circle r="3.6" stroke="#081325" stroke-width="1.55" fill="#f8fcff"/>'.repeat(Math.max(0,r.riders.length-1));
+   const finish=r.course?points.at(-1):points[0];
+   ui.path.setAttribute('d','M'+points.map(p=>X(p.x).toFixed(2)+' '+Z(p.z).toFixed(2)).join('L')+(r.course?'':'Z'));
+   ui.flag.setAttribute('transform','translate('+X(finish.x)+' '+Z(finish.z)+')');
+   ui.checkpoint.style.display=r.course?'':'none';
+   const dot=fill=>'<circle r="3.6" stroke="#081325" stroke-width="1.55" fill="'+fill+'"/>';
+   ui.rivals.innerHTML=r.course?.water?r.riders.filter(t=>!t.me).map(t=>dot('#'+t.car.color.toString(16).padStart(6,'0'))).join(''):
+     dot('#f8fcff').repeat(Math.max(0,r.riders.length-1));
    dots=Array.from(ui.rivals.children);
    return {points,length,X,Z}
  }
  function markers(r,me,f){
-   const {points,length,X,Z}=route,N=points.length;
+   const {X,Z}=route;
+   if(r.course){
+     const g=r.course.gates[me.next];
+     ui.checkpoint.setAttribute('cx',X(g.x));ui.checkpoint.setAttribute('cy',Z(g.z))
+   }
    let j=0;
    for(const t of r.riders){
-     const k=Math.floor(((t.progress/length)%1+1)%1*N),p=points[k],c=t.car||p;
-     const tr='translate('+X(c.x).toFixed(2)+' '+Z(c.z).toFixed(2)+')';
+     const c=t.car,x=clamp(X(c.x),9,167),z=clamp(Z(c.z),9,133);
+     const tr='translate('+x.toFixed(2)+' '+z.toFixed(2)+')';
      if(t===me){
-        const q=points[(k+2)%N],angle=Math.atan2(q.x-p.x,p.z-q.z)*180/Math.PI;
+        const angle=c.a*180/Math.PI;
         ui.arrow.setAttribute('transform',tr+'rotate('+angle.toFixed(1)+')')
      }else dots[j++].setAttribute('transform',tr)
    }
@@ -241,10 +290,20 @@ body.cup-driving #hud.touch #mobile #leap{right:calc(max(14px,env(safe-area-inse
  function paint(r){
    if(!r?.cup||r.finished){clear();return}
    const me=r.riders.find(t=>t.me);
-   if(!me||!GlobalTrack.length){clear();return}
+   if(!me||!(r.course||r.circuit||GlobalTrack).length){clear();return}
    if(!host)mount();
    if(session!==r){
-     clear();session=r;route=buildMap(r);
+     clear();session=r;route=buildMap(r);PadHud.cup();
+     host.setAttribute('aria-label',r.row.name+'比赛');
+     ui.nav.hidden=!r.course&&!r.circuit;
+     ui.lights=Array.from(ui.start.querySelectorAll('.cp-lights i'));
+     const lamps=r.circuit?5:3;
+     if(ui.lights.length!==lamps){
+        ui.start.querySelector('.cp-lights').innerHTML='<i></i>'.repeat(lamps);
+        ui.lights=Array.from(ui.start.querySelectorAll('.cp-lights i'))
+     }
+     text(ui.unit,r.course?'过门':'圈数');
+     text(ui.limit,'/ '+(r.course?r.course.gates.length:r.laps||2));
      lastMap=lastTable=-Infinity;
      window.addEventListener('blur',release);
      window.addEventListener('pointerup',release);
@@ -257,25 +316,63 @@ body.cup-driving #hud.touch #mobile #leap{right:calc(max(14px,env(safe-area-inse
    const hide=typeof mutedUI!=='undefined'&&mutedUI;
    if(host.hidden!==hide)host.hidden=hide;
    if(hide||typeof paused!=='undefined'&&paused){release();return}
-   if(gasID!==null){pressed.add('gas');pressed.add('turbo')}
+   if(brakeID!==null)pressed.add('reverse');else if(gasID!==null)pressed.add('gas');
    const time=r.time||0,lap=r.lap||1,pos=r.place||1;
    const speed=speedKmh(Math.abs(me.speed??r.car.sp));
    const f=Math.max(0,Math.min(1,me.progress/route.length-(lap-1)));
    text(ui.rank,String(pos));text(ui.total,'/ '+r.riders.length);
-   text(ui.lap,String(lap));text(ui.clock,clockTime(time));
-   text(ui.split,r.lastLap?'上圈 '+clockTime(r.lastLap):'环球飞环');
+   text(ui.lap,String(r.course?me.next:lap));text(ui.clock,clockTime(time));
+   text(ui.split,me.offRoute?r.course?.water?'折返补门 · '+(hand?'点复位':'R 复位'):(hand?'偏离赛道 · 点复位':'偏离赛道 · R 复位'):(r.online||r.course?.water)&&Number.isFinite(r.left)?
+      '剩余 '+floor(ceil(r.left/1000)/60)+':'+String(ceil(r.left/1000)%60).padStart(2,'0'):r.lastLap?'上圈 '+clockTime(r.lastLap):r.row.name);
+   if(r.course){
+     const info=RouteCup.nav(r),g=r.course.gates[me.next];
+     ui.nav.classList.toggle('warn',!!info.warning);
+     ui.nav.classList.toggle('good',r.flash>0);
+     text(ui.turn,info.cue+'　'+info.distance+' m');
+     text(ui.goal,(r.flash>0?'✓ 已通过　':'')+(r.course.water?(me.next===r.stations-1?'⚑ 终点门':'第 '+(me.next+1)+' 门')+' · '+round(r.course.length-me.progress)+' m 至终点':'第 '+(me.next+1)+' 门 · '+round(blip(r.car,g))+' m'))
+   }
+   if(r.circuit){
+     const q=r.circuit,info=Circuits.profile(q,r.car.def).guide(me.progress,me.speed),en=window.parkLanguage.en;
+     const backwards=abs(ang(q.at(me.progress).a,r.car.a))>1.84&&me.speed>1;
+     const missed=me.offRoute;
+     const turn=missed?(en?'Reset to resume':'偏离赛道 · 请复位'):backwards?(en?'Wrong way':'逆向行驶'):
+       !info.bend?(en?'Straight':'直道'):((info.bend>0?'↱ ':'↰ ')+(info.warning?(en?'Brake ':'制动 '):'')+info.dist+' m');
+     ui.nav.classList.toggle('warn',missed||backwards||info.warning);
+     ui.nav.classList.toggle('good',false);
+     text(ui.turn,turn);
+     const state=r.car.dynamics;
+     const effect=state?.effect||'',label=state?.hand?(en?'Handbrake':'手刹拉起'):en?effect:({SPIN:'烧胎',PUSH:'推头',LOCK:'抱死',DRIFT:'漂移'})[effect]||effect;
+     const gear=r.car.sp<-.19?'R':r.car.def.gears===1?(r.car.def.ev?'EV':'D'):'D'+(state?.gear||1);
+     text(ui.goal,(info.bend&&!missed?(en?'Target ':'建议 ')+info.target+' km/h　':'')+gear+'　'+(label||r.car.def.layout))
+   }
+   text(ui.brake,r.car.sp<-.19?'倒车':'刹车');
+   if(hand&&r.started&&time>1&&pressed.has('gas')&&abs(r.car.sp)<.65){
+     r.blockedAt??=time;
+     if(time-r.blockedAt>.65){
+       text(ui.turn,'长按刹车倒车');text(ui.goal,'或点复位');ui.nav.hidden=false
+     }
+   }else{
+     r.blockedAt=null;
+     if(!r.course&&!r.circuit)ui.nav.hidden=true
+   }
+   text(ui.model,r.course?.water?'锦江快艇':r.online?(carNames[r.car.style]||''):'');
    text(ui.best,'极速 '+speedKmh(r.best));
    if(ui.speed.textContent!==String(speed)){
      text(ui.speed,String(speed));
-     const a=Math.min(1,speed/200)*250;
+     const a=Math.min(1,speed/max(100,r.car.def.top*3.6))*250;
      ui.power.setAttribute('stroke-dasharray',a.toFixed(1)+' 360');
      ui.needle.setAttribute('transform','rotate('+(a-125).toFixed(1)+' 100 100)')
    }
    const count=Math.max(0,Math.ceil(r.countdown)),cue=count?String(count):time<.83?'GO!':'';
+   if(cue&&r.circuit){
+     const lit=min(5,1+floor((3-r.countdown)*5/3));
+     ui.lights.forEach((e,i)=>e.classList.toggle('on',i<lit))
+   }
    if(ui.count.textContent!==cue||ui.start.hidden===!!cue){
      text(ui.count,cue);ui.start.hidden=!cue;
+     ui.count.classList.toggle('beat',!!(count%2));
      ui.start.classList.toggle('cp-go',!count);
-     ui.lights.forEach((e,i)=>e.classList.toggle('on',i<4-count))
+     if(!r.circuit)ui.lights.forEach((e,i)=>e.classList.toggle('on',i<4-count))
    }
    if(time-lastMap>=.04||time<lastMap){
      lastMap=time;markers(r,me,f)
@@ -284,5 +381,5 @@ body.cup-driving #hud.touch #mobile #leap{right:calc(max(14px,env(safe-area-inse
      lastTable=time;leaderboard(r,me,pos)
    }
  }
- return {paint,clear}
+ return {paint,clear,release,resultTime}
 })();

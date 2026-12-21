@@ -21,7 +21,7 @@ const locals={people:[],lanes:new Map(),key:0,serial:0,interval:0,near:0,added:0
 function resetLocals(){
  const l=locals;
  l.people.length=0;
- Object.assign(l,{key:0,serial:0,interval:0,near:0,added:0,removed:0,talk:4.5,news:0,heard:0,lead:0,quote:'',who:null});
+ Object.assign(l,{key:0,serial:0,interval:0,near:0,added:0,removed:0,talk:4.5,nextCart:0,news:0,heard:0,lead:0,quote:'',who:null});
  talkEnd=-1;sayWho=null;
  if(typeof resetMeetings==='function')resetMeetings()
 }
@@ -60,9 +60,9 @@ function reserveCommuters(count){
     locals.people.push(n)
  }
 }
-function dress(n){
+function dress(n,sidewalk=false){
  const D=n.x>-81&&n.x<20&&abs(n.z)<56;
- n.role=D?(n.id*7+1)%8:n.id%3===0?6:n.id%3===1?8:n.id%7;
+ n.role=D?(n.id*7+1)%8:sidewalk?(n.id*5+floor(locals.serial/11))%9:n.id%3===0?6:n.id%3===1?8:n.id%7;
  n.work=D||n.role<6&&n.z<156&&n.z>-280;n.name=colleagues[(n.id*19+locals.serial)%colleagues.length];
  n.card=n.work?[0x2aabbe,0xd44938,0x6dac53,0x2f7bc8][n.id%4]:0;
  n.courier=n.role===6;n.carry=n.courier?0:n.work?1+n.id%4:n.id%3;
@@ -70,6 +70,9 @@ function dress(n){
  if(n.courier){n.palette=n.id%2?0xfcb834:0x229dbd;n.variant=0}
  if(n.id===0){n.palette=0xe27b29;n.role=1;n.work=true;n.variant=3;n.carry=2}
  if(typeof StreetRelations!=='undefined')StreetRelations.dress(n)
+ // Consecutive pool ids and birth serials otherwise produce the same
+ // clothing variant for an entire group walking to the school gate.
+ if(sidewalk&&!n.courier)n.variant=(n.id+floor(locals.serial/7))%6
 }
 function wantsPhone(n){
  return n.phoneAt>=0&&!n.panic&&!n.angry&&!n.down&&!n.wave&&!n.follow&&!n.swim&&n.carry===2&&n.strike<=0&&(n.look<=0||n.wait>0)&&((sim+n.phoneAt)%12<6.82||n.wait>0)
@@ -124,12 +127,13 @@ function popExtra(n,c){
  if(c.y>19||c.z<north+21||c.z>coast+6||c.x<west-14||!l.lanes.size)return false;
  const speed=vehicle?vehicle.sp||0:0;
  const X=c.x+sin(c.a)*speed*1.19,Z=c.z-cos(c.a)*speed*1.19;
- const limit=min(89,budget.walkRange*.85+13);
+ const limit=min(178,budget.walkRange*.85+8);
  for(let k=0;k<18;k++){
    const m=(++l.key*2654435761)>>>0,rad=13+(m%1067)/1067*(limit-13),a=l.key*2.39996;
    const bucket=l.lanes.get(cellID(floor((X+sin(a)*rad)/27),floor((Z+cos(a)*rad)/27)));
    if(!bucket?.length)continue;
    const [x,z,tx,tz]=bucket[(m>>>9)%bucket.length],d=hypot(x-c.x,z-c.z);
+   if(Online.active&&(!ZoneNet.owns(x,z)||WalkNet.visibleToPeer(x,z,25)))continue;
    if(d<16||d>limit+abs(speed)||nearView(x,z,.22)&&d<budget.walkRange+19||overWater(x,z)||overWater(tx,tz))continue;
    const y=terrainDeck(x,z,.89);
    if(abs(y)>.49||currentAt(x,z).h>.66||abs(y-terrainDeck(tx,tz,.91))>.39||obAt(x,y,z,.55,1.91)||obAt(tx,y,tz,.41,1.91)||obAt((x+tx)/2,y,(z+tz)/2,.37,1.93))continue;
@@ -142,17 +146,23 @@ function popExtra(n,c){
  return false
 }
 function refreshCommuters(){
+ if(Online.active)return WalkNet.supply();
  const l=locals,c=vehicle||player,target=budget.bonus;
  reserveCommuters(target);
  let active=0;for(let n of l.people)if(!n.pooled)active++;
- const reach=max(54,min(101,budget.walkRange*.79));
+ const reach=max(108,min(202,budget.walkRange*.79));
  let slots=3;
  for(let n of l.people)if(!n.pooled&&(active>target||blip(n,c)>reach)&&retireExtra(n,c)){
    active--;if(!--slots)break
  }
  if(active<target){
     let requests=min(2,target-active);
-    for(let n of l.people)if(n.pooled&&requests>0){requests--;if(popExtra(n,c))active++}
+    for(let n of l.people)if(n.pooled&&requests>0){
+      requests--;
+      // The legacy lane grid ends south of the historic city. Reuse its
+      // bounded commuter pool on the surveyed streets beyond that grid.
+      if(popExtra(n,c)||CDTerrain.plain(c.x,c.z)&&WalkNet.sidewalk(n,c))active++
+    }
  }
  l.near=active
 }
@@ -162,7 +172,12 @@ function localLine(n,c,emergency=false){
     fires.some(f=>!f.out&&blip(f.p,n)<22)?'smoke':n.panic||n.rn?.cause==='break'&&n.rn.wary>sim?'hazard':vehicle&&!vehicle.rig&&abs(vehicle.sp)<2?'ride':part===0?'morning':part>1&&rnd()<.6?'evening':duty&&n.role<6?['code','plan','art','bug','crowd','plan'][n.role]:'crowd';
  if(!emergency&&n.vendor&&!n.panic&&!n.down&&!n.angry&&!playing(g)&&liveStop(n.vendor)){
     if(n.cc)return pick(['右边是观景直梯，今天天气不错。','楼顶能看到锦江，别坐过站。','您是来开会，还是来躲早会的？']);
-    return ['水饺趁热吃，鱼干带走。','冰粉加料，护盾也给你加点。','蛋烘糕现做的，赶时间来一份？'][n.vendor.food]
+    return Daylife.pitch(n.vendor)
+ }
+ if(typeof CityLife!=='undefined'){
+   const special={hazard:'bump',flood:'flood',smoke:'smoke',monster:'monster'}[k];
+   const line=CityLife.residentLine?.(n,special);
+   if(line)return line
  }
  if(bossAtWork(n)&&['plan','evening','morning','crowd'].includes(k))k='boss';
  let q=streetChat[k],s=pick(q);if(s===locals.quote)s=q[(q.indexOf(s)+1)%q.length];
@@ -172,10 +187,19 @@ function hearPeople(t){
  const l=locals,g=guard,c=vehicle||player;
  if(stats.broken-l.heard>9){l.heard=stats.broken;l.news=2.48}
  l.news=max(0,l.news-t);l.talk-=t*budget.eventRate;
- if(l.talk>0&&!(l.news>0&&sim-l.lead>8)||now<talkEnd+1.2||viewer||director||mutedUI||race||g.ended||g.alarmTime>0||player.fly||player.swim||abs(c.sp||0)>8.8)return;
+ if(typeof CityLife!=='undefined'&&CityLife.occupied?.())return;
+ // Give the first cart approached on foot a chance to call out before
+ // another pedestrian. Do not interrupt events or overlapping speech.
+ if(!vehicle&&!player.stool&&!viewer&&!director&&!mutedUI&&!race&&!g.ended&&!g.alarmTime&&!g.free&&!playing(g)&&
+    !l.news&&now>=talkEnd+1.2&&sim>=(l.nextCart||0)){
+    l.nextCart=sim+.38;
+    if(Daylife.hail()){l.nextCart=sim+9;l.talk=max(5,l.talk);return}
+ }
+ if(player.stool?.mode==='food'||l.talk>0&&!(l.news>0&&sim-l.lead>8)||now<talkEnd+1.2||viewer||director||mutedUI||race||g.ended||g.alarmTime>0||player.fly||player.swim||abs(c.sp||0)>8.8)return;
  let a=null,md=l.news>0?21:13;
  for(let n of crowd){
     if(n.seated||n.down||n.angry||n.follow||n.guest||n.streetTask||n.stayQuiet>sim||abs(n.x-c.x)>md||abs(n.z-c.z)>md||abs(n.y-c.y)>2.78)continue;
+    if(!l.news&&!n.panic&&typeof CityLife!=='undefined'&&CityLife.finishedChat?.(n))continue;
     const d=blip(c,n);if(d<1.82||d>md)continue;
     const p=projected(n.x,n.y+2.47,n.z);
     if(!p.in||abs(p.x-W*.5)>W*.34||p.y>H*.65||p.y<H*.25)continue;
@@ -187,11 +211,12 @@ function hearPeople(t){
  let s=localLine(a,c,l.news>0);
  a.stayQuiet=sim+27;l.quote=s;l.who=a;l.lead=sim;
  l.talk=playing(g)?14.64:rr(7.64,12.88);l.news=0;
- if(!a.panic&&!playing(g)&&md<6.9){a.look=1.82;a.wait=.92;a.wave=1.04}
+ if(!a.panic&&!playing(g)&&md<6.9&&(!a.walkId||ZoneNet.local(a.walkId))){a.look=1.82;a.wait=.92;a.wave=1.04}
  say(a,s,2.87)
 }
 function updateLocals(t){
  if(typeof parkCourtyard!=='undefined')parkCourtyard.tick(t);
+ if(Online.arena)return;
  const l=locals;
  if((l.interval-=t)<=0){l.interval=.271;refreshCommuters()}
  hearPeople(t);

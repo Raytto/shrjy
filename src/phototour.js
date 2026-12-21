@@ -1,7 +1,7 @@
 // A guided in-engine replay in the sandbox. Camera moves through the actual city, and each cue
-// spawns the same pulse, debris, attraction, collapse and spillway simulation a player controls.
+// spawns the same pulse, debris, attraction, collapse and driving simulation a player controls.
 
-// Teaser mode. The camera follows the live terrain, actors and breaching simulation.
+// Teaser mode. The camera follows the live terrain, actors and race route.
 function cityReplay(a,u,cue,shot){
  function fly(label,b,e,st,en,aim,aim2=aim,fov=55){
    a.label=label;
@@ -22,20 +22,18 @@ function cityReplay(a,u,cue,shot){
  }else if(u<26.28){
    fly('08   /   SKP 与环球中心',21.78,26.28,[-463,-2880,26],[-619,-2993,104],[-531,-2946,13],[-1194,-3146,53],54)
  }else if(u<35.78){
-    a.label=u<29?'09   /   都江堰':'10   /   决口洪峰';
-    shot(26.28,35.78,-10,4.65,DZ-36.8,11.87,17.18,DZ-18.53,.5,8.14,DZ-60.4,-4,4.36,DZ-45.1,61)
- }else a.label='11   /   驾驶穿越洪峰';
+    const p=Longquan.route(),a=p[Math.floor(p.length*.47)],b=p[Math.floor(p.length*.55)];
+    fly(u<29?'09   /   龙泉山':'10   /   G318 盘山公路',26.28,35.78,[a.x-130,a.z+87,a.y+92],[b.x-84,b.z+136,b.y+101],[a.x,a.z,a.y],[b.x,b.z,b.y],61)
+ }else a.label='11   /   城南街景';
  cue(1.13,()=>castPulse(V(-85.93,8.13,177.03)));
  cue(3.82,()=>castPulse(V(-87.81,6.68,169.12),1));
  cue(6.15,()=>castPulse(V(-103.73,4.17,155.72),0,8.22));
  cue(6.61,()=>castPulse(V(-86.15,3.95,192.06),0,8.22));
  cue(7.33,()=>castPulse(V(-121.6,2.76,155.83),0,8.22));
- cue(27.28,()=>castPulse(V(.19,8.85,DZ-59.71)));
- cue(29.28,()=>castPulse(V(-9.4,6.56,DZ-59.7)));
- cue(31.86,()=>castPulse(V(8.6,5.6,DZ-59.7)));
  cue(35.78,()=>{
-   const c=addCar(-1.72,DZ+15,0,0xef4937,3,false,false);
-   player.x=c.x;player.z=c.z;player.y=0;board(c);pressed.add('KeyW');driveCam=0;player.p=-.268
+   // The chase shot is temporary, even for players who prefer the cabin.
+   const c=addCar(177,1420,.32,0xef4937,3,false,false);
+   player.x=c.x;player.z=c.z;player.y=0;board(c);pressed.add('KeyW');modeCam=0;driveCam=c.a;player.p=-.268
  });
  cue(38.55,()=>{pressed.delete('KeyW');pressed.add('KeyS')});
  cue(39.52,()=>{pressed.delete('KeyS');pressed.add('KeyW')});

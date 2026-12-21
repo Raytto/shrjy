@@ -29,5 +29,7 @@ try {
     } finally { $package.Dispose() }
     & $compiler /nologo /platform:x64 /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.Web.WebView2.Core.dll /out:previewHost.exe previewHost.cs
     if ($LASTEXITCODE -ne 0) { throw "C# build failed ($LASTEXITCODE)" }
-    Write-Output 'Built the offscreen preview host for Windows x64'
+    & $compiler /nologo /platform:x64 /define:ONLINE_QA /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:Microsoft.Web.WebView2.Core.dll /out:qaHost.exe previewHost.cs
+    if ($LASTEXITCODE -ne 0) { throw "Online host build failed ($LASTEXITCODE)" }
+    Write-Output 'Built the offline and Online preview hosts for Windows x64'
 } finally { Pop-Location }

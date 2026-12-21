@@ -50,6 +50,8 @@ function deckSurface(x,z,h) {
 }
 function bridgeTop(x,z,h=1e4){
  let y=deckBrowser(x,z,h);
+ const road=CDRoads.deck(x,z,h);
+ if(road!==null)y=y===null?road:max(y,road);
  if(typeof FlightPark!=='undefined'){const t=FlightPark.top(x,z,h);if(t>0)y=y==null?t:max(y,t)}
  return y===null?-3:y
 }
@@ -57,6 +59,59 @@ function indexDeck(b){
  const dx=b.half+b.ext,w=abs(b.co)*dx+abs(b.si)*b.width*.5+1,d=abs(b.si)*dx+abs(b.co)*b.width*.5+1;
  for(let i=floor((b.x-w)/21);i<=floor((b.x+w)/21);i++)for(let j=floor((b.z-d)/21);j<=floor((b.z+d)/21);j++){
    const id=i*8192+j;let row=viaCells.get(id);if(!row)viaCells.set(id,row=[]);row.push(b)
+ }
+}
+// Local U runs along the grade. The broad phase encloses the entire slope,
+// while a vehicle only sees the height at its own contact point.
+function roadProfile(o,co,si,length,width,height,grade){
+ o.ow=length;o.od=width;o.oc=co;o.os=-si;
+ o.roadGrade=grade;o.roadHeight=height;
+ o.h=height+abs(grade)*length;
+ return o
+}
+function roadTrim(row,panel,from,kind,height,lamp=null){
+ const draw=panel.draw.slice(from);
+ if(draw.length)(row.trim||(row.trim=[])).push({panel,draw,kind,height,lamp})
+}
+// LaneArt first cuts openings where ramps merge and mitres the remaining
+// strips. Give only the surviving meshes a separate, breakable body.
+// Taking out a rail must not remove the driveable slab beneath it.
+function sealRoadTrim(){
+ for(const {steps} of viaRoutes)for(const row of steps){
+   const {x,y,z,co,si,grade}=row;
+   for(const panel of row.panels)for(const o of panel.footRails||[]){
+     if(o.type==='pole'&&!o.solid){o.solid=true;o.roadKind='sign'}
+   }
+   for(const {panel,draw,kind,height,lamp} of row.trim||[]){
+     const first=draw[0];
+     if(panel.dead||!panel.draw.includes(first)){
+       if(lamp){const i=lamps.indexOf(lamp);if(i>=0)lamps.splice(i,1)}
+       continue
+     }
+     const a=first.m.elements,X=a[12],Z=a[14],u=(X-x)*co+(Z-z)*si,v=(Z-z)*co-(X-x)*si;
+     const span=hypot(a[0],a[2]),width=hypot(a[8],a[10]);
+     const pole=kind==='lamp',post=kind==='pillar',verge=kind==='hedge';
+     const type=pole?'pole':post||verge?kind:'guardrail';
+     const Y=pole||post?a[13]:y+u*grade+height*.5;
+     const o=anchor(null,type,X,Y,Z,abs(co)*span+abs(si)*width,height,abs(si)*span+abs(co)*width,first.c);
+     roadProfile(o,co,si,span,width,height,pole||post?0:grade);
+     o.roadPiece=kind;
+     if(pole){o.roadKind='lamp';lamp.o=o}
+     else if(verge){o.roadLow=true;o.fracture='foliage'}
+     else{o.lowSolid=true;o.fracture=kind==='rail'?'metal':'stone'}
+     if(kind==='rail'||kind==='median'){
+       // Include the extra reflectors fitted after the concrete strip.
+       for(const r of panel.draw){
+         const e=r.m.elements,d=(e[12]-x)*co+(e[14]-z)*si,h=e[13]-y-d*grade;
+         if(h<.14||h>1.23||abs((e[14]-z)*co-(e[12]-x)*si-v)>width*.5+.16)continue;
+         if(!draw.includes(r))draw.push(r)
+       }
+     }
+     o.draw=draw.filter(r=>panel.draw.includes(r));
+     panel.draw=panel.draw.filter(r=>!o.draw.includes(r));
+     (panel.footRails||(panel.footRails=[])).push(o)
+   }
+   row.trim=null
  }
 }
 function buildViaduct(route){
@@ -90,6 +145,7 @@ function buildViaduct(route){
    for(let q=0;q<count;q++){
      const v=(q+.5)*cell-width*.5,w=long+min(9.85,(abs(v)+cell*.5)*gap*2+.085);
      const slab=anchor(null,'bridge',x-v*si,y-thick*.5,z+v*co,w*abs(co)+cell*abs(si),thick+abs(w*grade),w*abs(si)+cell*abs(co),walk?0xbba88a:0x999c9b);
+     roadProfile(slab,co,si,w*cos(pitch),cell+.018,thick,grade);
      slab.top=y;slab.deck=true;slab.via=route.id;row.panels.push(slab);
      make(slab,v,-thick*.5-.001,thick,cell+.018,walk?0xcdc6b9:0xffffff,walk?48:260+lanes,0,w,walk?1:width,walk?1:q,closed?.75:1);
      if(!under&&y>1.48&&q%2)make(slab,v,-thick-.21,.42,1.12,0xa3a8a8,48,0,w,1,1,.86)
@@ -102,40 +158,56 @@ function buildViaduct(route){
        continue;
      }
      if(!under){
+       // Keep the financial district loop exits open at the bridge edge.
+       if(x>524&&x<611&&z> -4092&&z< -3951&&y<3.21&&[-.5,0,.5].some(u=>
+         CDRoads.intersectsOldRoad(x-at*si+u*long*co,z+at*co+u*long*si)))continue;
+       const edgeStart=slab.draw.length;
        make(slab,at,.22,.55,.47,walk?0xf2e4d2:0xd6d1c4,48,0,cover);
        make(slab,at,.985,walk?.105:.175,.152,walk?0x6c6461:0x397783,4,0,cover);
        make(slab,at,.585,.056,.145,walk?0xffdc98:0xa7cad1,walk?7:4,0,cover);
        if(walk||i%2)for(let k=0;k<(walk?2:1);k++)make(slab,at,.637,.684,.098,0x5c7a80,4,len*((k+.5)/(walk?2:1)-.5),.093);
+       roadTrim(row,slab,edgeStart,'rail',1.075);
        if(avenue){
          make(slab,side*35,.074,.14,9.64,0xc9c6b8,48,0,cover,4,4);
+         const planter=slab.draw.length;
          make(slab,side*19.42,.113,.218,4.71,0x93937a,48,0,cover);
-         make(slab,side*19.42,.384,.501,3.94,0x54793e,52,0,cover,2,1)
+         make(slab,side*19.42,.384,.501,3.94,0x54793e,52,0,cover,2,1);
+         roadTrim(row,slab,planter,'hedge',.635)
        }
      }else{
        const H=max(1.02,-y+(closed?-.64:.75));
-       const wall=anchor(null,'lining',x-at*si,y+H*.5,z+at*co,abs(co)*cover+abs(si)*.53,H,abs(si)*cover+abs(co)*.53,0xc9cbc6);
+       const length=cover*cos(pitch)+H*abs(sin(pitch));
+       const wall=anchor(null,'lining',x-at*si,y+H*.5,z+at*co,abs(co)*length+abs(si)*.53,H,abs(si)*length+abs(co)*.53,0xc9cbc6);
+       roadProfile(wall,co,si,length,.53,H+.09,grade);
+       wall.roadPiece='lining';wall.lowSolid=true;wall.fracture='stone';
        make(wall,at,H*.5,H+.09,.512,0xeeeeea,48,0,cover,3,2);
        make(wall,at*.977,1.03,.47,.092,0x3099b5,4,0,cover);
        make(wall,at*.977,.415,.09,.12,0xf8c967,7,0,cover);
        if(H>3.79)make(wall,at*.976,3.51,.111,.12,0xeff8ff,7,0,cover*.52);
        if(closed){
          const ceiling=anchor(null,'trim',x-side*width*.245*si,-1.34,z+side*width*.245*co,abs(co)*cover+abs(si)*width*.5,.41,abs(si)*cover+abs(co)*width*.5,0x757879);
+         roadProfile(ceiling,co,si,(cover+.05)*cos(pitch),width*.51,.42,grade);
          make(ceiling,side*width*.245,-1.34-y,.42,width*.51,0x6a6f74,4,0,cover+.05);
          for(let v of [5.22,12.87])make(ceiling,side*v,-1.59-y,.093,.33,0xfff8dd,7,0,cover*.72)
        }
      }
    }
-   if(!walk&&!junction&&width>20){
-     const cohere=row.panels[count>>1];
+   if(!walk&&!junction&&width>20&&!(x>524&&x<611&&z> -4092&&z< -3951&&y<3.21&&CDRoads.intersectsOldRoad(x,z))){
+     const cohere=row.panels[count>>1],centerStart=cohere.draw.length;
      make(cohere,0,.34,.701,avenue||under?4.46:.5,0xababac,48,0,long+.04);
      make(cohere,0,.727,.097,avenue||under?4.48:.51,avenue?0x668040:0x8c9296,avenue?52:4,0,long+.045);
-     if(under&&closed&&i%3===0)make(cohere,0,3.24,5.92,1.4,0xc4cac8,48,0,1.22)
+     roadTrim(row,cohere,centerStart,'median',.776);
+     if(under&&closed&&i%3===0){
+       const postStart=cohere.draw.length;
+       make(cohere,0,3.24,5.92,1.4,0xc4cac8,48,0,1.22);
+       roadTrim(row,cohere,postStart,'pillar',5.92)
+     }
    }
    if(route.piers&&a[3]>=pierAt&&y>2.3&&!under){
      pierAt=a[3]+(route.pierPitch??(walk?18:34));
      for(let v of (width>50?[-26,-9,9,26]:width>14?[-width*.284,width*.284]:[0])){
        const xx=x-v*si,zz=z+v*co;
-       if(!isRiver(xx,zz)&&ranStep(xx,zz)===2||overpassBelow(route,xx,zz,y))continue;
+       if(!isRiver(xx,zz)&&ranStep(xx,zz)===2||overpassBelow(route,xx,zz,y)||CDRoads.intersectsOldRoad(xx,zz,isRiver(xx,zz)))continue;
        const minY=isRiver(xx,zz)?-7.8:-.2,H=y-thick-minY-.25,r=walk?.754:1.81;
        const post=piece(null,'girder',xx,minY+H*.5,zz,r,H,walk?.81:2.51,0xb1bab9,48,0,-angle,1,2);
        make(post,v,-thick-.558,.956,min(width*.8,walk?3.32:9.82),0xa1a9a9,48,0,r+.2);
@@ -147,10 +219,13 @@ function buildViaduct(route){
      for(let s of [-1,1]){
        const at=s*(width*.5-.41),h=walk?3.06:7.67;
        const slab=s<0?row.panels[0]:row.panels[count-1];
-       make(slab,at,h*.5,h,.137,0x40555e,4,0,.129);
-       make(slab,at-s*.64,h,.151,1.56,0x213e47,5,0,.285);
-       make(slab,at-s*.91,h-.111,.067,.894,0xffe8bb,7,0,.269);
-       lamps.push({o:slab,via:true,x:x-(at-s*.91)*si,z:z+(at-s*.91)*co,y:y+h-.102});
+       const bulb=at-s*.91,arm=at-s*.64,start=slab.draw.length;
+       const lamp={o:slab,via:true,x:x-bulb*si,z:z+bulb*co,y:y+h-.102};
+       form(slab,x-at*si,y+h*.5,z+at*co,.129,h,.137,0x40555e,4,-angle);
+       form(slab,x-arm*si,y+h,z+arm*co,.285,.151,1.56,0x213e47,5,-angle);
+       form(slab,lamp.x,y+h-.111,lamp.z,.269,.067,.894,0xffe8bb,7,-angle);
+       lamps.push(lamp);
+       roadTrim(row,slab,start,'lamp',h,lamp);
      }
    }
  }
@@ -186,6 +261,9 @@ const lilyFabric=(()=>{
     uv.push(.5+.497*cos(q),1.5+.497*sin(q),.5+.497*cos(r),1.5+.497*sin(r),.5,1.5);
     idx.push(a+2,a+1,a)
  }
+ // The lower ring is capped, including after the mast separates.
+ const hub=ps.length/3;ps.push(0,-.5,0);uv.push(.5,0);
+ for(let j=0;j<N;j++)idx.push(hub,j,j+1);
  geo.setIndex(idx);geo.setAttribute('position',new T.BufferAttribute(new Float32Array(ps),3));
  geo.setAttribute('uv',new T.BufferAttribute(new Float32Array(uv),2));geo.computeVertexNormals();
  return new Batch(geo,4,false,true,true)
@@ -220,12 +298,14 @@ function lotusBridge(){
        const v=side*2.951,xx=x-v*si,zz=z+v*co,q=panels[side<0?0:1];
        const band=(u,h,w,H,d,c,t,offset=0)=>form(q,x-u*si+offset*co,y+h+offset*grade,z+u*co+offset*si,w,H,d,c,t,a,0,tilt);
        if(stops.some(p=>hypot(xx-p.x,zz-p.z)<p.r-.811))continue;
+       const start=q.draw.length;
        band(v,.115,span,.238,.375,0xe6deca,48);
        band(v,.349,span,.062,.117,0xffd995,7);
        band(v,.753,span,.052,.117,0x82abb3,5);
        band(v,1.071,span,.103,.164,0x634938,4);
        for(let t of [-1,1])band(v,.637,.096,.863,.095,0x39585f,4,half*.5*t);
      // Warm strip lighting set into both fascias and a dotted blue line at deck level.
+       roadTrim(row,q,start,'rail',1.123);
        band(v,-.127,span,.316,.493,0xffebcd,7.419);
        band(side*2.31,.022,.258,.02,.17,0x79b9ff,7.433);
        if(light)lamps.push({o:q,x:xx,y:y+.49,z:zz,noHalo:true,walkLight:true})
@@ -296,9 +376,10 @@ function lotusBridge(){
     if(typeof addOutdoorSeat==='function')addOutdoorSeat(seat,a,'马蹄莲桥 · '+(s<0?'东望锦江':'西望软件园'),y+.014)
  }
 }
-function viaducts(){
+function viaducts(){for(const _ of viaductSteps()){}}
+function* viaductSteps(){
  viaCells.clear();viaRoutes.length=0;
- for(const b of [...RoadReal.bridges,...RoadReal.tunnels])buildViaduct(b);
+ for(const b of [...RoadReal.bridges,...RoadReal.tunnels]){buildViaduct(b);yield}
  buildViaduct({id:'shibabu',name:'十八步岛 · 绿道桥',kind:'walk',width:5.12,lanes:2,piers:false,pts:byMap(90,[545.33,381.36,.025],[549.91,384.44,2.91],[553.5,388,4.72],[557.4,386.6,5.31],[564,382.38,5.04],[568,379.79,3.56],[575.8,375.11,.05])});
- lotusBridge();
+ yield;lotusBridge();
 }

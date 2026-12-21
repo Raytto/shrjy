@@ -58,12 +58,12 @@ function spawnLocation(kind,c=vehicle||player){
    let a=face+((i>=11||guard.wave>3&&rnd()<.5)?rr(-PI,PI):rr(-1.13,1.13));
    const dist=giant?rr(28,38):guard.wave<3?rr(10.8,19.2):rr(15,28);
    let x=c.x+sin(a)*dist,z=c.z-cos(a)*dist;
-   if(z<north+3||z>south-3||x<worldLeft+3||x>east-3)continue;
+   if(z<CDTerrain.top+3||z>CDTerrain.bottom-3||x<CDTerrain.left+3||x>CDTerrain.right-3)continue;
    if(!giant&&(obAt(x,terrainDeck(x,z)+.16,z,.57,2)||monsters.some(n=>!n.dead&&hypot(n.x-x,n.z-z)<1.92)))continue;
    if(!giant&&!flying&&z<coast&&distanceMap[navIndex(x,z)]>30000&&i<21)continue;
    return [x,z];
  }
- return c.z>=coast?[clamp(c.x+13,worldLeft+3,east-3),clamp(c.z+8,coast+5,south-6)]:clearSpot(c.x+sig()*14,c.z+sig()*10)
+ return c.z>=coast?[clamp(c.x+13,CDTerrain.left+3,CDTerrain.right-3),clamp(c.z+8,coast+5,CDTerrain.bottom-6)]:clearSpot(c.x+sig()*14,c.z+sig()*10)
 }
 function spawnMob(k,x,z,scale=1,small=false,dragon=false){
  const g=guard,d=fauna[k],elite=scale>1.15;

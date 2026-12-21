@@ -15,6 +15,45 @@ function boxesClear(a,b,space=0){
   return false
 }
 let streetLots=null;
+// Secondary compounds try several rotations and setbacks per address.
+// Bin only the broad phase using the SAME conservative radii as before.
+// The fitted shell, exact box test, road margin and RNG stay unchanged.
+const plotSearch=(()=>{
+  const cells=new Map(),size=96;
+  let scanned=0,serial=0,first=null;
+  function put(b,r,road){
+    const item={b,r,road,seen:0};
+    for(let u=floor((b.x-r)/size);u<=floor((b.x+r)/size);u++)
+      for(let v=floor((b.z-r)/size);v<=floor((b.z+r)/size);v++){
+        const k=u*4096+v;
+        if(!cells.has(k))cells.set(k,[]);
+        cells.get(k).push(item)
+      }
+  }
+  return (plot,R,margin)=>{
+    if(!cells.size||first!==parcels[0]||scanned>parcels.length){
+      cells.clear();scanned=0;first=parcels[0];
+      for(const b of streetLots)put(b,b.R,true)
+    }
+    while(scanned<parcels.length){
+      const actual=parcels[scanned++],b=actual.yard?.prior||actual;
+      put(b,b.w+b.d,false)
+    }
+    const {x,z}=plot;serial++;
+    for(let u=floor((x-R)/size);u<=floor((x+R)/size);u++)
+      for(let v=floor((z-R)/size);v<=floor((z+R)/size);v++){
+        const list=cells.get(u*4096+v);if(!list)continue;
+        for(const item of list){
+          if(item.seen===serial)continue;
+          item.seen=serial;
+          const {b,r,road}=item,dx=abs(b.x-x),dz=abs(b.z-z);
+          if(road?dx>R+r||dz>R+r:dx>=R+r||dz>=R+r)continue;
+          if(!boxesClear(plot,b,margin))return false
+        }
+      }
+    return true
+  }
+})();
 function freePlot(x,z,w,d,rot,margin=1.55,waterMargin=8.51){
   const co=cos(rot),si=sin(rot),plot={x,z,w,d,rot,co,si},R=hypot(w,d)*.5+margin;
   if(x-R<west||x+R>east||z-R<north||z+R>coast)return false;
@@ -31,13 +70,7 @@ function freePlot(x,z,w,d,rot,margin=1.55,waterMargin=8.51){
     segment(byMap(90,[545.33,381.36],[549.91,384.44],[553.5,388],[557.4,386.6],[564,382.38],[575.8,375.11]),7);
     for(let [a,b,c,d] of [[-162,-32,260,274],[-2131,-1994,-1262,-1248],[-229,-94,-2813,-2799],[-490,-408,1782,1910]])streetLots.push({x:(a+b)*.5,z:(c+d)*.5,w:b-a,d:d-c,rot:0,co:1,si:0,R:114})
   }
-  for(const r of streetLots){
-    if(abs(r.x-x)>R+r.R||abs(r.z-z)>R+r.R)continue;
-    if(!boxesClear(plot,r,margin))return false
-  }
-  for(const b of parcels){
-    if((abs(b.x-x)<R+b.w+b.d&&abs(b.z-z)<R+b.w+b.d)&&!boxesClear(plot,b,margin))return false
-  }
+  if(!plotSearch(plot,R,margin))return false;
   const a=w*.5+waterMargin,b=d*.5+waterMargin;
   for(const i of [-a,0,a])for(const j of [-b,0,b])if(ranStep(x+i*co+j*si,z+j*co-i*si))return false;
   return true
@@ -45,10 +78,13 @@ function freePlot(x,z,w,d,rot,margin=1.55,waterMargin=8.51){
 // A small house is just four subdividable wall panels and a separate tiled roof.
 // Larger blocks have individual cores, balconies, rooftop water boxes and AC grilles.
 function neighborhoodHome(name,x,z,w,d,F,rot=0,opt={}){
+ const yard=courtyardFit(name,x,z,w,d,rot);
+ if(yard)[x,z,w,d,rot]=yard.shell;
  const h=opt.pitch||3.075,H=opt.H||h*F+.37,skin=opt.skin||412,terrace=!!opt.roof;
  const cream=skin===413,frame=opt.frame||(cream?0xc4b496:0xc4c9c7),base=cream?0x86654e:0x6b7979;
  const rim=cream?0xf6e9cb:0xebece6,tile=typeof opt.roof==='number'?opt.roof:0x844634;
  const n=max(1,ceil(F/(F<=10?5:7))),b=site(name,x,z,w,d,H,n,rot,opt.kind||'suburb');
+ if(yard)b.yard=yard;
  b.tex=skin;b.storeys=F;b.frame=frame;b.tint=opt.tint||0xffffff;if(terrace)b.tiles=tile;
  const pitch=opt.window||3.55;
  for(let l=0;l<n;l++){
@@ -225,7 +261,7 @@ function zhonghe(row){
     [522.41,242.37,4,.091],[532,238,4,.02],[543.11,234.83,4,.185],[550.88,231.26,4,.171],
     [527.84,249.74,4,-.156],[538.69,248,4,.08],[550,246.17,4,.14],[556.2,255.61,4,-.15]
  ],29.36,16.67,4,.14,{skin:413,roof:0x685548});
- row(90,'领馆区一号',[[566,229,25],[573.811,231,27],[581,232,28],[566,248.12,28],[576.62,256.184,28]],27.68,19.89,28,.02,cafe);
+ row(90,'望江里一号',[[566,229,25],[573.811,231,27],[581,232,28],[566,248.12,28],[576.62,256.184,28]],27.68,19.89,28,.02,cafe);
  row(90,'锦江帆影',[[588.34,225.88],[601.7,219.69],[613.283,216.52,32,.198],[593.75,245.31],[609.323,244.42,32,.064]],36.662,22.884,32,.05,gray);
  row(90,'红树湾',[[622.5,211.46,28,.511],[635.41,204.18,28,.389],[623.44,231.59,28,.48],[638.51,224.42,28,.407],[653.868,219.37,28,.409],[635.68,247.9,30,.189],[650.244,238.73,30,.438],[667.432,233.64,32,.502]],34.14,23.16,28,.376,cafe);
  row(90,'红树湾三期',[[652.9,194,39,.556],[664.76,188.33,39,.552],[677.1,195.833,39,.567],[686,208.5,39,.712],[672.06,210.01,39,.532],[684.91,223.53,39,.521]],35.771,24.316,39,.531,{...gray,H:121.71});
@@ -259,7 +295,7 @@ plantYard(90,490,-11,699,305,({path,rect,circle,box,radar})=>{
 // compounds are quiet access lanes, leaving trial drives clear of through traffic.
 civicSigns[446]=['翡翠半岛','JADE    /    PENINSULA','#235646','#f9efcc'];
 civicSigns[447]=['嘉年华青年城','Y O U T H    /    C I T Y','#342845','#ffe875'];
-civicSigns[448]=['领馆国际城','L I N G G U A N    /   CITY','#6c5346','#f7f0db'];
+civicSigns[448]=['林湾里','G R O V E    /    B A Y','#6c5346','#f7f0db'];
 civicSigns[449]=['希尔顿惠庭','H O M E   2   /   S U I T E S','#126377','#e5ed6f'];
 plantYard(91,516,154,700,493,({box,path,rect,circle,radar})=>{
  const park=radar?'#305049':'#72944c',flower=radar?'#42675d':'#8aab5b',trail=radar?'#626f64':'#d1c3a6',way=radar?'#45535b':'#83878a';
@@ -303,9 +339,9 @@ function bayGroups(row){
  row(91,'嘉年华青年城',[[562.16,253.86,20,.38,33.9],[576.77,248.49,20,.38],[591.136,241.784,20,.39],[574.12,262.067,24,-.42],[603.6,236.363,20,.458],[607.83,252.94,20,-.69],[610.742,269.6,31,-.478]],49.5,23.199,20,.51,{...pal,pitch:3.38,skin:412});
  kioskSign(91,601.313,279.628,10.356,-.347,447);
  for(let s=0;s<2;s++){
-    const q=cornerOffice(91,641.11+s*9,250.84+s*6,33.88,32.76,s?67.241:99.83,s?18:26,s?'领馆国际城 · 公寓':'高新会展 · 希尔顿惠庭',{skin:s?184:182,rot:-.56,rad:4.106,trim:1,side:3,frame:0xdad9c8,sign:s?448:449,poster:s?448:449,pitch:1.964})
+    const q=cornerOffice(91,641.11+s*9,250.84+s*6,33.88,32.76,s?67.241:99.83,s?18:26,s?'林湾里 · 公寓':'高新会展 · 希尔顿惠庭',{skin:s?184:182,rot:-.56,rad:4.106,trim:1,side:3,frame:0xdad9c8,sign:s?448:449,poster:s?448:449,pitch:1.964})
  }
- row(91,'领馆国际城',[[670.46,207.45],[662,217.733],[655.37,231.57],[674,231.756],[668.08,254.37],[690.88,216.2],[691.088,232.58],[691.3,248.668],[694,263],[675,269.47]],33.768,20.264,28,.071,pal);
+ row(91,'林湾里',[[670.46,207.45],[662,217.733],[655.37,231.57],[674,231.756],[668.08,254.37],[690.88,216.2],[691.088,232.58],[691.3,248.668],[694,263],[675,269.47]],33.768,20.264,28,.071,pal);
  row(91,'长冶南阳御龙府',[[653,277,32],[663.87,281.6,33],[676.282,279.55,28],[639.79,268,33,-.43],[627.882,276,33,-.439],[642,280.44,30,-.427],[658.7,259.62,32,-.172],[675.41,243.29,31],[691,281,30]],31.892,23.767,32,.087,mist);
  row(91,'中德 · 英伦联邦',[
    [583,307],[593,309],[582.73,322],[579.3,339],[591.219,340.2],[577.1,355.76],[592,364.47],[570.49,369.801],

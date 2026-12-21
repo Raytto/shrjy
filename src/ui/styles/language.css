@@ -1,0 +1,56 @@
+/* Same language control in the loader and pause menu. Only the target
+   language is shown. It stays readable with either UI font. */
+[data-language] span{display:none}
+.pausePanel .districtIntro{margin:19px 0 0;border-top:1px solid #b7e6fa30;padding:16px 1px 5px;text-align:left}
+.pausePanel .districtIntro h3{margin:0 0 4px;font-size:17px;letter-spacing:.015em;color:#f3faff}
+.pausePanel .districtIntro em{display:block;font:italic 700 13px/1.4 Arial,sans-serif;color:#ffda75}
+.pausePanel .districtIntro p{font-size:14px;line-height:1.68;font-weight:500;color:#c7d9e7;margin:8px 0 0;letter-spacing:0;text-wrap:pretty}
+@media(max-width:480px),(max-height:470px){.pausePanel .districtIntro{margin-top:12px;padding-top:10px}.pausePanel .districtIntro p{font-size:13px}}
+:root:lang(en) [data-language] [lang=zh-CN],:root:lang(zh) [data-language] [lang=en]{display:inline}
+#splash .langKey,.pauseExtras button.langKey{
+ display:inline-flex;align-items:center;justify-content:center;gap:7px;
+ border:1px solid #7ccfcf6b;border-radius:9px;background:#0c273bec;
+ color:#c0fff4;font:700 14px/1.24 Arial,"Microsoft YaHei UI",sans-serif;min-height:38px;
+ padding:7px 13px;white-space:nowrap;cursor:pointer
+}
+.langKey:before{
+ content:"";flex-shrink:0;width:15px;height:15px;border:1.55px solid currentColor;border-radius:50%;
+ background:linear-gradient(currentColor,currentColor) center / 100% 1px no-repeat,
+ radial-gradient(ellipse 32% 65%,transparent 60%,currentColor 66% 79%,transparent 85%)
+}
+#splash .langKey{position:absolute;z-index:4;top:max(14px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));pointer-events:auto}
+.pauseExtras{display:flex;align-items:stretch;gap:9px;margin-top:9px}
+.pausePanel .pauseExtras button{margin:0;min-height:39px}
+.pausePanel .pauseExtras .pauseIdea{width:auto;flex:1}
+.pausePanel .pauseExtras .langKey{min-width:104px}
+.langKey:is(:hover,:focus-visible){outline:2px solid #89f0d9;outline-offset:1px}
+:lang(en) #splash .loadMark b{font-size:clamp(23px,6vw,40px);letter-spacing:-.035em}
+:lang(en) #splash .loadMark em,:root:lang(en) .altName{display:none}
+:lang(en) #splash .loadMark>div{min-width:0}
+:root:lang(en) #ddRoom .ddWild b{font-size:.81em;letter-spacing:-.075em}
+:root:lang(en) #ddRoom .ddWild i{font-size:.68em}
+:root:lang(en) #ddRoom .ddActions button:not(.ddCard){padding-inline:.56em;letter-spacing:0}
+:lang(en) #hud #mobile :is(#mobTalk,#mobBoard){font-size:clamp(9px,1.55vw,12px);letter-spacing:-.02em}
+:lang(en) #loading{font-size:13px;text-align:left}
+:lang(en) .pauseTop h2{letter-spacing:0;font-size:clamp(18px,2vw,23px)}
+:lang(en) .pauseGrid button{font-size:14px;line-height:1.15}
+:lang(en) #atlasTabs{grid-template-columns:.68fr 1fr 1fr .82fr 1fr .93fr}
+:lang(en) #atlasTabs button{font-size:clamp(10px,1.03vw,13px)}
+:lang(en) #atlasTabs [data-filter="2"]{font-stretch:condensed}
+:lang(en) #sheet .orbRoster::before,:lang(en) #sheet .packWindow header .orbRoster::before{content:"Party"}
+:lang(en) #sheet.home .homeTitle{letter-spacing:-.04em;font-size:clamp(35px,6vw,86px)}
+:lang(en) #stick.sprinting:before{content:"Sprint"}
+:lang(en) #fireTouch[data-fit]:after{font-size:12px}
+@media(max-width:540px),(max-height:450px){
+ .pausePanel .pauseExtras button{min-height:36px;font-size:12px;padding:6px 8px}
+ :lang(en) .pauseGrid button{font-size:12px;gap:4px;padding:6px}
+ :lang(en) .pauseTop span{font-size:11px}
+ :lang(en) #splash .loadMark svg{width:47px;height:47px}
+ #splash .langKey{font-size:12px;min-height:32px;top:7px;right:9px}
+}
+@media(max-width:460px){
+ :lang(en) .pauseTop .teaBank{margin-right:0;font-size:10px}
+ :lang(en) .pausePanel[data-page=main] .pauseTop{flex-wrap:wrap}
+ :lang(en) .pausePanel[data-page=main] .pauseTop>span:last-child{flex-basis:100%}
+ :lang(en) .pauseTop h2{font-size:16px}
+}

@@ -1,0 +1,33 @@
+#cityTime {font-size:13px;font-weight:760;letter-spacing:.018em;font-variant-numeric:tabular-nums;border-right:1px solid #ffffff42;padding-right:10px;color:#ffdf8c}
+#cityTime.sky3{color:#b1d8ff}#cityTime.sky0,#cityTime.sky2{color:#ffb989}
+#sheet .places .goldenHour{color:#ffcb69;background-color:#f5a22516;border:1px solid #cf99495a}
+@media(max-width:1090px){#clock{gap:8px}#cityTime{font-size:12px;padding-right:6px}}
+
+
+#battle #driveNow,#lapOps button{font-size:13px;font-weight:780;color:#a4ffe1;background:#052130dd;border-radius:10px;border:1px solid #79e6ce73;padding:9px 12px;pointer-events:auto;transition:background .14s}
+#battle #driveNow:hover,#lapOps button:hover{background:#13646f}
+#battle #rest:has(#respond:not([hidden])) #driveNow{display:none}
+#lapOps{position:absolute;top:calc(var(--s) + 79px);left:var(--s);display:flex;gap:7px}
+#battle.racing #belt,#battle.racing #armory,#battle.racing #toolTag,#battle.racing #pilot,#battle.racing #legendHint{display:none}
+#battle.racing #speedBox{font-size:23px;bottom:29px;left:50%;background:#0d192ee2;border-radius:10px;padding:8px 17px}
+#battle.racing #promptBar{bottom:82px;left:50%}
+#battle.racing #waveProgress{background:#58edc7}
+#battle.racing #roundLabel{color:#82ffe2}
+#sheet.race,#sheet.race *{touch-action:pan-y}
+#sheet .rallyWindow{width:min(990px,94vw);max-height:94vh;overflow:auto;padding:clamp(18px,3vw,32px);text-align:left}
+.rallyWindow h2{margin:5px 0 7px}
+.rallyWindow .trackIntro{color:#bfcedd;margin:4px 0 22px;font-size:14px;line-height:1.6}
+.courses{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:0 0 14px}
+#sheet .courses .course{border-radius:15px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr) 43%;gap:10px 7px;align-items:center;text-align:left;background:linear-gradient(148deg,#122c40,#122233);border:1px solid #8cdfff31;white-space:normal;box-shadow:0 8px 15px #04132333}
+#sheet .courses .course:hover,#sheet .courses .course:focus-visible{border-color:var(--track);background:#1d4053;transform:translateY(-2px)}
+.course .courseText{display:grid;gap:3px}
+.courseText small,.courseText .km{font-size:12px;color:#c2d7df;font-variant-numeric:tabular-nums}
+.courseText small{color:var(--track);font-weight:740}
+.courseText strong{font-size:clamp(17px,1.72vw,22px);font-weight:880;letter-spacing:.025em}
+#sheet .course svg{width:100%;height:80px;max-width:160px;min-width:0;display:block}
+#sheet .course p{grid-column:1/-1;text-align:left;font-size:13px;line-height:1.48;min-height:2.86em;margin:0;color:#c2d5df;font-weight:500}
+.course>div{grid-column:1/-1;border-top:1px solid #aac6da31;display:flex;justify-content:space-between;align-items:center;padding:9px 0 0;margin-top:3px;font-size:12px}
+.course>div b{color:#ffce6c}
+@media(max-width:950px){.courses{grid-template-columns:repeat(2,minmax(0,1fr))}#lapOps{top:calc(var(--s) + 68px)}#battle #driveNow,#lapOps button{padding:7px 9px;font-size:12px}#battle.racing #speedBox{font-size:18px;bottom:19px}}
+@media(max-height:530px),(max-width:650px){#lapOps{top:calc(var(--s) + 60px)}#battle #driveNow,#lapOps button{font-size:11px;padding:6px 10px}#battle.racing #promptBar{bottom:77px}#battle.racing.handheld #promptBar{bottom:117px}#battle.racing #speedBox{bottom:36px}}
+@media(max-width:565px){.courses{grid-template-columns:minmax(0,1fr);gap:9px}#sheet .courses .course{padding:10px 14px;gap:4px 8px}#sheet .course p{min-height:1em;font-size:12px}#sheet .course svg{height:57px}.rallyWindow .trackIntro{font-size:12px;margin-bottom:11px}}

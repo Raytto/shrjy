@@ -1,4 +1,4 @@
-"""Private, loopback-only entry and session metrics for the hosted game."""
+"""Loopback-only entry, feedback and minimal session counters for the hosted game."""
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from contextlib import closing
 from http.cookies import SimpleCookie, CookieError
@@ -6,8 +6,9 @@ from pathlib import Path
 from time import time
 from os import environ, urandom
 from urllib.parse import urlsplit, parse_qs
-import ipaddress, re, sqlite3, hmac, secrets, json, hashlib, unicodedata
-DOMAIN = "shrjy.pangruitao.com"
+import re, sqlite3, hmac, secrets, json, hashlib, unicodedata
+DOMAIN = "tfgta.com"
+SITES = (DOMAIN, "shrjy.pangruitao.com")
 STATE = Path(environ["STATE_DIRECTORY"])
 SECRET = STATE / "owner.key"
 if not SECRET.exists():
@@ -17,8 +18,26 @@ KEY = SECRET.read_bytes()
 assert len(KEY) == 32
 WEB = Path(__file__).resolve().parents[1] / "web"
 HTML = (WEB / "index.html").read_bytes()
+# A shared game asset and build ID for both languages. Static link previews
+# can read the correct title even when they do not run the browser loader.
+def english_head(body):
+    head, sep, tail = body.partition(b"</head>")
+    head = head.replace(b'<html lang="zh-CN">', b'<html lang="en">')
+    head = head.replace("<title>守护软件园</title>".encode(), b"<title>Wreck Chengdu</title>")
+    head = re.sub(rb'(<meta (?:name|property)="(?:og:|loveaigame:)title" content=")[^"]*"', rb'\g<1>Wreck Chengdu"', head)
+    head = head.replace('怪兽打完了，办公室也没了。周一照常上班。'.encode(),b'Monsters defeated. Office destroyed. See you Monday.')
+    return head + sep + tail
+HTML_EN = english_head(HTML)
+def entry(path):
+    # Match URLSearchParams.get, including an empty or a duplicate parameter.
+    lang = parse_qs(urlsplit(path).query, keep_blank_values=True).get("lang", [""])[0]
+    return HTML_EN if re.fullmatch(r'en(?:-\w+)?', lang, re.I | re.ASCII) else HTML
 assert HTML.count(b"__VISIT_PROOF__") == 1 and b'id="gameVersion"' in HTML
 BUILD = re.search(rb'id="gameVersion"[^>]*>(V[0-9.]+)<', HTML)[1].decode()
+# Advertise exactly the entry this process serves, even while releases
+# switch. An older shell without a marker cannot trigger an update.
+MARKER = re.search(rb'<meta name="park-build" content="([0-9a-f]{16})">', HTML)
+RELEASE = BUILD + '-' + MARKER[1].decode('ascii') if MARKER else None
 DB = STATE / "visits.sqlite3"
 def open_db():
     return sqlite3.connect(DB, timeout=1.6, isolation_level=None)
@@ -74,13 +93,6 @@ with closing(open_db()) as con:
       CREATE INDEX IF NOT EXISTS by_visitor ON visits(visitor_id, opened);
       CREATE VIEW IF NOT EXISTS audience AS
        SELECT * FROM visits WHERE automated=0 AND qa=0;
-      CREATE VIEW IF NOT EXISTS daily AS
-       SELECT date(opened,'unixepoch','+8 hours') day, count(*) visits,
-       count(DISTINCT visitor_id) visitors, sum(loaded) loaded, sum(played) sessions,
-       count(DISTINCT CASE WHEN played=1 THEN visitor_id END) players,
-       round(sum(play_ms)/60000.,2) total_minutes,
-       round(avg(CASE WHEN played=1 THEN play_ms END)/1000.,1) avg_play_seconds
-       FROM audience GROUP BY day;
     """)
     prepare_feedback(con)
 def sign(tag, txt):
@@ -89,20 +101,10 @@ def valid(tag, val):
     if not isinstance(val,str) or not re.fullmatch('[a-f0-9]{24}[.][a-f0-9]{32}',val):
         return False
     return hmac.compare_digest(sign(tag,val[:24]),val[25:])
-def identify(ua, mobile):
-    u=ua.lower()
-    auto=int(any(s in u for s in ('bot','spider','crawler','curl/','wget/','preview','python-requests','headless','monitoring','facebookexternalhit','lighthouse','httpclient','go-http-client','uptime')) or not u)
-    def first(pairs):
-        return next((b for a,b in pairs if a in u),'Other')
-    os=first([('iphone','iOS'),('ipad','iPadOS'),('android','Android'),('windows','Windows'),('cros','ChromeOS'),('macintosh','macOS'),('linux','Linux')])
-    device='tablet' if 'ipad' in u or 'tablet' in u or 'android' in u and 'mobile' not in u else 'mobile' if mobile=='?1' or 'mobile' in u or 'iphone' in u else 'desktop'
-    app=first([('micromessenger/','WeChat'),('edga/','Edge'),('edg/','Edge'),('opr/','Opera'),('samsungbrowser/','Samsung Internet'),('firefox/','Firefox'),('fxios/','Firefox'),('crios/','Chrome'),('chrome/','Chrome'),('safari/','Safari')])
-    return device,os,app,auto
 last_clean=0
 def prune(c,now):
     global last_clean
     if now-last_clean>3600:
-        c.execute("UPDATE visits SET ip=NULL WHERE opened<? AND ip IS NOT NULL",(now-30*86400,))
         c.execute("DELETE FROM visits WHERE opened<?",(now-180*86400,))
         last_clean=now
 class Web(BaseHTTPRequestHandler):
@@ -116,6 +118,8 @@ class Web(BaseHTTPRequestHandler):
     def result(self,code,blob=b'',cookie=None):
         self.send_response(code)
         self.send_header('Cache-Control','private, no-store')
+        if RELEASE and (code == 204 or self.command == 'HEAD' and code == 200):
+            self.send_header('X-Park-Build', RELEASE)
         self.send_header('Content-Type','text/html; charset=utf-8')
         self.send_header('Content-Length',str(len(blob)))
         if cookie:
@@ -126,10 +130,11 @@ class Web(BaseHTTPRequestHandler):
     def do_HEAD(self):
         if urlsplit(self.path).path not in ('/','/index.html'):
             return self.result(404)
-        self.result(200,HTML)
+        self.result(200,entry(self.path))
     def do_GET(self):
         if urlsplit(self.path).path not in ('/','/index.html'):
             return self.result(404)
+        page=entry(self.path)
         qa=int(parse_qs(urlsplit(self.path).query).get('qa') == ['1'])
         now=int(time())
         cookie=None
@@ -145,13 +150,8 @@ class Web(BaseHTTPRequestHandler):
         key=anon+'.'+sign('visitor',anon) if create else None
         sid=secrets.token_hex(12)
         proof=sid+'.'+sign('page',sid)
-        try:
-            ip=str(ipaddress.ip_address(self.headers.get('X-Real-IP','127.0.0.1')))
-        except ValueError:
-            ip=None
-        device,os,app,auto=identify(self.headers.get('User-Agent','')[:640],self.headers.get('Sec-CH-UA-Mobile',''))
-        if self.headers.get('Sec-Purpose','')=='prefetch':
-            auto=1
+        ip = device = os = app = None
+        auto = int(self.headers.get('Sec-Purpose','') == 'prefetch')
         try:
             with closing(open_db()) as c:
                 prune(c,now)
@@ -164,8 +164,8 @@ class Web(BaseHTTPRequestHandler):
                   VALUES(?,?,?,?,?,?,?,?,?,?,?)''',(sid,sign('reader',anon)[:24],ip,device,os,app,BUILD,now,now,auto,qa))
         except sqlite3.Error:
             print('Unable to store a visit. Sending game without metrics.',flush=True)
-            return self.result(200,HTML.replace(b"__EARLIER_GAME__",previous).replace(b"__VISIT_PROOF__",b""))
-        self.result(200,HTML.replace(b"__EARLIER_GAME__",previous).replace(b"__VISIT_PROOF__",proof.encode("ascii")),key)
+            return self.result(200,page.replace(b"__EARLIER_GAME__",previous).replace(b"__VISIT_PROOF__",b""))
+        self.result(200,page.replace(b"__EARLIER_GAME__",previous).replace(b"__VISIT_PROOF__",proof.encode("ascii")),key)
     def feedback(self):
         # Only explicit submissions. No additional device fingerprint or IP field.
         # The signed browser id is domain-separated from the analytics id.
@@ -241,7 +241,8 @@ class Web(BaseHTTPRequestHandler):
     def do_POST(self):
         if self.path not in ('/api/visit','/api/visit?feedback=1'):
             return self.result(404)
-        if self.headers.get('Origin')!='https://'+DOMAIN or self.headers.get('Sec-Fetch-Site','same-origin')!='same-origin':
+        host = self.headers.get('Host', DOMAIN)
+        if host not in SITES or self.headers.get('Origin')!='https://'+host or self.headers.get('Sec-Fetch-Site','same-origin')!='same-origin':
             return self.result(403)
         if self.path=='/api/visit?feedback=1':
             return self.feedback()

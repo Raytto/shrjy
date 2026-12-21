@@ -2,15 +2,39 @@
 // contacts and odometer readout, are in scene metres.
 const FlightPark=(()=>{
  const routes=[
-    [-82,267,-1,14,2.8,7.56,'锦江岸线',0x12d7c6,9,[44,2.81],[63,-1.55]],
+    [17.1,270,2,24,8.4,8.7,'锦江岸线',0x12d7c6,114,[154,0],[171,.45]],
     [-2044,-1255,-1,17,4.12,8.2,'西岭门廊',0xff8d25,13,[49,-2.41],[66,2.15]],
     [-179,-2806,1,15.5,3.42,7.74,'桂溪飞环',0xaf85ff,12,[46,-2.92],[65,1.72]],
-    [-483,1839,2,18,4.66,8.39,'南湾入海',0x19b8ff,15,[54,1.25],[68,.36]]
+    [-483,seaStart-41,2,18,4.66,8.39,'南湾入海',0x19b8ff,15,[54,1.25],[68,.36]]
  ].map(([x,z,dir,len,h,w,name,col,goal,g1,g2],id)=>{
     const a=dir*HPI,si=round(sin(a)),co=round(cos(a));
     return {x,z,a,co,si,len,h,w,name,col,goal,gates:[g1,g2],id,water:id===3,
        css:'#'+col.toString(16).padStart(6,'0'),rows:ceil(len/1.83),sx:abs(si)*len+w*.5+1,sz:abs(co)*len+w*.5+1,tiles:[],edge:[]}
  });
+ // D East Road ends at a T. Keep the north-bank take-off and south-bank
+ // braking lane clear when either park regenerates its street furniture.
+ function clearway(x,z,pad=0,along=0){
+    const r=routes[0];
+    return abs(x-r.x)<r.w*.5+.84+pad&&((z>r.z-18-along&&z<r.z+r.len+3+along)||(z>r.z+125-along&&z<r.z+300+along))
+ }
+ // Flush, high-grip apron beyond the river. The visible track and the
+ // tyre contact code share its limits. No boost or forced velocity change.
+ const apron={x:routes[0].x,from:410,end:554,half:4.55};
+ function onApron(x,y,z){
+   return z>=apron.from&&z<=apron.end&&abs(y)<.15&&abs(x-apron.x)<apron.half
+ }
+ function drawApron(){
+   const {x,from,end,half}=apron,mid=(from+end)*.5,len=end-from,c=camera.position;
+   if((c.x-x)**2+(c.z-mid)**2>360**2)return;
+   drops.add(trs(m1,x,.022,mid,2*half,.028,len,0),0x535c61,48);
+   for(const side of [-1,1]){
+     drops.add(trs(m1,x+side*(half-.22),.04,mid,.16,.009,len,0),white,5);
+     for(let i=0;i<14;i++){
+       const z=from+4+i*10;
+       drops.add(trs(m1,x+side*(half-.67),.043,z,.5,.013,3.62,0),i%2?white:routes[0].col,5)
+     }
+   }
+ }
  const finish=new Set(),records=[];
  const X=(r,s,u=0)=>r.x+r.si*s+r.co*u,Z=(r,s,u=0)=>r.z-r.co*s+r.si*u;
  const fwd=(r,p)=>(p.x-r.x)*r.si-(p.z-r.z)*r.co;
@@ -143,8 +167,18 @@ const FlightPark=(()=>{
  }
  // Slower machines and cycles get a reachable line based on their own
  // speed and the same ballistic curve used on take-off.
+ function lift(r,v){
+    const vy=v*sin(Math.atan(1.29*r.h/r.len));
+    if(r.id!==0)return clamp(vy*1.065+.6,2.48,8.27);
+    // The tuned river lip recovers some suspension travel on take-off.
+    // Limit launch pitch at high speed so the far lawn remains usable.
+    // y(t)=h+vy*t-10.9*t*t, with a full flight earned at ~170 km/h.
+    const t=(128+clamp((v-48)*.36,0,7))/max(1,v);
+    return max(2.48,min(vy*1.35+.6,10.9*t-r.h/t+.65))
+ }
  function goal(r,c){
-    const v=c.def.speed,y=clamp(v*sin(Math.atan(1.29*r.h/r.len))*1.065+.6,2.48,8.27);
+    if(r.id===0)return r.goal;
+    const v=c.def.speed,y=lift(r,v);
     return round(min(r.goal,.72*v*(y+sqrt(y*y+43.6*r.h))/21.8)*10)*.1
  }
  function carryOver(c,r,s,u,t){
@@ -155,11 +189,11 @@ const FlightPark=(()=>{
        c.pitch=max(c.pitch,Math.atan(r.h/r.len)*.88);
     if(last&&last.r===r&&last.s<lip&&(s>=lip||nearEdge&&!c.grounded&&c.vy>0)&&along>5.2&&c.sp>0&&s-last.s<2.5&&
        last.ok&&abs(u)<width(r,c)+.16&&support(r,lip,u)&&support(r,lip-lead,u)&&
-       c.y>height(r,s)-.33&&c.y<r.h+.48&&cos(c.a-r.a)>.75){
+       c.y>height(r,min(s,last.s))-.56&&c.y<r.h+.48&&cos(c.a-r.a)>.75){
        const incline=Math.atan(1.29*r.h/r.len);
        // Keep the rear wheels from flipping the suspension down as the
        // front tyres clear the lip. The take-off speed is still earned.
-       c.y=max(c.y,height(r,s)+.037);c.grounded=false;c.vy=clamp(along*sin(incline)*1.065+.6,2.48,8.27);
+       c.y=max(c.y,height(r,s)+.037);c.grounded=false;c.vy=lift(r,along);
        c.pitch=incline*.887;c.wobble=.063;
        if(!air)air={c,start:sim,x:c.x,z:c.z,y:c.y,high:c.y};
        air.r=r;air.a=c.pitch;air.v=c.sp;log.jumps++;
@@ -207,7 +241,7 @@ const FlightPark=(()=>{
        result={c,r,until:sim+2.55,ok:false,line:why};
        return
     }
-    const centered=m.error<4.3,fast=m.distance>m.goal*1.51;
+    const centered=m.error<4.3,fast=m.distance>m.goal*(r.id===0?1.096:1.51);
     const mark=1+(centered?1:0)+(fast?1:0),best=records[r.id];
     const improved=!best||best.mark<mark||best.mark===mark&&m.distance>best.distance+.21;
     if(improved)records[r.id]={mark,distance:m.distance};
@@ -268,8 +302,11 @@ const FlightPark=(()=>{
     if(result?.c===c&&result.until>sim)return result.ok?(result.plain?'保持速度，寻找彩色跳台':'飞得更远、靠近门心通过，可提高星级'):'回到箭头一侧，再跑一次';
     if(run?.c===c){
        if(run.flew)return run.landed?'微调方向，尽量从彩门正中通过':'保持方向，落地后瞄准下一道彩门';
-       return touchUI?'按住加速，沿箭头冲上坡顶':'W 加速　Shift 冲刺　A / D 调整方向'
+       return touchUI?'按住加速，沿箭头冲上坡顶':'W / ↑ 全速前进　A / D 调整方向'
     }
+    const lane=routes[0];
+    if(c.z<lane.z-25&&c.z>lane.z-340&&abs(c.x-lane.x)<4&&cos(c.a-lane.a)>.94&&c.sp>10&&intact(lane))
+       return '飞越锦江 · 沿 D 区东路向南加速至 170 km/h';
     const r=nearest(c,49);
     if(r&&abs(side(r,c))<18)return r.name+' · 飞跃　从箭头一侧加速上坡';
     return ''
@@ -277,7 +314,7 @@ const FlightPark=(()=>{
  function checkpoint(r,k,focus){
     const [s,u]=r.gates[k],x=X(r,s,u),z=Z(r,s,u);
     const tone=focus?r.col:0x9caeb3;
-    const z0=z>=coast?.284:.16;
+    const z0=z>=seaStart?seaDatum+.284:.16;
     for(const dir of [-1,1]){
        const col=dir*4.8,g=x+col*r.co,h=z+col*r.si;
        drops.add(trs(m1,g,z0+1.39,h,.262,2.84,.234,-r.a),tone,7);
@@ -295,10 +332,11 @@ const FlightPark=(()=>{
     }
  }
  function draw(){
+    drawApron();
     const c=vehicle;
     if(current!==c)run=current=result=last=air=null;
     const blocked=busy(c);
-    const playerCar=c||player,r=nearest(playerCar,97);
+    const playerCar=c||player,r=run?.r||nearest(playerCar,97);
     if(!r)return;
     if(!r.edge[0]?.dead||!r.edge[1]?.dead){
        const d=uniforms.cycle.value.z;
@@ -381,7 +419,7 @@ const FlightPark=(()=>{
        title='腾空 '+(sim-air.start).toFixed(2)+' s';
        line='飞跃 '+hypot(c.x-air.x,c.z-air.z).toFixed(1)+' m';progress=clamp(sim-air.start)
     }else return;
-    const g=pen,w=min(264,W*.64),x=W*.5-w*.5,y=max(48,H*(W<790?.194:.122));
+    const g=pen,w=min(264,W*.64),x=W*.5-w*.5,y=max(W<=640?94:58,H*(W<790?.194:.122));
     g.save();g.globalAlpha=result?clamp((result.until-sim)*3.7):1;
     g.beginPath();g.roundRect(x,y,w,59,9);g.fillStyle='#081c2adf';g.fill();
     g.fillStyle='#435867';g.fillRect(x+14,y+51,w-28,2.57);
@@ -394,5 +432,5 @@ const FlightPark=(()=>{
     return {...log,finished:Array.from(finish),best:records.slice(),panels:routes.reduce((n,r)=>n+r.tiles.filter(t=>!t.dead).length,0),
        active:run?[run.r.id,run.step,!!run.flew,!!run.landed]:null,last:result?.line}
  }
- return {reset,top,drive,draw,hint,radar,tags,report}
+ return {reset,top,drive,draw,hint,radar,tags,report,clearway,onApron}
 })();

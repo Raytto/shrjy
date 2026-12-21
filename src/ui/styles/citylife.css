@@ -1,0 +1,56 @@
+/* Street captions share typography, tone and viewport-edge markers. */
+#battle #streetAction.cityOffer{box-sizing:border-box;max-width:calc(100vw - 14px)}
+#streetAction.cityOffer #streetVerb{white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
+:is(#streetVoice,#marketVoice,.streetCheer,#speech,#streetPan){pointer-events:none;user-select:none;font-family:"Microsoft YaHei UI","PingFang SC",sans-serif}
+:is(#streetVoice,#marketVoice,.streetCheer,#speech){
+ --paper:#fffaea;--ribbon:#27766b;box-sizing:border-box;position:fixed;transform:translate(-50%,-50%);
+ color:#192f39;line-height:1.42;font-weight:800;font-size:clamp(13px,min(1.25vw,2.2vh),20px);
+ background:var(--paper);padding:.51em .84em;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;
+ width:max-content;max-width:min(52vw,21em);text-align:center;border-radius:.89em;
+ box-shadow:0 .15em 0 #132c3894,0 .42em .8em #00111d47
+}
+/* The free-exploration HUD projects a bottom anchor without an edge. */
+#speech:not([data-edge]){transform:translate(-50%,-100%)}
+:is(#streetVoice,#marketVoice,.streetCheer,#speech){z-index:5}
+body:has(#sheet:is(.bottle,.angling):not([hidden])) :is(#streetVoice,#marketVoice,.streetCheer){z-index:13}
+:is(#streetVoice,#marketVoice,.streetCheer)[data-tone=hawker]{--paper:#fff1c9;--ribbon:#c5611e}
+:is(#streetVoice,#marketVoice,.streetCheer)[data-tone=ride]{--paper:#e3f6ff;--ribbon:#1b6093}
+:is(#streetVoice,#marketVoice,.streetCheer)[data-tone=monster]{--paper:#ffe8d8;--ribbon:#bc3622}
+:is(#streetVoice,#marketVoice,.streetCheer)[data-tone=cheer]{--paper:#ffe495;--ribbon:#9c441b;color:#572b12}
+:is(#streetVoice,#marketVoice,.streetCheer) span:before,#speech:before{content:"";display:inline-block;width:.48em;height:.48em;vertical-align:.09em;background:var(--ribbon);border-radius:1em;margin-right:.45em}
+:is(#streetVoice,#marketVoice,.streetCheer,#speech):after{content:"";position:absolute;left:calc(50% - .47em);bottom:-.47em;top:auto;width:0;height:0;border:.48em solid transparent;border-top:.54em solid var(--paper);border-bottom:0}
+:is(:is(#streetVoice,#marketVoice,.streetCheer),#speech)[data-edge=""]:after{left:calc(50% - .47em + var(--voice-x,0px))}
+:is(:is(#streetVoice,#marketVoice,.streetCheer),#speech)[data-edge=left]:after{left:-.48em;top:calc(50% - .46em);border:.48em solid transparent;border-left:0;border-right:.55em solid var(--paper)}
+:is(:is(#streetVoice,#marketVoice,.streetCheer),#speech)[data-edge=right]:after{left:auto;right:-.48em;top:calc(50% - .46em);border:.48em solid transparent;border-right:0;border-left:.55em solid var(--paper)}
+:is(:is(#streetVoice,#marketVoice,.streetCheer),#speech)[data-edge=top]:after{top:-.48em;bottom:auto;border:.48em solid transparent;border-top:0;border-bottom:.55em solid var(--paper)}
+#streetPan{
+ position:fixed;z-index:6;display:grid;gap:.42em;justify-items:center;left:50%;bottom:24%;transform:translateX(-50%);
+ background:#0d2130ef;color:#fff4dc;border:1px solid #ffda8c94;border-radius:12px;box-shadow:0 5px 14px #0314204a;
+ padding:.66em 1.28em;width:min(21em,61vw);font-size:clamp(12px,min(1.27vw,2.16vh),20px);font-weight:800
+}
+#streetPan span{color:#ffda8c}
+#streetPan small{font-weight:650;font-size:.89em}
+#streetPan i{position:relative;display:block;width:100%;height:.68em;border-radius:.3em;background:linear-gradient(90deg,#5c707b 0 49.5%,#59e8bb 49.5% 72.8%,#e67952 72.8% 100%)}
+#streetPan i em{display:block;position:absolute;left:0;top:50%;transform:translate(-50%,-50%);background:#fff;border:1px solid #20313a;border-radius:.28em;height:1.31em;width:.45em;box-shadow:0 1px 4px #0007}
+#streetPan[hidden],:is(#streetVoice,#marketVoice,.streetCheer,#speech)[hidden],body.inTransit :is(#streetVoice,#marketVoice,.streetCheer,#speech,#streetPan){display:none!important}
+#streetSugar{
+ position:fixed;left:50%;bottom:clamp(82px,20vh,154px);transform:translateX(-50%);display:flex;align-items:center;gap:.75em;
+ z-index:6;padding:4px 4px 4px 1em;border-radius:1.8em;color:#ffdf96;background:#201813ee;border:1px solid #e9ae51a8;
+ box-shadow:0 4px 15px #12080061;pointer-events:none;white-space:nowrap;font-size:clamp(13px,1.85vh,18px);font-weight:800
+}
+#streetSugar:not([data-mode=hold]){padding:.52em 1.1em;bottom:clamp(63px,16vh,152px)}
+#streetSugar.sugarSide{left:clamp(50%,64vw,100% - 180px)}
+#streetSugar button{
+ pointer-events:auto;cursor:pointer;touch-action:manipulation;font:inherit;min-height:44px;min-width:84px;
+ padding:.48em 1em;border-radius:1.65em;color:#4a210b;background:linear-gradient(145deg,#ffe5a2,#ffc14a);border:1px solid #ffeab2
+}
+#streetSugar button:active{background:#edac39}
+#streetSugar[hidden],#streetSugar button[hidden],body.inTransit #streetSugar,body:has(#sheet:not([hidden])) #streetSugar,
+body.sugarFocus :is(#cross,#promptBar,#streetAction,#centerTip,#armory,#mobTalk){display:none!important}
+@media(max-width:640px),(max-height:460px){
+ :is(#streetVoice,#marketVoice,.streetCheer,#speech){font-size:12px;max-width:min(56vw,16em);padding:.37em .68em}
+ #streetPan{gap:.32em;bottom:22%;padding:.46em .85em}
+}
+@media(max-width:600px) and (orientation:portrait){
+ #streetPan{bottom:25.5%;width:min(21em,77vw)}
+}

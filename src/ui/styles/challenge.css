@@ -1,0 +1,34 @@
+#rest{left:var(--s);top:calc(var(--s) + 79px);transform:none;display:flex;align-items:center;gap:6px}
+#battle #nextWave{padding:10px 19px;background:linear-gradient(115deg,#ffde73,#ffaf28);color:#10202d;border:1px solid #ffda72;font-size:14px;font-weight:1000;letter-spacing:.6px}
+#battle #respond{color:#94ffe2;border-color:#68f9dd70}
+#battle #nextWave:hover{filter:brightness(1.1)}
+#battle #bossTitle{letter-spacing:1px}
+.respawn .launch{width:100%;margin-top:18px}
+@media(max-width:940px){#rest{top:calc(var(--s) + 66px)}#battle #nextWave{font-size:12px;padding:7px 12px}#battle #respond{font-size:11px;padding:7px 10px}}
+@media(max-width:650px),(max-height:490px){#rest{top:calc(var(--s) + 60px);flex-direction:column;align-items:flex-start;gap:4px}#battle #nextWave{font-size:11px;padding:7px 11px}}
+
+#battle{--beltSize:clamp(37px,calc((100vw - 755px) / 10),61px);--beltLift:1px;--beltMid:calc(50% + 97px);--beltBase:calc(var(--s) + var(--beltLift))}
+#belt{position:absolute;bottom:var(--beltBase);left:var(--beltMid);transform:translateX(-50%);display:grid;grid-template-columns:repeat(10,var(--beltSize));gap:3px;padding:5px;background:linear-gradient(180deg,#112939d9,#061220e8);border:1px solid #d6eeff55;box-shadow:0 5px 18px #07192d45,inset 0 1px #ffffff23;border-radius:10px}
+#battle #belt button{position:relative;display:block;width:var(--beltSize);height:var(--beltSize);border:1px solid #dbedfc25;padding:0;background:linear-gradient(#7c9db325,#7ea6bf0d);box-shadow:inset 0 -3px #07152070;border-radius:5px;color:#deebf4;transition:transform .13s ease,background .15s}
+#battle #belt button:hover{border-color:#d5f5ff94;background:#90d8ff25}
+#battle #belt button.active{color:#fff0bc;border-color:#ffe599;outline:2px solid #ffb623;background:linear-gradient(175deg,#ffcf641d,#f68a184d);z-index:1;transform:translateY(-3px);box-shadow:0 3px 12px #fdb52752,inset 0 -3px #fabb38}
+#belt button i{color:var(--item);position:absolute;inset:11% 4% 7%;display:grid;place-items:center}
+#belt button em,#belt button b{position:absolute;display:block;z-index:1;font:850 clamp(10px,.86vw,13px)/1 var(--num);color:inherit;text-shadow:0 1px 3px #000,0 0 3px #091f31}
+#belt button b{top:4px;left:4px;opacity:.92}
+#belt button em{right:4px;bottom:3px;font-size:clamp(11px,1.05vw,17px)}
+#belt button.empty i{filter:saturate(.42);opacity:.42}#belt button.empty em{color:#a7bed2}
+#belt svg.glyph{position:static;height:87%;width:85%;filter:drop-shadow(0 2px 1px #04091178)}
+#battle #promptBar,#battle #speedBox,#toolTag{left:var(--beltMid);bottom:calc(var(--beltBase) + var(--beltSize) + 25px)}
+#battle #speedBox{bottom:calc(var(--beltBase) + var(--beltSize) + 45px);font-size:22px}
+#toolTag{position:absolute;bottom:calc(var(--beltBase) + var(--beltSize) + 51px);transform:translateX(-50%);background:#091729c9;border:1px solid #b2dbf644;font-weight:800;font-size:13px;border-radius:6px;padding:6px 12px;white-space:nowrap}
+#battle #speedBox:not(:empty)~#toolTag{display:none}
+#battle.calm #raidNews{top:calc(var(--s) + 129px)}
+#battle #rest:has(#learn:not([hidden]))~#raidNews{top:calc(var(--s) + 191px)}
+#battle #learn{pointer-events:none;position:absolute;display:flex;align-items:center;gap:10px;left:0;top:calc(100% + 7px);padding:7px 12px;color:#fff2c6;background:#181c28ed;white-space:nowrap;line-height:1.6;font-size:12px;text-align:left;font-weight:800;border:1px solid #ffde799f;border-radius:8px}
+#learn i{color:#ffcf49;font:1000 24px var(--num);animation:upBeat .66s ease-in-out infinite alternate}
+@keyframes upBeat{to{transform:translateY(-6px)}}
+#pilot{position:relative}
+#pilot .meter:nth-child(3){height:9px}
+#healFloat{position:absolute;left:8%;bottom:85%;color:#98ffc9;opacity:0;font-weight:900;font-size:18px;z-index:4;text-shadow:0 2px 4px #05241d,0 0 9px #102823}
+#healFloat.gain{animation:healFlash 1.44s both}
+@keyframes healFlash{0%{opacity:.3;transform:scale(.7)}13%{opacity:1;transform:translateY(-8px) scale(1.09)}59%{opacity:1;transform:translateY(-21px) scale(1)}100%{opacity:0;transform:translateY(-42px)}}

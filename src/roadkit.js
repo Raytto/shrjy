@@ -1,4 +1,4 @@
-// Arcadey four-corner suspension. All wheel contacts sample the same destructible surface as pedestrians and roads.
+// Four-corner suspension. All wheel contacts sample the same destructible surface as pedestrians and roads.
 const drivingProfiles=[
  {w:1.846,d:4.624,h:1.513,axle:2.768,track:1.576,speed:23.4,accel:12.8,steer:.99,hull:92,mass:1.04,r:0.337},
  {w:1.848,d:4.699,h:1.728,axle:2.78,track:1.576,speed:23.7,accel:13.1,steer:1.022,hull:98,mass:1.06,r:0.338},
@@ -17,19 +17,46 @@ function prepareCar(c){
  c.y=terrainDeck(c.x,c.z,max(1,c.y+1,bridgeTop(c.x,c.z,5.1)));c.facade=false;
  return c
 }
-function contactY(x,z,y){
- if(z>=coast)return (typeof CoastLife!=='undefined'?CoastLife.surface(x,z,y+1.34):null)??(-.066+sin(3.7*sim+x*.51)*.073);
+function contactY(x,z,y,wheel=false){
+ const base=roadContactY(x,z,y,wheel);
+ return RubbleNet.any?RubbleNet.surface(x,z,y,base):base
+}
+function roadContactY(x,z,y,wheel=false){
+ // Both race surfaces are breakable decks. A wheel on the service road
+ // under Tianfu stays below the grid, even when the deck above it is live.
+ if(typeof Circuits!=='undefined'&&Circuits.inBounds?.(x,z)){
+   const race=deckBrowser(x,z,y+1.34);
+   if(race!==null&&race>0&&race>=y-1.55)return race
+ }
+ if(z>seaStart-70&&z<seaStart){
+   const ramp=FlightPark.top(x,z,y+1.34);
+   if(ramp>0)return ramp
+ }
+ const road=CDRoads.support(x,z,y,1.34,wheel);if(road!==null)return road;
+ if(CDTerrain.plain(x,z)&&CDRoads.active){
+   const deck=CDRoads.deck(x,z,y+1.34);
+   if(deck!==null)return deck;
+   // Suspension can no longer reach the road after a deep strike. Stay
+   // in the dry bore below a river instead of snapping to its surface.
+   if(CDRoads.water(x,z))return CDRoads.inTube(x,y,z)?CDRoads.ground(x,z,y): -1.42;
+   return CDRoads.ground(x,z,y+1.54)
+ }
+ if(CDTerrain.sea(x,z)&&!Longquan.land(x,z)){
+   const high=bridgeTop(x,z,y+1.34);if(high>0)return high;
+   return CoastLife.surface(x,z,y+1.34)??(seaDatum-.066+sin(3.7*sim+x*.51)*.073);
+ }
  const deck=bridgeTop(x,z,y+1.34);
  if(deck>0&&deck<=y+1.34)return deck;
  if(isRiver(x,z))return currentAt(x,z).h-.243+.062*sin(3.7*sim+x*.5);
- const h=groundAt(x,z,y+1.54),pile=pileMap[pileAt(x,z)]||0,w=currentAt(x,z);
+ const h=groundAt(x,z,y+1.54),pile=RubbleNet.active?0:pileMap[pileAt(x,z)]||0,w=currentAt(x,z);
  // A cut flooded from the bank can be deep before it reaches street height.
  if(w.bank)return max(h+min(.29,pile*.24),w.h-.263+.049*sin(sim*3.7+x*.5));
  return max(h+min(.29,pile*.24),w.h>.23?w.h-.494+.117*sin(sim*3.7+x):Peak.floorY)
 }
 function carWater(c){
- if(c.z>=coast)return overWater(c.x,c.z);
- if(isRiver(c.x,c.z))return !(c.y>.46&&bridgeTop(c.x,c.z,c.y+1)>0);
+ if(CDRoads.inTube(c.x,c.y,c.z)||CDTerrain.plain(c.x,c.z)&&c.y>=-.1&&CDRoads.onRoad(c.x,c.z,c.y))return false;
+ if(c.z>=seaStart)return overWater(c.x,c.z)&&!(c.y>.35&&bridgeTop(c.x,c.z,c.y+1)>0);
+ if(isRiver(c.x,c.z))return (c.grounded||c.y<=currentAt(c.x,c.z).h+.36)&&!dryRiverDeck(c);
  const bank=BankFlow.at(c.x,c.z);
  return !!bank&&bank.depth>.26&&c.y<bank.h+.28
 }
@@ -51,14 +78,21 @@ function spansRoadGap(c,si,co,side,high){
 }
 function carBottom(c,t,full){
  const f=c.def,X=c.x,Z=c.z,si=sin(c.a),co=cos(c.a);
+ if(c.parkTilt)full=true;
  const h=contactY(X,Z,c.y),lo=c.y-1.22,hi=c.y+1.28;
  let bottom=h,roadPitch=0,roadRoll=0;
  const amp=c.soak;
  if(full){
+    const centre=abs(h-c.y)<.69&&CDTerrain.metro(X,c.y,Z)?h:c.y;
     for(let i=0;i<4;i++){
-      const a=(i<2?.5:-.5)*f.axle,r=(i%2?.5:-.5)*f.track;
-      roadProbes[i]=contactY(X+si*a+co*r,Z-co*a+si*r,c.y)
+      // Share one centre probe between the two front suspension slots.
+      if(f.trike&&i===1){roadProbes[i]=roadProbes[0];continue}
+      const a=(i<2?.5:-.5)*f.axle,r=f.trike&&i<2?0:(i%2?.5:-.5)*f.track;
+      const x=X+si*a+co*r,z=Z-co*a+si*r;
+      const patch=c===vehicle&&c.wheels?.[f.bike?i>>1:f.trike&&i>1?i-1:i];
+      roadProbes[i]=Kerbs.wheel(c,x,z,contactY(x,z,centre,true),i)+(patch?.bump||0)
     }
+    if(f.trail&&c===vehicle)Kerbs.settle(c,t,roadProbes);
     let s0=roadProbes[0],s1=roadProbes[1],s2=roadProbes[2],s3=roadProbes[3],s=(s0+s1+s2+s3)*.25;
     const low=min(s0,s1,s2,s3),high=max(s0,s1,s2,s3);
     if(high-low>1.25){
@@ -89,13 +123,13 @@ function carBottom(c,t,full){
     }
     bottom=max(h-.10,s,high-(c.style===4?.47:.29));
     roadPitch=clamp(Math.atan(((s0+s1)-(s2+s3))*.5/f.axle),-.37,.37);
-    roadRoll=clamp(Math.atan(((s1+s3)-(s0+s2))*.5/f.track),-.29,.29)
+    roadRoll=clamp(Math.atan(((s1+s3)-(s0+s2))*(f.trike?1:.5)/f.track),-.29,.29)
  }
  const float=carWater(c);
  const oldY=c.y,startedGrounded=c.grounded,startedVy=c.vy||0;
  // Horizontal speed is preserved over the crest until gravity brings the chassis back to the surface.
  if(c.grounded){
-    if(bottom<c.y-.18&&c.vy>-.55){c.grounded=false;c.vy=max(-1.35,min(5.3,sin(c.pitch)*c.sp))}
+    if(bottom<c.y-.18&&c.vy>-.55&&!c.kerbSupport?.some(Boolean)){c.grounded=false;c.vy=max(-1.35,min(5.3,sin(c.pitch)*c.sp))}
     else if(bottom<=c.y+1.36){c.y=bottom;c.vy=0}
  }
  if(!c.grounded){
@@ -105,17 +139,18 @@ function carBottom(c,t,full){
       c.y=bottom;c.vy=0;c.grounded=true
     }
  }
- if(c.y<Peak.floorY)c.y=Peak.floorY;
+ if(c.y<Peak.floorY&&!CDRoads.inTube(c.x,c.y,c.z))c.y=Peak.floorY;
  if(c.grounded&&c.vy>2.3)c.grounded=false;
+ if(c.kerbKick)c.kerbKick*=exp(-t*14);
  const impact=clamp(oldY-c.y,-.26,.26);
  // Support the passenger cell on the four sampled heights without damping
  // the collision floor. Feed a continuous grade through. Only a step, pothole
  // or landing excites the body spring. The analytic update is frame-rate safe.
- const sprung=(c.style<=7||c.style===12)&&full&&!float;
+ const sprung=!f.bike&&full&&!float;
  const speed=abs(c.sp);
  if(sprung){
-    const trail=c.style===4||c.style===7||c.style===3;
-    const rate=trail?26.1:f.speed>28?34.5:30.9;
+    const trail=f.trail;
+    const rate=f.spring;
     const step=c.y-oldY,grade=sin(.5*(c.roadAngle+roadPitch))*c.sp*t;
     const follow=clamp(1-abs(step-grade)/.079);
     const feed=step*grade>0?Math.sign(step)*min(abs(step),abs(grade))*follow:0;
@@ -131,155 +166,173 @@ function carBottom(c,t,full){
     c.roadSight=damp(c.roadSight||0,roadPitch,11.8,t)
  }else{c.heave=c.springV=c.travelPeak=0;c.roadSight=roadPitch}
  const bounce=(float?.038:.004)*sin(sim*(float?2.89:14.78)+c.x*.431)*clamp(speed/9);
- const lean=clamp(c.spinSteer*c.sp*.0044,-.122,.122)*(f.mass>2?.78:1);
+ const roll=c.dynamics,tilt=roll?.tilt||c.parkTilt;
+ const lean=roll&&!f.bike&&(c===vehicle||c.cupBot||roll.tilt)?roll.transfer*f.rollStop:
+    clamp((roll?.ay??(c.spinSteer*c.sp))*(f.open?.0011:f.trail?.0061:.0039),-.122,.122)*(f.mass>2?.78:1);
  c.wobble=damp(c.wobble,0,8,t);
- c.roadAngle=roadPitch;
+ c.crossFall=sin(roadRoll);c.roadAngle=roadPitch;
  c.pitch=damp(c.pitch,roadPitch+c.brakePitch+bounce+clamp(c.vy*.01,-.14,.18)+(amp*.057*sin(sim*3.55+X))+(c.wobble*.31),13.4,t);
- c.roll=damp(c.roll,roadRoll+lean+c.spin*.18+amp*.047*cos(sim*4.28+Z),11,t);
+ c.roll=tilt?clamp(roadRoll+tilt,-PI,PI):
+    // A yaw impulse can spin the whole car. Suspension roll is travel
+    // limited, independent of an actual rollover (tilt above).
+    damp(c.roll,roadRoll+lean+clamp(c.spin*.18,-.245,.245)+amp*.047*cos(sim*4.28+Z),11,t);
+ const rise=full?Tyres.bodyY(c)-c.y:0;
  if(full)for(let i=0;i<4;i++){
-   const a=(i<2?.5:-.5)*f.axle,r=(i%2?.5:-.5)*f.track;
-   const ofs=roadProbes[i]-c.y-sin(c.pitch)*a-sin(c.roll)*r+(sprung?0:.17*impact-c.wobble*.36);
-   const desired=clamp(ofs,-.212,.21);
+   const a=(i<2?.5:-.5)*f.axle,r=f.trike&&i<2?0:(i%2?.5:-.5)*f.track;
+   const ofs=roadProbes[i]-c.y-rise-sin(c.pitch)*a-sin(c.roll)*r+(sprung?0:.17*impact-c.wobble*.36);
+   const desired=clamp(ofs,tilt?-.127:f.trail?-.327:-.248,f.trail?.331:.245)*clamp(2-abs(c.roll));
    // Follow a returning contact quickly. Extension keeps the existing damping.
-   c.susp[i]=sprung?clamp(damp(c.susp[i],desired,41.8,t),desired-.018,desired+.023):
+   c.susp[i]=sprung?clamp(damp(c.susp[i],desired,41.8,t),desired-.016,desired+.018):
       max(desired-.065,damp(c.susp[i],desired,20.2,t))
  }
- c.tyrePhase-=c.sp*t/f.r;
- if(c===vehicle&&abs(c.vy)<2&&speed<3&&c.grounded&&!float&&!c.dead&&!isRiver(c.x,c.z)&&bottom>-1.2){
+ c.tyrePhase=c.dynamics&&c===vehicle?c.wheels.at(-1).phase:c.tyrePhase-c.sp*t/f.r;
+ if(c===vehicle&&!roll?.tilt&&abs(c.vy)<2&&speed<3&&c.grounded&&!float&&!c.dead&&!isRiver(c.x,c.z)&&bottom>-1.2){
     c.safeRoad=[X,bottom,Z,c.a]
  }
 }
-function drivePhysics(c,t,wet){
- const f=c.def,gas=inputY(),raw=inputX(),fast=isDown('ShiftLeft','ShiftRight','turbo'),brake=isDown('Space','handbrake');
- const tail=abs(c.sp),flow=carWater(c),adhesion=c.grounded?(flow?.64:1):.154,offroad=c.style===4||c.style===7||c.style===9||c.style===10||c.style===11;
- const soft=c.x<west?!Peak.roadAt(c.x,c.z):ranStep(c.x,c.z)===0&&!flow&&!(c.y>.05&&abs(c.y-bridgeTop(c.x,c.z,c.y+1.1))<1.2);
- const sprung=c.style<=7||c.style===12;
- const sports=f.speed>28&&sprung;
- const top=f.speed*(fast?1.34:1)*(c.hull<c.hullMax*.19?.81:1)*(soft&&!offroad?.78:1);
- // Arcade stops still leave a little weight to the heavy vehicles. A short
- // detent only follows a forward stop under S. Reversing from rest is immediate.
- const decel=c.style===15?10.7:c.style===16?14.4:f.mass>2?17.8:
-      c.style===4||c.style===7||c.style===3?19.8:f.speed>28?24.3:21.7;
- const action=gas>0?gas*(c.sp<0?25.2:f.accel*(fast?1.34:1)*(1-.23*clamp(c.sp/top))):gas<0?gas*(c.sp>0?decel:clamp(f.accel*.67,6,11)):0;
- const prev=c.sp;
- c.sp+=t*action*adhesion;
- c.sp-=sin(c.roadAngle)*t*(gas?7:4);
- c.sp*=exp(-t*(gas===0?.81:.095));
- if(gas<-.12&&prev>0&&c.sp<=0)c.reverseHold=.15;
- if(c.reverseHold){
-    if(gas<-.12)c.sp=0;
-    c.reverseHold=gas<-.12?max(0,c.reverseHold-t):0
- }
- if(gas===0&&abs(c.sp)<.28)c.sp=0;
- if(gas<0||brake)c.brake=.18;
- if(brake){
-    const u=clamp((abs(raw)-.1)/.28)*clamp((tail-4.4)/2.37);
-    const slidingBrake=sprung&&c.grounded&&!flow&&c.sp>0?(sports?.931:1.12):1.26;
-    c.sp*=exp(-t*mix(4.7,slidingBrake,u*u*(3-2*u)))
- }
- if(c.sp>top)c.sp=damp(c.sp,top,5.8,t);
- c.sp=clamp(c.sp,-min(11,f.speed*.49),max(top,prev));
- const steerSign=(c.style===9||c.style===11)&&tail<.3?1:Math.sign(c.sp||1);
- const turnSpeed=clamp(2.082-.031*tail,.91,2.096)*f.steer;
- const pivot=c.style===9||c.style===11,roadCar=!pivot&&c.style<15;
- // Vary the response by wheelbase. A handbrake turn retains the old pivot.
- const power=clamp(tail/(roadCar&&!brake?clamp(f.axle*2.21,5.63,7.22):3.77),pivot?.77:0,1);
- const precision=roadCar&&!brake?clamp((tail-12)*.07):0;
- const turn=raw===0?damp(c.steer,0,14+precision*2,t):damp(c.steer,raw,8.36-precision*1.65*clamp((abs(raw)-.72)/.28),t);c.steer=turn;
- const visual=clamp(.53-.008*tail,.19,.53);
- c.turn=-turn*(roadCar?mix(visual,clamp(atan2(power*turnSpeed*f.axle,max(.35,tail)),.11,.575),.44):visual);
- // Ease the rear tyres back in after a deliberate handbrake turn. Let
- // countersteering cancel the extra glide, with no steering assistance.
- const hold=sprung&&c.grounded&&!flow&&tail>5.1&&c.sp>0;
- const steerOut=hold&&raw*c.slip>.25;
- const slipAngle=abs(c.slip)/max(5.7,tail);
- const push=clamp((slipAngle-.344)*1.82);
- const slide=hold&&brake&&abs(turn)>.175;
- c.tailHold=hold?damp(c.tailHold||0,slide?1:0,slide?13.4:steerOut?12.7:3.91,t):0;
- const boost=slide?1.654-.313*push:1.68;
- c.spinSteer=power*turn*turnSpeed*steerSign*(brake?boost:1)*adhesion;
- const rot=c.spinSteer*t;
- const longitudinal=c.sp*cos(rot)+c.slip*sin(rot),lat=c.slip*cos(rot)-c.sp*sin(rot);
- const dry=flow?3.2:soft?(offroad?6.7:4.7):10.6;
- const grip=(brake?1.31+(slide?1.951*push:0):mix(dry,1.73,c.tailHold))*adhesion;
- c.sp=mix(c.sp,longitudinal,brake?(slide?.51:.61):.34);
- c.slip=clamp(lat*exp(-t*grip),-16.59,16.59);
- c.a+=rot;
- // A turn carries the driver's head with the seat, preserving manual look.
- if(c===vehicle&&modeCam===1&&!director){driveCam+=rot;player.a+=rot}
- c.brakePitch=damp(c.brakePitch,clamp((c.sp-prev)/(t||.016)*.0025,-.079,.048),8.2,t);
- // A locked tyre can draw rubber without earning drift distance.
- const skid=(abs(c.slip)>2.83||brake&&tail>5.9)&&c.grounded&&!flow;
- const sliding=skid&&abs(c.slip)>max(1.38,tail*.084)&&(abs(c.slip)>2.83||brake&&abs(c.steer)>.14);
- if(skid){
-    if(rnd()<t*19)roadSmoke(c,f,soft);
-    tyreTrack(c)
- }else c.ptrail=null;
- if(sliding){
-    c.sliding=(c.sliding||0)+t;
-    if(c.sliding>.52){c.drift=(c.drift||0)+t*tail;stats.drift=(stats.drift||0)+t*tail}
- }else{
-    if(c.sliding>.6&&c.drift>3.3){award(round(c.drift*14),'漂移 '+round(c.drift)+' m');sfx('chime',.37)}
-    c.sliding=0;c.drift=0
- }
- stats.meters+=tail*t;stats.maxSpeed=max(stats.maxSpeed,tail);
- rush=damp(rush,fast&&tail>13?1:0,4,t);
- c.engineLoad=abs(gas);return sliding
-}
+/* @include vehicles/kerbs.js */
+/* @include vehicles/dynamics.js */
 function roadSmoke(c,f,soft){
- const u=(c.puffSide=c.puffSide===1?-1:1),r=c.style>=15?0:f.track*.5*u;
- const s=sin(c.a),k=cos(c.a),x=c.x-s*f.axle*.5+k*r,z=c.z+k*f.axle*.5+s*r;
- const floor=contactY(x,z,c.y);
- if(abs(floor-c.y)>max(.38,abs(c.roadAngle)*f.axle*.64))return;
+ // Emit at a tyre that actually slipped. Brake lock and a front-drive
+ // burnout can be on the front axle. Keep one shared particle budget.
+ const wheels=c.wheels;
+ let w;
+ for(let i=0;i<wheels.length;i++){
+    c.puffSide=((c.puffSide||0)+1)%wheels.length;
+    w=wheels[c.puffSide];if(w.scuff>.167)break
+ }
+ if(!w||w.scuff<=.167||!w.ground||w.load<=20||w.kind==='water')return;
+ const u=Math.sign(w.x),s=sin(c.a),k=cos(c.a),x=w.X,z=w.Z,floor=w.y;
+ soft=w.kind==='dirt'||w.kind==='gravel';
  const rain=typeof rainPower==='function'?clamp(rainPower()||0):0;
- const force=clamp((abs(c.slip)-1.08)/8),size=.614+.634*force;
+ const force=max(c.dynamics?.skid||0,clamp((abs(c.slip)-1.08)/8)),size=.614+.634*force;
  const drift=.014*c.sp,slide=.069*c.slip+.202*u;
  const hue=rain>.39?0xbadcee:soft?0xc5aa81:0xc8d0da;
  smoke(x,floor+.181,z,s*drift+k*slide,.56+rain*.43,k*-drift+s*slide,
     size,.54+.21*force,hue,.229+.142*force-.044*rain,0)
 }
+// Light-coloured ruts expose the ground underneath soft cover. Hard
+// surfaces collect rubber instead. Colours receive normal scene lighting.
+const treadColors={road:0x22232a,wet:0x202430,kerb:0x453e39,dirt:0xba9158,
+                   gravel:0x836341,snow:0x8c9ba2};
 function tyreTrack(c){
- const si=sin(c.a),co=cos(c.a),f=c.def,xx=c.x-si*f.axle*.5,zz=c.z+co*f.axle*.5;
- const r=c.ptrail;
- if(r&&hypot(r[0]-xx,r[1]-zz)<.39)return;
- const bike=c.style>=15,next=[xx,zz,co*f.track,si*f.track,0,0];
- for(let i=0;i<(bike?1:2);i++){
-   const s=bike?0:i-.5,x2=xx+s*next[2],z2=zz+s*next[3];
-   const y2=next[4+i]=contactY(x2,z2,c.y);
-   if(!r)continue;
-   const x1=r[0]+s*r[2],z1=r[1]+s*r[3],y1=r[4+i];
-   const d=hypot(x1-x2,z1-z2),x=(x1+x2)*.5,z=(z1+z2)*.5,dh=y2-y1;
-   if(!(d>.042&&d<2.8)||abs(dh)>.052+d*.465||abs(c.y-y2)>max(.38,abs(c.roadAngle)*f.axle*.64))continue;
-   roadTreads.push({x,z,y:(y1+y2)*.5+.045,d:hypot(d,dh)+.044,a:atan2(x2-x1,z2-z1),
-      p:-atan2(dh,d),w:clamp((f.tyre||.214)*.863,bike?.045:.116,.256),life:sim+12.4})
+ const f=c.def,points=c.ptrail||(c.ptrail=[]);
+ for(let i=0;i<c.wheels.length;i++){
+   const w=c.wheels[i];
+   if(!w.ground||w.load<=20||w.kind==='water'){points[i]=null;continue}
+   const x2=w.X,z2=w.Z,y2=w.y,old=points[i];
+   if(!old){if(w.mark)points[i]=[x2,y2,z2,w.kind,w.ink,w.treadLift];continue}
+   // Samples precede chassis integration. Flush the last short segment
+   // on release, even if the hard slide lasted a single physics frame.
+   const [x1,y1,z1,kind,ink,lift]=old,d=hypot(x1-x2,z1-z2);
+   if(!w.mark)points[i]=null;
+   if(d<(w.mark?.25:.05))continue;
+   old[0]=x2;old[1]=y2;old[2]=z2;old[3]=w.kind;old[4]=w.ink;old[5]=w.treadLift;
+   const dh=y2-y1;
+   if(d>5.35||abs(dh)>.067+d*.465||abs(c.y-y2)>max(.39,abs(c.roadAngle)*f.axle*.64))continue;
+   const loose=kind==='dirt'||kind==='gravel'||kind==='snow';
+   const opacity=(ink+w.ink)*.5;
+   const width=(f.tyre||.214)*(loose?1.14:w.clamped||w.scuff>.19?.93:.71);
+   roadTreads.push({x:(x1+x2)*.5,z:(z1+z2)*.5,y:(y1+y2)*.5+max(lift,w.treadLift),d:hypot(d,dh)+.022,opacity,loose,
+      a:atan2(x2-x1,z2-z1),p:-atan2(dh,d),w:clamp(width,f.bike?.051:.116,.46),
+      color:treadColors[kind]??treadColors.road,life:sim+60,probe:sim+.15+roadTreads.length%41*.013,clear:true})
  }
- c.ptrail=next;
- if(roadTreads.length>176)roadTreads.splice(0,roadTreads.length-176)
 }
 function drawTreads(){
- while(roadTreads.length&&roadTreads[0].life<sim)roadTreads.shift();
- for(let q of roadTreads){
+ // A countdown in world seconds survives a long drift, even when the camera
+ // has moved to another chunk. Expire one prefix, never shift once per tyre.
+ let n=0;
+ while(n<roadTreads.length&&roadTreads[n].life<=sim)n++;
+ if(n)roadTreads.splice(0,n);
+ // Recheck the substrate after a street cut or repair. Spread those queries
+ // across frames so driving a tight circle does not recast every mark at once.
+ let left=96;
+ const seen=roadTreads.length>1800?new Set():null;
+ for(let i=roadTreads.length-1;i>=0&&dyn.mesh.count<dyn.cap-1200;i--){
+   const q=roadTreads[i];
    if((q.x-camera.position.x)**2+(q.z-camera.position.z)**2>76*76)continue;
-   if(abs(q.y-contactY(q.x,q.z,q.y))>.31)continue;
-   dyn.add(trs(m1,q.x,q.y,q.z,q.w*clamp((q.life-sim)*.51),.024,q.d,q.a,q.p),0x343740,0)
+   if(seen){
+     const id=((round(q.x*8)*524288+round(q.z*8))*4096+round(q.y*2))*8+(round(q.a*2.546)&7);
+     if(seen.has(id))continue;
+     seen.add(id)
+   }
+   if(q.probe<=sim&&left>0){
+     left--;q.probe=sim+.4+i%23*.013;q.clear=abs(q.y-contactY(q.x,q.z,q.y))<=.31
+   }
+   if(!q.clear)continue;
+   const batch=treadBatch??=makeTreadBatch();
+   if(batch.mesh.count>=batch.cap)break;
+   batch.add(trs(m1,q.x,q.y,q.z,q.w,1,q.d,q.a,q.p),q.color,q.opacity*clamp((q.life-sim)*.19),+q.loose)
  }
 }
+// Transparent, feathered road deposits. One lazily allocated instanced
+// plane batch replaces opaque blocks that hid road markings and cast
+// rectangular shadows. World-space grain stays fixed as the car moves.
+let treadBatch;
+function makeTreadBatch(){
+ const ground=new T.PlaneGeometry(1,1).rotateX(-PI*.5);
+ const paint=new T.ShaderMaterial({
+   uniforms,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetUnits:-2,
+   vertexShader:`
+     attribute vec4 detail;
+     varying vec2 road;
+     varying vec3 tint;
+     varying vec4 data;
+     void main(){
+       vec4 p=instanceMatrix*vec4(position,1.);
+       gl_Position=projectionMatrix*viewMatrix*p;
+       road=p.xz;
+       data=vec4(uv*2.-1.,detail.xy);
+       tint=instanceColor;
+     }`,
+   fragmentShader:`
+     uniform vec4 cycle;
+     varying vec2 road;
+     varying vec3 tint;
+     varying vec4 data;
+     void main(){
+       vec3 f=fract(floor(road.xyx*46.)*vec3(.1031,.103,.0973));
+       f+=dot(f,f.yzx+33.33);
+       float grain=fract((f.x+f.y)*f.z);
+       float u=abs(data.x);
+       float tread=1.-.41*(1.-smoothstep(.017,.084,min(abs(u-.22),abs(u-.62))));
+       float edge=1.-smoothstep(.65,1.,u+grain*.071);
+       float end=1.-smoothstep(.941,1.,abs(data.y));
+       float a=data.z*mix(tread,1.,data.w)*edge*end*(.49+grain*.51);
+       gl_FragColor=vec4(tint*(.12+.79*cycle.x),a);
+     }`
+ });
+ const batch=new Batch(ground,4096,true,false,false,paint);
+ ground.dispose();
+ batch.mesh.renderOrder=1;
+ return batch
+}
 function nearCarBody(a,b,x,z,si,co){
- if(abs(a.y-b.y)>max(a.def.h,b.def.h)*.91)return false;
- const dx=b.x-x,dz=b.z-z;
- if(abs(dx)>8.3||abs(dz)>8.3)return false;
  const p=a.def,q=b.def;
+ if(a.y>b.y+q.h-.08||b.y>a.y+p.h-.08)return false;
+ const dx=b.x-x,dz=b.z-z;
+ if(abs(dx)>9||abs(dz)>9)return false;
  const ca=cos(b.a),sa=sin(b.a),u=abs(co*ca+si*sa),v=abs(co*sa-si*ca);
- return abs(dx*co+dz*si)<(p.w+q.w*u+q.d*v)*.475&&abs(dx*si-dz*co)<(p.d+q.d*u+q.w*v)*.475&&abs(dx*ca+dz*sa)<(q.w+p.w*u+p.d*v)*.475&&abs(dx*sa-dz*ca)<(q.d+p.d*u+p.w*v)*.475
+ // Keep only bumper clearance on the long bus. The usual 5% body trim
+ // otherwise lets a pair of buses overlap by forty centimetres.
+ const k=a.style===8||b.style===8?.495:.475;
+ return abs(dx*co+dz*si)<(p.w+q.w*u+q.d*v)*k&&abs(dx*si-dz*co)<(p.d+q.d*u+q.w*v)*k&&abs(dx*ca+dz*sa)<(q.w+p.w*u+p.d*v)*k&&abs(dx*sa-dz*ca)<(q.d+p.d*u+p.w*v)*k
 }
 function hitCar(c,amount,emit=true,from=null){
  if(!c||c.dead||!c.hullMax||!(amount>0))return;
+ if(c.streetMirror&&FleetNet.hit(c,amount))return;
+ if(amount>=c.hull){
+   c.breakHull=c.hull;
+   if(from&&Number.isFinite(from.x+from.y+from.z))
+      c.breakPoint=V(from.x,from.y,from.z)
+ }
  c.hull=max(0,c.hull-amount);c.dmg=26*(1-hullRatio(c));
  if(typeof GarageWear!=='undefined')GarageWear.impact(c,amount,from);
  if(emit){
    const p=V(c.x,c.y+c.def.h*.59,c.z);for(let i=0;i<min(9,1+amount*.13);i++)spark(p,3+rr(0,4),i%2?0xffbc45:0xeee2b9)
  }
- if(!c.hull&&vehicle!==c)wreck(c)
+ if(!c.hull&&vehicle!==c)wreck(c);
+ if(c.streetId)FleetNet.damage(c)
 }
 function repairCar(c,n){
  if(c&&!c.dead&&c.hullMax){c.hull=min(c.hullMax,c.hull+n);c.dmg=26*(1-hullRatio(c))}

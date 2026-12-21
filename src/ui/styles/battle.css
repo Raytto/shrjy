@@ -1,0 +1,65 @@
+/* BREAKWATER : Siege */
+:root{--hudColor:linear-gradient(118deg,#101e2af5,#0a1727dd);--gold:#ffc13d;--icy:#68eaff;--mint:#66f3bc;--plateShadow:0 5px 21px #011c2b36, inset 0 1px 0 #ffffff0d}
+#nav #goHome{width:47px;font-size:12px}
+#marks,#battle,#sheet{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#marks{z-index:1}#battle{z-index:3;text-shadow:0 2px 3px #04112450}
+#battle button{font-size:12px;padding:9px 13px;background:var(--hudColor);border:1px solid #ffffff28;border-radius:7px;box-shadow:var(--plateShadow)}
+#battle button:hover{border-color:#ffcc58}
+#hud.combat.playing~#battle button{pointer-events:none}
+#hud.combat .brandStack,#hud.combat #counter,#hud.combat #nav,#hud.combat #announce,#hud.combat #modes,#hud.combat #loadout,#hud.combat #quick{display:none}
+#hud.combat .mapRing{width:clamp(110px,10.3vw,156px)}#hud.combat .mini{bottom:var(--s)}
+#hud.combat #cross{filter:drop-shadow(0 1px 2px #061126) drop-shadow(0 0 1px #081221)}
+#hud.combat #cross.confirm{--lineColor:#ff814c}#hud.combat #cross i{background:#ffe770}
+#hud.combat #releaseNote{top:62%}
+#hud.combat.playing~#battle #escapeText{display:block}
+.plate{background:var(--hudColor);border:1px solid #ffffff27;box-shadow:var(--plateShadow);border-radius:9px}
+#battle .meter{display:block;position:relative;height:5px;width:100%;background:#ffffff24;border-radius:3px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--gold);transition:width .11s linear}
+#waveBadge{display:flex;align-items:center;gap:13px;position:absolute;top:var(--s);left:var(--s);padding:13px 17px 15px 14px;overflow:hidden}
+.waveIcon{background:var(--gold);color:#172332;border-radius:7px;width:38px;height:38px;display:grid;place-items:center}
+.waveIcon svg{width:31px;height:31px}
+#roundLabel{font:750 11px var(--num);letter-spacing:1px;color:var(--gold);margin-bottom:4px}
+#roundName{font-size:17px;letter-spacing:1px}
+#killcount{font:900 italic 21px var(--num);margin-left:5px;min-width:50px;text-align:right}
+#waveBadge .meter{position:absolute;bottom:0;left:0;height:3px}
+#raidNav{position:absolute;right:var(--s);top:var(--s);display:flex;gap:6px;height:38px}
+#clock{display:flex;gap:12px;align-items:center;background:var(--hudColor);box-shadow:var(--plateShadow);border:1px solid #ffffff21;border-radius:8px;padding:8px 13px}
+#runTime{font:900 17px var(--num);letter-spacing:.6px}#record{color:var(--gold);font-weight:700;font-size:12px}
+#escapeText{position:absolute;top:calc(var(--s) + 47px);right:var(--s);font-size:11px;font-weight:bold;display:none;text-shadow:0 1px 3px #040c1f,0 1px 5px #040c1f}
+#battle #helpGuard{padding:6px;width:38px}
+#boss,#warning,#rest,#promptBar,#centerTip,#speedBox{position:absolute;left:50%;transform:translateX(-50%);text-align:center}
+#boss{top:var(--s);width:clamp(276px,33%,620px);padding:10px 15px 14px;background:linear-gradient(116deg,#211d2bdd,#321d2de8);box-shadow:var(--plateShadow);border-radius:8px;border:1px solid #ff83645c}
+#boss div:first-child{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:12px;margin-bottom:7px}
+#bossTitle{font-size:16px;letter-spacing:2px}#boss span{color:#ff8754;font-size:11px}
+#boss .meter{height:9px;background:#582f40}#bossBar{background:linear-gradient(90deg,#ee3b63,#ff754e)}
+#boss .meter:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent,transparent calc(10% - 2px),#20071994 calc(10% - 2px),#20071994 10%)}
+#warning{top:16.5%;background:linear-gradient(95deg,transparent,#08192de6 19%,#091b2bea 80%,transparent);min-width:390px;max-width:91%;padding:10px 45px 12px}
+#warningName{font-size:23px;font-weight:950;letter-spacing:3px;color:var(--gold);line-height:1.2}
+#warningDetail{font-size:12px;margin-top:5px;color:#e3f2ff;font-weight:600}
+#warning.red{background:linear-gradient(90deg,transparent,#330f20ee 17%,#35131ded 83%,transparent)}
+.red #warningName{color:#ff9063}
+#rest{top:30%}#battle #nextWave{color:var(--gold);padding:6px 12px}
+#raidNews{position:absolute;top:calc(var(--s) + 81px);left:var(--s);display:grid;justify-items:start;gap:6px}
+#raidNews>*:not(:empty),#centerTip:not(:empty){border:1px solid #ffffff26;border-radius:6px;padding:7px 11px;background:#0e1c2de8;font-weight:800;font-size:12px;color:#ecf9ff}
+#raidNews #rarity{color:var(--gold)}#raidNews #surge,#raidNews #supportNews{color:var(--icy)}
+#heroTray{position:absolute;left:calc(var(--s) + clamp(110px,10.3vw,156px) + 18px);bottom:var(--s);display:flex;flex-direction:column-reverse;gap:8px;width:clamp(231px,20vw,336px)}
+#pilot,#frameHP{padding:12px 15px;display:grid;gap:6px}
+#frameHP{grid-template-columns:1fr auto;font-size:12px;font-weight:800}#frameHP .meter{grid-column:1/3}
+#lifeText,#rank{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#hpNumber{font:850 15px var(--num)}#shieldNumber,#hullValue{color:var(--icy);font-size:12px;font-weight:700}
+#pilot .meter:nth-child(2){height:9px}#hpFill{background:var(--mint)}#wardFill{background:#57c7ff}
+#pilot.critical #hpFill{background:#fb5655}.critical #hpNumber{color:#ff9783}
+#rank{margin-top:4px;white-space:nowrap}#rank b{font:bold 15px var(--num);color:var(--gold)}
+#rank span{font:700 11px var(--num);color:#d5e7f3}#rank.gain span{color:var(--mint)}
+#armory{position:absolute;right:var(--s);bottom:var(--s);display:grid;gap:6px;justify-items:end}
+#battle #equipment{width:100%;min-width:209px;display:flex;justify-content:space-between;gap:18px;position:relative;overflow:hidden;padding:10px 15px;text-align:right}
+#battle #equipment .meter{position:absolute;bottom:0;left:0;height:3px}#roundFill{background:var(--w)}
+#kitName{font-size:12px;color:var(--w)}#ammo{font:italic 900 31px var(--num);line-height:1.15}#clipMax{font:700 14px var(--num);color:#c0d2df}
+#gunIcon{color:var(--w);height:47px;display:flex;align-items:center}#gunIcon svg{width:70px;height:47px}
+svg.glyph{stroke:none;fill:currentColor}.glyph .cut{stroke:#142132;stroke-width:3;fill:none;stroke-linejoin:round}
+#abilityRow{display:flex;gap:5px}
+#abilityRow button{padding:8px 10px}#abilityRow kbd{width:18px;height:18px;font-size:11px}
+#push.ready{color:var(--icy)}#summon{color:var(--gold)}
+#centerTip{top:69%}#promptBar{bottom:calc(var(--s) + 4px);white-space:nowrap;font-size:12px;font-weight:700;text-shadow:0 1px 3px #001222,0 1px 5px #001222,0 1px 8px #001222}
+#speedBox{bottom:calc(var(--s) + 32px);font:italic 900 25px var(--num);text-shadow:0 2px 6px #001222}
+#legendHint{position:absolute;left:var(--s);bottom:calc(var(--s) + clamp(110px,10.3vw,156px) + 36px);font-weight:700;font-size:11px;text-shadow:0 1px 3px #001222}

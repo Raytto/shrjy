@@ -5,7 +5,31 @@ function warnAt(n,x,y,z,r,t,damage,kind='impact',offset=0){
 function windUp(n,t){
  if(ac&&soundOn)TownSound.wind(n);n.windTotal=n.wind=t;n.atk++;n.act='wait';
 }
+// Resolve the actual first solid in reach. A wind-up belongs to that
+// member, even if another attacker opens the way before contact.
+function strikeObstacle(n,c,low=false,dash=false){
+ if(n.dead||n.dragon||n.wind>0||!dash&&(n.turn>0||n.timer>0)||n.frozen>=.42||n.spawn>0)return false;
+ const origin=enemyCenter(n),dx=c.x-origin.x,dz=c.z-origin.z;
+ const reach=clamp(n.radius*1.29+.94,1.84,13.4);
+ if(low)origin.y=n.y+.44;
+ const aim=V(dx,0,dz),d=aim.length();
+ if(d<.05)return false;
+ aim.multiplyScalar(1/d);
+ const h=scanRay(origin,aim,min(reach,d+.035),false,true,
+   o=>o.falling||o.deck||o.type==='pave'||!o.draw.length||!(o.solid||o.lowSolid||o.roadLow));
+ if(!h.o||h.o.terrain||h.o.type==='pave'||h.o.deck)return false;
+ const r=clamp(.245*n.height+.263*n.radius,.49,6.2);
+ const t=dash?.083:clamp(.39+.12*r,.44,1.07);
+ if(dash)n.turn=0;
+ n.a=n.heading=atan2(dx,dz);n.think=t+.05;
+ windUp(n,t);n.act='bash';n.timer=t+.88+min(.85,r*.17);
+ n.tx=h.p.x;n.tz=h.p.z;
+ warnAt(n,h.p.x,h.p.y-.4,h.p.z,r,t,0,'bite');
+ Object.assign(hazards.at(-1),{block:h.o,contact:{origin,aim,d:h.d,x:n.x,y:n.y,z:n.z}});
+ return true
+}
 function beginAttack(n,c){
+ if(strikeObstacle(n,c)||!n.flying&&strikeObstacle(n,c,true))return;
  const g=guard,k=n.kind,boss=k==='king',harm=fauna[k][6]*(n.elite?1.36:1);
  const high=c.y-n.y>3.15,range=n.d;
  const wide=vehicle?1:0;
@@ -55,6 +79,24 @@ function tickHazards(t,c){
   }
   h.left-=t;if(h.left>0)continue;
   const air=h.y>max(currentAt(h.x,h.z).h,groundAt(h.x,h.z))+2.16,p=V(h.x,h.y+.4,h.z);
+  if(h.block){
+    const q=h.contact,n=h.n;
+    if(!h.block.dead&&!h.block.falling&&!n.dead&&n.frozen<=0&&n.act==='bash'&&
+       hypot(n.x-q.x,n.z-q.z,n.y-q.y)<max(.95,n.radius*.58)&&
+       scanRay(q.origin,q.aim,q.d+.04,false,true,o=>o!==h.block).o===h.block){
+      // A small bite chips one panel. Intact load-bearing posts take
+      // repeated blows, so a spider cannot remove an entire pier at once.
+      const b=h.block,post=b.type==='core'&&h.r<1.02;
+      const held=post&&(b.battering=(b.battering||0)+h.r)<clamp(min(b.w,b.d)*1.74,1.15,5);
+      const num=held?0:h.r<1.02?smallHit(b,p,h.r):monsterStrike(p,h.r,clamp(3.1+1.88*h.r,4,13));
+      if(held||num){
+        guard.enemyBreak+=num;ring(p,1.79*h.r,h.c,.22);
+        for(let v=0;v<min(13,4+2*h.r);v++)spark(p,rr(1.2,4),h.c);
+        TownSound.material?.(h.block,4+h.r,PropDebris.material(h.block))
+      }
+    }
+    hazards.splice(i,1);continue
+  }
   const d=hypot(h.x-c.x,h.z-c.z,(h.y-c.y)*.9);
   if(d<h.r&&h.n.frozen<=0)hurtHero(h.damage,h.n.x,h.n.z,k);
   if(!air||h.cover){
@@ -85,7 +127,7 @@ function closePursuit(n,c){
  for(let j=0;j<18;j++){
    const r=rr(6.71,15.22),b=a+(j<8?rr(-1.07,1.07):rr(-PI,PI));
    const x=c.x+r*sin(b),z=c.z-r*cos(b);
-   if(z<north+3||z>south-3||x<worldLeft+3||x>east-3)continue;
+   if(z<CDTerrain.top+3||z>CDTerrain.bottom-3||x<CDTerrain.left+3||x>CDTerrain.right-3)continue;
    const y=terrainDeck(x,z)+n.air;
    if(obAt(x,y+.11,z,.43*n.radius,max(1.35,n.height*.75))||monsters.some(o=>o!==n&&hypot(o.x-x,o.z-z)<n.radius+o.radius))continue;
    const p=V(c.x,c.y+1.47,c.z),d=V(x,y+n.height*.48,z).sub(p),l=d.length();
@@ -174,8 +216,13 @@ function creatureMotion(n,t,c){
  n.walk+=giant?t*move*TAU/giant.stride:t*(1.04+min(abs(move),7)*2.5);
  let x=n.x+ax*t,z=n.z+az*t;
  
- z=clamp(z,north+.61,south-.28);x=clamp(x,worldLeft+.5,east-.5);
+ z=clamp(z,CDTerrain.top+.61,CDTerrain.bottom-.28);x=clamp(x,CDTerrain.left+.5,CDTerrain.right-.5);
  if(rushing){
+    if(!giant&&obAt(x,n.y,z,n.radius*.74,n.height*.75)){
+       const face={x:n.x+sin(n.a)*5,z:n.z+cos(n.a)*5};
+       if(strikeObstacle(n,face,false,true)||strikeObstacle(n,face,true,true))return;
+       n.turn=0;return
+    }
     const reach=giant?n.height*.989:2.28;
     if(c===(vehicle||player)&&!n.hitDash&&dist<reach+(vehicle?1:0)&&!airTarget&&(!giant||abs(dx*cos(n.a)-dz*sin(n.a))<4.64)){
        n.hitDash=true;hurtHero(16,n.x,n.z,k)
@@ -184,7 +231,7 @@ function creatureMotion(n,t,c){
     hurtPeople(x,z,1.6,1);
  }
  if(giant)giantFootfall(n,abs(move)>.051);
- else if((rushing||boss)&&move&&n.z<coast)nibble(n,boss?5.51:2.516);
+ else if(boss&&move&&n.z<coast)nibble(n,5.51);
  if(!giant&&!boss&&!rushing&&z<coast){
    let r=clamp(n.radius*.57,.34,1.04);
    // Give a player-cut hole a wide berth. Bridges and shorelines use their own surfaces.
@@ -203,8 +250,12 @@ function creatureMotion(n,t,c){
   if(obAt(x,n.y,z,r,max(1.08,n.height*.78))){
     if(!obAt(n.x,n.y,z,r,1.27))x=n.x;else if(!obAt(x,n.y,n.z,r,1.27))z=n.z;else{x=n.x;z=n.z}
     n.stick+=t;
-    if(n.stick>.78||tank||high)nibble(n,tank?3.74:2.33);
-    if(n.stick>2.51){n.stick=0;n.x+=sin(heading)*1.24;n.z+=cos(heading)*1.24;return}
+    if(n.stick>.12&&n.timer<=0&&n.frozen<.42&&!(n.probeAt>n.age)){
+      n.probeAt=n.age+.18;
+      const forward={x:n.x+sin(n.a)*6,z:n.z+cos(n.a)*6};
+      if(strikeObstacle(n,forward)||strikeObstacle(n,forward,true)||strikeObstacle(n,c)){n.stick=0;return}
+    }
+    if(n.stick>2.51){n.stick=0;n.think=.36;n.heading=heading+(n.id&1?1:-1)*1.38;return}
    }else n.stick=max(0,n.stick-t*.86)
  }
  n.x=x;n.z=z;

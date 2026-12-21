@@ -1,0 +1,64 @@
+/* Driver's dispatch sheet. Amber is a pickup, mint is the destination. */
+#sheet .onPhone button.onProfile[data-app="wallet"]{
+ display:flex;width:100%;text-align:left;color:#f4fbff;gap:10px;
+ background:linear-gradient(125deg,#18344a,#143441);border:1px solid #385b6b;
+ padding:11px 12px;margin:0 0 10px;border-radius:14px
+}
+#sheet .onPhone button.onProfile[data-app="wallet"]:hover{border-color:#66dec6}
+.onPhone .onProfile>span{font:600 22px/1 system-ui;color:#afcedc}
+#driverPage{gap:10px;padding-bottom:6px}
+.driverHeading,.driverWho,.driverStop{display:flex;align-items:center;gap:10px}
+.driverHeading{justify-content:space-between;min-height:32px}
+.driverHeading>strong{font-size:18px}
+#sheet button.driverRefresh,#sheet button.driverEnd{
+ font-weight:700;color:#bde8ff;font-size:13px;padding:8px 12px;
+ background:#284960;border:1px solid #51738c;border-radius:10px;min-height:36px
+}
+#sheet button.driverRefresh:hover{background:#345a70}
+#sheet button.driverEnd{margin:9px auto 0;color:#ffbeb1;background:#402c37;border-color:#a06365}
+#sheet button.driverEnd:hover{background:#563142}
+.driverOrder{
+ border-radius:15px;background:linear-gradient(135deg,#1c354d,#152d40);
+ border:1px solid #7e9fb049;box-shadow:0 4px 10px #07122125;padding:13px 14px 14px;
+ min-width:0;--pick:#ffd16b;--drop:#80f1ce
+}
+.driverOrder:first-of-type{border-color:#fab95396}
+.driverOrder.riding:first-of-type{border-color:#6cebc69e}
+.driverWho>svg{width:41px;height:41px;flex:none}
+.driverWho>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.driverWho b,.driverWho small{display:block}
+.driverWho b{font-size:15px;color:white}
+.driverWho small{font-size:12px;color:#c7daea;margin-top:2px}
+.driverWho>strong{font:900 clamp(18px,4.8vw,25px)/1 var(--num);color:var(--pick);white-space:nowrap}
+.driverStops{margin:12px 0;border-block:1px solid #96b4d52b;padding:10px 1px;position:relative}
+.driverStop{font-size:14px;overflow-wrap:anywhere}
+.driverStop+.driverStop{margin-top:10px}
+.driverStop>span{
+ color:#1b2b3e;background:var(--pick);font:850 12px/22px system-ui;
+ text-align:center;width:22px;flex:none;border-radius:50%;position:relative
+}
+.driverStop>span:after{content:"";height:10px;position:absolute;top:100%;left:10px;border-left:2px dotted #a7c4da}
+.driverStop.drop>span{background:var(--drop)}
+.driverStop.drop>span:after{display:none}
+.driverStop.finished{opacity:.72}
+#driverHint,.driverConfirm p,.driverIssue{margin:9px 0 12px;color:#d4e6f6;font:700 13px/1.5 system-ui}
+.driverConfirm p,.driverIssue{color:#ffbdab}
+.driverConfirm p{text-align:center}
+#battle #streetTask[data-ride="drop"]{border-left-color:#80f1ce}
+#streetTask[data-ride="drop"] svg{color:#80f1ce}
+#streetTask[data-ride] small{white-space:normal}
+#streetTask[data-ride]>span{min-width:0}
+#streetTask[data-ride] b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#streetTask[data-ride] strong{min-width:max-content}
+#driverPage .driverWho small{line-height:1.5}
+#driverPage .driverEnd{display:block}
+@media(max-width:430px){
+ .driverOrder{padding:10px}
+ .driverWho{gap:7px}
+ .driverWho>svg{width:34px;height:34px}
+ .driverWho small{font-size:11px}
+ .driverStop{font-size:13px}
+ #sheet .onPhone button.onProfile[data-app="wallet"]{padding:8px;gap:7px}
+ #sheet .onPhone button.onProfile svg{width:38px;height:38px}
+ #sheet .onPhone button.onProfile strong{font-size:16px}
+}
