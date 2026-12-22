@@ -35,6 +35,15 @@
 #sheet .modeSelect button>*{pointer-events:none}
 #sheet .modeSelect [data-go=page-settings]{grid-column:1/-1;margin:0;min-height:48px;gap:8px;color:#e8f3ff;font-size:16px}
 #sheet .modeSelect [data-go=page-settings] svg{color:currentColor}
+#sheet .pcDownload{
+ grid-column:1/-1;justify-self:center;display:inline-flex;align-items:center;gap:7px;
+ color:#92f2d2;font-size:14px;font-weight:750;line-height:1.2;text-decoration:none;
+ padding:6px 10px;min-height:32px;border-radius:7px;touch-action:manipulation
+}
+#sheet .pcDownload svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#sheet .pcDownload small{color:#bdd0df;font:600 12px var(--num)}
+#sheet .pcDownload:is(:hover,:focus-visible){background:#92f2d218;color:white;outline:1px solid #92f2d28a}
+@media(pointer:coarse) and (max-height:460px){#sheet .pcDownload{display:none}}
 #sheet.pause button[data-go=page-controls]>svg{pointer-events:none}
 :root:lang(en) #sheet .modeList .modeEntry{font-size:clamp(16px,min(4.5vw,3.4dvh),23px);letter-spacing:0}
 :root:lang(en) .modeSelect h2{font-size:clamp(16px,4vw,23px);letter-spacing:0}
@@ -82,6 +91,7 @@
 #sheet .onAuth .primary{margin-top:16px;font-weight:850;min-height:49px;font-size:17px}
 #sheet .onAuth #onSend{min-width:110px;width:auto;min-height:47px;font-size:14px;color:var(--onmint);flex-shrink:0}
 .onAuth .onNote{margin:12px 0 8px;line-height:1.65;font-size:13px}
+@media(max-width:360px){#sheet .onAuth .onPrivacy{font-size:12px}}
 .onAuthNote{margin-top:11px;color:var(--onmint);line-height:1.55;font-size:13px}
 .onAuthNote:empty{margin:0}.onAuthNote.bad{color:#ffc2ae}
 #sheet .onAuth.onQueued{width:min(480px,100%)}

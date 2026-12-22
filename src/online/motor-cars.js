@@ -348,7 +348,7 @@
        for(const [id,s] of fleet)if(!ids.has(id)){forget(s);fleet.delete(id)}
        for(const d of m.cars)incoming(d,true);
        seat(m.ride);DriverDesk.update(m.driver,true);
-       if(m.ride?.seat===0&&vehicle?.motorId===m.ride.id){
+       if(m.ride?.seat===0&&vehicle?.motorId===m.ride.id&&(!m.keepDriver||vehicle.motorHold)){
          const d=mine().data;
          if(blip(vehicle,d)>1.35)Object.assign(vehicle,poseOf(d),{sp:0,slip:0,vx:0,vz:0})
          if(!vehicle.rig&&(vehicle.parkTilt||abs(vehicle.dynamics?.tilt||0)>=PI*.5)){
@@ -663,7 +663,10 @@
      const c=materialize(s);if(!c)continue;
      if(c.motorRemote)smooth(s,dt,at);
      else if(c===vehicle){
-       if(!Online.connected){c.motorHold=true;c.sp=c.slip=c.spin=c.vx=c.vz=0;continue}
+       if(!Online.connected){
+         if(!Online.coastingOffline||c.motorHold){c.motorHold=true;c.sp=c.slip=c.spin=c.vx=c.vz=0}
+         continue
+       }
        // Falling onto a side or deliberately righting a stopped car may
        // change only roll. Do not wait for the next movement checkpoint.
        if(!c.rig&&Online.cityLink&&c.grounded&&c.dynamics){

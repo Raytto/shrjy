@@ -129,7 +129,9 @@ const parkUpdate=(()=>{
     }catch{
       if(confirmation===ctl){
         stopCheck();
-        status.textContent='暂时无法确认新版本，进度已保留。请重试或继续玩。'
+        status.textContent=window.chrome?.webview?
+          (window.parkLanguage?.en?'Update failed. Download again at tfgta.com.':'更新失败，请访问 tfgta.com 重新下载。'):
+          '暂时无法确认新版本，进度已保留。请重试或继续玩。'
       }
     }finally{clearTimeout(timer)}
   }

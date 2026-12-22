@@ -4,6 +4,7 @@
 const matchLabels=new Map(`
 单人爽打|Solo Rampage
 Online|Online
+下载 PC 版|Download for PC
 单人火力全开 · 开|Solo boost · On
 单人火力全开 · 关|Solo boost · Off
 按 A 进入联机，按 ↓ 选择单人爽打。|A for online play · ↓ for Solo Rampage
@@ -21,7 +22,7 @@ Online|Online
 6 位验证码|6 digits
 获取验证码|Send code
 稍后再试|Try later
-手机号只用于阿里云短信验证和匹配存档，不向其他玩家展示。|Your number is used for Alibaba Cloud SMS verification and your save file. Other players cannot see it.
+手机号仅供阿里云验证、关联存档，不公开。|Private number · SMS and saves only.
 在这台设备记住我，公用电脑请取消勾选|Remember me. Uncheck on shared devices.
 验证并登录|Verify and sign in
 请填写正确的 11 位手机号|Enter a valid 11-digit mobile number.
@@ -31,6 +32,9 @@ Online|Online
 请先获取新的短信验证码|Request a new SMS code first.
 验证码已失效，请重新获取|This code is no longer valid. Request a new code.
 短信验证服务繁忙，请稍后再试|The SMS service is busy. Try again later.
+验证请求过于频繁，请稍后重试|Too many attempts. Please wait and retry.
+短信验证未完成，请稍后重新点击验证|Verification unavailable. Please try again shortly.
+验证码有误或已过期，请核对最新短信|Check the latest code. It may have expired.
 正在发送…|Sending…
 正在验证…|Verifying…
 创建你的角色|Create your character

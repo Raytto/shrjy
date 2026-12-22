@@ -2,6 +2,8 @@
 // the simulation paused. Travel uses the atlas's existing arrival checks.
 const quickStops=[[0,'软件园 D4'],[11,'皇庭国际'],[15,'环球中心'],[28,'西岭雪山'],[17,'天府一街'],[22,'马蹄莲桥']];
 const pauseIcons={
+ message:'<path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2Z"/><path d="M7 9h10m-10 4h6"/>',
+ exit:'<path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5m0-8h11m-5-5 5 5-5 5"/>',
  travel:'<path d="M3 11 21 3l-8 18-2-8z"/>',
  person:'<circle cx="12" cy="7.5" r="4"/><path d="M4 21v-2a8 6 0 0 1 16 0v2Z"/>',
  gamepad:'<path d="M7 6h10q3 0 4 4l1 6q0 5-4 2l-3-3H9l-3 3q-4 3-4-2l1-6q1-4 4-4Z"/><path d="M6 11h4M8 9v4m7-1h.3m2-2h.3"/>',
@@ -74,11 +76,12 @@ function openMenu(tab='main',focus=''){
 function pauseKeys(e,k){
  if(gate!=='pause')return false;
  if(k==='Tab'){
-  const all=Array.from($('sheet').querySelectorAll('button:not(:disabled),input:not(:disabled)'));
+  const all=Array.from($('sheet').querySelectorAll('button:not(:disabled),input:not(:disabled),a.pcDownload[href]')).filter(el=>el.getClientRects().length);
   const i=all.indexOf(document.activeElement);
   e.preventDefault();all[i<0?0:(i+(e.shiftKey?-1:1)+all.length)%all.length]?.focus();return true
  }
  if((k==='Enter'||k==='NumpadEnter'||k==='Space')&&e.target?.tagName==='BUTTON')return true;
+ if((k==='Enter'||k==='NumpadEnter')&&e.target?.matches?.('a.pcDownload[href]'))return true;
  if(e.target?.tagName==='INPUT'&&!['Escape','KeyH','KeyP','KeyO'].includes(k))return true;
  e.preventDefault();if(e.repeat)return true;
  if(k==='Escape'||k==='KeyH'||k==='KeyP'){
@@ -169,6 +172,7 @@ $('sheet').addEventListener('click',e=>{
  else if(action==='quit'&&Online.hosted&&!Online.active)Online.chooser();
  else if(action==='mode-pick'||action==='mode-confirm')Online.chooser(action==='mode-confirm');
  else if(action==='phone')Online.home();
+ else if(action==='contact'&&Online.active&&!Online.arena)Online.contact();
  else if(action==='solo-look')Online.editSoloLook();
  else if(action==='forget-login')Online.forgetLogin();
  else if(action==='disconnect'||Online.active&&['quit','restart'].includes(action))Online.logout();

@@ -1,6 +1,7 @@
 // Host-only transport. Tickets and reconnect secrets live in this tab's memory.
 const parkMotion=motionCodec();
 window.parkOnline=Object.freeze({
+ pcDownload:window.chrome?.webview?'':'<a class="pcDownload" href="/TianfuGTA-Windows-x64.zip" download><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></svg><span>下载 PC 版</span><small translate="no">Windows x64</small></a>',
  maintenance:m=>parkUpdate.maintenance(m),
  // Local cosmetic preferences. They never read or write a signed-in player.
  soloLook(row){

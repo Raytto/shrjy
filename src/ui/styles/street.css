@@ -112,11 +112,11 @@ body.onStreet #hud.combat:not(.touch) .mini{bottom:calc(var(--s) + 41px)}
 #battle.handheld #streetAction{padding:7px 12px}
 #hud #releaseNote{font-size:14px;top:57%;max-width:min(92vw,480px);white-space:normal;text-align:center}
 
-#sheet .streetExit{display:flex;justify-content:flex-end;grid-template-columns:1fr}
 #sheet .streetExit .uiRisk{
- width:auto;min-height:42px;border:1px solid #ff9688;color:#fff4f1;
- background:linear-gradient(#c4433c,#992c31);border-radius:9px;padding:8px 19px;font-size:15px
+ width:100%;border:1px solid #ff9688;color:#fff4f1;
+ background:linear-gradient(#c4433c,#992c31);border-radius:9px
 }
+#sheet .streetExit .uiRisk svg{color:inherit}
 #sheet .streetExit .uiRisk:hover{filter:brightness(1.14)}
 #streetAccount{position:fixed;top:max(13px,env(safe-area-inset-top));right:max(16px,env(safe-area-inset-right));z-index:5;text-align:left;max-width:50vw}
 #sheet #streetAccount button{

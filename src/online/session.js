@@ -509,6 +509,23 @@
  // A Wi-Fi change can strand a socket in OPEN or CLOSING for a long
  // time. A missing room stream, not a missed RTC route, starts recovery.
  // Detach it before dialing so delayed events cannot alter the new visit.
+ function localTravel(){
+   if(!cityLink||inArena||!me?.hp||me.activity||priorWarp||!player||!guard?.hp||guard.awaitStart||
+      gate==='auth'||Subway.active()||vehicle?.bumperRide)return false;
+   if(!me.ride)return !vehicle||!!vehicle.jinjiang&&!vehicle.regatta;
+   return me.ride.seat===0&&vehicle?.motorId===me.ride.id&&!vehicle.dead&&!vehicle.weekend&&!vehicle.motorCoast
+ }
+ function resumePosition(){
+   if(!localTravel())return;
+   const o=vehicle||player,{x,y,z,a}=o;
+   if(![x,y,z,a].every(Number.isFinite))return;
+   const point={x,y,z,a,n:++movement,shift,ride:me.ride?.id??null};
+   if(me.ride){
+     point.roll=clamp(o.roll||0,-PI,PI);
+     if(driverId===me.ride.id&&roomPoint?.shift===shift)point.trip=trip+hypot(me.x-x,me.z-z)
+   }
+   return point
+ }
  function lost(w){
    if(w!==socket)return;
    BumperPark.reset();socket=null;connected=false;wire=null;mesh?.stop();streetChat.reset();
@@ -523,7 +540,8 @@
    const t=Date.now();
    if(!lostAt)lostAt=t;
    retryAt=t+min(3600,300*2**attempts++);
-   $('onLink').textContent='网络有波动，正在重新连接…';$('onLink').hidden=false;cancelInput()
+   $('onLink').textContent='网络有波动，正在重新连接…';$('onLink').hidden=false;
+   if(!localTravel()||document.hidden||gate)cancelInput()
  }
  function abandon(w){
    lost(w);try{w.close()}catch{}
@@ -550,13 +568,14 @@
  function connect(ticket,retry=false,admitted=null){
    if(socket)return;
    connectingAt=Date.now();
-   let w;
+   let w,point,keptDriver;
    try{w=socket=admitted||window.parkOnline.socket(inArena)}
    catch{return lost(null)}
    w.binaryType='arraybuffer';wire=null;
    w.onopen=()=>{
      if(socket!==w){w.close();return}
-     w.send(JSON.stringify({t:'join',ver:1,zones:1,city:1,hits:1,pins:inArena?0:1,boards:inArena?0:1,motion:1,wire:window.parkOnline.motion?.packet?1:0,mesh:mesh?.active?1:0,costumes:1,...(retry?{resume}:{ticket})}));ticket='';
+     if(retry)point=resumePosition();
+     w.send(JSON.stringify({t:'join',ver:1,zones:1,city:1,hits:1,pins:inArena?0:1,boards:inArena?0:1,motion:1,wire:window.parkOnline.motion?.packet?1:0,mesh:mesh?.active?1:0,costumes:1,...(retry?{resume,point}:{ticket})}));ticket='';
      if(!retry&&!inArena)StreetStart.onNetwork?.(1)
    };
    // No game state is applied until the floor, player and collision grid exist.
@@ -612,7 +631,12 @@
          else ready()
        }else{
          if(!me.ride&&vehicle?.motorId)MotorNet.dismount();
-         if(!me.ride&&!me.activity)warp({...me,shift,correct:priorShift===shift});
+         // Keep motion, camera and held controls through the round trip.
+         // Old servers or a declined point still supply a normal landing.
+         const kept=point&&m.rejoin&&m.kept===point.n&&shift===point.shift&&priorShift===shift&&
+           me.hp>0&&!me.activity&&(me.ride?.id??null)===point.ride;
+         if(kept)keptDriver=point.ride;
+         else if(!me.ride&&!me.activity)warp({...me,shift,correct:priorShift===shift});
          if(fitting?.pending)concludeFitting();else notice('已重连 · 继续游玩')
        }
        // Join resets the streamed rubble. Accept the room decision after
@@ -621,6 +645,10 @@
        presence();return
      }
      if(!me||!connected)return;
+     if(m.t==='motor.start'&&keptDriver!=null){
+       m.keepDriver=m.ride?.seat===0&&m.ride.id===keptDriver;
+       keptDriver=null
+     }
      if(!inArena&&m.t==='feedback.changed')return phoneFeedback.changed(m);
      if(m.t==='map.watch')return watchPins(m.d);
      if(m.t==='map.pins'){

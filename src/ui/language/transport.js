@@ -37,6 +37,7 @@ lex(`
 拾取护甲片|Armor plate
 已存入备用弹药|Saved as spare ammo
 退出到主界面|Exit to main menu
+联系制作者|Contact creator
 更换头像|Change avatar
 改名|Change name
 保存|Save

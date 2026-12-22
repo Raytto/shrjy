@@ -18,10 +18,11 @@
      if(phone)for(const node of phone.childNodes)if(node.nodeType===3)node.nodeValue=phoneLabel;
      return
    }
-   return top+play+'<div class="lockTip">'+info+'</div><div class="pauseGrid">'+
+   return top+play+'<div class="lockTip">'+info+'</div><div class="pauseGrid streetExit">'+
     opt('phone','gamepad',phoneLabel)+opt('street-map','pin','成都地图')+
-    opt('page-controls','controls',padActive?'手柄操作':touchUI?'触屏操作':'按键说明')+opt('page-settings','settings','游戏设置')+'</div>'+
-    '<div class="pauseExtras streetExit"><button class="uiRisk" type="button" data-go="disconnect">退出到主界面</button></div>'
+    opt('page-controls','controls',padActive?'手柄操作':touchUI?'触屏操作':'按键说明')+opt('page-settings','settings','游戏设置')+
+    opt('contact','message','联系制作者')+
+    '<button class="uiRisk" type="button" data-go="disconnect">'+pauseIcon('exit')+'退出到主界面</button></div>'
  }
  function chooser(confirmed=false){
    if(!hosted||me||guard.awaitStart)return;
@@ -146,7 +147,7 @@
    const current=authPage('手机号登录','<p class="onNote">请在 2 分钟内获取验证码</p>'+
      '<div id="onFields"><div><label for="onTel">中国大陆手机号</label><div class="onRow"><span class="onPrefix">+86</span><input type="tel" inputmode="numeric" id="onTel" maxlength="11" autocomplete="tel-national" placeholder="11 位手机号"></div></div>'+
      '<div><label for="onCode">短信验证码</label><div class="onRow"><input type="text" id="onCode" name="one-time-code" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" aria-describedby="onStatus" maxlength="6" placeholder="6 位验证码"><button id="onSend" class="onBtn">获取验证码</button></div></div></div>'+
-     '<p class="onNote">手机号只用于阿里云短信验证和匹配存档，不向其他玩家展示。</p>'+
+     '<p class="onNote onPrivacy">手机号仅供阿里云验证、关联存档，不公开。</p>'+
      '<label class="onRemember"><input type="checkbox" id="onRemember" checked>在这台设备记住我，公用电脑请取消勾选</label><button id="onVerify" class="onBtn primary">验证并登录</button>');
    const tel=$('onTel'),code=$('onCode'),sms=$('onSend'),go=$('onVerify');
    let pending=false;
@@ -197,7 +198,7 @@
        if(action==='verify'){
          if(v.reason==='sms_wrong'||v.error==='验证码有误或已过期')return badCode('验证码有误，请重新输入');
          if(v.reason==='sms_format')return badCode('验证码有误，请重新输入短信中的 6 位数字');
-         if(v.reason==='sms_required'||v.error==='请先获取新的短信验证码')return badCode(v.error)
+         if(v.reason==='sms_required'||v.reason==='sms_invalid'||v.error==='请先获取新的短信验证码')return badCode(v.error)
        }
        status(v.error,true);
        return

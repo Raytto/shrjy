@@ -22,6 +22,7 @@
   window.parkViewport?.browse();
   const opt=(key,icon,label)=>'<button class="uiAlt" type="button" data-go="'+key+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h5m5 0h8M3 12h11m5 0h2M3 18h5m5 0h8"/><circle cx="10.5" cy="6" r="2"/><circle cx="16.5" cy="12" r="2"/><circle cx="10.5" cy="18" r="2"/></svg>'+label+'</button>';
   const settings=opt('page-settings','settings','游戏设置');
+  const download=window.parkOnline?.pcDownload||'';
   const actions=window.parkUseLite?'<div class="modeActions">'+settings+
     '<button class="uiAlt" type="button" data-lite><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3C12 7 4 4 4 14a6 6 0 0 0 6 6C20 20 21 11 21 3ZM3 22l11-11"/></svg>轻量模式</button></div>':settings;
      const mode=(id,key,label,art)=>'<button id="'+id+'" class="modeEntry" type="button" data-go="'+key+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+art+'</svg><span>' +label+'<em>'+(id==='joinOnline'?'联机游玩，一起赛车、对战':id==='joinArena'?'战场单排（还没打磨）':'旅游打卡专用，无限弹药破坏，随意传送')+'</em></span>'+(id==='joinArena'?'<small translate="no">Beta</small>':'')+'</button>';
@@ -29,7 +30,7 @@
        mode('joinOnline','online','Online','<circle cx="9" cy="8" r="3.4"/><path d="M2.5 20v-1.4a6.5 5 0 0 1 13 0V20M15 5a3.2 3.2 0 0 1 0 6m2 3q5 1 4.5 6"/>')+
        mode('playNow','resume','单人爽打','<circle cx="12" cy="12" r="9"/><path d="m16 8-2.4 5.6L8 16l2.4-5.6Z"/>')+
        (listArena?mode('joinArena','arena','吃鸡战场','<path d="M2 12a10 10 0 0 1 20 0M2 12q2.5-2 5 0 5-2 10 0 2.5-2 5 0l-8 8h-4l-8-8m5 0 3 8m7-8-3 8M7 12Q8 4 12 2q4 2 5 10"/>'):'')+
-       '</div>'+actions+document.querySelector('#splash [data-language]').outerHTML+'</div>'
+       '</div>'+actions+download+document.querySelector('#splash [data-language]').outerHTML+'</div>'
  }
  // No WebGL context, network admission or world exists at this point.
  // Keep this picker keyboard and controller accessible without the game loop.
@@ -86,7 +87,7 @@
    }
    function keyboard(e){
     point();
-    if(e.target.tagName==='INPUT'||e.target.closest('#streetAccount'))return;
+    if(e.target.tagName==='INPUT'||e.target.closest('#streetAccount,a[href]'))return;
     if(['ArrowDown','ArrowUp'].includes(e.code)){e.preventDefault();move(e.code==='ArrowDown'?1:-1)}
     if(e.code==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('joinOnline')?.click()}
    }

@@ -6,7 +6,7 @@
   if(offline)window.RTCPeerConnection=undefined;
   const text=(cn,en)=>window.parkLanguage?.en||document.documentElement.lang==='en'?en:cn;
   const upgrade='#parkUpdate[open] footer button:last-child';
-  let notice,action,waiting=false,selected,pass,timeout,slow,inline;
+  let notice,action,waiting=false,selected,pass,timeout,slow,inline,updateKnown=false;
   function clear(){
     clearTimeout(timeout);clearTimeout(slow);notice?.remove();notice=action=null;
     if(inline)inline.textContent='';
@@ -42,6 +42,7 @@
   }
   function check(button){
     if(waiting)return;
+    if(button?.matches(upgrade))updateKnown=true;
     clear();selected=button;waiting=true;
     slow=setTimeout(()=>show(text('正在核对线上版本…','Checking the live version…'),text('取消','Cancel'),cancel),300);
     post(button?.matches(upgrade)?'refresh':button?'online':'update');
@@ -71,6 +72,7 @@
     }
     if(key==='resume'){document.getElementById('joinOnline')?.click();return}
     if(key==='new'&&!waiting){
+      updateKnown=true;
       show(text('发现新版本，联机前需要更新。','An update is required for Online.'),
         text('立即更新','Update'),()=>check(null));return;
     }
@@ -81,17 +83,21 @@
     if(!waiting)return;
     clearTimeout(slow);
     if(key==='fetch'){
+      updateKnown=true;
       const percent=value?' '+value+'%':'…';
       show(text('正在更新游戏','Updating game')+percent,text('取消','Cancel'),cancel);return;
     }
     waiting=false;clear();
     const target=selected;
     if(key==='pass'&&target?.isConnected&&(!target.closest('#parkUpdate')||target.matches(upgrade))){
+      updateKnown=false;
       pass=target;
       try{target.click()}finally{pass=null}
     }else if(key==='error'){
-      show(value==='package'?text('更新未通过校验。已保留本地版本。','Update failed verification. Local copy retained.'):
-        text('无法确认线上版本，请检查网络。','Could not check the live version. Check your connection.'),
+      const message=updateKnown?
+        text((value==='package'?'更新校验失败':'更新失败')+'，请访问 tfgta.com 重新下载。','Update failed. Download again at tfgta.com.'):
+        text('无法确认线上版本，请检查网络。','Could not check the live version. Check your connection.');
+      show(message,
         text('重试','Retry'),()=>check(target?.isConnected?target:null));
     }
     selected=null;
