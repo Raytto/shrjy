@@ -16,8 +16,11 @@ function mapPreparation(steps){
 const CDTerrain=(()=>{
  const left=-17200,top=-30500,right=37800,bottom=south;
  const foot=19744,passZ=-1395,ridgeEast=24544,ridgeNorth=-2688,ridgeSouth=1152;
- const westJoin=-2030;
  const inBounds=(x,z,r=0)=>x>=left+r&&x<=right-r&&z>=top+r&&z<=bottom-r;
+ // The western mountain and its two timed routes share a separate
+ // foothill west of the airport. Dayuan belongs to the city street mesh.
+ const westJoin=-2030,xilingLeft=worldLeft-xilingShift,xilingFoot=west-xilingShift;
+ const xiling=(x,z)=>x>=xilingLeft&&x<xilingFoot&&z>=westJoin&&z<coast;
  const sea=(x,z)=>z>=seaStart;
  // The memorial entrance and Daanqiao Road occupy the low bench at
  // the west foot. The terrain samples remain authoritative on this tile.
@@ -27,7 +30,7 @@ const CDTerrain=(()=>{
    if(z>=seaStart||mountain(x,z))return false;
    if(z>=coast)return true;
    if(z<north)return true;
-   return x<worldLeft||x>=east||x<west&&z<westJoin
+   return x>=east||x<west&&!xiling(x,z)
  }
  const ground=plain;
  // Underground through routes also run below the original neighbourhoods.
@@ -90,8 +93,9 @@ const CDTerrain=(()=>{
      }
    }
    SouthLakes.build(a,index,rect,left,top,right,north,true);
-   rect(left,north,worldLeft,coast);
-   rect(worldLeft,north,west,westJoin);
+   rect(left,north,xilingLeft,coast);
+   rect(xilingLeft,north,xilingFoot,westJoin);
+   SouthLakes.build(a,index,rect,xilingFoot,north,west,coast,'dayuan');
    rect(east,north,foot,coast);
    rect(foot,north,ridgeEast,ridgeNorth);
    rect(ridgeEast,north,right,seaStart);
@@ -133,7 +137,9 @@ const CDTerrain=(()=>{
          vec3 lamps=cityLight(p);
          vec3 c=litTurf(p,n,span,day*sh,lamps,d,haze);
          vec2 apron=max(vec2(${foot}.,${ridgeNorth}.)-p.xz,p.xz-vec2(${ridgeEast}.,${ridgeSouth}.));
-         float edge=min(max(max(-2600.-p.x,p.x-1080.),max(-4880.-p.z,p.z-1880.)),max(apron.x,apron.y));
+         vec2 snowApron=max(vec2(${xilingLeft}.,${westJoin}.)-p.xz,p.xz-vec2(${xilingFoot}.,${coast}.));
+         float edge=min(max(max(-2120.-p.x,p.x-1080.),max(-4880.-p.z,p.z-1880.)),
+                        min(max(apron.x,apron.y),max(snowApron.x,snowApron.y)));
          float change=smoothstep(8.,140.,edge);
          float swath=noise(p.xz*.0036+vec2(.2,.73));
          float lawn=noise(p.xz*.0136)*.4+swath*.6;
@@ -160,9 +166,10 @@ const CDTerrain=(()=>{
    mesh=new T.Mesh(geo,material);mesh.name='成都平原 · 分区地基';
    scene.add(mesh);fxLayers.push(mesh)
  }
- return {left,right,top,bottom,foot,passZ,mountain,memorial,ridgeNorth,ridgeSouth,ridgeEast,westJoin,inBounds,plain,metro,ground,sea,ray,init,lineTunnels,tubeView,boom,
+ return {left,right,top,bottom,foot,passZ,mountain,memorial,ridgeNorth,ridgeSouth,ridgeEast,westJoin,xiling,xilingShift,xilingLeft,xilingFoot,inBounds,plain,metro,ground,sea,ray,init,lineTunnels,tubeView,boom,
     get material(){return mesh?.material}}
 })();
 /* @include chengdu-map/lake-data.js */
 /* @include chengdu-map/places-peoples-park-water.js */
+/* @include chengdu-map/dayuan-water.js */
 /* @include chengdu-map/lakes.js */

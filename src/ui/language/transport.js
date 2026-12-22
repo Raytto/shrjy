@@ -132,6 +132,32 @@ W 轰油门|W Rev engine
 工位正被占用，请稍后再试|Bay occupied. Try again shortly.
 落客点正被占用，请稍后再试|Drop-off occupied. Try again shortly.
 落客点已有车辆，请重新选点|Drop-off occupied. Choose another stop.
+附近暂无安全落客点，司机会靠边等候|No safe drop-off nearby. The driver will pull over and wait.
+目的地附近已安全靠边|Pulled over safely near your destination.
+在地图上改终点|Change stop on map
+按已行驶里程和新路线计价，确认后多退少补。|The new fare includes the distance already traveled and the new route. Confirm to pay or receive the difference.
+单机免费|Free in solo
+改终点补款|Extra fare
+改终点退款|Fare refund
+车费不变|Same fare
+改往|Now heading to
+补付|Pay extra
+退回 ¥|Refund ¥
+只有本次付费的叫车人可以改终点|Only the passenger who paid for this ride can change the stop
+车辆已前行，请重新确认车费|The taxi has moved. Check the new fare.
+车辆位置已变化，请重新选点|The vehicle has moved. Pick the stop again.
+行程报价已失效，请重新选点|Quote expired. Pick the stop again.
+行程已结束，请重新选点|Ride ended. Pick a new destination.
+报价已变更，请重新选点|The quote has changed. Pick the stop again.
+叫车请求超时，请核对当前行程|No reply from the taxi service. Check your current trip.
+未找到合适的行车路线，请靠近道路再选择目的地|No route found. Pick a stop closer to a road.
+车辆服务繁忙，请再试一次|Vehicle service busy. Try again.
+暂时无法叫车|Taxi service unavailable
+未能扣款，请稍后重试|Payment failed. Try again shortly.
+请先结束当前行程或活动|Finish your current trip or activity first.
+余额已达上限，无法退款|Wallet full. Unable to refund.
+余额不足，请核对费用|Insufficient funds. Check the fare.
+余额不足，还差|Insufficient funds. Short by
 原车仍有乘客，等乘客下车后再预约|Wait for passengers to exit your other vehicle.
 请先停稳车辆|Bring the vehicle to a stop first.
 改装已保存，祝一路顺风|Upgrades saved. Enjoy the drive.

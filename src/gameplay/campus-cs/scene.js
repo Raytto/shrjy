@@ -290,7 +290,7 @@ function buildView(){
   drawDrops(r,time);playHands(r);
   for(const m of [energy,perimeter]){m.scale.set(ring.r,1,ring.r);m.position.z=ring.z}
   readyBatch(actors);readyBatch(lights);
-  renderer.info.reset();renderer.setRenderTarget(null);renderer.clear();renderer.render(world,cam)
+  presentSize();renderer.info.reset();renderer.setRenderTarget(null);renderer.clear();renderer.render(world,cam)
  }
  function dispose(){
   const owned=new Set();

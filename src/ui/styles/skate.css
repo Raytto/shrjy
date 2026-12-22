@@ -1,0 +1,111 @@
+/* Skate controls use the existing camera and stick. Let pointer input pass
+   through the rest of the overlay, including the speed display. */
+#skateHud,#skateHud *{box-sizing:border-box}
+#skateHud{
+ position:absolute;inset:0;z-index:9;pointer-events:none;
+ color:#f4fbff;font:750 clamp(14px,1.06vw,19px)/1.22 var(--num),sans-serif;
+ --deck-dark:#0b2035f5;--deck-line:#91e7d6a6;--deck-gold:#ffdc80
+}
+#skateHud[hidden],#skateHud [hidden],body:has(#sheet:not([hidden])) #skateHud{display:none!important}
+#battle #skateHud button{
+ display:inline-flex;align-items:center;justify-content:center;gap:.43em;
+ white-space:nowrap;pointer-events:auto;touch-action:none;cursor:pointer;min-height:38px;
+ font:inherit;color:#fff;padding:.47em .85em;background:var(--deck-dark);
+ border-radius:12px;border:1px solid var(--deck-line);box-shadow:0 3px 9px #03112242
+}
+#battle #skateHud button:disabled{opacity:.68;pointer-events:none;box-shadow:none}
+#battle #skateHud button:is(:focus-visible,:hover){border-color:white;filter:brightness(1.13)}
+#battle #skateHud button:is(:active,[aria-pressed="true"]){transform:translateY(2px);box-shadow:inset 0 2px 6px #08162557}
+#battle #skateHud kbd{
+ display:inline-grid;place-items:center;min-width:1.56em;height:1.56em;padding:0 .36em;
+ font:850 .93em/1 var(--num),sans-serif;background:#a4f3df;color:#0b2e39;
+ border-radius:.48em;white-space:nowrap;border:1px solid #ffffff54;text-shadow:none
+}
+#skateHud svg{height:1.17em;width:1.89em;fill:var(--deck-gold);color:#8ee7d7;flex:none}
+#skateOffer,#skateRide,.skateGauge,#skateGuide{display:flex;align-items:center;justify-content:center;gap:.48em}
+#skateOffer{position:absolute;left:0;top:0;width:max-content;max-width:calc(100% - 12px)}
+#skateOffer.atBoard:after{
+ content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);
+ border:7px solid transparent;border-top-color:#a4f3df
+}
+#battle #skateOffer [data-skate=ride],#battle #skateHud[data-scheme=touch] [data-skate=brake]{
+ color:#12202f;background:linear-gradient(#ffe88c,#ffc246);border-color:#ffe294;
+ box-shadow:inset 0 -3px 0 #e19530,0 3px 9px #0919274d;text-shadow:none
+}
+#battle #skateOffer [data-skate=ride] kbd{background:#142b39;color:#fff}
+#skateRide{
+ position:absolute;left:50%;transform:translateX(-50%);bottom:max(78px,calc(var(--s) + 53px));
+ width:max-content;max-width:calc(100% - 18px);flex-wrap:wrap;white-space:nowrap
+}
+.skateGauge{
+ background:var(--deck-dark);padding:.44em .82em;border-radius:12px;min-height:38px;
+ box-shadow:0 2px 7px #05112233;font-size:inherit;line-height:1
+}
+.skateGauge>span:first-of-type{font-size:.83em;color:#d3e4f3;font-variant-numeric:tabular-nums}
+#skateSpeed{display:inline-block;min-width:2ch;text-align:right;font-size:1.68em;color:var(--deck-gold)}
+#skateGuide{margin-left:.28em;padding-left:.73em;border-left:1px solid #c9eeff46}
+#skateGuide kbd+kbd{margin-left:.38em}
+#battle #skateHud [data-skate=brake][aria-pressed=true]{color:#102333;background:#92f0d9}
+#battle:has(#skateHud:not([hidden])) #promptBar,
+body.skating #hud #mobile>button,
+body.skating #hud #cross,
+body.skating #battle :is(#armory,#belt,#packToggle,#promptBar,#toolTag,#streetAction,#legendHint),
+body.skating :is(#nearbyActions,#streetPlay,#streetRide){display:none!important}
+#battle #skateHud[data-scheme=touch] button{min-height:46px;min-width:72px;pointer-events:auto!important}
+#skateHud[data-scheme=touch] #skateRide{
+ inset:0;width:auto;max-width:none;transform:none;display:block;
+ --skate-bottom:max(63px,calc(env(safe-area-inset-bottom) + 52px));
+ --skate-right:max(17px,calc(env(safe-area-inset-right) + 13px))
+}
+#skateHud[data-scheme=touch] .skateGauge{
+ position:absolute;bottom:max(var(--s),env(safe-area-inset-bottom));left:50%;
+ transform:translateX(-50%);padding:.53em .9em;line-height:1.15
+}
+#skateHud[data-scheme=touch] #skateGuide{font-size:.91em}
+#battle #skateHud[data-scheme=touch] #skateRide button{
+ position:absolute;right:var(--skate-right);bottom:var(--skate-bottom);min-height:62px;
+ min-width:96px;border-radius:20px;font-size:15px;padding:.62em .9em
+}
+#battle #skateHud[data-scheme=touch] #skateRide [data-skate=off]{
+ bottom:calc(var(--skate-bottom) + 79px);min-width:75px;min-height:46px;font-size:14px;border-radius:15px
+}
+@media(max-width:840px),(max-height:500px){
+ #skateHud{font-size:13px}
+ #battle #skateHud button{padding:.4em .66em}
+ #skateRide{bottom:65px}
+ #skateHud[data-scheme=touch] .skateGauge{font-size:12px}
+}
+@media(orientation:portrait){
+ #skateHud[data-scheme=touch] #skateRide{--skate-bottom:clamp(171px,25vh,250px)}
+ #skateHud[data-scheme=touch] .skateGauge{bottom:76px}
+}
+@media(max-width:590px){
+ #skateRide{bottom:72px}
+ #skateHud[data-scheme=touch] .skateGauge{bottom:max(8px,env(safe-area-inset-bottom))}
+ #battle #skateHud[data-scheme=touch] #skateRide button{min-width:84px;font-size:14px}
+ .skateGauge svg{width:1.45em}
+}
+@media(max-width:390px){
+ #skateHud{font-size:12px}
+ #battle #skateHud button{padding:.36em .53em}
+ #skateOffer [data-skate=pick] svg{display:none}
+}
+@media(orientation:landscape) and (max-width:539px){
+ #skateHud[data-scheme=touch] .skateGauge{flex-wrap:wrap;width:132px;bottom:57px}
+ #skateHud[data-scheme=touch] #skateGuide{margin:0;border:0;padding:0;white-space:normal;text-align:center}
+}
+/* The normal phone notch sits left of the jump button. While skating that
+   button is gone, so keep the notch and its hint under the brake. */
+@media(orientation:landscape) and (max-height:450px){
+ body.skating:has(#battle #rest:not([hidden]) #nextWave:not([hidden])) #onToasts:has(> :nth-child(2)){
+   top:max(104px,calc(env(safe-area-inset-top) + 92px));transform:translateX(-50%)
+ }
+}
+@media(orientation:landscape) and (max-width:760px){
+ body.skating:is(.onStreet,.soloStreet):not(.arMode):has(#battle.handheld) #onLayer button#onMobile{
+   --ph-x:calc(100vw - var(--ph-w) - max(14px,env(safe-area-inset-right)))
+ }
+ body.skating:is(.onStreet,.soloStreet) #skateHud[data-scheme=touch] #skateRide{
+   --skate-bottom:max(74px,calc(env(safe-area-inset-bottom) + 64px))
+ }
+}

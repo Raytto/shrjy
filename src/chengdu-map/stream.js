@@ -39,6 +39,7 @@
      yield
    }
    if(level>=2){gardensAt(g,t,level);yield;yield* trees(g,t,level===3)}
+   if(level>=2&&t.j===4&&(t.i===-5||t.i===-4))yield* huayangRiver(g,t,level);
    yield;
    const m=g.finish();
    retire(t);

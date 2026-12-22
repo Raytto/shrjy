@@ -196,7 +196,8 @@ function firstGun(item,ink,size){
 function thirdGun(o,hero,body,item){
  const id=item.id,[,rear,front]=firearms[id],flare=hero?guard?.flash||0:o.flash||0;
  const load=hero&&ArenaKit.kit?.reload,ratio=load?clamp((nowTime()-load.start)/max(1,load.end-load.start)):0;
- const reload=sin(PI*ratio),pitch=clamp(o.p||0,-1.1,1.08)+.097*clamp(flare*12)-.45*reload;
+ const view=hero&&typeof BodyFacing!=='undefined'?BodyFacing.pose(o):o;
+ const reload=sin(PI*ratio),pitch=clamp(view.p||0,-1.1,1.08)+.097*clamp(flare*12)-.45*reload;
  const s=.83;
  // Pivot the whole weapon around the shoulder, including when aiming up.
  trs(rig,-.178,.451,.107,1,1,1,0,-pitch);
@@ -209,7 +210,7 @@ function thirdGun(o,hero,body,item){
    const hand=V(u,v,.026*side).applyMatrix4(grip);
    const shoulder=V(side*.35,.364,0).applyMatrix4(body);
    const elbow=V(side*.362,.116+.176*sin(pitch),.217).applyMatrix4(body);
-   People.art.arm(People.of(o,hero,{},true),null,side,shoulder,elbow,hand,People.detail(o,hero),false,o.a);
+   People.art.arm(People.of(o,hero,{},true),null,side,shoulder,elbow,hand,People.detail(o,hero),false,hero?-view.a:o.a);
    model(grip,u,v,.026*side,.18,.17,.143,coal)
  }
  return true

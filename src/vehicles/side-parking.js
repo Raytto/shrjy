@@ -105,7 +105,8 @@ const SideParking=(()=>{
    if(abs(who.y)<3.2&&distance2(who,q)<4.26**2)return true;
    if(network)for(const p of Online.peers.values())if(abs(p.y)<3.2&&distance2(p,q)<4.26**2)return true;
    if(CityLife.curbReserved(x,z,4.5)||gate==='cake'&&CakeCart.busy(x,z,4.5)||
-      typeof ChengduStalls!=='undefined'&&ChengduStalls.blocked(x,z,4.5))return true;
+      typeof ChengduStalls!=='undefined'&&ChengduStalls.blocked(x,z,4.5)||
+      typeof ClothesMarket!=='undefined'&&ClothesMarket.near(x,z,4.5))return true;
    for(const v of cars){
      if(v.dead||abs(v.y)>2.8||abs(v.x-x)>12||abs(v.z-z)>12)continue;
      if(distance2(q,v)<(3.54+v.def.d*.5)**2)return true

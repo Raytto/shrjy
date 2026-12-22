@@ -137,7 +137,6 @@
 }
 @media(max-width:399px){
  :root:lang(en) body.arMode #battle #camToggle{font-size:0;min-width:34px;width:34px;padding-inline:0;letter-spacing:0}
- :root:lang(en) body.arMode #battle #camToggle:after{content:"View";font-size:11px}
  :root:lang(en) .arPanel header h2{font-size:15px}
  :root:lang(en) #sheet #arHistory header button,:root:lang(en) #sheet #arLocker header button{padding-inline:5px}
  :root:lang(en) #sheet #arScores footer{justify-content:stretch}

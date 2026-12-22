@@ -97,6 +97,26 @@ const ItemArt=(()=>{
  art.wearbody=shell('M42 7q13 9 27 0l18 8 16 18-14 12-11-11v23H33V34L22 45 8 33l16-18Z')+shade('M42 8l14 18 13-18 9 4-7 22 7 24H53V26L32 12Z')+line('M42 8l14 16 13-16M56 24v31M36 39h12m15 0h12',panel,3);
  art.wearhead=shell('M13 40Q12 10 49 10T81 36l22 11-10 5-30-7-50 4Z')+shade('M41 12Q62 18 58 43l35 8-13-17Q78 10 41 12Z')+line('M14 40q30-9 66-3',panel,3)+path('M50 21l6 5-6 6-6-6Z',light);
  art.wearfeet=shell('M9 43l5-25 17 4 16-8 21 17 26 4 10 12-5 7H11Z')+path('M13 45h87v6H13Z',light)+shade('M16 25l18 8 14-17 7 7-17 16H13Z')+line('M53 23l-7 10m13-6-7 10m14-7-7 10',panel,3);
+ // Match the dye and cut in the shop, hotbar, bag and equipped slots.
+ // The background and outline of the cell still show its grade.
+ art.wearlegs=shell('M32 5h48l10 54H63l-7-34-7 34H22Z')+shade('M32 5h48l1 9H31ZM54 19l-8 40h-8l7-35Z')+
+   line('M32 14h48M43 15l-8 8m34-8 8 8',panel,2.5);
+ art.weartrack=art.wearlegs+line('M36 15l-7 40m47-40 7 40',light,4);
+ art.wearschoolLegs=art.wearlegs+line('M36 9l-8 47M76 9l8 47',light,4)+line('M42 9l-8 47M70 9l8 47','#5186cc',3);
+ art.wearcargo=art.wearlegs+shell('M20 27h25v17H20Zm47 0h25v17H67Z')+line('M21 33h22m26 0h22',panel,4);
+ art.wearcoverall=shell('M44 4l12 7 12-7 12 5 14 20-11 6-10-13 6 38H61l-5-24-5 24H33l6-38-10 13-11-6L32 9Z')+
+   line('M37 17h38M37 49h14m10 0h14','#ffc253',5)+line('M44 5l12 7 12-7M56 12v18M39 30h34',panel,3);
+ art.wearbucket=shell('M31 12q25-9 50 0l6 26 12 10q-43 17-86 0l12-10Z')+shade('M25 38q31 9 62 0l12 10q-43 17-86 0Z')+
+   line('M28 30q28 8 56 0',panel,6)+line('M52 32h10',light,4);
+ const tee=shell('M41 6q15 16 30 0l18 7 15 17-15 11-9-9v27H32V32l-9 9L8 30l15-17Z')+
+   shade('M31 23l9 12v22h-7V31l-9 9-6-5Zm50 2 9 9 8-7 5 4-14 10-9-9Z')+line('M42 7q14 24 28 0',panel,3);
+ art.wearstripe=tee+line('M34 28h44M34 39h44M34 50h44',light,5);
+ art.wearflower=tee+line('M56 19v38',panel,2.5)+[0,72,144,216,288].map(deg=>
+   wrap(circle(68,25,4,'#fff3d4','none'),'rotate('+deg+' 68 30)')).join('')+circle(68,30,3,'#ef9b26','none');
+ art.wearschoolTop=tee+path('M42 9l12 12-20 12-10-9-10 9-5-4 15-16Zm28 0L58 21l20 12 10-9 10 9 5-4-15-16Z','#2056ab')+
+   line('M56 19v39M33 51h46','#213973',3)+circle(70,36,4,'#2056ab','none');
+ art.wearhigh=shell('M11 10h36l18 19 29 8 9 11v7H9Z')+shade('M12 13h27l4 16-20 14H12Z')+
+   path('M11 46h89v7H11Z',light)+circle(29,28,7,light,ink)+line('M47 17l-5 5m12 2-6 6m13 1-6 5',panel,3);
  art.vest=shell('M36 6h11l9 10L66 6h11l-1 13 11 9-6 30H28l-4-30 12-9Z',panel)+path('M39 10h5l12 13L68 10h5v15l7 7H30l9-8ZM32 36h47v16H32Z')+line('M45 36v17m21-17v17M39 24h33',edge,2.5);
  art.helmet=shell('M22 38Q15 9 55 7t37 32L77 40l-6 15-13-1-4-14-32 7Z')+path('M28 37h52l-14 14H57l-5-11H28Z',panel)+line('M31 25q8-15 32-13',light,3.1);
  art.reserve=[24,47,70].map((x,i)=>wrap(shell('M1 23 8 6h5l6 17v31H1Z')+path('M1 24h18v5H1ZM1 45h18v5H1Z',panel)+line('M5 33v8',light,2),'translate('+x+' '+(i===1?-3:2)+')')).join('');
@@ -117,15 +137,25 @@ const ItemArt=(()=>{
  art.arcade=shell('M22 4h63l-3 30 10 7v9h-7v12H25V47h-6v-9l6-6Z',panel)+path('M26 8h54v8H26ZM29 44h51v14H29Z')+path('M32 17h42v15H32Z',ink)+line('M43 24h8m8 0h9M30 40h50',steel,3)+circle(42,35,4)+circle(72,36,3,light);
  art.treadmill=shell('M8 41h72l8-28h14L89 56H8Z',edge)+path('M10 44h67v7H10Z',panel)+shell('M66 6h32v11H66Z')+line('M58 21h24M12 54h76',tint,4)+circle(23,56,5,steel)+circle(85,56,5);
  art.light=[22,45,68].map(x=>wrap(shell('M0 21Q0 5 9 5t9 16v31H0Z',edge)+path('M1 22h16v29H1ZM4 18Q7 3 12 11l3 7Z')+line('M1 44h16',panel,3),'translate('+x+' 4)')).join('');
+ // Raised tips, laminated deck and split axles stay legible on the belt.
+ art.skate=wrap(
+   line('M22 31v11l14 5m43-18v13l13 4',ink,7)+line('M22 31v11l14 5m43-18v13l13 4',steel,3.4)+
+   [22,79].map(x=>circle(x,43,7,panel)+circle(x+12,48,8,'#ffbf57',ink,3)+circle(x+12,48,3,steel)).join('')+
+   shell('M5 14Q9 8 23 14l8 4h51l10-4q12-4 15 4v8q-5 11-24 12H32Q11 36 5 24Z','#e48643',3)+
+   shell('M5 15Q10 8 25 14l7 3h49l11-4q12-3 15 4-2 11-21 14H30Q13 29 5 20Z',panel,2.8)+
+   path('M11 16q4-3 11 0l16 5-10 6Q16 24 11 16Zm67 4 18-5q6-1 7 2l-7 6-11 4Z','#4ae4c3')+
+   path('M41 20h11l9 4-9 4H41l8-4Zm19 0h8l9 4-9 4h-8l8-4Z',light)+line('M36 34h42','#ffd48c',2),
+   'rotate(-14 56 33)');
  art.heavy=art.reserve;
  art.shells=[24,57].map(x=>wrap(shell('M1 6h27v46H1Z')+path('M2 31h25v16H2Z',panel)+shell('M0 45h30v11H0Z',steel)+line('M7 11v13',light,3),'translate('+x+' 2)')).join('');
  art.rocket=shell('M22 27 41 18l35 1 29 12-29 13H41l-18-7-16 9V18Z')+path('M40 20h12v22H40ZM75 20l26 11-26 12Z',panel)+line('M57 25h11M14 31h15',light,3);
  art.bait=shell('M27 9h27v8H27Z',steel)+shell('M17 17h48v42H17Z')+path('M19 25h44v24H19Z',panel)+path('M24 36Q36 25 46 34l11-6v16l-11-6Q36 47 24 36Z')+line('M92 10v29q0 20-17 13l-3-13 8 5',steel,4);
- const aliases={weargun:'pulse',wearaid:'firstAid',wearbag:'bag',med:'firstAid',fish:'food'};
- function svg(key,cls='glyph'){
+ const aliases={weargun:'pulse',wearaid:'firstAid',wearbag:'bag',wearcap:'wearhead',wearsneaker:'wearfeet',med:'firstAid',fish:'food'};
+ function svg(key,cls='glyph',dye){
    const id=aliases[key]||key;
    if(!Object.hasOwn(art,id))return '';
-   return '<svg class="'+cls+'" data-art="'+id+'" viewBox="0 0 112 66" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">'+art[id]+'</svg>'
+   const tone=dye&&/^#[0-9a-f]{6}$/i.test(dye)?' color="'+dye+'"':'';
+   return '<svg class="'+cls+'" data-art="'+id+'"'+tone+' viewBox="0 0 112 66" aria-hidden="true" stroke-linecap="round" stroke-linejoin="round">'+art[id]+'</svg>'
  }
  return {svg}
 })();

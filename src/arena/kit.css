@@ -69,7 +69,6 @@ body #sheet .arPanel .arBuild{min-width:0}
    30 players alive, a two-digit stage timer and a wide input hint. */
 @media(max-width:399px){
  body.arMode.parkFlight #battle #camToggle{font-size:0;min-width:32px;width:32px;padding-inline:0;letter-spacing:0}
- body.arMode.parkFlight #battle #camToggle:after{content:"视角";font-size:11px}
  body.arMode.parkFlight #parkFlight .pfBar{gap:4px;padding-inline:6px}
  body.arMode.parkFlight #parkFlight .pfBar div{gap:2px;padding-right:4px}
  body.arMode.parkFlight #parkFlight .pfBar i{display:none}

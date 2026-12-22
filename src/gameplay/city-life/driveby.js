@@ -9,6 +9,7 @@ function taxiHello(c){
  if(speak(n,pair,k,2,false,c))n.hailed=true
 }
 function cabVisible(c,n){
+ if(c.def?.trike&&!n?.paidCab)return TrikeCall.covers(c,n);
  if(n?.paidCab)return c===vehicle&&c.motorPeople?.[0]===n&&!c.dead&&c.motorSeat>0;
  return !!vehicle&&c!==vehicle&&c.driver===n&&n?.seated&&!n.dead&&!n.pooled&&!n.captured&&!n.down&&
    !c.dead&&!c.cupDone&&!c.streetMirror&&!c.tagged&&c.hull===c.hullMax&&
@@ -19,6 +20,7 @@ function cabHead(c){
  // The driver is in the left front seat. Attach the pointer just above
  // the roof here, independent of the biped standing pose.
  const s=sin(c.a),r=cos(c.a);
+ if(c.def?.trike)return V(c.x+.395*s,c.y+c.def.h+.145,c.z-.395*r);
  return V(c.x-.423*r+.16*s,c.y+c.def.h+.145,c.z-.423*s-.16*r)
 }
 function cabTopic(c){

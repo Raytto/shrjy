@@ -96,6 +96,9 @@ function courtWing(x,z,w,d,levels,a,depth,rise){
     })
   }
   if(!stair)return;
+  schoolFlights({pos,p,slab,band,post,rail,f,levels,rise,a,edge,porcelain})
+}
+function schoolFlights({pos,p,slab,band,post,rail,f,levels,rise,a,edge,porcelain,crossing=false}){
   // Return flights start on the inner lane, change sides on the half
   // landing and join the next gallery. A real 0.45 m tread is long enough
   // for a capsule to step up one riser at a time in either direction.
@@ -104,7 +107,9 @@ function courtWing(x,z,w,d,levels,a,depth,rise){
   for(let k=0;k<levels;k++){
     const h=.14+k*rise;
     slab(7.11,f+2.073,2.26,4.16,h-.23,h,0xc0bbb2,paver);
-    rail(5.98,f+4.1,5.98,f,h);rail(A,f+4.1,5.98,f+4.1,h);
+    rail(5.98,f+4.1,5.98,f,h);
+    if(!crossing||k!==levels-1)rail(A,f+4.1,5.98,f+4.1,h);
+    if(crossing&&k)rail(5.98,f,A,f,h);
     if(!k){ // allow entry through the covered ground floor
       // The first walk and the apron share the same elevation.
       band(7.11,f,2.04,.26,.14,.152,0xe1d9c7)

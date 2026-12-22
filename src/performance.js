@@ -13,10 +13,11 @@ var budget={
  tier:-1,setting:0,reason:'开始采样',fps:0,p90:0,cost:0,n:0,total:0,skip:1.45,stable:0,slow:0,delay:0,dips:0,
  samples:new Float32Array(540),costs:new Float32Array(540),mem:null,heap:null,limit:6,debug:false,osm:1,walkN:0,carN:0,
  target:60,loads:0,chronicle:[],
- resolution:0,pixelStep:0,pixelSlow:0,pixelGood:0,pixelDelay:0,
+ resolution:0,pixelStep:0,pixelSlow:0,pixelGood:0,pixelDelay:0,nativeGood:0,nativeReady:false,
  aa:-1,adaptiveAA:0,aaGood:0,aaSlow:0,aaDelay:0
 };
 const memClass=Number(navigator.deviceMemory)||0;
+const conserveGraphics=!!window.parkMemorySaver;
 const loadMeter=document.createElement('div');
 loadMeter.style.cssText='position:fixed;z-index:60;right:18px;top:28%;background:#061e2de0;box-shadow:0 2px 15px #122b4b24;padding:12px 16px;border:1px solid #62ffdb66;border-radius:12px;line-height:1.72;letter-spacing:.01em;white-space:pre;color:#e9fff7;font:600 clamp(11px,1.23vw,14px)/1.74 ui-monospace,Consolas,"Microsoft Yahei",sans-serif;text-shadow:0 1px 4px #02182e;pointer-events:none';
 loadMeter.hidden=true;document.body.appendChild(loadMeter);
@@ -28,11 +29,11 @@ function renderPixelRatio(){
  const q=budget,dpr=devicePixelRatio||1,small=memClass&&memClass<=2;
  // Separate physical display limits from the cost of this particular scene.
  // A desktop 1440p view fits the normal budget at 1:1, including browser zoom.
- const safety=min(renderLimits[0]/W,renderLimits[1]/H,
+ const safety=min(conserveGraphics?sqrt(840000/(W*H)):Infinity,renderLimits[0]/W,renderLimits[1]/H,
    sqrt(([920000,1420000,2240000][q.limit]||(small?2240000:isTouch?4200000:8400000))/(W*H)));
  if(q.resolution===1)return min(dpr,safety);
  if(q.resolution===2)return min(dpr*.78,safety,sqrt((small||isTouch?1120000:2073600)/(W*H)));
- const normal=small?1420000:isTouch?2400000:memClass===4?4200000:6300000;
+ const normal=small?1420000:isTouch?2400000:q.nativeReady?8400000:memClass===4?4200000:6300000;
  return min(dpr,safety,sqrt(normal/(W*H)))*(1-q.pixelStep*.1)
 }
 // -1 follows the frame budget. Drivers that expose only 4x must not
@@ -41,7 +42,7 @@ const aaLevels=typeof fineEdges==='undefined'?[0]:fineEdges.levels;
 if(!isTouch&&(!memClass||memClass>2)&&aaLevels.includes(2))budget.adaptiveAA=2;
 function antiAliasLevel(){
  const q=budget,request=q.aa<0?q.adaptiveAA:q.aa;
- const cap=q.limit<=1?0:q.limit===2?2:4;
+ const cap=conserveGraphics||q.limit<=1?0:q.limit===2?2:4;
  return request>=4&&cap>=4&&aaLevels.includes(4)?4:request>=2&&cap>=2&&aaLevels.includes(2)?2:0
 }
 function antiAliasLabel(){
@@ -89,16 +90,32 @@ function renderReadout(){
 function menuRenderScale(){
  const q=budget;
  q.resolution=(q.resolution+1)%3;
- q.n=q.total=q.pixelStep=q.pixelSlow=q.pixelGood=q.pixelDelay=0;
- q.skip=.45;resize();reportLoad()
+ q.n=q.total=q.pixelStep=q.pixelSlow=q.pixelGood=q.pixelDelay=q.nativeGood=0;
+ q.skip=.45;resize(true);reportLoad()
 }
 function updateRenderScale(fps,p90,cost,dt,steady){
  const q=budget;
  if(q.resolution)return;
  // A busy JS simulation (e.g. a collapse) does not benefit from fewer pixels.
  // Wait for several slow windows with spare CPU after reducing world detail.
- const constrained=!steady&&(fps<44||p90>31)&&cost<p90*.72&&(q.setting||q.tier<=2);
- const clear=steady||fps>=48&&p90<25&&cost<18;
+ // A 60 Hz desktop missing a few v-sync intervals can have a 33 ms
+ // p90 while still presenting 50+ fps. Only give up native pixels for
+ // sustained low throughput. Retain the lighter mobile fallback.
+ const desktop=!isTouch&&(!memClass||memClass>2)&&q.limit>=3;
+ // Let a capable high-DPI desktop reach the physical display grid after
+ // three clean samples. Retain the startup cap until the GPU has headroom.
+ // Keep this preference latched to avoid oscillating around the threshold.
+ if(!q.nativeReady){
+   const headroom=desktop&&q.limit>=4&&!q.pixelStep&&fps>=56.8&&p90<19.7&&cost<13.8;
+   q.nativeGood=headroom?q.nativeGood+1:0;
+   if(q.nativeGood>=3){
+     q.nativeReady=true;
+     if(W*H*(devicePixelRatio||1)**2>(memClass===4?4200000:6300000))q.stable=0
+   }
+ }
+ const pressure=desktop?fps<28&&p90>36.7:fps<44||p90>31;
+ const constrained=!steady&&pressure&&cost<p90*.72&&(q.setting||q.tier<=2);
+ const clear=steady||(desktop?fps>=38:fps>=48&&p90<25&&cost<18);
  q.pixelDelay=max(0,q.pixelDelay-dt);
  q.pixelSlow=constrained?q.pixelSlow+1:0;
  q.pixelGood=clear?q.pixelGood+1:0;
@@ -129,7 +146,7 @@ function reportLoad(){
  if(v?.costs)loadMeter.textContent+='\n'+(window.parkLanguage?.en?'Pre / Sim / Draw / Stream  ':'前置 / 模拟 / 绘制 / 补建  ')+v.costs.join(' / ')+' ms'
 }
 function adjustBudget(i,reason='性能稳定',first=false){
- const q=budget;i=clamp(round(i),0,6);
+ const q=budget;i=clamp(round(i),0,conserveGraphics?1:6);
  if(i===q.tier&&!first)return;
  const up=i>q.tier,last=q.tier,preset=tuning[i];
  q.tier=i;q.reason=reason;
@@ -148,7 +165,7 @@ function adjustBudget(i,reason='性能稳定',first=false){
     q.chronicle.push([round(sim),i,round(q.fps),reason]);if(q.chronicle.length>16)q.chronicle.shift()
  }
  const prevW=canvas.width,prevH=canvas.height;
- resize();if(canvas.width!==prevW||canvas.height!==prevH||quality!==tuning[max(0,last)][1]){shadowDirty=true;reflectDirty=true}
+ resize(last>=0);if(canvas.width!==prevW||canvas.height!==prevH||quality!==tuning[max(0,last)][1]){shadowDirty=true;reflectDirty=true}
  reportLoad()
 }
 function menuBudget(){
@@ -173,10 +190,10 @@ function memoryCeiling(){
     q.heap=h.usedJSHeapSize/h.jsHeapSizeLimit;
     cap=min(cap,q.heap>.92?0:q.heap>.84?1:q.heap>.74?2:q.heap>.66?4:6)
  }
- return cap
+ return conserveGraphics?min(1,cap):cap
 }
 function windowLoad(fps,p90,cost,stalls,dt,cap){
- const q=budget,oldStep=q.pixelStep,oldLimit=q.limit,oldTier=q.tier;
+ const q=budget,oldStep=q.pixelStep,oldLimit=q.limit,oldTier=q.tier,oldNative=q.nativeReady;
  q.fps=fps;q.p90=p90;q.cost=cost;q.dips=stalls;q.limit=cap;q.loads++;
  q.delay=max(0,q.delay-dt);
  // A steady 30/40/50 Hz presentation can be the display's cadence, not load.
@@ -196,13 +213,13 @@ function windowLoad(fps,p90,cost,stalls,dt,cap){
     else if(tight&&!q.tier)q.reason='优先近景';
     else if(q.stable>0)q.reason='帧率稳定'
  }else if(q.tier<min([6,1,3,6][q.setting],cap)&&q.stable>=3&&q.delay<=0)adjustBudget(q.tier+1,'手动');
- if(oldTier===q.tier&&(oldStep!==q.pixelStep||oldLimit!==cap))resize();
+ if(oldTier===q.tier&&(oldStep!==q.pixelStep||oldLimit!==cap||oldNative!==q.nativeReady))resize(true);
  reportLoad()
 }
 function budgetTick(raw,ms){
  const q=budget;
  if(document.hidden||paused||hudPause||capturing||gate||viewer||director||raw<=0||raw>850){
-   q.n=q.total=q.pixelSlow=q.pixelGood=0;q.skip=max(q.skip,.439);return
+   q.n=q.total=q.pixelSlow=q.pixelGood=q.nativeGood=0;q.skip=max(q.skip,.439);return
  }
  if(q.skip>0){q.skip-=raw*.001;return}
  q.samples[q.n]=raw;q.costs[q.n++]=ms;q.total+=raw;

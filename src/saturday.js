@@ -129,9 +129,23 @@ const Saturday=(()=>{
   if(keys.length||mine())keys.push('KeyR','KeyT','KeyG');
   return keys.slice(0,3)
  }
+ function panSpace(){
+  return !vehicle&&!player.swim&&!player.fly&&!mutedUI&&!cursorPanel&&!isPlacing(guard)&&
+    !Takeover.active()&&!RiverSport.active()&&!!mine()&&s.pot.holder===id()&&
+    !StreetPlay.active('e')
+ }
  function key(e){
   if(e.altKey||e.metaKey||e.ctrlKey||!controls()||e.target?.matches?.('textarea,input,[contenteditable="true"]'))return false;
   if(e.code==='Backspace'&&participating()){e.preventDefault();if(!e.repeat)leave();return true}
+  if(e.code==='Space'){
+   if(e.isComposing||e.keyCode===229||e.scenePad||e.shiftKey||e.target?.isContentEditable||
+     /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)||!panSpace())return false;
+   const i=picks().findIndex(q=>q.a==='throw');
+   if(i<0)return false;
+   e.preventDefault();
+   if(!e.repeat&&!held)down(i,'keyboard',e.code);
+   return true
+  }
   let i;
   if(e.code==='Backquote'||e.code==='Semicolon')i=e.code==='Semicolon'?2:e.shiftKey?1:0;
   else{
@@ -160,7 +174,7 @@ const Saturday=(()=>{
   }
   if(metro){hud.hidden=true;hideSigns();if(external()?.active?.())external().reset()}
   else external()?.tick?.(dt);
-  if(held&&(!controls()||held.source==='pad'&&!padActive))cancel();
+  if(held&&(!controls()||held.source==='pad'&&!padActive||held.code==='Space'&&!panSpace()))cancel();
   const p=actor();
   if(!Online.active){
    offlineClock+=dt;
@@ -187,7 +201,7 @@ const Saturday=(()=>{
  /* @include gameplay/saturday-art.js */
  /* @include gameplay/saturday-language.js */
  /* @include gameplay/saturday-ui.js */
- return {reset,leave,tick,draw,paint,key,sceneKeys,usesE,down,release,cancel,horn,receive,open,
+ return {reset,leave,participating,tick,draw,paint,key,sceneKeys,usesE,down,release,cancel,horn,receive,open,
   dragonRoar(){
    if(s.pot.mode!=='dragon')return 0;
    const age=s.time-s.pot.since;

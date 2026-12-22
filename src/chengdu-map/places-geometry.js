@@ -2,7 +2,7 @@
  // of keeping ordinary number arrays for every landmark until the end.
  // Walls are indexed in metre precision before vertices become float32.
  class Column{
-   constructor(Type){this.length=0;this.data=new Type(1024)}
+   constructor(Type,size=1024){this.length=0;this.data=new Type(size)}
    push(a,b,c,d,e,f){
      const i=this.length,n=arguments.length;
      let v=this.data;
@@ -32,12 +32,18 @@
    return packed
  }
  function sealSite(){
-   if(model){model.base=seal(model.base);model.detail=seal(model.detail)}
+   if(model){
+     model.base=seal(model.base);
+     // Trunks, lamps and other destructible contacts must join the original
+     // grid in the original order, even if they live on a close-up layer.
+     if(model.detail.plan&&model.detail.props)expandDetail(model.detail);
+     model.detail=seal(model.detail);pavingHeight.index(model)
+   }
  }
  function begin(name,lon,lat,w,d,angle,h,near=510,far=2800){
    sealSite();
    const [x,z]=CDData.xy(lon,lat),c=Math.cos(angle),t=Math.sin(angle);
-   model={name,x,z,w:w*.5,d:d*.5,c,t,h,angle,near,far,base:arrays(),detail:arrays(),hit:[],
+   model={name,x,z,w:w*.5,d:d*.5,c,t,h,angle,near,far,base:arrays(),detail:recordDetails?detailPlan():arrays(),hit:[],
      rx:(Math.abs(c)*w+Math.abs(t)*d)*.5,rz:(Math.abs(t)*w+Math.abs(c)*d)*.5};
    sites.push(model);target=model.base
  }
@@ -50,26 +56,35 @@
    marks.push({id:1600+idx,infill:idx>=74,local:true,cityLandmark:true,name,short,hint,x,z,a,b,h,
       feet:oy+.046,yaw:Math.atan2(x-a,b-z),pitch,shot:[rx,rz,cy,sx,sz,dy,fov]})
  }
- function attach(buf,name){
-   if(!buf.i.length)return null;
-   buf=seal(buf);
+ function geometry(buf){
    const geo=new T.BufferGeometry();
    geo.setAttribute('position',new T.BufferAttribute(buf.v,3));
    geo.setAttribute('ink',new T.BufferAttribute(buf.c,4));
    geo.setAttribute('uv',new T.BufferAttribute(buf.uv,2,true));
    geo.setIndex(new T.BufferAttribute(buf.i,1));geo.computeBoundingSphere();
-   const mesh=new T.Mesh(geo,material);mesh.name='成都 · '+name;mesh.visible=false;
+   return geo
+ }
+ function attach(buf,name){
+   if(!buf.i.length)return null;
+   buf=seal(buf);
+   const mesh=new T.Mesh(buf.plan?undefined:geometry(buf),material);mesh.name='成都 · '+name;mesh.visible=false;
    mesh.matrixAutoUpdate=false;
    if(buf.props)CityProps.mount(buf,mesh);
-   scene.add(mesh);return mesh
+   // WebGLRenderer.compile visits even hidden meshes. A pending close-up
+   // joins the scene only when its complete buffers can be drawn.
+   if(!buf.plan)scene.add(mesh);
+   return mesh
  }
  function vertex(p,c,m,u=0,v=0){
+   // Bespoke strips may write their own indices instead of using quad().
+   if(target.plan)expandDetail(target);
    const x=p[0],z=p[2];
    target.v.push(model.x+x*model.c-z*model.t,p[1],model.z+z*model.c+x*model.t);
    target.c.push(c>>16&255,c>>8&255,c&255,m);
    target.uv.push(u,v)
  }
  function quad(a,b,c,d,tint,m=0){
+   if(target.plan)return reserveDetail(d?1:0,d?0:1,d?FACE:TRIANGLE,a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2],d?.[0],d?.[1],d?.[2],tint,m);
    const start=target.v.length/3;
    // A directed, vertical span can be cut into matching rectangular or
    // trapezoid panels. Discard trim and horizontal caps from the shell.
@@ -92,6 +107,10 @@
  }
  function diskHit(x,z,r,lo,hi){hit(x,z,r*2,r*2,lo,hi,0,true)}
  function box(x,z,w,d,lo,hi,c,m=0,a=0,solid=false){
+   if(target.plan){
+     if(solid)hit(x,z,w,d,lo,hi,a);
+     return reserveDetail(lo>.08?6:5,0,BOX,x,z,w,d,lo,hi,c,m,a)
+   }
    const u=Math.cos(a)*w*.5,v=Math.sin(a)*w*.5,r=Math.sin(a)*d*.5,s=Math.cos(a)*d*.5;
    const p=[x-u+r,lo,z-v-s],q=[x+u+r,lo,z+v-s],f=[x+u-r,lo,z+v+s],g=[x-u-r,lo,z-v+s];
    const P=[p[0],hi,p[2]],Q=[q[0],hi,q[2]],F=[f[0],hi,f[2]],G=[g[0],hi,g[2]];
@@ -102,6 +121,7 @@
  function block(x,z,w,d,lo,hi,c,m=0,a=0){box(x,z,w,d,lo,hi,c,m,a,true)}
  function pt(x,z,r,y,a,scale=1){return [x+Math.cos(a)*r,y,z+Math.sin(a)*r*scale]}
  function drum(x,z,y,h,r,R,c,m=0,n=12,scale=1,cap=true,phase=0){
+   if(target.plan)return reserveDetail(n,cap?n*(y>.05?2:1):0,POST,x,z,y,h,r,R,c,m,n,scale,cap,phase);
    let p=pt(x,z,r,y,phase,scale),q=pt(x,z,R,h,phase,scale);
    for(let i=1;i<=n;i++){
      const a=phase+twice*i/n,P=pt(x,z,r,y,a,scale),Q=pt(x,z,R,h,a,scale);
@@ -111,6 +131,7 @@
    }
  }
  function ring(x,z,y,r,R,c,m=0,n=40,scale=1,start=0,end=twice){
+   if(target.plan)return reserveDetail(r===0?0:n,r===0?n:0,RING,x,z,y,r,R,c,m,n,scale,start,end);
    let p=pt(x,z,r,y,start,scale),q=pt(x,z,R,y,start,scale);
    for(let i=1;i<=n;i++){
      const a=start+(end-start)*i/n,P=pt(x,z,r,y,a,scale),Q=pt(x,z,R,y,a,scale);
@@ -122,6 +143,7 @@
  function rod(p,q,r,c,m=0,sides=4,upright=false){
    let x=q[0]-p[0],y=q[1]-p[1],z=q[2]-p[2],len=Math.hypot(x,y,z);
    if(len<.001)return;
+   if(target.plan)return reserveDetail(sides,0,ROD,p[0],p[1],p[2],q[0],q[1],q[2],r,c,m,sides,upright);
    x/=len;y/=len;z/=len;
    const f=Math.hypot(x,z),u=f<.0001?1:z/f,v=f<.0001?0:-x/f;
    const ax=y*v,ay=z*u-x*v,az=-y*u;
@@ -141,6 +163,10 @@
  }
  function sign(text,x,y,z,w,h,c,ang=0){
    let n=signs.indexOf(text);if(n<0){n=signs.length;signs.push(text)}
+   if(target.plan)return reserveDetail(1,0,LETTER,n,x,y,z,w,h,c,ang);
+   letter(n,x,y,z,w,h,c,ang)
+ }
+ function letter(n,x,y,z,w,h,c,ang){
    const a=Math.cos(ang)*w*.5,b=Math.sin(ang)*w*.5;
    // Retain legacy IDs and the two byte UVs. Beyond #217 the high
    // seven bits of U hold the row within a bank of 128 labels.

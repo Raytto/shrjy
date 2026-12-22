@@ -42,7 +42,7 @@
        // where the pedestrian remains visible and the corner stays clear.
        if(turn&&path.street&&crowd.some(n=>{
           const s=n.roadWalk;
-          if(!s||!(s.walk||s.ready)||s.j.id!==path.street||s.wide!==path.along||s.side!==path.exit)return false;
+          if(!s||n.streetDown?.alarmed||!(s.walk||s.ready)||s.j.id!==path.street||s.wide!==path.along||s.side!==path.exit)return false;
           // A long turn can start as the final walker leaves the far lane.
           // The bend still yields at its own crossing until the exit is clear.
           const dest=s.path[s.i];

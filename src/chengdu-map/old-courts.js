@@ -47,6 +47,18 @@
         for(const s of q.ways)if((s.y<-.01||s.y+s.dy<-.01)&&nearCurve(s,x,z,r+.52))return true
       }
      if(abs(x+1675)<246+r&&abs(z+12814)<194+r)return true;
+     // The Dayuan lawn follows a surveyed polygon, not one of the oval
+     // gardens below. Clip a pad even when only its edge touches the lawn.
+     if(abs(x+2447)<310+r&&abs(z+981)<236+r){
+       if(inDayuanPark(x,z))return true;
+       let a=dayuanPark.at(-1);
+       for(const v of dayuanPark){
+         const dx=v[0]-a[0],dz=v[1]-a[1],u=x-a[0],w=z-a[1];
+         const t=clamp((u*dx+w*dz)/max(1e-8,dx*dx+dz*dz));
+         if((u-t*dx)**2+(w-t*dz)**2<=r*r)return true;
+         a=v
+       }
+     }
      // A free centre does not guarantee that the corners miss the lawn.
      for(const p of gardens){
        const u=abs(x-p[0])-r,v=abs(z-p[1])-r;

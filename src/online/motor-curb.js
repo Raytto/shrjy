@@ -13,6 +13,9 @@
      return true
    }
    function eligible(c){return passengerCab(c)&&takeoverReady(c)}
+   // Booked cabs expose one door at a time. A private car with a free
+   // passenger seat uses the usual vehicle key instead.
+   function taxiSeat(c){return c?.motorId?!!fleet.get(c.motorId)?.data.cab:passengerCab(c)}
    function waiting(){
      if(!vehicle)return null;
      if(!Online.active)return solo?.c===vehicle&&!solo.route?vehicle:null;
@@ -25,9 +28,31 @@
      const s=mine(),v=s?.data.cab;
      return s?.c===vehicle&&v?.street&&v.paid&&v.for===self()?vehicle:null
    }
+   function changing(){
+     if(Online.active||!solo?.route||vehicle!==solo.c)return null;
+     const r=solo.route;
+     return {c:solo.c,previous:r,fee:r.price,free:!solo.hired,left:r.left,name:r.name}
+   }
    function available(){
      return !gate&&!paused&&!hudPause&&!player.stool&&!Takeover.active()&&!guard?.awaitStart&&
        !Online.page&&!Online.arena&&!director&&!guard?.ended&&!race
+   }
+   // Project the rider's heading onto the near side of the cab. If the
+   // player faces away or past the car, use the row they stand next to.
+   // The three-wheeler has only a two-place bench behind its driver.
+   function taxiDoorSeat(p,c){
+     if(c.style===37)return 2;
+     const x=p.x-c.x,z=p.z-c.z,s=Math.sin(c.a),k=Math.cos(c.a);
+     const side=x*k+z*s,row=z*k-x*s;
+     const inward=-Math.sign(side)*Math.sin(p.a-c.a);
+     const hit=inward>.2?row-Math.cos(p.a-c.a)*Math.max(0,Math.abs(side)-.95)/inward:row;
+     const door=Math.abs(hit)<=2?hit:row;
+     return door>.5?(side>0?3:2):1
+   }
+   function seatPassenger(c){
+     c.bot=false;c.motorRemote=true;c.motorSeat=taxiDoorSeat(player,c);
+     c.motorPeople=[c.driver,null,null];
+     c.motorPeople[c.motorSeat]=player
    }
    function boardCar(c){
      if(vehicle||!eligible(c)||!available()||blip(c,player)>6.71)return false;
@@ -38,7 +63,7 @@
      }
      if(c.metroLane)CDRoads.traffic.untrack(c);
      if(c.autoFlow)AutoFlow.untrack(c);
-     c.bot=false;c.motorRemote=true;c.motorSeat=2;c.motorPeople=[c.driver,null,player];
+     seatPassenger(c);
      c.sp=c.vx=c.vy=c.vz=c.spin=c.turn=0;
      solo={c,route:null};
      enterRoadVehicle(c,false,true,false);
@@ -84,21 +109,30 @@
        path.push(p)
      }
      if(length<22||path.length<2)return ticket.cb({error:'就在附近，步行更方便'});
-     const free=!!ticket.street,price=free?0:Solo.fare(length);
-     ticket.local={name,path,left:length,i:0,into:0,price,expires:performance.now()+90000};
+     const prior=ticket.change?.previous;
+     const free=prior?ticket.change.free:!!ticket.street;
+     const meter=length+(prior?max(0,prior.meter-prior.left):0),price=free?0:Solo.fare(meter);
+     ticket.local={name,path,left:length,meter,i:0,into:0,price,expires:performance.now()+90000};
      ticket.cb({price,token:ticket.ref,street:free,free,distance:round(length)})
    }
    function start(ticket,cb){
      const route=ticket.local,at=route.path[0];
      if(performance.now()>route.expires)return cb({error:'行程报价已失效，请重新选点'});
-     if(!ticket.street){
+     if(ticket.change){
+       if(!solo||solo.c!==vehicle||solo.route!==ticket.change.previous||blip(solo.c,at)>.25||
+          abs(solo.c.y-at.y)>.25||abs(solo.route.left-ticket.change.left)>.25)
+         return cb({error:'车辆位置已变化，请重新选点'});
+       const diff=route.price-solo.route.price;
+       if(diff&&!Online.spendSolo(diff,(diff>0?'改终点补款 · ':'改终点退款 · ')+route.name))
+         return cb({error:diff>0?'余额不足，请核对费用':'余额已达上限，无法退款'});
+     }else if(!ticket.street){
        if(solo||!Online.solo||blip(actor(),at)>18||vehicle&&vehicle!==ticket.park)
          return cb({error:'上车位置已变化，请重新选点'});
        if(!Online.spendSolo(route.price,'地图打车 · '+route.name))return cb({error:'余额不足，请核对费用'});
        if(vehicle){board();Solo.current()}
        const c=addCar(at.x,at.z,at.a,0x32a690,1,false,false);
        c.y=at.y;c.driver=cabDriver('solo-map-'+ticket.ref);c.driver.seated=true;
-       c.bot=false;c.motorRemote=true;c.motorSeat=2;c.motorPeople=[c.driver,null,player];
+       seatPassenger(c);
        c.sp=c.vx=c.vy=c.vz=c.spin=c.turn=0;solo={c,hired:true};
        enterRoadVehicle(c,false,true,false);
        if(guard)rideReady();else syncUI()
@@ -106,27 +140,49 @@
      mapStop(ticket);
      solo.route=ticket.local;ticket.quote=null;
      resumeGame();cb({ok:true});
-     toast(text('出发 · ','Off to ')+solo.route.name);
+     toast((ticket.change?text('改往 ','Now heading to '):text('出发 · ','Off to '))+solo.route.name);
+   }
+   // Match the room's final 20 m search, with the local street geometry
+   // available here for parked traffic, bollards and low riverbanks.
+   function clearKerb(c,p){
+     return !Solo.occupied(p,c,true)&&!obAt(p.x,p.y+.11,p.z,1.02,1.96,.38)&&
+       !(p.y<.08&&overWater(p.x,p.z)&&!CDRoads.inTube(p.x,p.y,p.z))
+   }
+   function landing(c,path){
+     const end=path.at(-1);
+     let back=0,used=0;
+     for(let i=path.length-2;i>=0&&back<=20;i--){
+       const a=path[i],b=path[i+1];
+       while(back<=20&&back<=used+a.d){
+         const k=(back-used)/a.d;
+         const p={x:mix(b.x,a.x,k),y:mix(b.y,a.y,k),z:mix(b.z,a.z,k),a:a.a,back};
+         if(abs(p.y-end.y)<2.45&&clearKerb(c,p))return p;
+         back+=back?2:4
+       }
+       used+=a.d
+     }
+     return null
+   }
+   function waitKerb(r,manual){
+     if(manual||!r.waitingKerb)toast(text('附近暂无安全落客点，司机会靠边等候','No safe drop-off nearby. Your driver will wait.'));
+     r.waitingKerb=true
    }
    function finish(skip){
-     const {c,route}=solo,p=route.path.at(-1),angle=route.path.at(-2).a;
-     if(skip){
-       if(Solo.occupied({...p,a:angle},c,true)){
-         toast(text('落客点正被占用，请稍后再试','Drop-off occupied. Try again shortly.'));
-         return
-       }
-       if(solo.hired&&!Online.spendSolo(skipFee,'跳过行驶过程 · '+route.name))return;
-       Object.assign(c,{x:p.x,y:p.y,z:p.z,a:angle})
-     }
+     const {c,route}=solo,p=!skip&&clearKerb(c,c)?c:landing(c,route.path);
+     if(!p){waitKerb(route,skip);return}
+     if(skip&&solo.hired&&!Online.spendSolo(skipFee,'跳过行驶过程 · '+route.name))return;
+     if(p!==c)Object.assign(c,{x:p.x,y:p.y,z:p.z,a:p.a});
+     const nearby=blip(c,route.path.at(-1))>1;
      c.sp=c.vx=c.vz=0;
      board();if(guard)rideReady();else syncUI();
-     toast(text('已到达 ','Arrived at ')+route.name)
+     toast(nearby?text('目的地附近已安全靠边','Pulled over safely near your destination.'):text('已到达 ','Arrived at ')+route.name)
    }
    function drive(dt,trip=solo,arrive=finish){
      const {c,route:r}=trip;
      c.door=max(0,c.door-4*dt);
      player.x=c.x;player.y=c.y;player.z=c.z;
      if(!r)return;
+     if(trip===solo&&r.i===r.path.length-1){arrive(false);return}
      const angle=c.a;
      const cap=c.style===37?10:22;
      const q=r.path[r.i],next=r.path[r.i+1],ahead=q.d-r.into;
@@ -134,20 +190,35 @@
      let speed=min(cap,max(2,Math.sqrt(corner*corner+12*ahead)));
      if((r.check??0)<=sim){
        r.check=sim+.1;
-       r.wait=carAhead(c,q.a,trip===solo)
+       r.wait=carAhead(c,q.a,trip===solo);
+       if(trip===solo&&r.left<=36){
+         r.stop=landing(c,r.path);
+         if(r.stop)r.waitingKerb=false
+       }
+     }
+     let room=Infinity;
+     if(trip===solo&&(r.stop===null||r.stop?.back)){
+       room=max(0,r.left-(r.stop?.back??22));
+       speed=min(speed,Math.sqrt(12*room));
+       if(room<.001){
+         c.sp=c.vx=c.vz=0;
+         if(!r.stop){waitKerb(r,false);return}
+         r.wait=true
+       }
      }
      if(r.wait){
        // Keep the valet handoff unchanged. Passenger cabs wait for the
        // queue to move before unloading a little short on the same deck.
        if(trip!==solo&&c.sp<.1&&r.left<10){arrive(false);return}
-       if(trip===solo&&c.sp<.1&&r.left<=20&&abs(c.y-r.path.at(-1).y)<1.8){
+       if(trip===solo&&c.sp<.1&&r.stop===null){waitKerb(r,false);return}
+       if(trip===solo&&c.sp<.1&&r.left<=20.001&&abs(c.y-r.path.at(-1).y)<2.45){
          r.held=(r.held||0)+dt;
          if(r.held>=1.8){arrive(false);return}
        }
        speed=0
      }else r.held=0;
      c.sp=max(0,c.sp+clamp(speed-c.sp,-12*dt,5*dt));
-     let d=c.sp*dt;
+     let d=min(room,c.sp*dt);
      r.left=max(0,r.left-d);
      while(d>0){
        const from=r.path[r.i],to=r.path[r.i+1],left=from.d-r.into;
@@ -222,7 +293,8 @@
        tags=button('map',(padActive?'→  ':touchUI?'':'M · ')+text('打开地图选点','Choose on map'))
      }else if(local&&vehicle===solo.c&&!asking){
        title=StreetNav.metres(local.left)+' · '+(solo.hired?text('已付 ','Paid ')+money(local.price):text('单机免费','Free ride'));
-       tags=button('skip',(padActive?'→  ':touchUI?'':'K · ')+text('跳过行程','Skip trip')+(solo.hired?' +'+quoteCost(skipFee):''))
+       tags=button('change',(padActive||touchUI?'':'M · ')+text('改终点','Change stop'))+
+         button('skip',(padActive?'→  ':touchUI?'':'K · ')+text('跳过行程','Skip trip')+(solo.hired?' +'+quoteCost(skipFee):''))
      }else if(asking){
        const enough=(Online.me||Online.solo).cash>=skipFee;
        title=text(enough?'跳过行程，额外支付':'余额不足，跳过需支付',enough?'Skip for an extra':'Need');
@@ -236,8 +308,8 @@
          const key=typeof SceneKeys==='undefined'?fallback:SceneKeys.label(id,fallback);
          return key?key+' · ':''
        };
-       const ride=button('ride',hint('ride','F','Y')+text('坐车','Ride'));
-       const rob=button('rob',hint('rob','R','L3 + Y')+text('抢车','Take over'));
+       const ride=button('ride',hint('ride','E','Y')+text('坐车','Ride'));
+       const rob=button('rob',hint('rob','F','L3 + Y')+text('抢车','Take over'));
        tags=touchUI||padActive?rob+ride:ride+rob
      }else{hide();return}
      // Waiting for a destination and a local passenger trip both hide
@@ -265,6 +337,7 @@
        const op=e.target.closest('[data-curb]')?.dataset.curb;
        if((op==='ride'||op==='rob')&&target)choose(op==='rob',target);
        if(op==='map'||op==='skip')action();
+       if(op==='change'&&changing()&&!pending){hide();openAtlas()}
        if(op==='back')hide();
        if(op==='pay'&&asking&&paid()===asking&&!pending&&(Online.me||Online.solo).cash>=skipFee){
          hide();
@@ -309,6 +382,6 @@
      if(solo)leave(solo.c);
      enabled=false;refresh=0;hide()
    }
-   return {enable:x=>{enabled=x===1},eligible,waiting,boardCar,take:()=>choose(true),sceneKeys,leave,quote,start,ask,action,
+   return {enable:x=>{enabled=x===1},eligible,taxiSeat,waiting,changing,boardCar,take:c=>choose(true,c),sceneKeys,leave,quote,start,ask,action,
      init,tick,reset,hide,drive}
  })();

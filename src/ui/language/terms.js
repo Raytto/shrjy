@@ -94,6 +94,8 @@ lex(`
 游玩时长|Time played
 天气|Weather
 结构失稳|Structure unstable
+楼体失稳|Building unstable
+结构受损|Structural damage
 楼体坍塌|Building collapsed
 连锁破坏|Chain damage
 冲击命中|Impact

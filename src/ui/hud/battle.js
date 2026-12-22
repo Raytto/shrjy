@@ -17,14 +17,15 @@ function drawBattleHUD(){
  fillID('waveProgress',sea?stat/12:g.phase==='infinite'?min(1,(g.stage%46)/46):calm?g.done/5:g.boss?1-g.boss.hp/g.boss.top:1-(g.queue.length+monsters.length)/max(1,g.quota));
  put('runTime',minute(sea?g.seaTime:g.playTime));
  put('record',sea?(isFinite(g.seaBest)?'最佳 '+g.seaBest.toFixed(1)+' s':'环湾计时'):'击退 '+g.kills);
- put('hpNumber','生命  '+g.hp+' / '+g.maxHP);put('shieldNumber','护盾  '+ceil(g.ward));
- fillID('hpFill',g.hp/g.maxHP);fillID('wardFill',g.ward/g.maxWard);fillID('xpFill',g.xp/needXP(g.level));
- $('pilot').classList.toggle('critical',g.hp/g.maxHP<=.28);$('rank').classList.toggle('gain',g.xpFlash>0);
- put('levelText','LV '+String(g.level).padStart(2,'0'));put('xpNumber',g.xp+' / '+needXP(g.level)+' XP');
+ const en=window.parkLanguage.en;
+ put('hpNumber',(en?'HP ':'生命 ')+g.hp+'/'+g.maxHP);put('shieldNumber',(en?'Shield ':'护盾 ')+ceil(g.ward));
+ fillID('hpFill',g.hp/g.maxHP);$('pilot').classList.toggle('critical',g.hp/g.maxHP<=.28);
+ $('helmetStatus').hidden=!Online.arena;
  if(vehicle){
   let ratio=hullRatio(vehicle),k=c.support;
-  put('hullName',(c.jinjiang?c.name:c.style===35?(touchUI||W<960?(window.parkLanguage?.en?'Van':'蓉光'):carNames[35]):c.wyrm?'烬羽 · 天龙':touchUI&&k===2?'阿帕奇':touchUI&&k===3?'隼翼':k===2&&W<1280?'阿帕奇直升机':rigs[k]?.name||carNames[c.style])+(hullInWater(c)&&!c.rig?' · 浮航':''));
-  put('hullValue',(ratio<.29?'严重受损  ':ratio<.6?'受损  ':'耐久  ')+ceil(c.hull||0)+' / '+c.hullMax);
+  put('hullName',(c.jinjiang?c.name:c.style===35?(touchUI||W<960?(en?'Van':'蓉光'):carNames[35]):c.wyrm?'烬羽 · 天龙':k===2?'阿帕奇':k===3?'隼翼':rigs[k]?.name||carNames[c.style])+(hullInWater(c)&&!c.rig?' · 浮航':''));
+  const state=ratio<.29?(en?'Critical':'严重受损'):ratio<.6?(en?'Damaged':'受损'):(en?'Hull':'耐久');
+  put('hullValue',state+' '+ceil(c.hull||0)+'/'+c.hullMax);
   fillID('hullFill',ratio);$('hullFill').style.background=ratio<.3?'#ff5e55':ratio<.6?'#ffac36':'#6bdaff';
   put('speedBox',speedKmh(vehicleSpeed(c))+' km/h'+(flying?'    '+round(c.y)+' m':'')+(k===3?'   '+jetPower(RigRide.read(c)):''))
  }else put('speedBox','');
@@ -71,11 +72,12 @@ function drawBattleHUD(){
  else if(nearCar)line=shortcut('ride',boardingVerb(boardingTarget())||'上车');
  else if(neighbor)line=shortcut('main','邀请 '+NeighTalk.nickname(neighbor)+' 同行');
  else if(g.rides.some(Boolean))line='G 载具调度　T 龙泉山　N 外港　H 操作';
- else line='按住 Shift 跑步'+shortcut('main','邀请同行','　')+'　H 操作';
+ else line='按住 Shift 慢走'+shortcut('main','邀请同行','　')+'　H 操作';
  if(!freeCursor&&vehicle&&typeof FlightPark!=='undefined')line=FlightPark.hint?.(vehicle)||line;
  let prompt=promptText(g,line);
  // The basketball score panel includes its own aim and release controls.
  if(shootout&&prompt===courtHint())prompt='';
+ if(player.stool?.p?.kind==='flatSeat'&&player.stool.p.sofa&&!freeCursor)prompt='';
  if(touchUI&&vehicle?.parkId&&prompt===line&&!freeCursor)prompt='';
  if(touchUI&&nearCar&&!vehicle&&/^F (驾驶|接管|抢车|坐车|骑车)　/.test(prompt)){
     prompt='点'+UI.original($('mobBoard'))+'　'+prompt.slice(prompt.indexOf('　')+1)
@@ -89,7 +91,7 @@ function drawBattleHUD(){
     (anchored||freeCursor||prompt===line||g.slot===4&&!g.orbMode||/^(左键试射重炮|左键制造漩涡|火力全开　I|木方块　左键|点地面放置木块|点准星制造漩涡)/.test(prompt)||/^[EFRTG] (接管|驾驶|抢车|坐车|骑车|邀请|打招呼)/.test(prompt)))prompt='';
  // Station hints live in the contextual panel. Clear a street action
  // before laying out the belt so its empty background never survives.
- if(anchored&&touchUI||typeof Subway!=='undefined'&&Subway.active()||typeof RiverSport!=='undefined'&&RiverSport.active())prompt='';
+ if(anchored&&(touchUI||StreetHud.showsBasket?.())||typeof Subway!=='undefined'&&Subway.active()||typeof RiverSport!=='undefined'&&RiverSport.active())prompt='';
  // At the pot the projected button already shows the D-pad direction.
  // Keep the belt available for other actions and for off-screen tables.
  if(anchored&&padActive&&prompt?.startsWith(shortcut('main',useVerb.hotpot)+'　')&&

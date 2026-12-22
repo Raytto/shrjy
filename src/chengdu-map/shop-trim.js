@@ -38,6 +38,51 @@
      }
      return {wall,flat,edge,cube,beam,plant}
    }
+   // Display stock sits on the actual boards, clear of the entrance.
+   function showcase(g,p,l,r,h,k,low){
+     const {wall,edge,flat}=parts(g,p);
+     const fruit=k===0||k===4,tea=k===3||k===7;
+     const produce=k===4?[0x7f9949,0x719448,0xc6532f,0xb6ba52]:[0xeb9534,0xca422a,0x9aaf42,0xe9b237];
+     const wood=tea?0x744426:0x976944;
+     wall(l,r,.049,h,-.044,tea?0x49321d:0x483b2d);
+     const bottom=fruit?.58:.411,rows=low?2:3,step=(h-bottom-.076)/rows;
+     const cols=clamp(floor((r-l)/(fruit?.32:.38)),1,low?3:4);
+     wall(l+.027,r-.027,.065,bottom,-.147,wood);
+     wall(l+.061,r-.061,.106,bottom-.047,-.154,tea?0x523328:0x75503b);
+     for(const x of [l,r])edge(x,.052,h,-.229,-.04,wood);
+     for(let j=0;j<rows;j++){
+       const y=bottom+j*step;
+       flat(l,r,y,-.235,-.043,0xbb8355);
+       wall(l,r,y-.057,y,-.235,wood);
+       if(fruit)wall(l,r,y,y+.067,-.228,0xc88d54);
+       for(let i=0;i<cols;i++){
+         const x=l+(i+.5)*(r-l)/cols,w=min(.145,(r-l)/cols*.424);
+         const seed=k+j*3+i;
+         if(fruit){
+           const b=min(w,.126),D=-.132,c=produce[(j+(i>>1))%4],n=low?6:8;
+           const mid=P(p,x,y+b,D-.082),back=P(p,x,y+b,D+.071);
+           // A broad, rounded silhouette with a raised shoulder reads as
+           // fruit even from the end of the street and from inside the shop.
+           let previous;
+           for(let k=0;k<=n;k++){
+             const a=TAU*((k%n)+.5)/n,s=sin(a);
+             const v=P(p,x+b*cos(a),y+b*(1+s/cos(PI/n)),D);
+             if(previous){g.triangle(previous,v,mid,c);g.triangle(v,previous,back,c)}
+             previous=v
+           }
+           if(i%2===0&&!low)g.quad(P(p,x,y+2*b-.012,D),P(p,x+.034,y+2*b+.04,D+.015),
+             P(p,x+.109,y+2*b+.047,D-.036),P(p,x+.067,y+2*b-.005,D-.026),0x6d953d)
+         }else{
+           const top=y+step*(.57+.103*(seed%3)),c=shelf[seed%8];
+           wall(x-w,x+w,y,top,-.18,c);
+           for(const a of [x-w,x+w])edge(a,y,top,-.18,-.049,c);
+           flat(x-w,x+w,top,-.18,-.049,0xd3ba83);
+           wall(x-w*.72,x+w*.72,y+.067,top-.062,-.187,0xe9daae);
+           if(!low)wall(x-w*.42,x+w*.42,y+.107,y+.132,-.193,tea?0x6d4428:c)
+         }
+       }
+     }
+   }
    function interior(g,p,low){
      const {wall,edge,flat,cube,plant}=parts(g,p);
      const {w,depth:d,height:h,ceiling:c,door:a,style:k}=p;
@@ -48,18 +93,7 @@
        wall(u-.017,u+.017,.205,h-.051,-.087,0xebac69);
        if(w-a>.47){
          const l=side>0?a+.08:-w,r=side>0?w:-a-.08;
-         wall(l,r,.045,h,-.044,0x3b4b46);
-         wall(l+.047,r-.047,.49,h-.08,-.05,8+((k+3)%8),-55);
-         for(let j=0;j<4;j++){
-           const y=.443+j*.424;
-           cube(l,r,y,y+.061,-.137,-.048,0xa17345,-56)
-         }
-         const n=low?3:6;
-         for(let j=0;j<n;j++){
-           const x=l+(r-l)*(j+.5)/n,b=(r-l)/n*.367;
-           cube(x-b,x+b,.51,.68+(j%3)*.04,-.142,-.061,shelf[(k+j)%8],-56);
-           wall(x-b,x+b,.55,.606,-.147,0xe1c791)
-         }
+         showcase(g,p,l,r,h,k,low)
        }
      }
      cube(-a,a,h-.064,h+.059,-.082,.069,0x777d7a);
@@ -73,62 +107,26 @@
      cube(-.94,.94,c-.154,c-.081,.944,1.195,0x7b786d);
      flat(-.86,.86,c-.158,.969,1.158,0xffedb9,-3);
      cube(-w+.07,w-.07,.156,.197,d-.51,d-.409,0x8b643c);
-     const [l,r,t]=p.shelves[0],rows=low?3:4,cols=low?8:12;
-     // Do not let the billboard show through the real stock when close.
-     wall(l,r,.073,2.047,t-.011,0x533d2e,-56);
-     for(let i=0;i<=4;i++){
-       const x=mix(l,r,i*.25);
-       cube(x-.028,x+.028,.061,2.086,t-.086,t-.014,0x986543,-56)
-     }
-     cube(l,r,1.981,2.061,t-.095,t-.013,0x825532,-56);
-     for(let row=0;row<rows;row++){
-       const y=.165+row*(1.82/rows);
-       cube(l,r,y,y+.063,t-.135,t-.014,0xb9946a,-56);
-       for(let j=0;j<cols;j++){
-         const x=l+(j+.5)*(r-l)/cols,m=(k+row*3+floor(j*.5))%8;
-         const wide=(j+row*3+k)%5>1;
-         const b=min(wide?.174:.103,.386*(r-l)/cols),top=y+.275+.042*(m%3);
-         const z=t-.112-.009*(j%3);
-         cube(x-b,x+b,y+.064,top,z,t-.019,shelf[m],-56);
-         wall(x-b*.68,x+b*.68,y+.121,y+.212,z-.003,0xf5dfb0,-56);
-         wall(x-b*.38,x+b*.38,y+.167,y+.184,z-.006,0x914633);
-         wall(x-b*.48,x+b*.48,y+.138,y+.147,z-.006,0x64502f);
-         if(!wide)cube(x-b*.66,x+b*.66,top,top+.053,z+.011,t-.027,0xfff3bd,-56);
-         else wall(x-b,x+b,top-.034,top-.013,z-.004,0xe0ad69,-56);
-         if(j%2===0)wall(x-.065,x+.065,y+.01,y+.053,t-.141,0xffdaa4,-56)
-       }
-     }
-     for(const side of [-1,1]){
-       const x=side*(w-.469);
-       for(let j=0;j<4;j++){
-         const y=.137+j*.417;
-         flat(x-.036,x+.036,y,.665,d-.59,0xaf8054);
-         edge(x-side*.037,y-.037,y,.665,d-.59,0xcfac75,-56)
-       }
-       for(const z of [.669,d-.58])cube(x-.048,x+.048,0,1.68,z-.026,z+.025,0x6e5341)
-     }
-     const counter=p.shelves[3];
-     if(counter){
-       const [a,b,u,,height]=counter;
-       cube(a+.08,b-.06,height+.024,height+.081,u+.16,u+.503,0x343f3e);
-       cube(a+.146,b-.124,height+.079,height+.332,u+.396,u+.454,0x283743);
-       wall(a+.167,b-.145,height+.093,height+.313,u+.393,0x579594,-7);
-       plant((a+b)/2,height+.025,u+1.285,p.s)
-     }else if(w-a>.4)plant((w+a)*.5,.035,-.129,p.s)
+     ShopDisplay.draw(g,p,low,parts(g,p));
+     if(!p.shelves[3]&&w-a>.4)plant((w+a)*.5,.035,-.189,p.s)
    }
-   function elevation(g,p,f,low){
+   function elevation(g,p,f,low,start,rooms){
      const profile={x:f.mx,z:f.mz,ux:f.ux,uz:f.uz};
      const {wall,edge,flat,beam,cube,plant}=parts(g,profile);
      const n=max(1,round(f.length/3.35)),bay=f.length/n,h=p.height,top=h+.365;
-     const primary=f===p.faces[0],s=p.s+f.i*37;
-     const anchor=primary?p.slot:(s>>>8)%n,cap=low?5:8;
-     const start=clamp(anchor-floor(cap*.5),0,max(0,n-cap));
+     const s=p.s+f.i*37,anchor=p.slot,cap=n<=8?8:low?5:8;
      for(let i=start;i<min(n,start+cap);i++){
        const u=(i+.5)*bay-.5*f.length,l=u-bay*.447,r=u+bay*.447;
        const m=(s+349*i)>>>0;
-       if(primary&&p.open&&i>=p.slot&&i<p.slot+p.n)continue;
+       if(rooms.some(q=>q.faces[0].i===f.i&&i>=q.slot&&i<q.slot+q.n))continue;
        const c=tile[m%5],trim=m%2?0x60767a:0x828c80;
        // Shallow projecting pilasters give even a closed door real reveals.
+       wall(u-bay*.5,u+bay*.5,.012,p.h,-.009,c);
+       if(g.index.length>3*(low?2720:3850)){
+         wall(l,r,.046,h,-.035,trim);
+         beam(l,r,h-.06,top,-.163,0x43535b);
+         continue
+       }
        for(const x of [l,r]){
          beam(x-.064,x+.064,.027,top,-.149,c);
          beam(x-.079,x+.079,.012,.275,-.17,0x726e61)
@@ -151,10 +149,8 @@
          cube(u-.145,u+.145,y-.012,y+.062,-.155,-.096,0xb2aaa0);
          if(m%3===0)plant(l+.32,.035,-.124,m)
        }else if(m%3===1){
-         wall(l,r,.035,h,-.021,0x383e39);
-         wall(l+.09,r-.09,.198,h-.146,-.033,8+(m%8),-55);
-         for(let j=0;j<3;j++)beam(l+.052,r-.052,.135+j*.599,.194+j*.599,-.168,0x916742);
-         for(const x of [l+.132,u,r-.132])beam(x-.034,x+.034,.09,h,-.137,0x574236);
+         showcase(g,profile,l+.076,r-.076,h-.077,m%8,true);
+         for(const x of [l+.068,r-.068])beam(x-.032,x+.032,.09,h,-.229,0x574236);
          wall(l,r,h-.05,top,-.161,m%8,-55);
          flat(l,r,h-.05,-.169,.01,0x67574c);
          if(!low)plant(r-.28,.035,-.15,m)
@@ -172,23 +168,35 @@
          if(!low||i===anchor)plant(r-.247,.035,-.141,m)
        }
      }
-     if(primary&&p.h>=2.94){
-       // Keep the condenser under the upper sill, outside the existing
-       // window grilles. Its vent slats break up the silhouette at street level.
-       const x=(anchor+.5)*bay-.5*f.length,y=p.h+.046;
-       wall(x-.45*bay,x+.45*bay,p.h,p.h+.638,-.009,0xb9b6aa);
-       cube(x-.46,x+.46,y,y+.512,-.334,-.012,0xd1ceba);
-       wall(x-.394,x+.162,y+.043,y+.461,-.339,0x576363);
-       for(let j=0;j<6;j++)beam(x-.411,x+.169,y+.072+j*.064,y+.091+j*.064,-.352,0xb2b4a5);
-       wall(x+.247,x+.369,y+.364,y+.43,-.344,0x427981);
-       for(const dx of [-.333,.309])edge(x+dx,y-.065,y,-.342,-.012,0x636557)
-     }
    }
-   function draw(g,p,low){
-     if(p.open)interior(g,p,low);
-     elevation(g,p,p.faces[0],low);
-     if(p.faces[1])elevation(g,p,p.faces[1],true);
-     if(typeof OldCourts!=='undefined')OldCourts.shop(g,p,low,parts(g,p))
+   // Follow the player along long buildings, not the first doorway. Keep
+   // stock on both sides of a short street view, with only one full set.
+   function focus(p,x,z,low,prior){
+     const rooms=p.rooms||(p.open?[p]:[]),starts=[];
+     const rank=q=>hypot(q.x-x,q.z-z)-(q===prior ? .95 : 0);
+     const close=rooms.filter(q=>rank(q)<(low?14:18));
+     close.sort((a,b)=>rank(a)-rank(b));
+     if(close.length>2)close.length=2;
+     const distance=f=>hypot(max(0,abs((x-f.mx)*f.ux+(z-f.mz)*f.uz)-f.length*.5),
+       (z-f.mz)*f.ux-(x-f.mx)*f.uz);
+     const faces=p.faces.slice().sort((a,b)=>distance(a)-distance(b));
+     for(const f of faces){
+       const n=max(1,round(f.length/3.35)),cap=n<=8?8:low||f!==faces[0]?5:8;
+       const i=n*(.5+((x-f.mx)*f.ux+(z-f.mz)*f.uz)/f.length);
+       starts.push(clamp(round((i-cap*.5)/3)*3,0,max(0,n-cap)))
+     }
+     return {close,rooms,starts,faces,key:(low?'L':'H')+faces[0].i+'|'+starts.join('/')+'|'+close.map(q=>q.id).join('/')}
+   }
+   function draw(g,p,low,view=focus(p,p.x,p.z,low)){
+     const {close,rooms,starts,faces}=view;
+     for(let i=0;i<close.length;i++)interior(g,close[i],low||i>0);
+     for(let i=0;i<faces.length;i++){
+       const f=faces[i];
+       if(f.i!==p.homeFace)elevation(g,p,f,low||i>0,starts[i],rooms)
+     }
+     const blade=p.original||p;
+     if(typeof OldCourts!=='undefined'&&(!p.rooms||blade.open))
+       OldCourts.shop(g,blade,low,parts(g,blade))
    }
    function drop(b,mesh){
      mesh.unregisterCut?.();mesh.parent?.remove(mesh);mesh.geometry.dispose();nearby.delete(b)
@@ -203,18 +211,25 @@
    let pending=[],cursor=0;
    function pump(end,limit=1){
      while(cursor<pending.length&&performance.now()<end){
-       const {b,p,t,mesh}=pending[cursor];pending[cursor++]=null;
-       if(!mesh||t.mesh!==mesh||t.level!==3||b.down||nearby.has(b))continue;
-       const g=new Batch();draw(g,p,small);
+       const {b,p,t,mesh,view}=pending[cursor];pending[cursor++]=null;
+       const prev=nearby.get(b);
+       if(!mesh||t.mesh!==mesh||t.level!==3||b.down||prev?.shopKey===view.key)continue;
+       const g=new Batch();draw(g,p,small,view);
        const m=g.finish();
-       if(m){m.name='街铺 '+p.id;mesh.add(m);nearby.set(b,m);LotRupture.register(m,b)}
+       if(prev)drop(b,prev);
+       if(m){
+         m.shopKey=view.key;m.primaryShop=view.close[0];m.name='街铺 '+p.id;
+         mesh.add(m);nearby.set(b,m);LotRupture.register(m,b)
+       }
        if(!--limit)break
      }
      if(cursor===pending.length&&cursor){pending=[];cursor=0}
    }
    function update(x,z,y,managed=false){
      const low=isTouch||budget.tier<2,range=low?39:55;
-     for(const [b,m] of nearby)if(b.down||low!==small)drop(b,m);
+     // Retain the previous tier until its replacement is ready. On a
+     // slow frame, deleting all batches here would expose a blank recess.
+     for(const [b,m] of nearby)if(b.down)drop(b,m);
      const now=performance.now();
      if(low===small&&version===served&&abs(lastX-x)+abs(lastZ-z)+abs(lastY-y)<4.6&&now<next){
        if(!managed)pump(Infinity,Infinity);
@@ -224,10 +239,10 @@
      lastX=x;lastZ=z;lastY=y;version=served;next=now+1250;
      const list=[];
      if(y<range+10)nearLots(x,z,range+10,b=>{
-       if(!OldHomes.select(b))return;
+       if(b.down||b.hall||!(b.survey&&b.variant<=2||OldHomes.select(b)))return;
        const t=tiles.get(id(floor(b.x/tileSpan),floor(b.z/tileSpan)));
        if(t?.level!==3||!t.mesh)return;
-       const p=OldShops.plan(b);
+       const p=OldShops.frontage(b);
        if(!p)return;
        let d=Infinity;
        for(const f of p.faces){
@@ -242,7 +257,8 @@
      pending=[];cursor=0;
      for(const {b,p,t} of list.slice(0,low?9:14)){
        wanted.add(b);
-       if(!nearby.has(b))pending.push({b,p,t,mesh:t.mesh})
+       const view=focus(p,x,z,low,nearby.get(b)?.primaryShop);
+       if(nearby.get(b)?.shopKey!==view.key)pending.push({b,p,t,mesh:t.mesh,view})
      }
      if(!managed)pump(Infinity,Infinity);
      for(const [b,m] of nearby)if(!wanted.has(b))drop(b,m)

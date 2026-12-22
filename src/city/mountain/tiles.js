@@ -116,7 +116,7 @@
      }
    }
    if(i>0&&i<mx-1&&j>0&&j<NZ-1&&!run&&!cuts.size)continue;
-   wallFace(g,k,idx(i-1,j),x,z,0);wallFace(g,k,idx(i+1,j),x+2,z,1);
+   wallFace(g,k,i===mx?-1:idx(i-1,j),x,z,0);wallFace(g,k,i===mx-1?-1:idx(i+1,j),x+2,z,1);
    wallFace(g,k,idx(i,j-1),x,z,2);wallFace(g,k,idx(i,j+1),x,z+2,3)
   }
   return g
@@ -169,7 +169,7 @@
   }
   const end=[t,g.ids.length];
   for(let q=0;q<4;q++){
-    if(alter&&mask[key+ADJ[q]]!==1&&!(q===0&&i===0||q===1&&r===mx||q===2&&j===0||q===3&&e===NZ))continue;
+    if(alter&&mask[key+ADJ[q]]!==1&&!(q===0&&(i===0||i===mx)||q===1&&r===mx||q===2&&j===0||q===3&&e===NZ))continue;
     const vertical=q<2,edge=q===0?i:q===1?r:q===2?j:e;
     const lo=vertical?j:i,hi=vertical?e:r;
     const H=u=>(vertical?sample(edge,u):sample(u,edge)).y;
@@ -178,12 +178,13 @@
      for(let u=a;u<b;u++){
       const hi0=mix(y0,y1,(u-a)/(b-a)),hi1=mix(y0,y1,(u-a+1)/(b-a));
       const X=vertical?edge:u,Z=vertical?u:edge;
-      const m=idx(X-(q===0?1:0),Z-(q===2?1:0));
+      const m=vertical&&X===mx?-1:idx(X-(q===0?1:0),Z-(q===2?1:0));
       const run=alter?cuts.get(m):null;
       const h=run&&run[run.length-1]!==cap[m]?floorY+(run[run.length-1]||0):null;
       const l0=h??corner(m,c0[q^1]),l1=h??corner(m,c1[q^1]);
-      if(hi0>l0||hi1>l1)g.wall(x0(X),z0(Z),q,2,l0,l1,hi0,hi1,hi0,hi1);
-      if(hi0<l0||hi1<l1)g.wall(x0(X),z0(Z),q^1,2,hi0,hi1,l0,l1,l0,l1)
+      const wx=urban?x0(X):slopeX(X);
+      if(hi0>l0||hi1>l1)g.wall(wx,z0(Z),q,2,l0,l1,hi0,hi1,hi0,hi1);
+      if(hi0<l0||hi1<l1)g.wall(wx,z0(Z),q^1,2,hi0,hi1,l0,l1,l0,l1)
      }
     }
     end.push(g.ids.length)

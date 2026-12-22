@@ -31,9 +31,9 @@ function matchControls(){
  ]:touchUI?[
   ['↑','跳机 / 提前开伞，落地后跳跃'],['摇杆 / 右侧画面','移动 / 环顾'],thumbAimHelp,
   ['互动 / 搬取','靠近后互动或拾取，搬走家具可用作武器'],['准星 / 弹药数','攻击 / 换弹'],
-  ['快捷栏 / 背包','点选装备，点击 0 号格展开背包'],['背包内','轻点查看，拖到另一格换位，拖到丢弃区放下'],['小地图','打开地图，规划进圈路线']
+  ['快捷栏 / 背包','点选装备，点背包图标展开背包'],['背包内','轻点查看，拖到另一格换位，拖到丢弃区放下'],['小地图','打开地图，规划进圈路线']
  ]:[
-  ['空格','跳机 / 提前开伞，落地后跳跃'],['WASD / Shift','步行 / 按住跑步'],
+  ['空格','跳机 / 提前开伞，落地后跳跃'],['WASD / Shift','快跑 / 按住慢走'],
   ['E / F','拾取或互动 / 搬走家具或挂饵'],['左键 / 右键','攻击 / 瞄准'],
   ['1 – 9 / 滚轮','使用快捷格 / 切换武器'],['R / G','换弹 / 丢弃手中物品'],
   ['0 / Tab / I','展开背包，右键使用，拖动换位'],['M / X','查看地图 / 切换视角'],['Esc / H','打开菜单，比赛照常进行']
@@ -153,9 +153,17 @@ $('sheet').addEventListener('click',e=>{
  bootSound();sfx('click');
  if(cursorPanel){
    hideCursorPanel();
-   if(action==='resume'){usingHud=false;playMouse(true);return}
-   usingHud=true
+   if(action==='resume'){
+     usingHud=false;
+     if(touchUI){leaveLook(false);syncUI()}else playMouse(true);
+     return
+   }
+   usingHud=!touchUI
  }
+ if(button.classList.contains('modeEntry'))return StreetStart.chooseMode(button,()=>{
+   if(action==='resume')resumeGame();
+   else Online.login(action==='arena')
+ });
  if(action==='online')Online.login();
  else if(action==='arena')Online.login(true);
  else if(action==='quit'&&Online.hosted&&!Online.active)Online.chooser();

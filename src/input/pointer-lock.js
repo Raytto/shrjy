@@ -1,4 +1,4 @@
-let freeCursor=false,mouseMode=!isTouch,armed=false,requesting=false,denied=false;
+let freeCursor=false,mouseMode=!touchUI,armed=false,requesting=false,denied=false;
 let hudPause=false,cursorPanel=false,usingHud=false;
 // The Esc card is non-modal. It shares the menu's actions and styling, but
 // never owns the simulation gate or a full-screen mouse hit target.
@@ -21,8 +21,9 @@ function showCursorPanel(){
  syncLook()
 }
 function cursorAction(e){
+ if(e.target!==canvas)resetMouseDelta();
  if(!cursorPanel||e.target===canvas||$('sheet').contains(e.target))return;
- usingHud=true;hideCursorPanel()
+ usingHud=!touchUI;hideCursorPanel()
 }
 // pointerdown covers drags and context menus. click also covers keyboard and
 // accessibility activation without a preceding pointer event.
@@ -30,6 +31,7 @@ for(const event of ['pointerdown','click','contextmenu'])document.addEventListen
 
 let captureSeq=0,captureTimer=0,captureHint=-100;
 let lastMouse=null,edgeX=0,edgeY=0,edgeAge=0,blockEscape=-1;
+let relativeAt=-1,relativeStep=0,quietMoves=0,mousePacket=null;
 let viewChanged=false,touchPinned=false;
 // The browser is authoritative. A rejected request and a lost change event
 // used to leave an armed camera following the unlocked pointer. Keep the
@@ -55,6 +57,7 @@ function mouseDetached(){
  return !unlockedChoice&&document.pointerLockElement!==canvas&&mouseStreet()
 }
 function reconcileCapture(){
+ if(typeof MiniExit!=='undefined'&&MiniExit.active())return;
  if(!mouseStreet())return;
  if(document.pointerLockElement===canvas){
    if(!locked&&armed&&!freeCursor){guard.lockRetry=false;locked=true;requesting=denied=false;clearTimeout(captureTimer);resetMouseDelta();syncLook()}
@@ -63,10 +66,19 @@ function reconcileCapture(){
  if(requesting||unlockedChoice||cursorPanel)return;
  if(!$('sheet').hidden||document.activeElement?.matches?.('input,textarea,select,[contenteditable=true]'))return;
  if(guard?.compatibleLook&&(usingHud||freeCursor||restoreCompatibleLook()))return;
+ const lostLock=locked&&armed;
+ if(lostLock)blockEscape=performance.now()+180;
  locked=false;usingHud=false;
- pauseOnHud()
+ // Rejected or pending capture never means "leave my seat".
+ pauseOnHud(true,lostLock)
 }
-function resetMouseDelta(){lastMouse=null;edgeX=edgeY=edgeAge=0}
+function resetMouseDelta(){
+ lastMouse=mousePacket=null;edgeX=edgeY=edgeAge=relativeStep=quietMoves=0;relativeAt=-1
+}
+// A tab or window can regain focus before the pointer-lock notification.
+// Never bridge the two coordinate systems, even on an explicit fallback.
+addEventListener('focus',resetMouseDelta);
+document.addEventListener('visibilitychange',resetMouseDelta);
 // Holding a sight still controls zoom, spread and stance. The short
 // mobile aid is visual only and follows an accepted shot, never a hit.
 let touchSightUntil=0,leftSight=null;
@@ -127,12 +139,16 @@ function leaveLook(showCursor=true){
  if(document.pointerLockElement===canvas)document.exitPointerLock?.();
  syncLook();
 }
-function pauseOnHud(pointer=true){
+function repeatUnlockEscape(e){
+ return e.code==='Escape'&&e.isTrusted&&performance.now()<blockEscape
+}
+function pauseOnHud(pointer=true,fromEscape=true){
  if(gate||paused||director)return;
+ if(typeof MiniExit!=='undefined'&&MiniExit.active())return;
+ if(fromEscape&&typeof matchExit==='function'&&matchExit())return;
  if(pointer&&!document.hidden&&guard&&!guard.awaitStart&&!guard.ended&&!touchUI&&!padActive){
    hudPause=false;cancelInput();leaveLook();showCursorPanel();syncUI();return
  }
- if(race?.cup)return GrandPrix.menu();
  if(guard){hudPause=false;openMenu();return}
  hudPause=true;cancelInput();leaveLook();syncUI();updateSound()
 }
@@ -152,6 +168,7 @@ function lockDenied(seq=captureSeq){
  }
 }
 function playMouse(force=false){
+ if(!padActive&&(touchUI||window.parkMobileDevice))return;
  if(usingHud&&guard&&!guard.awaitStart&&!padActive&&!touchUI){
    if(!gate&&!paused)leaveLook();
    return
@@ -178,7 +195,7 @@ function playMouse(force=false){
  }catch{lockDenied(seq)}
 }
 function lockView(){
- if(usingHud)return;
+ if(usingHud||touchUI||padActive)return;
  hideCursorPanel();
  if(guard?.compatibleLook){guard.compatibleLook=false;playMouse(true);return}
  if(freeCursor)playMouse(true);else leaveLook();
@@ -197,8 +214,9 @@ document.addEventListener('pointerlockchange',()=>{
   // The button that initiated capture may still be down.
   syncLook();
  }else if(had){
-  blockEscape=performance.now()+180;
-  if(!padActive&&armed&&!paused&&!director)pauseOnHud();
+  if(!padActive&&!touchUI&&armed&&!paused&&!director){
+    blockEscape=performance.now()+180;pauseOnHud()
+  }
   else{clearButtons();syncLook()}
  }
 });

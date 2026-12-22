@@ -91,3 +91,61 @@ body.playingTiles :is(#hud,#battle,#grain,#marks,#atlasQuick,#mapTarget){visibil
 }
 
 .teaPanel .teaReturn{display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;background:#0b302b;z-index:2;color:#ffdf88;padding:5px}
+
+/* Tea-house lobbies keep the empty chairs reachable in both orientations. */
+#tableSeats{position:absolute;inset:0;overflow:auto;display:flex;align-items:safe center;justify-content:center;padding:clamp(8px,3vh,36px) 12px;background:linear-gradient(#0716218f,#061f21ce);backdrop-filter:blur(6px);font:600 clamp(13px,1.18vw,17px)/1.4 system-ui,sans-serif;color:#fcf6db;overscroll-behavior:contain}
+#tableSeats,#tableSeats *{box-sizing:border-box;touch-action:manipulation}
+#tableSeats .seatPanel{margin:auto;width:min(100%,32em);padding:1.15em;display:grid;grid-template-columns:minmax(0,1fr);gap:.79em;border-radius:1.03em;border:1px solid #89c7ac80;background:linear-gradient(153deg,#18473f,#102e31 55%,#112829);box-shadow:0 1.3em 4em #00161966}
+#tableSeats :is(header,footer,.seatUnits,.seatResult>div){display:flex;align-items:center;justify-content:space-between;gap:.48em}
+#tableSeats h2,#tableSeats p{margin:0}
+#tableSeats h2{font-size:1.33em;color:#ffe7a7;letter-spacing:.044em}
+#tableSeats header>span,#tableSeats .seatUnits>span{font-size:.91em;color:#cae3d8}
+#tableSeats p,#tableSeats .seatFee{text-align:center}
+#tableSeats p b{color:#ffdb73}
+#tableSeats .seatFee{font-size:.88em;color:#cee2d2}
+#tableSeats button{width:auto;height:auto;min-width:0;min-height:max(39px,2.7em);padding:.5em .82em;border:1px solid #8fc5b180;background:#20504d;color:#f9fffa;border-radius:.56em;font:inherit;cursor:pointer;touch-action:manipulation}
+#tableSeats button:disabled{opacity:.52;cursor:default}
+#tableSeats button:not(:disabled):hover{filter:brightness(1.14)}
+#tableSeats button:focus-visible,#tableSeats button.padFocus{outline:3px solid #ffe285;outline-offset:2px}
+#tableSeats button.seatGold{background:linear-gradient(#ffe38e,#f7bf58);border-color:#ffdf88;box-shadow:0 2px #ad662e;color:#252015;font-weight:800}
+#tableSeats .seatMat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:repeat(3,minmax(3.84em,1fr));align-items:stretch;gap:.32em;padding:.86em .78em;border-radius:14%/20%;border:.25em solid #845237;box-shadow:0 0 0 1px #d09561,0 2px 0 2px #5b3c2b,inset 0 0 2.4em #07211b9c;background:radial-gradient(ellipse,#327b60,#155745)}
+#tableSeats .count3{grid-template-rows:repeat(2,minmax(4.08em,1fr))}
+#tableSeats .seatSpot{grid-area:2 / 1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;padding:.36em .17em;border-radius:.66em;border:1px dashed #9cdfbb;background:#06392fb5;line-height:1.3}
+#tableSeats .seatSpot b,#tableSeats .seatSpot small{display:block;max-width:100%;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#tableSeats .seatSpot small{font-size:.84em;color:#ade8c6}
+#tableSeats .filled,#tableSeats .self{border:1px solid #5c9b85;background:#123c38}
+#tableSeats .self{border-color:#f4ce78;color:#ffe8aa}
+#tableSeats .seat0{grid-area:3 / 2}
+#tableSeats .seat1{grid-area:2 / 3}
+#tableSeats .seat2{grid-area:1 / 2}
+#tableSeats .count3 .seat0{grid-area:2 / 2}
+#tableSeats .count3 .seat1{grid-area:1 / 1}
+#tableSeats .count3 .seat2{grid-area:1 / 3}
+#tableSeats .seatCentre{grid-area:2 / 2;display:flex;align-items:center;justify-content:center;transform:rotate(-6deg);pointer-events:none}
+#tableSeats .count3 .seatCentre{grid-area:1 / 2}
+#tableSeats .seatCentre i{font:bold 1em/2 serif;display:block;background:#fff5d4;border:1px solid #eadbb9;box-shadow:0 3px #629f8e,0 5px 6px #022c23a6;width:1.56em;text-align:center;border-radius:.22em;color:#24583f;transform:rotate(-11deg)}
+#tableSeats .seatCentre i+i{margin-left:-.16em;transform:translateY(-.21em);color:#ab3432}
+#tableSeats .seatCentre i+i+i{transform:rotate(11deg);color:#193448}
+#tableSeats .seatUnits{flex-wrap:wrap;font-size:.93em;justify-content:center;gap:.36em}
+#tableSeats .seatUnits button{min-width:2.44em;padding:.35em}
+#tableSeats .seatUnits strong{color:#ffe3a2}
+#tableSeats footer{justify-content:center;flex-wrap:wrap}
+#tableSeats footer .seatGold{flex:1}
+#tableSeats details{border-top:1px solid #cdebd32e;padding-top:.48em;overflow-wrap:anywhere;display:block}
+#tableSeats summary{cursor:pointer;color:#ffe4a2;padding:.36em 0}
+#tableSeats .seatResult>div{font-size:.89em;padding:.3em .1em}
+#tableSeats .seatInvites .onBtn{width:100%;margin:.23em 0}
+@media(max-width:470px){
+ #tableSeats .seatPanel{padding:.88em;gap:.7em}
+ #tableSeats .seatMat{padding:.78em .38em;gap:.3em}
+ #tableSeats .seatCentre{font-size:clamp(10px,3.5vw,14px)}
+ #tableSeats .seatSpot small{font-size:.78em}
+}
+@media(max-height:510px) and (min-aspect-ratio:4/3){
+ #tableSeats{padding:6px}
+ #tableSeats .seatPanel{width:min(99%,54em);grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:.56em 1em;padding:.86em}
+ #tableSeats .seatMat{grid-area:1 / 1 / span 7 / 2;align-self:center}
+ #tableSeats .seatPanel>*:not(.seatMat){grid-column:2}
+ #tableSeats .seatPanel:not(:has(.seatMat)){display:flex;flex-direction:column;width:min(98%,29em)}
+ #tableSeats .seatSpot small{font-size:.78em}
+}

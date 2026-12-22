@@ -30,11 +30,11 @@
      b.rx=abs(b.w*b.co)+abs(b.d*b.si)+4;
      b.rz=abs(b.d*b.co)+abs(b.w*b.si)+4;
      t.lots.push(b);
-     visit(b.x,b.z,b.rx,b.rz,q=>q.lots.push(b))
+     visit(b.x,b.z,b.rx,b.rz,q=>cellList(q,'lots').push(b))
    });
    if(t.replaced!==1)seedLots(t,(b,radius)=>{
      t.lots.push(b);
-     visit(b.x,b.z,radius+4,radius+4,q=>q.lots.push(b))
+     visit(b.x,b.z,radius+4,radius+4,q=>cellList(q,'lots').push(b))
    });
    RubbleNet.stream(t)
  }
@@ -232,7 +232,7 @@
      const variation=floor(abs(x+z))%5;
      box(g,x,h,z,w*(.56+variation*.15),office?3.15:1.9,d*1.23,a,0x969690,0,0xaaa8a1);
      if(lod===2){b.end=g.xyz.length;continue}
-     const fronts=home&&streetSides(loop),shop=home&&OldShops.plan(b,home,fronts);
+     const fronts=home&&streetSides(loop),shop=home&&OldShops.frontage(b,home,fronts);
      if(!office)b.walkWall=wallIndex;
      if(home)OldHomes.draw(g,b,home,loop,fronts,'shell');
      if(shop?.open)OldShops.room(g,b,shop,wallIndex);

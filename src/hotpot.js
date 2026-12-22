@@ -25,6 +25,11 @@ const Hotpot=(()=>{
    reset();
    if(gate==='hotpot'){closeSheet();cool=max(.19,cool);viewCamera(.016)}
  }
+ if(typeof MiniExit!=='undefined')MiniExit.bind('hotpot',()=>{
+   const s=game;
+   return s&&{title:['离开火锅桌？','Leave the hotpot table?'],valid:()=>game===s,leave,
+     pause(){s.rule.held=null;s.rule.stir=false}}
+ });
  function occupied(p,priority=false){
    // A delayed pose packet can let both guests press E at once. Use
    // the same room-slot tie breaker as the street board games. Walking
@@ -96,6 +101,7 @@ const Hotpot=(()=>{
      leave();tip(lang('两个人抢到同一张凳子啦，换一桌试试。','Someone took this seat at the same time. Try another table.'));return
    }
    if(document.hidden||window.parkViewport?.blocked){pause(true);return}
+   if(typeof MiniExit!=='undefined'&&MiniExit.active('hotpot'))return;
    // A frozen close-up only needs a new draw after a canvas resize.
    if(q.pause&&s.w===canvas.width&&s.h===canvas.height){s.ui.paint();return}
    s.w=q.pause?canvas.width:0;s.h=q.pause?canvas.height:0;

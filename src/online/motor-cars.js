@@ -26,12 +26,12 @@
      palette:[0x488d9e,0x5f5886,0x697966,0x5278a4,0x548d88][id%5],
      skin:tones[id%tones.length],hair:0x241c1c,seated:true}
  }
- let sites=[],taxiKinds=[],skipFee=100,garage={},rideInfo=null,pending=null,seq=0;
+ let sites=[],taxiKinds=[],skipFee=100,garage={},rideInfo=null,pending=null,seq=0,cabSeq=0;
  let wearAt=0,retiring=false,ready=false,watch=0,requestedStop=null;
  function wait(cmd,m,c=null,taken=false){
    if(pending)return;
    if(!send(cmd,m)){note('连接恢复后再试');return}
-   pending={cmd,c,taken,at:performance.now()}
+   pending={cmd,c,taken,seq,at:performance.now()}
  }
  function accept(c,s){
    c.motorId=s.data.id;c.motorOwner=s.data.owner;
@@ -208,11 +208,17 @@
    }
    if(c.motorHold&&local){c.x=d.x;c.y=d.y;c.z=d.z;c.a=d.a}
  }
+ function confirmedMapCab(cab,ride){
+   const t=pending?.rideTicket;
+   return t&&!t.street&&pending.cmd==='book'&&t.rider.id===self()&&ride?.seat>0&&
+     cab?.paid&&!cab.street&&!cab.valet&&cab.for===self()&&cab.fee===t.quote.price
+ }
  function seat(info,claimed=false){
    const previous=mine(),wasSeat=rideInfo?.seat;
    rideInfo=info;
    if(Online.me)Online.me.ride=info;
    if(!info){
+     if(pending?.mapTicket?.change||pending?.rideTicket?.change)mapFinish('行程已结束，请重新选点');
      if(previous?.data.cab?.street){
        if(mapTicket?.street&&gate==='map')resumeGame();
        requestedStop=null;Curb.hide()
@@ -238,7 +244,7 @@
        if(blip(player,c)>7.6)Object.assign(player,poseOf(c));
        takeParked(c)
      }else{
-       enterRoadVehicle(c,!!(claimed&&pending?.taken),true,!s.data.cab?.street);
+       enterRoadVehicle(c,!!(claimed&&pending?.taken),true,!s.data.cab?.street&&!pending?.rideTicket);
        if(guard)rideReady();else syncUI()
      }
      // Keep the last walk visible after a paid drop-off. Do not
@@ -252,6 +258,9 @@
        else toast('已同乘 · 由驾驶员操控，随时可以下车',3.4)
      }else if(!s.data.fuel)note('能源已耗尽，车主可在手机车库呼叫补能')
    }
+   // A direct map trip has no separate pickup confirmation. Keep the
+   // request through the old driver's dismount, close on the paid seat.
+   if(confirmedMapCab(s.data.cab,info))mapFinish();
    pending=null
  }
  function rememberStop(s){
@@ -304,13 +313,30 @@
    return true
  }
  function receive(m){
+   // Apply the server total once, before drawing the seat or new fare.
+   // Replayed confirmations must not replace a newer wallet or trip.
+   if((m.t==='motor.seat'||m.t==='motor.ok')&&m.cabSeq!==undefined){
+     if(!Online.me||m.payer!==Online.me.id||!Number.isSafeInteger(m.cabSeq)||m.cabSeq<=cabSeq||
+        !Number.isSafeInteger(m.cash)||m.cash<0||m.cash>2e9)return;
+     cabSeq=m.cabSeq;Online.me.cash=m.cash
+   }
    switch(m.t){
      case 'motor.down':
        if(Online.me)Online.me.hp=0;
        dismount();break;
      case 'motor.driver':DriverDesk.update(m);break;
      case 'motor.start':{
-       ready=true;seq=max(seq,m.seq||0);pending=null;
+       // A reconnect can replace an in-flight reply with a full snapshot.
+       // Unlock the map, without ever replaying a charge.
+       // If the private seat receipt was lost, finish only the exact paid
+       // order in this snapshot. Never dispatch or pay again on reconnect.
+       const restored=pending?.rideTicket&&pending.seq===m.seq&&
+         confirmedMapCab(m.cars.find(d=>d.id===m.ride?.id)?.cab,m.ride);
+       if(!restored){
+         if(pending?.mapTicket||pending?.rideTicket)mapFinish('叫车请求超时，请核对当前行程');
+         pending=null
+       }
+       ready=true;cabSeq=m.seq||0;seq=max(seq,cabSeq);
        orbOwned.clear();for(const id of m.orbOwned||[])orbOwned.add(id);
        Curb.enable(m.streetRide);
        sites=m.sites.map(o=>({...o,pin:86000+o.id,y:0}));
@@ -665,7 +691,7 @@
    for(const s of fleet.values())forget(s);
    if(sites.some(s=>s.pin===pin)){pin=-1;MapLanding.save(-1);RouteLine.reset()}
    fleet.clear();catalog.clear();bySeat.clear();orbOwned.clear();
-   pending=rideInfo=requestedStop=null;sites=[];garage={};watch=seq=0;
+   pending=rideInfo=requestedStop=null;sites=[];garage={};watch=seq=cabSeq=0;
    if(typeof WorkshopFront!=='undefined')WorkshopFront.configure([]);
    clearDashboard()
  }

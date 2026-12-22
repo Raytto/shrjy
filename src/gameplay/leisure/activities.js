@@ -6,11 +6,15 @@
    if(!down){q.keys.delete(source);return true}
    // A disconnected pad can leave the desktop cursor visible when the
    // player resumes by touch. The dedicated button still owns its tap.
-   const touchLift=q.p.gym&&touchUI&&source.startsWith('finger');
+   const touchLift=(q.p.gym||q.p.kind==='flatSeat')&&touchUI&&source.startsWith('finger');
    if(gate||paused||hudPause||freeCursor&&!touchLift||q.keys.has(source))return true;
    if(touchLift&&freeCursor)leaveLook(false);
    const first=!q.keys.size;
    q.keys.add(source);
+   if(q.p.kind==='flatSeat'){
+     if(first)WalkupLife.press(q);
+     return true
+   }
    if(q.p.gym){if(first)CityGym.tap(q);return true}
    if(first&&q.reps&&q.stroke===0){
      q.stroke=.001;
@@ -51,6 +55,7 @@
  }
  function leave(q){
    if(!q.mode)return;
+   if(q.p.kind==='ear')EarCare.leave(q);
    if(q.mode==='food')Daylife.interrupt(q);
    if(q.paid){q.owner.teaChips=Mahjong.money(q.owner)+q.paid;q.paid=0}
    if(q.consumed&&!q.dropped){dropBottle(q);q.dropped=true}
@@ -81,6 +86,9 @@
       CityLife.shuffle(q,t,x))x=z=0;
    if(abs(x)+abs(z)>.15&&(!q.enterHeld||q.age>.65)||isDown('KeyC'))return false;
    if(q.p.gym)return CityGym.step(q,t,awardSet);
+   if(q.p.kind==='flatSeat')return WalkupLife.step(q,t);
+   if(q.p.kind==='classSeat')return ClassroomSeats.step(q);
+   if(q.p.kind==='ear')return EarCare.step(q);
    if(k==='bench'){
      if(Online.arena)return true;
      if(sim>=q.next){

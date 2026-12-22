@@ -71,6 +71,10 @@ function localWallet(){
 }
 function showSolo(u){
  if(u!==soloShown){
+   if(!me){
+     if(u)phoneFeedback.welcome('',true);
+     else phoneFeedback.reset()
+   }
    soloWorkReset();soloShown=u;document.body.classList.toggle('soloStreet',!!u);
    if(u){restoreSoloLook();initLip();localShots=[]}
    else if(!me)$('onMobile').hidden=true

@@ -1,11 +1,14 @@
 // 西岭 · shared surface mesh with sparse cut intervals beneath it.
 // Exposed walls and tunnels still use the same 2 m by 1 m by 2 m cells.
 const Peak=(()=>{
- const offX=west+360,offZ=gz(42,1247)+24+191.2;
- const minX=worldLeft,minZ=north,maxX=east,maxZ=coast,floorY=-14,unit=2,NX=(maxX-minX)/unit,NZ=(maxZ-minZ)/unit;
- const seam=west,mx=(seam-minX)/unit,N=NX*NZ,sz=15,nx=ceil(NX/sz),nz=ceil(NZ/sz),sector=unit*sz,span=nx*nz;
- const x0=i=>minX+i*unit,z0=j=>minZ+j*unit,ix=x=>floor((x-minX)/unit),iz=z=>floor((z-minZ)/unit);
- const inWorld=(x,z)=>x>=minX&&x<maxX&&z>=minZ&&z<maxZ&&(x>=seam||z>=CDTerrain.westJoin);
+ // Retain the original dense cell addresses of the urban subsoil.
+ // The first 240 columns now occupy a distinct western world rectangle.
+ const minX=CDTerrain.xilingLeft,seam=CDTerrain.xilingFoot,offX=seam+360,offZ=gz(42,1247)+24+191.2;
+ const minZ=north,maxX=east,maxZ=coast,floorY=-14,unit=2,NX=(maxX-worldLeft)/unit,NZ=(maxZ-minZ)/unit;
+ const mx=(seam-minX)/unit,N=NX*NZ,sz=15,nx=ceil(NX/sz),nz=ceil(NZ/sz),sector=unit*sz,span=nx*nz;
+ const slopeX=i=>minX+i*unit,x0=i=>(i<mx?minX:worldLeft)+i*unit,z0=j=>minZ+j*unit;
+ const ix=x=>x<seam?floor((x-minX)/unit):max(mx,floor((x-worldLeft)/unit)),iz=z=>floor((z-minZ)/unit);
+ const inWorld=(x,z)=>x>=west&&x<maxX&&z>=minZ&&z<maxZ||CDTerrain.xiling(x,z);
  const idx=(i,j)=>i<0||i>=NX||j<0||j>=NZ?-1:i+j*NX;
  const chunkID=(i,j)=>floor(i/sz)+floor(j/sz)*nx;
  const shores=new Uint8Array(span),top=new Float32Array(N),cap=new Uint8Array(N),bandMap=new Uint8Array(N),ramp=[],cuts=new Map(),supports=new Map();

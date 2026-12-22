@@ -4,6 +4,7 @@ cdterrain
 roadreal
 core
 schoolSafety
+schoolRooms
 sceneKeys
 surface
 city
@@ -18,6 +19,7 @@ fallimpact
 hydro
 bankflow
 actors
+skateArt
 hero
 footwork
 motion
@@ -120,6 +122,8 @@ facades
 campuslife
 local
 leisure
+walkupLife
+skateStreet
 activities
 challenge
 newlots
@@ -132,6 +136,8 @@ trophy
 resonance
 shards
 daylife
+clothesMarket
+clothesShop
 scorebeat
 streameffects
 horizon
@@ -215,6 +221,7 @@ pebbleGame
 bumperpark
 danceHall
 streetPlay
+schoolChalk
 hotpot
 malt
 gym

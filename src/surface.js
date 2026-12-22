@@ -1,5 +1,5 @@
 // ─── surface.js ───
-const tileSize=isTouch?256:512;
+const tileSize=lightScene?128:isTouch?256:512;
 // Reserve the same two random samples for each pixel as the original
 // renderer. Draw the expensive grain later in tile-sized idle slots, so
 // the login form can be used while these 60 material swatches are painted.
@@ -33,7 +33,8 @@ function paintCity(){
  }
  function finish(i,grain=0,mask=0){
    c.restore();if(!grain&&!mask)return;
-   const first=seed;reserveSamples(n*n*2);
+   // Keep the same random sequence for construction and gameplay.
+   const first=seed,samples=isTouch?256:512;reserveSamples(samples*samples*2);
    cityGrain.push(()=>{
      let cursor=first;
      let x=i%8*n,y=floor(i/8)*n;let raw=c.getImageData(x,y,n,n),d=raw.data;

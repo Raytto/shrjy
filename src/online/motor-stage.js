@@ -171,7 +171,7 @@
         for(const mesh of scene.children)if(mesh.visible&&!shown.has(mesh)){mesh.visible=false;hidden.push(mesh)}
         // Match the street's render target. Switching to the default canvas
         // compiles duplicate material variants synchronously on some GPUs.
-        renderer.info.reset();fineEdges.begin(antiAliasLevel());
+        presentSize();renderer.info.reset();fineEdges.begin(antiAliasLevel());
         renderer.clear();renderer.render(scene,view);fineEdges.apply();frame++
      }finally{
         camera.position.copy(eye);sunlight.copy(sun);uniforms.mirrorOn.value=wet;

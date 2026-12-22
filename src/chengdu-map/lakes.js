@@ -18,10 +18,12 @@ const SouthLakes=(()=>{
  // the original five; the park is a separate cut in the northern sheet.
  const regions=southLakeGeometry.map(region);
  const park=typeof peoplesParkWater!=='undefined'?region(peoplesParkWater):null;
- const downtown=park?[park]:[],all=park?regions.concat(downtown):regions;
+ const dayuan=typeof dayuanWater!=='undefined'?region(dayuanWater):null;
+ const downtown=park?[park]:[],westLakes=dayuan?[dayuan]:[],all=regions.concat(downtown,westLakes);
  function at(x,z){
-   if(z<4100?(!park||z<park.z||z>park.Z||x<park.x||x>park.X):z>16630||x< -3020||x>2600)return null;
-   for(const l of z<0?downtown:regions){
+   const local=z< -4800?park:dayuan;
+   if(z<4100?(!local||z<local.z||z>local.Z||x<local.x||x>local.X):z>16630||x< -3020||x>2600)return null;
+   for(const l of z<4100?(local===park?downtown:westLakes):regions){
      if(x<l.x||x>l.X||z<l.z||z>l.Z)continue;
      const row=l.rows[floor((z-l.z)/32)];if(!row)return null;
      let inside=false;
@@ -52,6 +54,11 @@ const SouthLakes=(()=>{
  }
  function draw(g,x,z,s,w,h){
    const r=(w+h)*.55/s;
+   if(typeof dayuanPark!=='undefined'&&abs(x+2447)<r+310&&abs(z+981)<r+236){
+     g.beginPath();
+     for(const [u,v] of dayuanPark)g.lineTo(u,v);
+     g.closePath();g.fillStyle='#2f5c49';g.fill()
+   }
    for(const l of all){
      if(x+r<l.x||x-r>l.X||z+r<l.z||z-r>l.Z)continue;
      if(!l.path){
@@ -70,7 +77,7 @@ const SouthLakes=(()=>{
  }
  function build(a,index,rect,lft,top,rgt,end,central=false){
    const sheet=[],idx=[];let cursor=top;
-   for(const l of central?downtown:regions){
+   for(const l of central==='dayuan'?westLakes:central?downtown:regions){
      const {x,z,X,Z,v}=l,land=a.length/3,water=sheet.length/3;
      // Each dry mesh exactly complements a lake group and all its islands.
      // No dynamic cut textures are needed even in high-altitude flight.
@@ -117,7 +124,7 @@ const SouthLakes=(()=>{
          gl_FragColor=vec4(underwater(c,p,dir,d,clock),1.);
        }`
    });
-   const mesh=new T.Mesh(geo,material);mesh.name=central?park.name:'南湖 · 麓湖 · 秦皇湖 · 兴隆湖';
+   const mesh=new T.Mesh(geo,material);mesh.name=central==='dayuan'?dayuan.name:central?park.name:'南湖 · 麓湖 · 秦皇湖 · 兴隆湖';
    scene.add(mesh);fxLayers.push(mesh)
  }
  return {regions,at,has,near,build,draw}

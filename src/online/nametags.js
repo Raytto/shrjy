@@ -81,40 +81,54 @@
        }else if(p.label.textContent!==name)prepare(p.label,name);
        p.at=t
      }
-     if(p)add(p,p.label,false,c)
+     if(p)add(p,p.label,false,c,c,true)
    }
-   function add(o,el,self=false,c=null){
+   function rangeText(m){
+     const en=window.parkLanguage.en;
+     return m<1000?min(999,round(m))+(en?' m':' 米'):(m/1000).toFixed(2).replace(/0$/,'')+(en?' km':' 公里')
+   }
+   function add(o,el,self=false,c=null,pos=c||o,racing=false){
      if(!visible)return;
-     const human=!self&&!racers.has(o.id),focus=human&&o.id===tracking;
+     const human=!self&&!racers.has(o.id),focus=human&&o.id===tracking,street=human&&!racing;
+     if(!self&&(!o.hp||o.offline)){el.hidden=true;return}
      if(human){
-       const name=focus?(window.parkLanguage.en?'▼ Player · ':'▼ 本人 · ')+o.name+' '+round(hypot(player.x-o.x,player.z-o.z))+' m':o.name;
+       const name=focus?(window.parkLanguage.en?'▼ Player · ':'▼ 本人 · ')+o.name:o.name;
        if(el.textContent!==name){prepare(el,name);el.dataset.focus=focus?'1':'0';el.barHp=0;delete el.dataset.hp}
      }
-     if(!self&&!o.hp){el.hidden=true;return}
+     // Measure from the player, never from a chase camera. Keep the roof
+     // and other label offsets out of the 1500 m boundary calculation.
+     const from=vehicle||player;
+     const range=street?hypot(pos.x-from.x,pos.y-from.y,pos.z-from.z):0;
+     if(street&&!(range<=1500)){el.hidden=true;return}
      if(c){
        if(c.dead||c.cupDone||!Number.isFinite(c.x+c.y+c.z)){el.hidden=true;return}
        const seat=o.ride?.seat||0;
-       o={...o,x:c.x,z:c.z,y:c.y,roof:max(1.44,(c.def?.h||1.4)+.29)+seat*.29};
+       o={...o,x:pos.x,z:pos.z,y:pos.y,roof:max(1.44,(c.def?.h||1.4)+.29)+seat*.29};
        el.dataset.rider='1'
      }else if(el.dataset.rider)delete el.dataset.rider;
-     const high=o.y+(o.roof||(o.ride?2.16:self&&o.stool?1.66:1.94-.558*(o.playSlide?.seat||0)));
-     const head=V(o.x,high,o.z),d=head.distanceTo(camera.position);
-     if(d>(human?1200:c?115:72)){el.hidden=true;return}
+     const high=pos.y+(o.roof||(o.ride?2.16:self&&o.stool?1.66:1.94-.558*(o.playSlide?.seat||0)));
+     const head=V(pos.x,high,pos.z),d=head.distanceTo(camera.position);
+     if(!street&&d>(human?1200:c?115:72)){el.hidden=true;return}
      const s=head.project(camera);
-     if(!(s.z>0&&s.z<(human?1.0005:1)&&abs(s.x)<1&&abs(s.y)<1)){el.hidden=true;return}
-     let x=round((s.x+1)*innerWidth*.5),y=round((1-s.y)*innerHeight*.5)-5;
+     // Even a tiny allowance above 1 admits distant points behind the lens.
+     if(!(s.z>0&&s.z<1&&abs(s.x)<1&&abs(s.y)<1)){el.hidden=true;return}
+     const x=round((s.x+1)*innerWidth*.5),y=round((1-s.y)*innerHeight*.5)-5;
      const bar=!self&&o.hp<maxLife&&d<=90;
      const font=human?size+round(5*clamp((d-32)/150,0,1)):size;
      if(el.style.fontSize!==font+'px')el.style.fontSize=font+'px';
-     const width=ceil(min(innerWidth*.45,max(bar?56:0,el.nameEm*font))*.5)+4;
-     if(focus){x=clamp(x,width,innerWidth-width);y=clamp(y,70,innerHeight-54)}
+     const small=street?max(10,font*.76):0;
+     const width=ceil(min(innerWidth*.45,max(bar?56:0,el.nameEm*font,small*5.2))*.5)+4;
      if(x<width||x>innerWidth-width||y<min(70,innerHeight*.16)||y>innerHeight-54||!human&&!clearSight(o,el,self)){
        el.hidden=true;return
      }
+     if(street){
+       const text=rangeText(range);
+       if(el.dataset.distance!==text)el.dataset.distance=text
+     }else if(el.dataset.distance)delete el.dataset.distance;
      const red=!self&&fights.get(o.id)>nowAt;
      if(bar)health(el,o);
      else if(el.barHp){el.barHp=0;delete el.dataset.hp}
-     labels.push({el,x,y,width,d,human,speaker:self?me.id:o.id,car:!!c,h:ceil(font*1.45)+(bar?10:1),side:self?'self':red?'hostile':'peer',order:focus?-500:self?-200:red?d-100:d})
+     labels.push({el,x,y,width,d,human,speaker:self?me.id:o.id,car:!!c,h:ceil(font*1.45+small*1.2)+(bar?10:1),side:self?'self':red?'hostile':'peer',order:focus?-500:self?-200:red?d-100:d})
    }
    function paint(){
      if(!visible)return;

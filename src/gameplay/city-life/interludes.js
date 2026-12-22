@@ -10,9 +10,9 @@ function watching(o){
 function lowerHands(){
  if(!alive()||aiming||gate||freeCursor||punchTime>0||handFire||fireKey||shootout||player.fly||
     guard.alarmTime>0||playing(guard)||isPlacing(guard)||guard.reload>0)return false;
- if(ChengduStalls.lowerHands())return true;
+ if(ChengduStalls.lowerHands()||typeof ClothesMarket!=='undefined'&&ClothesMarket.lowerHands())return true;
  for(const o of groups){
-   if(o.gone||abs(o.y-player.y)>.6||!o.vendor&&o.kind!=='d5'&&o.kind!=='plant')continue;
+   if(o.gone||abs(o.y-player.y)>.6||!o.saying&&!o.vendor&&o.kind!=='d5'&&o.kind!=='plant')continue;
    const dx=o.x-player.x,dz=o.z-player.z;
    const dot=dx*sin(player.a)-dz*cos(player.a),sq=dx*dx+dz*dz;
    if(sq<3.98**2&&dot>0&&dot*dot>sq*.65)return true

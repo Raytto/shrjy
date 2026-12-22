@@ -1,3 +1,24 @@
+const seatButtons=[];
+function seatsOff(){for(const b of seatButtons)if(b&&b.owner){b.hidden=true;b.owner=null}}
+function showSeats(q){
+ const s=q.s;
+ for(const a of s.team){
+   const i=a.i;
+   let b=seatButtons[i];
+   const w=rules.world(s.c,a.u,a.v),p=projected(w.x,1.12,w.z);
+   if(!rules.vacant(a)||!p.in){if(b)b.hidden=true;continue}
+   if(!b){
+     b=seatButtons[i]=document.createElement('button');b.type='button';
+     b.className='beachVacancy';b.translate=false;b.dataset.slot=String(i);
+     b.onclick=()=>{if(!b.hidden&&b.owner===current)invite(i)};
+     document.body.append(b)
+   }
+   b.owner=q;b.hidden=false;b.style.left=Math.round(p.x)+'px';b.style.top=Math.round(p.y)+'px';
+   const t=q.calls.get(i)>performance.now()?lang('正赶来…','On the way…'):
+     (touchUI?'':padActive?'X  ':'F  ')+lang('＋ 叫路人','＋ Invite');
+   if(b.textContent!==t)b.textContent=t
+ }
+}
 function draw(){
  const time=performance.now();
  for(const c of sand){
@@ -10,7 +31,7 @@ function draw(){
    }
    const s=g.s,delta=Online.active?clamp((time-g.at)*.001,0,.15):0;
    for(const a of s.team){
-     if(a.id!=null)continue;
+     if(a.id!=null||s.open&&!a.bot)continue;
      const p=rules.world(s.c,a.u,a.v);
      personMesh({...p,y:0,a:a.i<2?PI+A:A,id:7350+s.c*4+a.i,variant:a.i+1,volley:a,
        hair:a.i%2?0x30201b:0x76462e,pants:0x17324b,skin:skins[a.i],
@@ -38,6 +59,7 @@ function draw(){
  }
 }
 function hud(){
+ if(!current||current.s.phase!=='waiting'||gate||director||mutedUI)seatsOff();
  if(!guard||vehicle||guard.ended||director||!sand.length||abs(player.x-sand[0].x)>119||gate)return;
  const q=current;
  if(!q){
@@ -54,7 +76,9 @@ function hud(){
    return
  }
  const {s,i}=q,side=rules.side(i),mine=s.score===side,b=s.ball;
- const text=s.win>=0?(s.win===side?lang('赢下比赛！','You won!'):lang('下次再战','Match over')):
+ if(s.phase==='waiting'&&!mutedUI)showSeats(q);
+ const text=s.phase==='waiting'?lang('等球友入场，或逐个叫路人','Wait or invite one at a time'):
+ s.win>=0?(s.win===side?lang('赢下比赛！','You won!'):lang('下次再战','Match over')):
  s.phase==='point'?(mine?lang('好球！我方得分','Point for us'):lang('对方得分','Point for them')):
  s.phase==='serve'?(s.server===i?lang('移动选方向 · 自动发球','Move to aim · Auto serve'):lang('移动准备接球','Get in position')):
  b.to!==side?(s.last===i&&s.quality===1?lang('漂亮反击！','Perfect return!'):lang('回到防守位置','Cover your side')):
@@ -70,6 +94,7 @@ function hud(){
  worldText(title,w,d,0===side?'#aaffee':'#ffd196',small?16:18);
  worldText(text,w,d+(small?19:23),'#fff3bf',small?12:14);
  const end=hint(),num=s.team.filter(a=>a.id!=null).length;
- worldText(end+'   ·   '+(s.rally?s.rally+lang(' 次触球',' contacts'):lang('先到 7 分','First to 7'))+'   ·   '+lang('玩家','Players')+' '+num+'/4',w,d+(small?44:57),'#d2e7f2',small?11:12);
+ const status=s.rally?s.rally+lang(' 次触球',' contacts'):s.open?(s.phase==='waiting'?lang('空位 ','Open ')+s.team.filter(rules.vacant).length:lang('自由赛','Open play')):lang('先到 7 分','First to 7');
+ worldText(end+'   ·   '+status+'   ·   '+lang('玩家','Players')+' '+num+'/4',w,d+(small?44:57),'#d2e7f2',small?11:12);
  pen.restore()
 }

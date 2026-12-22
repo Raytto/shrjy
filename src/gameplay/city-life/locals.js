@@ -119,7 +119,7 @@ const DistrictTalk=(()=>{
    return sim<quiet||!!(voice&&voice.end>sim||answer||busyScene)
  }
  function canGreet(n){
-   return !!n&&!n.down&&!n.panic&&!n.pooled&&!n.seated&&!n.dead&&!n.captured&&!n.streetTask&&!n.guest&&!n.rescuedDown&&
+   return !!n&&!n.streetDown&&!n.down&&!n.panic&&!n.pooled&&!n.seated&&!n.dead&&!n.captured&&!n.streetTask&&!n.guest&&!n.rescuedDown&&
      alive()&&!paused&&!gate&&!mutedUI&&!busyScene&&!shootout&&!race&&!director&&!viewer&&!(guard.alarmTime>0)&&
      !(voice&&sim<voice.end&&(voice.priority>=3||voice.k==='recipient'))&&!(active&&sim<active.until)&&available(n)
  }
@@ -141,7 +141,7 @@ const DistrictTalk=(()=>{
    return true
  }
  function approach(n,incident=''){
-   if(!n||n.gathering||n.vendor||n.partner&&!n.partner.native||occupied()||
+   if(!n||n.streetDown||n.gathering||n.vendor||n.partner&&!n.partner.native||occupied()||
       !n.courier&&!n.work&&!Number.isInteger(n.role)&&!Number.isInteger(n.jobStyle))return null;
    if(!incident&&finished(n))return null;
    const old=people.get(n);

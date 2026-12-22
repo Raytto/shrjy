@@ -103,7 +103,7 @@
     p.u=u;p.y=grade(p);p.title=title(p);return p
  }
  function bay(c,p,role,site){
-    if(p.x<worldLeft+4||p.x>east-4||p.z<north+7||p.z>coast-12||(p.x<west?!Peak.roadAt(p.x,p.z):abs(p.y)>.91)||overWater(p.x,p.z)||currentAt(p.x,p.z).h>.31)return false;
+    if((p.x<west?!CDTerrain.xiling(p.x,p.z)||!Peak.roadAt(p.x,p.z):abs(p.y)>.91)||p.x>east-4||p.z<north+7||p.z>coast-12||overWater(p.x,p.z)||currentAt(p.x,p.z).h>.31)return false;
     if(p.road.cross.some(v=>abs(v.s-p.s)<min(44,v.r.w*.51+7.5)))return false;
     for(let i of [-.4,0,.4]){
        const q=position(p,0,c.def.d*i);
@@ -161,7 +161,7 @@
        }
     }else if(kind==='medic'){
        for(const n of crowd){
-          if(n.seated||n.follow||n===buddy||n.swim||n.courtSit||n.guest||n.roadWalk||!n.vital&&!n.rescuedDown||n.vital>=n.life&&!(n.rescuedDown>0))continue;
+          if(n.seated||n.streetDown||n.follow||n===buddy||n.swim||n.courtSit||n.guest||n.roadWalk||!n.vital&&!n.rescuedDown||n.vital>=n.life&&!(n.rescuedDown>0))continue;
           if(abs(n.y-c.y)>1.65||dist(c,n)>49)continue;
           if(!who||dist(c,n)<dist(c,who))who=n
        }
@@ -188,7 +188,7 @@
     for(const h of nearest(c,role).slice(0,9)){
        const path=pathFor(h,role,d+start+(bus?260:0));
        if(!prior&&path.len<(one?43:bus?195:110))continue;
-       if(!prior&&(h.gap>242||h.r.id==='peak'&&c.x>west+13))continue;
+       if(!prior&&(h.gap>242||h.r.id==='peak'&&c.x>CDTerrain.xilingFoot+13))continue;
        const top=one?path.len-9:bus?min(337,path.len-157):min(start+142,path.len-79);
        const porch=h.r.id==='xidun'&&h.len>=22&&speed(c)<8;
        const target=porch?min(24,h.len-13):one?max(start,d*.71):min(start+8,path.len*.227);

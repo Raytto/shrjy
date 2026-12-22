@@ -16,11 +16,14 @@ const ChengduStalls=(()=>{
  /* @include gameplay/stalls/service.js */
  /* @include gameplay/stalls/signs.js */
  /* @include gameplay/stalls/art.js */
- return {tick,draw,shadows,reset,near,find,blocked,lowerHands,offer,welcome,mark,cooling,inspect,nearby,serving}
+ return {tick,draw,shadows,reset,near,find,blocked,lowerHands,offer,welcome,mark,cooling,inspect,nearby,serving,
+   receiptTitle:p=>menu[p.menu][0]}
 })();
 const Daylife=(()=>{
  const food=[],colors=[0xc94229,0x168581,0xe58a31],wood=0xa66946,iron=0x232e33;
  const market=/*@river-menu*/[];
+ const hejiMenu=/*@heji-menu*/{};
+ /* @include city/software-park/heji.js */
  /* @include city/software-park/river-stalls.js */
  /* @include city/software-park/street-food.js */
  function stall([x,z,a,style,title,price,hp],mealId){
@@ -88,6 +91,7 @@ const Daylife=(()=>{
  }
  function build(){
    food.length=0;
+   heji.install();
    for(let [u,v,r,k] of [[645,775,1.32,7],[645,793,1.186,10],[646,804,1.291,4],[732,776,1.29,10],[732,789,1.33,3],[732,803,1.203,9],[680,812,.97,7],[699,812,1.24,3]]){
       const [x,z]=gp(42,u,v);
       if(obAt(x,.08,z,1.82,3.28))continue;
@@ -131,7 +135,7 @@ const Daylife=(()=>{
 
  }
  function draw(){
-   ChengduStalls.draw();
+   ChengduStalls.draw();heji.draw();
    const c=camera.position;
    for(const p of food){
       if(!liveStop(p)||abs(c.x-p.x)>32||abs(c.z-p.z)>32||abs(c.y)>14||p.food===1)continue;
@@ -141,6 +145,6 @@ const Daylife=(()=>{
       }
    }
  }
- return {build,food,start,draw,meal,served,eating,cancelled,chew,interrupt,pitch,hail}
+ return {build,food,start,draw,heji,meal,served,mealCharge,eating,cancelled,chew,interrupt,pitch,hail}
 })();
 

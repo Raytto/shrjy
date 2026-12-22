@@ -57,6 +57,37 @@ const PetCircle=(()=>{
  return {members,walk,speaker,yards,play:{each}}
 })();
 const StreetPets=(()=>{
+ const running=new Set(),away=new Map();
+ const spotKey=(n,o)=>n?'lead:'+o.key+':'+(n.index||0):'yard:'+o.key;
+ function alarmEach(fn){
+   PetCircle.play.each((h,n,o)=>{
+     if(h.alarm||h.id<0||h.id>=8)return;
+     const x=h.headX??h.X??h.x,z=h.headZ??h.Z??h.z,y=h.up??h.y;
+     const r=h.cat?.17:h.id===2?.26:.21;
+     fn(h,{x,y:y+(h.carried?.79:0),z,a:h.A??h.a,r,h:h.carried?.5:h.cat?.52:h.id===0?.58:.79,
+       depth:h.carried?.19:h.cat?.365:.52,ground:y,owner:n,group:o})
+   })
+ }
+ function alarmStart(h,s,point){
+   const {owner:n,group:o}=point;
+   if(n?n.hound!==h:!yards.includes(h))return false;
+   // A runner has a separate draw path. The original owner or yard can
+   // stream out without cutting the reaction short or creating a twin.
+   PetCircle.play.onAlarm?.(h,o);
+   if(n){
+     n.hound=null;
+     if(o.petSpeaker===n)o.petSpeaker=null
+   }else yards.splice(yards.indexOf(h),1);
+   h.fetch=null;h.patUntil=0;h.speed=0;h.callAt=Infinity;
+   s.petKey=spotKey(n,o);s.alarmFall=0;s.lift=point.y-point.ground;
+   away.set(s.petKey,Infinity);running.add(s)
+ }
+ function alarmFinish(s,reset){
+   running.delete(s);
+   if(reset)away.delete(s.petKey);
+   else away.set(s.petKey,sim+19)
+ }
+ function alarmReset(){running.clear();away.clear()}
  const yards=PetCircle.yards,guides=[
    [2793,-18808,-2.02,0],[2827,-18727,1.12,1],
    [3044,-18582,-1.97,2],[2705,-18529,.715,3]
@@ -169,6 +200,7 @@ const StreetPets=(()=>{
  // collision ids. The local arc stays inside the sampled dry ground.
  let revisit=0;
  function settle(p){
+   for(const [k,until] of away)if(sim>=until)away.delete(k);
    for(let i=yards.length-1;i>=0;i--){
      const q=yards[i];
      if(spotDistance(p,q)>51**2||abs(p.y-q.y)>5||currentAt(q.x,q.z).h>q.y+.13||
@@ -181,7 +213,7 @@ const StreetPets=(()=>{
    // never the west-gate spawn, animal enclosures or a shop threshold.
    for(const o of groups){
      const {key}=o,d=spotDistance(p,o);
-     if(o.petGuide!=null||o.gone||o.entry||o.pack||d>38**2||unit(key+802)>.81||
+     if(o.petGuide!=null||o.gone||o.entry||o.pack||d>38**2||unit(key+802)>.81||away.has(spotKey(null,o))||
        yards.some(q=>q.key===key||spotDistance(q,o)<12**2))continue;
      for(let j=0;j<3;j++){
        const a=unit(key+j*37+521)*TAU;
@@ -276,7 +308,8 @@ const StreetPets=(()=>{
    for(const o of groups)if(o.walk){
      const allowed=o.petWalk||unit(o.key+401)<=.666;
      for(const n of o.people){
-       if(!allowed||!o.petGroup&&n!==o.people.at(-1)||o.entry||o.pack||o.gone||n.dead||n.captured||n.streetDown||n.down||n.pooled){
+       if(!allowed||!o.petGroup&&n!==o.people.at(-1)||o.entry||o.pack||o.gone||n.dead||n.captured||n.streetDown||n.down||n.pooled||
+          away.size&&away.has(spotKey(n,o))){
          n.hound=null;continue
        }
        const h=n.hound??=companion(n,o);
@@ -345,6 +378,10 @@ const StreetPets=(()=>{
  }
  function draw(){
    const t=MarketMoves.clock();
+   for(const s of running){
+     const y=s.y+s.lift*(1-clamp(s.elapsed/.27)**2);
+     AnimalArt.one(s.actor.id,s.x,y,s.z,s.a,t,s.speed,0,false,s)
+   }
    for(const q of yards)AnimalArt.one(q.id,q.X,q.y,q.Z,q.A,t+q.t,q.speed,q.sit,false,q);
    for(const o of groups)if(o.walk)for(const n of o.people){
      const h=n.hound;
@@ -353,6 +390,7 @@ const StreetPets=(()=>{
    }
  }
  function shadows(blob){
+   for(const s of running)blob(s.x,s.y,s.z,s.actor.cat?.49:.74,s.actor.cat?.27:.43,-s.a);
    for(const o of groups)if(o.walk)for(const n of o.people){
      const d=n.hound;if(d&&!d.carried)blob(d.x,d.up,d.z,d.cat?.49:.74,d.cat?.27:.43,-d.a)
    }
@@ -360,7 +398,7 @@ const StreetPets=(()=>{
  }
  function reset(){
    for(const o of groups)if(o.walk){o.petSpeaker=null;for(const n of o.people)n.hound=null}
-   revisit=0;yards.length=0
+   revisit=0;yards.length=0;alarmReset()
  }
- return {reset,draw,lead,shadows,place,label,chat,farewell,tick}
+ return {reset,draw,lead,shadows,place,label,chat,farewell,tick,alarmEach,alarmStart,alarmFinish,alarmReset}
 })();

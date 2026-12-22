@@ -1,6 +1,8 @@
 // A slot points to ownership in the kit, arsenal or orb team. Only these
 // references move. Position 0 (key 1) and position 9 (key 0) are reserved.
 const locked=i=>i===0||i===9;
+const skateKey='skate-0';
+const hasSkate=g=>Number.isSafeInteger(g.skateboard)&&g.skateboard>0&&!Online.arena;
 const activeOrb=g=>g.orbMode?'orb-'+(OrbTeam.selection>=0?OrbTeam.selection:'empty'):'slot-4';
 function vacancy(cells,storage=false){
  let i=cells.indexOf(null,storage?10:1);
@@ -26,20 +28,24 @@ function special(g,accept){
  if(OrbTeam.count>0)accept('orb-empty');
  OrbTeam.slots?.forEach((v,i)=>{if(v)accept('orb-'+i)});
  if(g.fishMeals>0)accept('meal-0');
+ if(hasSkate(g))accept(skateKey);
  if(g.mahjong>0)accept('plan-2')
 }
 function updateSpecial(g){
- const stamp=(g.orbVersion||0)+'/'+OrbTeam.count+'/'+(g.fishMeals||0)+'/'+(g.mahjong||0);
+ const stamp=(g.orbVersion||0)+'/'+OrbTeam.count+'/'+(g.fishMeals||0)+'/'+(g.mahjong||0)+'/'+Number(hasSkate(g));
  if(g.specialStamp===stamp)return;
  g.specialStamp=stamp;
  const wanted=new Set(),a=g.packCells;
  special(g,id=>wanted.add(id));
  for(let i=1;i<a.length;i++){
    const id=a[i];
-   if(!id||!(id.startsWith('orb-')||id==='plan-2'||id==='meal-0'))continue;
+   if(!id||!(id.startsWith('orb-')||id==='plan-2'||id==='meal-0'||id===skateKey))continue;
    if(!wanted.delete(id)){a[i]=null;g.packOrder++}
  }
- for(const id of wanted){a[vacancy(a,true)]=id;g.packOrder++}
+ for(const id of wanted){
+   a[vacancy(a,true)]=id;g.packOrder++;
+   if(id===skateKey)g.packNews=true
+ }
 }
 function saveBelt(g){
  if(!Online.active||Online.arena||!Online.connected||g.restoreBelt||!Online.send)return;
@@ -57,6 +63,7 @@ function full(g){
 }
 function canGain(g,id,warn=true){
  if(!g?.packCells||Online.arena)return false;
+ if(id===skateKey&&hasSkate(g))return false;
  if(g.specialStamp===undefined)refresh(g);else normalise(g);
  const stacked=g.packCells.includes(id)&&!id.startsWith('wear-');
  const last=id.startsWith('orb-')&&id!=='orb-empty'&&OrbTeam.count===1&&g.packCells.includes('orb-empty');
@@ -68,6 +75,7 @@ function dry(g,key){
  return key?.startsWith('path-')&&(Online.active?FieldNet.empty(key.slice(5)):!g.rushMode&&key==='path-'+g.path&&g.clip===0)
 }
 function placeGain(g,id){
+ if(id===skateKey)return false;
  const a=g.packCells,source=a.indexOf(id);
  delete g.displacedPath;
  if(source<1||source===9)return false;
@@ -84,7 +92,7 @@ function placeGain(g,id){
  return true
 }
 function focusGain(g,id){
- if(!g.packCells.includes(id)||g!==guard||g.ended||g.hp<=0||Online.arena)return false;
+ if(id===skateKey||!g.packCells.includes(id)||g!==guard||g.ended||g.hp<=0||Online.arena)return false;
  if(!AutoEquip.available()){g.pendingGain=id;return false}
  delete g.pendingGain;
  AutoEquip.release();
@@ -103,10 +111,22 @@ function focusGain(g,id){
  else AutoEquip.hold(g,id);
  return selected(g)===id
 }
-function gained(g,id){
+function gained(g,id,shopShortcut=false){
  if(!g?.packCells||Online.arena)return false;
  delete g.specialStamp;
  refresh(g);
+ // A street stall or a neighbour's garment leaves the active tool in
+ // hand. The phone gear shop retains its pre-existing shortcut preview.
+ if(!shopShortcut&&clothing(id)){
+   g.packNews=gate!=='pack';
+   if(gate==='pack')redraw(g);
+   return false
+ }
+ // Picking up the board never swaps out a weapon or arms a held trigger.
+ if(id===skateKey){
+   if(gate==='pack')redraw(g);
+   return hasSkate(g)
+ }
  if(!placeGain(g,id))return false;
  g.newTool=1.32;g.packOrder++;g.packNews=true;
  saveBelt(g);
@@ -127,6 +147,10 @@ function orbDetail(id){
  return ['orb',name+' · 精灵球',1,'#c5a7e5','对准前方空地投出，放出'+name,'伙伴',true]
 }
 function itemArt(id,icon){
+ if(clothing(id)){
+   const a=catalog[id.slice(5)];
+   return ItemArt.svg('wear'+a.cut,'glyph',a.color)||glyph(icon)
+ }
  const item=id?.startsWith('orb-')&&OrbTeam.slots?.[+id.slice(4)];
  return item&&OrbView.icon?OrbView.icon(item.id):glyph(icon)
 }

@@ -46,6 +46,8 @@ function wire(register,onReady){
          lastWelcome=-Infinity;q.band=null;q.cast=null;q.spin=null
        },
        enabled:q=>visible(q,player),
+       inRound:q=>dancing?.q===q,
+       endRound(q){if(dancing?.q===q)dancing=null;q.spin=null},
        near(q,p){
          const {x,z}=local(r,p);
          if(z>-.9||abs(x)>2.41)return;

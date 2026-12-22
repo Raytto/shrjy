@@ -114,7 +114,9 @@ const StreetDamage=(()=>{
  function direct(a){
    const c=a.hit,at=a.p;
    if(c?.type==='citizen'&&hypot(c.x-at.x,c.z-at.z)<1.36&&abs(c.y+.9-at.y)<1.6){
-      knock(c,{x:c.x-a.origin.x,z:c.z-a.origin.z},true);
+      // The nova cast already checked line of sight and protected actors.
+      // Its delayed impact must not repeat or override that decision.
+      if(!a.nova&&!c.streetDown)knock(c,{x:c.x-a.origin.x,z:c.z-a.origin.z},true);
       return true
    }
    if(!rigid(c)||c===vehicle)return false;
@@ -143,7 +145,7 @@ const StreetDamage=(()=>{
  // Civilians keep their existing identity, conversations and job state.
  // Nobody is removed or entered into the monster rescue timer by this event.
  function canFall(n){
-   return !n.seated&&!n.pooled&&!n.vendor&&!n.courtSit&&!n.courtPass&&!n.streetTask&&
+   return !n.streetDown&&!n.seated&&!n.pooled&&!n.vendor&&!n.courtSit&&!n.courtPass&&!n.streetTask&&
       !n.guest&&!n.mate&&!(n.rescuedDown>0)&&n.down<=0&&((n.walkId?n.walkStun:fall.get(n))||0)<=sim
  }
  function knock(n,dir,hard=false){

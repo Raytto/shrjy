@@ -9,11 +9,14 @@ function slotFor(id){
  if(id?.startsWith('path-')||id==='slot-2'||Online.active&&id==='slot-4')return 'gun';
  return id?.startsWith('wear-')?catalog[id.slice(5)].slot:null
 }
+const wornPart=(g,slot)=>part(slot==='body'&&catalog[g.kit.wear.body]?.suit?'suit':slot);
 function paper(g){
  return '<div class="wearFigure">'+doll(g)+'</div>'+
-  ['head','gun','body','bag','feet'].map(slot=>{
-    const id=equipped(g,slot),info=details(g,id),name=part(slot),text=info?.[1]||name;
-    return '<button type="button" data-wear="'+slot+'" aria-label="'+name+(info?' · '+text:'')+'" title="'+text+'" style="--tone:'+(info?.[3]||'#91a6b8')+'" class="'+(info?'filled':'free')+'">'+
+  ['head','body','gun','legs','bag','feet'].map(slot=>{
+    const id=equipped(g,slot),info=details(g,id),covered=coveredSlot(g,slot);
+    const name=wornPart(g,slot);
+    const text=covered?(info?info[1]+' · ':'')+uncoverPants():info?.[1]||name;
+    return '<button type="button" data-wear="'+slot+'"'+(covered?' disabled':'')+' aria-label="'+name+(info||covered?' · '+text:'')+'" title="'+text+'" style="--tone:'+(info?.[3]||'#91a6b8')+'" class="'+(info?'filled':'free')+'">'+
       '<i>'+itemArt(id,info?.[0]||'wear'+slot)+'</i><span>'+name+'</span></button>'
   }).join('')
 }
@@ -24,20 +27,22 @@ function gauge(g){
 function redraw(g){
  if(gate!=='pack')return;
  resetDrag();hideMenu();swap=-1;
- const oldFocus=document.activeElement?.dataset.cell;
+ const oldFocus=document.activeElement?.dataset.cell,oldSlot=document.activeElement?.dataset.wear;
  $('packGrid').innerHTML=cells(g);
  $('packGrid').setAttribute('aria-label',(g.packCells.length/10)+' 行 10 列');
  $('wearBench').innerHTML=paper(g);
  $('packCount').innerHTML=gauge(g);
  if($('packMoney'))$('packMoney').textContent=Online.money((Online.me||Online.solo).cash);
- if(oldFocus!=null)$('packGrid').children[+oldFocus]?.focus({preventScroll:true});
+ if(oldFocus!=null)gridCell(+oldFocus)?.focus({preventScroll:true});
+ else if(oldSlot)$('wearBench').querySelector('[data-wear="'+oldSlot+'"]')?.focus({preventScroll:true});
  showInfo(g,max(0,over));paint(g);
  if(window.parkLanguage.en)UI.refresh($('sheet'))
 }
 function highlight(g,slot){
  const s=$('packStatus');
  if(!s)return;
- s.textContent=equipped(g,slot)?part(slot)+' · '+details(g,equipped(g,slot))[1]:
+ if(coveredSlot(g,slot)){s.textContent=uncoverPants();return}
+ s.textContent=equipped(g,slot)?wornPart(g,slot)+' · '+details(g,equipped(g,slot))[1]:
    txt('拖入对应装备','Drag to equip')+' · '+part(slot)
 }
 function useWeapon(g,id){
@@ -61,6 +66,12 @@ function actOnItem(g,id,action,worn,cell){
  if(action==='gun')return useWeapon(g,id);
  const [family,key]=id.split('-');
  if(family==='wear'){
+   if(coveredSlot(g,catalog[key].slot)&&(worn||action==='wear')){
+     if(gate==='pack')highlight(g,'legs');
+     else if(Online.active)Online.notice(uncoverPants());
+     else toast(uncoverPants(),1.6);
+     return
+   }
    if(action==='remove'&&!roomFor(g))return full(g);
    const old=equipped(g,catalog[key].slot);
    if(action==='remove'&&Number.isInteger(cell))g.gearReturn={id,cell,rev:g.kit.rev+1};
@@ -107,42 +118,53 @@ function value(id){
  return family==='car'?40:id==='slot-6'?6:0
 }
 function options(g,id,worn){
+ if(id===skateKey)return hasSkate(g)?[['use',txt('放下滑板','Place skateboard')]]:[];
  const info=details(g,id),slot=slotFor(id);
+ if(worn&&coveredSlot(g,slot))return [];
  const list=[];
  if(slot==='gun')list.push(['gun',txt('装备','Equip')]);
  else if(slot==='aid'||info[6]&&!slot)list.push(['use',txt('使用','Use')]);
- else if(worn)list.push(['remove',txt('卸下','Unequip')]);
- else if(slot&&equipped(g,slot)!==id)list.push(['wear',txt('装备','Equip')]);
+ else if(worn)list.push(['remove',clothing(id)?txt('脱下','Take off'):txt('卸下','Unequip')]);
+ else if(slot&&!coveredSlot(g,slot)&&equipped(g,slot)!==id)list.push(['wear',clothing(id)?txt('穿上','Wear'):txt('装备','Equip')]);
  if(!g.rushMode&&value(id)>0){
    list.push(['sell',txt('卖出','Sell')+'　'+(Online.active?Online.money(value(id)):value(id)+' '+txt('金币','coins'))]);
-   list.push(['drop',txt('丢弃','Drop')])
- }else if(id.startsWith('reserve-'))list.push(['drop',txt('丢弃','Drop')]);
+   list.push(['drop',Online.active&&clothing(id)?txt('丢下给别人捡','Drop for others'):txt('丢弃','Drop')])
+ }else if(id.startsWith('reserve-')||clothing(id))list.push(['drop',txt('丢弃','Drop')]);
  return list
 }
-function hideMenu(){$('gearMenu')?.remove()}
+function hideMenu(restore=false){
+ const menu=$('gearMenu');
+ if(!menu)return;
+ menu.remove();
+ if(restore)menu.source?.focus({preventScroll:true})
+}
 function itemMenu(g,el,x,y){
  const slot=el.dataset.wear;
+ if(coveredSlot(g,slot))return highlight(g,slot);
  const id=slot?equipped(g,slot):g.packCells[+el.dataset.cell];
  if(!id){if(slot)highlight(g,slot);return}
  const info=details(g,id),worn=!!slot&&slot!=='gun';
  const list=options(g,id,worn);
  resetDrag();hideMenu();
  const menu=document.createElement('section');
+ menu.source=el;
  menu.id='gearMenu';menu.setAttribute('role','group');menu.setAttribute('aria-label',info[1]);
  menu.style.setProperty('--tone',info[3]);
  menu.innerHTML='<div><i>'+itemArt(id,info[0])+'</i><strong>'+info[1]+'</strong></div>'+
   (list.length?list.map(([k,title])=>'<button type="button" data-act="'+k+'">'+title+'</button>').join(''):'<p>'+info[4]+'</p>');
  $('sheet').append(menu);
  const r=el.getBoundingClientRect(),m=menu.getBoundingClientRect();
- menu.style.left=clamp(x||r.right,6,innerWidth-m.width-6)+'px';
- menu.style.top=clamp(y||r.top,6,innerHeight-m.height-6)+'px';
+ // Mobile leaves a strip on each side of the bag for the real walking controls.
+ const bounds=touchUI?el.closest('.packWindow').getBoundingClientRect():{left:0,right:innerWidth,top:0,bottom:innerHeight};
+ menu.style.left=clamp(x||r.right,bounds.left+6,bounds.right-m.width-6)+'px';
+ menu.style.top=clamp(y||r.top,bounds.top+6,max(bounds.top+6,bounds.bottom-m.height-6))+'px';
  menu.onclick=e=>{
    const b=e.target.closest('[data-act]');if(!b||gate!=='pack')return;
    const a=b.dataset.act;
    if((a==='sell'||a==='drop')&&b.dataset.sure!=='1'){
      b.dataset.sure='1';b.textContent=txt('确认','Confirm ')+b.textContent;return
    }
-   hideMenu();
+   hideMenu(padActive);
    actOnItem(g,id,a==='use'&&!id.startsWith('wear-')?'select':a,worn)
  };
  if(!x&&!y)menu.querySelector('button')?.focus({preventScroll:true})

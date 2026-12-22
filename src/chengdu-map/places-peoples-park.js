@@ -35,6 +35,33 @@
    [4,[[35,18],[25,24],[13,25],[9,34],[0,29]]]
  ];
  const circles=[[51,-55,14],[-30,-75,24.2],[-95,-148,16],[-10,47,12.7]];
+ // The north gate is mid-block on Citang Street. Connect the original
+ // walkway to both ends of that block without adding a motor junction.
+ // The lake footbridge ends half a metre past the last paved point.
+ const northGate=[88.5,-87.2],teaPath=[northGate,...paths[0][1].slice(0,-1),[41,18.2]];
+ function walkLinks(){
+   const trail=(name,points)=>Object.assign(points.map(([x,z])=>[x-1675,z-12814,0]),{name});
+   return [
+     trail('祠堂街',[[29.1,-152.8],northGate,[140.2,-30.2]]),
+     trail('人民公园 · 鹤鸣茶社',teaPath),
+     trail('人民公园 · 人工湖',[teaPath.at(-2),[46.5,30]])
+   ]
+ }
+ function teaAccess(x,z){
+   const [a,b]=teaPath.at(-1);
+   return abs(x+1675-a)<2&&abs(z+12814-b)<2
+ }
+ function teaDropOff(x,z){
+   if(!teaAccess(x,z))return null;
+   const stop=CDRoads.nearest(northGate[0]-1675,northGate[1]-12814,0,6,s=>s.r.id===16979);
+   if(!stop)return null;
+   let d=0;
+   for(let i=1;i<teaPath.length;i++){
+     const a=teaPath[i-1],b=teaPath[i];
+     d+=hypot(b[0]-a[0],b[1]-a[1])
+   }
+   return {...stop,d}
+ }
  let site;
  function parkMap(g,x,z,rx,rz,alpha){
    if(!site||alpha<=0||abs(x-site.x)>rx+site.rx||abs(z-site.z)>rz+site.rz)return;
@@ -113,13 +140,16 @@
        if((x-a-t*dx)**2+(z-b-t*dz)**2<d*d)return true
      }
    }
-   function clear(x,z,r=2.3){
+   function insideBorder(x,z){
      let inside=false;
      for(let i=0,j=border.length-1;i<border.length;j=i++){
        const [a,b]=border[j],[c,d]=border[i];
        if((b>z)!==(d>z)&&x<a+(c-a)*(z-b)/(d-b))inside=!inside
      }
-     if(!inside||verge(x,z,edge,3+r))return false;
+     return inside
+   }
+   function clear(x,z,r=2.3){
+     if(!insideBorder(x,z)||verge(x,z,edge,3+r))return false;
      for(const [a,b,u,v] of skip)if(abs(x-a)<u+r-2.3&&abs(z-b)<v+r-2.3)return false;
      for(const [a,b,s] of circles)if((x-a)**2+(z-b)**2<(s+r-.3)**2)return false;
      for(const [w,points] of paths)if(verge(x,z,points,w*.5+r))return false;
@@ -128,6 +158,12 @@
  function parkLawn(x,z,r=0){
    x+=1675;z+=12814;
    return r>=0&&r<=25&&abs(x)<254&&abs(z)<198&&clear(x,z,r)&&spare(x,z,r)
+ }
+ // The culling rectangle also surrounds the shops and verges on Junping
+ // Street. They use the city surface outside the actual park boundary.
+ function parkOutside(x,z,r){
+   x+=1675;z+=12814;
+   return !insideBorder(x,z)&&!verge(x,z,edge,r+3)
  }
  function plant(){
    // Consume exactly the same candidates before skipping new facilities.

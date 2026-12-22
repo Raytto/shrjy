@@ -35,7 +35,7 @@ const schoolChoir=(()=>{
          const corner=min(...bays.map(b=>abs(b-u)));
          if(corner>1.89&&corner<3.14)continue;
          const q=seat(w,u,f+(corner<=1.89?1.21:-.365),y),n=students.length+1;
-         q.seed=n;q.scale=.925+.114*mix(n);q.lag=.548*mix(19*n);
+         q.seed=n;q.level=k;q.scale=.925+.114*mix(n);q.lag=.548*mix(19*n);
          students.push(q);
          for(let wave=0;wave<4;wave++)for(const side of [-1,1]){
            const j=n*43+wave*7+side,spread=(mix(j)-.5)*11.7,reach=5.232+mix(j+111)*9.07;
@@ -106,7 +106,7 @@ const schoolChoir=(()=>{
        box(0,0,6.42,.044,-.197,.828,0xc62822);
        sign(s,0,.336,.034,4.05,.833,0xffe2a4)
      }));
-     return {heads,arm,page,banners,students,flags,pieces,batches,last:-1}
+     return {heads,arm,page,banners,students,flags,pieces,batches,last:-1,calls:[]}
    }finally{model=old;target=buf}
  }
  let rot,M,stretch;
@@ -124,6 +124,7 @@ const schoolChoir=(()=>{
      const f=d-interval*wave,bob=sin(13*t+2*i)*.019;
      const tear=clip((f+.79)*3.92),throwing=clip((f+.476)*3.14),cheer=clip((f-.116)*2.72);
      const k=q.scale+bob;
+     q.crown=1.77*k;
      put(e.heads[i%2],q,0,0,0,0,.083*sin(5*t+i),0,k);
      q.dx=.095+.254*tear+.025*cheer;
      q.dy=.067+throwing*.473+.212*cheer*(sin(8.632*t+2*i)-1);
@@ -156,10 +157,11 @@ const schoolChoir=(()=>{
  function quiet(e){
    if(e.bus){e.bus.disconnect();e.bus=null}
  }
+ const phrase=2.5,spacing=.483;
  function chant(e,t,volume){
    if(!volume||!e.arm.count||typeof ac==='undefined'||!ac||!master||
       !soundOn||typeof playSoundNow!=='function'||!playSoundNow())return quiet(e);
-   const group=Math.floor(t/2.5),syl=Math.floor((t-group*2.5)/.483);
+   const group=Math.floor(t/phrase),syl=Math.floor((t-group*phrase)/spacing);
    const beat=group*4+syl;
    if(beat===e.last||syl>3)return;
    e.last=beat;
@@ -230,16 +232,99 @@ const schoolChoir=(()=>{
      e.words=document.createElement('span');box.append(e.words,tip);
      $('hud').append(box)
    }
-   const i=Math.floor(t/2.5)%2;
+   const i=Math.floor(t/phrase)%2;
    const text=window.parkLanguage.en?(i?'Ace the exam!':'You can do it!'):chants[i]+'！';
    if(e.words.textContent!==text)e.words.textContent=text;
    e.label.hidden=false;
    const pos='translate('+Math.round(anchor.x)+'px,'+Math.round(anchor.y-6)+'px) translate(-50%,-100%)';
    if(pos!==e.pos)e.label.style.transform=e.pos=pos
  }
+ // Individual voices are tied to the four syllables of the room clock.
+ // They have their own small pool so street dialogue cannot steal the turn.
+ const cries=[['啊——','Aah!'],['噢！','Oh!'],['呜——','Wooo!'],['呜呼！','Woohoo!'],['哇哦！','Wow!'],['啊哈！','Aha!']];
+ function voices(e,t){
+   for(const c of e.calls)if(c)c.active=false;
+   if(typeof camera!=='undefined'&&typeof projected==='function'&&typeof scanRay==='function'&&
+       e.arm.count&&!mutedUI&&!gate&&!viewer&&!director&&!hudPause&&!document.hidden&&!window.parkViewport?.blocked){
+     const small=H<490||W<820,limit=small?2:3,space=small?43:55,height=small?37:49;
+     const eye=camera.position,group=Math.floor(t/phrase);
+     const last=group*4+min(3,Math.floor((t-group*phrase)/spacing)),taken=[];
+     for(const id of ['schoolChant','streetVoice','marketVoice','speech','streetAction','onToasts','heroTray','armory','belt']){
+       const node=$(id);
+       if(!node||node.hidden||id==='onToasts'&&!node.childElementCount)continue;
+       const r=node.getBoundingClientRect();
+       if(r.width&&r.height)taken.push(r)
+     }
+     // Avoid probing the whole school every frame while looking at a
+     // blank wall. A turn, movement, resize or new beat retries immediately.
+     const view=e.view??={eye:new T.Vector3(),rotation:new T.Quaternion(),generation:0};
+     const slice=Math.floor(t*6);
+     if(view.slice!==slice||view.width!==W||view.height!==H||view.eye.distanceToSquared(eye)>.0225||
+        abs(view.rotation.dot(camera.quaternion))<.9997){
+       view.eye.copy(eye);view.rotation.copy(camera.quaternion);
+       view.slice=slice;view.width=W;view.height=H;view.generation++
+     }
+     function point(q){
+       const p=projected(q.x,q.y+q.crown,q.z);
+       if(!p.in||p.y<height+47||p.y>H-(small?72:104)||p.x<space+8||p.x>W-space-8)return;
+       if(p.x<space+105&&p.y<(small?117:93)||p.y>H*.63&&(p.x<space+154||p.x>W-space-145))return;
+       if(small&&(p.x<space+153||p.x>W-space-174)&&p.y>H*.31)return;
+       if(abs(p.x-W/2)<space&&p.y>H*.5-10&&p.y-height<H*.5+10)return;
+       for(const r of taken)if(p.x+space>r.left&&p.x-space<r.right&&p.y>r.top&&p.y-height<r.bottom)return;
+       return p
+     }
+     function visible(q){
+       const d=V(q.x-eye.x,q.y+q.crown*.9-eye.y,q.z-eye.z),len=d.length();
+       return len>1&&len<98&&scanRay(eye,d.normalize(),len,false,true).d>=len-.065
+     }
+     // Keep a speaker until the camera actually loses sight of the head.
+     // Alternate levels, then allow a closer classmate on a narrow view.
+     for(let beat=max(0,last-limit+1);beat<=last;beat++){
+       const syllable=beat%4,age=t-Math.floor(beat/4)*phrase-syllable*spacing;
+       const life=syllable===3?1.18:1.06;
+       if(age<0||age>=life)continue;
+       const slot=beat%3,c=e.calls[slot]??={};
+       if(c.beat===beat&&!c.q&&c.tried===view.generation)continue;
+       let p,q=c.beat===beat&&c.q;
+       if(!q||!(p=point(q))||!visible(q)){
+         c.beat=beat;c.q=null;c.tried=view.generation;
+         const n=e.students.length,level=1+(beat*3)%4;
+         let rays=0;
+         for(let pass=0;pass<2&&!c.q;pass++)for(let i=0;i<n;i++){
+           q=e.students[(beat*89+i*113)%n];
+           if(pass?q.level===level:q.level!==level)continue;
+           if(!(p=point(q)))continue;
+           if(visible(q)){c.q=q;break}
+           if(++rays>=(pass?12:6))break
+         }
+         if(!c.q)continue;
+       }
+       taken.push({left:p.x-space,right:p.x+space,top:p.y-height,bottom:p.y+7});
+       if(!c.node){
+         const box=c.node=document.createElement('div');
+         box.className='streetCheer schoolCall';box.setAttribute('translate','no');
+         box.style.cssText='position:absolute;top:0;left:0;transform-origin:50% 100%;padding:.29em .64em;white-space:nowrap;font-size:clamp(13px,min(1.32vw,2.65vh),19px);line-height:1.25;color:#193d69;pointer-events:none';
+         $('hud').append(box)
+       }
+       const box=c.node,i=syllable===3?3:(beat+Math.floor(beat/4))%3+(beat%7===5?3:0);
+       const text=cries[i][window.parkLanguage.en?1:0];
+       if(box.textContent!==text)box.textContent=text;
+       if(box.dataset.student!==String(q.seed)){
+         box.dataset.student=q.seed;box.dataset.level=q.level
+       }
+       box.style.setProperty('--paper',syllable===3?'#ffdc79':'#fff9e7');
+       const k=.84+.16*clip(age*7.5)+.068*sin(PI*clip(age*4.5));
+       box.style.transform='translate('+Math.round(p.x)+'px,'+Math.round(p.y-9)+'px) translate(-50%,-100%) scale('+k.toFixed(2)+')';
+       box.style.opacity=String(clip((life-age)*5));
+       c.active=true;box.hidden=false
+     }
+   }
+   for(const c of e.calls)if(c?.node&&!c.active)c.node.hidden=true
+ }
  function clear(){
    if(!event)return;
    for(const m of event.batches){m.count=0;m.visible=false;scene.remove(m);m.geometry.dispose();m.dispose?.()}
+   for(const c of event.calls)c?.node?.remove();
    quiet(event);event.label?.remove();event=null;
  }
  function show(site,x,z,y){
@@ -253,7 +338,8 @@ const schoolChoir=(()=>{
    const who=typeof player!=='undefined'&&player||{x,z,y};
    const local=inside(site,who.x,who.z,who.y);
    chant(event,t,local?clip(1-Math.hypot(who.x-site.x,who.z-site.z)/99):0);
-   caption(event,site,t,!local&&event.arm.count)
+   caption(event,site,t,!local&&event.arm.count);
+   voices(event,t)
  }
  return {wing,branches,show}
 })();

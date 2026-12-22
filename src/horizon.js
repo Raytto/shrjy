@@ -212,7 +212,8 @@ const Horizon=(()=>{
        const w=thread;
        w.onmessage=e=>{
          if(w!==thread)return;
-         jobs[working].data=e.data;working=-1;offloaded++
+         jobs[working].data=e.data;working=-1;offloaded++;
+         if(jobs.every(o=>o.ready||o.data))stop()
        };
        w.onerror=e=>{e.preventDefault();if(w===thread)fail()};
        w.onmessageerror=()=>{if(w===thread)fail()}
@@ -242,17 +243,43 @@ const Horizon=(()=>{
     jobs[side]={ready:true};
     if(jobs.every(o=>o.ready))stop()
  }
- function step(i,end){
+ function step(i,end,background=false,still=false){
     const job=jobs[i],then=performance.now();
+    if(then>=end)return;
+    // A coarse clock can report the same timestamp for several turns.
+    // Cap both time and the number of chunks, even in a long idle period.
+    const deadline=background?Math.min(end,then+.45):end;
+    let left=still?Infinity:background?8:128;
     if(!job.data){
       job.it??=collect(i);
-      while(performance.now()<end){
+      while(left-- > 0&&performance.now()<deadline){
         const r=job.it.next();
-        if(r.done){job.data=r.value;break}
+        if(r.done){job.data=r.value;job.it=null;break}
       }
     }
-    if(job.data&&performance.now()<end)attach(i,job.data);
+    if(!background&&job.data&&performance.now()<end)attach(i,job.data);
     startup+=performance.now()-then
+ }
+ // A cold Worker and its script URL can take a full frame to construct.
+ // Reuse the loading worker if available. While playing, spend only the
+ // spare CPU time granted by the caller. No uploads or shader links here.
+ function idle(end,x,z){
+    const now=performance.now();
+    if(now>=end||typeof window!=='undefined'&&window.parkMemorySaver)return;
+    if(working>=0){
+       if(now-issued>=3000)fail();
+       return
+    }
+    let best=-1,d=Infinity;
+    for(let i=0;i<3;i++){
+       const job=jobs[i],v=close(i,x,z);
+       if(job.ready)continue;
+       if(v<11000)return;
+       if(!job.data&&v<d){best=i;d=v}
+    }
+    if(best<0)return;
+    if(thread&&!jobs[best].it)dispatch(best);
+    else step(best,end,true)
  }
  // A mesh and its shader are one travel unit. A sudden trip can otherwise
  // ask WebGL to finish a brand new program inside cameraPass(). Poll KHR
@@ -272,34 +299,41 @@ const Horizon=(()=>{
  }
  function pump(end,x,z){
     if(performance.now()>=end)return;
-    let best=-1,d=Infinity;
+    let best=-1,d=11000;
     for(let i=0;i<3;i++){
        const v=close(i,x,z);
        if(jobs[i].ready){
-         if(!jobs[i].linked&&v<11000)link(i);
+         if(!jobs[i].linked&&v<11000&&performance.now()<end)link(i);
          continue
        }
        if(v<d){d=v;best=i}
     }
     if(fringe&&!coastLink.linked&&z>seaStart-3500&&performance.now()<end)link(3);
-    if(best<0)return;
+    if(best<0||performance.now()>=end)return;
     // Start the expensive terrain program as soon as the destination
     // needs it. Linking can overlap every slice of the actual geometry.
-    if(d<11000&&!jobs[best].surface)warmWorld(layer(best));
+    if(!jobs[best].surface)warmWorld(layer(best));
     if(working>=0){
-       if(performance.now()-issued<(d<8650?300:3000))return;
-       fail()
+       // A teleport must never queue behind a distant ridge.
+       if(working!==best)stop();
+       else if(performance.now()-issued<(d<8650?300:3000))return;
+       else fail()
     }
     const j=jobs[best];
-    if(canRun&&!j.it&&!j.data)dispatch(best);
-    if(working<0&&(d<11000||j.data))step(best,end)
+    if(performance.now()>=end)return;
+    if(canRun&&!j.it&&!j.data&&(thread||typeof StreetStart!=='undefined'&&!StreetStart.ready))dispatch(best);
+    if(working<0)step(best,end)
  }
  function ensure(x,z){
    // A direct postcard or still can bypass the ordinary arrival renderer.
    for(let i=0;i<3;i++){
      if(jobs[i].ready||close(i,x,z)>=8350)continue;
+     if(!capturing&&!director&&!viewer){
+       pump(performance.now()+.65,x,z);
+       break
+     }
      if(working===i)stop();
-     step(i,Infinity)
+     step(i,Infinity,false,true)
    }
    if(z>seaStart-2430)prepareCays()
  }
@@ -433,6 +467,6 @@ const Horizon=(()=>{
     westGrove?.pass(on);eastGrove?.pass(on)
  }
  function report(){return {offloaded,working,northVisible:northern?.visible,northFaces:northern?.geometry.index.count/3,eastFaces,eastVisible:eastern?.visible,tidalTris,tidalDraw:tideView?fringe.geometry.drawRange.count/3:0,tides:fringe?.visible,trunks:westGrove?.count||0,cayTris,nearTrees:westGrove?.visible||0,eastTrees:eastGrove?.count||0,eastNear:eastGrove?.visible||0,tris:count,verts,setup:round(startup*10)*.1,visible:mountain?.visible}}
- return {draw,pass,report,reefs,pump,needed}
+ return {draw,pass,report,reefs,pump,idle,needed}
 })();
 

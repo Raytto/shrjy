@@ -8,10 +8,18 @@ const stories=[
  ['科技前沿','AI 已修复自己的全部 Bug','项目组刚将本条新闻登记为新 Bug。'],
  ['蓉城楼市','顶楼阳台获评最佳观景位','本次调查由隔壁楼尚未交付的业主完成。']
 ];
+const reports=[
+ ['Tech Park','Meeting hours down 80%','A two-day summit will celebrate the time saved.'],
+ ['Jinjiang','Angler lands a mahjong table','Three players have arrived with their own stools.'],
+ ['Traffic','Tianfu Avenue is clear','All drivers are still looking for the car park exit.'],
+ ['Tech','AI fixes every last bug','The team has logged this report as a new bug.'],
+ ['Homes','Best view goes to top balcony','The jury surveyed it from the unfinished tower next door.']
+];
 let onAir=null;
 function broadcast(canvas,elapsed){
  const g=canvas.getContext('2d'),idx=Math.floor(elapsed/8)%stories.length,t=elapsed%8;
- const [tag,title,caption]=stories[idx];
+ const en=window.parkLanguage.en;
+ const [tag,title,caption]=(en?reports:stories)[idx];
  function rect(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
  function circle(x,y,r,c){g.fillStyle=c;g.beginPath();g.arc(x,y,r,0,twice);g.fill()}
  function text(line,x,y,w,size,c='#fff',align='left'){
@@ -58,13 +66,28 @@ function broadcast(canvas,elapsed){
  for(const a of [176,220])rect(a,y+17,12,t%3<.18?2:9,'#263342');
  rect(189,y+52,28,4+9*abs(sin(15*t)),'#813e2c');
  rect(131,234+sin(t*3)*4,152,50,'#e5e5d9');rect(0,278,768,42,'#163349');
- rect(22,18,171,46,'#a42b3b');text('蓉城晚点',38,51,138,29);
- rect(199,18,144,46,'#193047');text('虚构新闻',213,51,115,24);
+ rect(22,18,171,46,'#a42b3b');text(en?'City Late':'蓉城晚点',38,51,138,29);
+ rect(199,18,144,46,'#193047');text(en?'Satire':'虚构新闻',213,51,115,24);
  text('07',702,51,45,28);
  rect(0,288,768,66,'#f6f1e5');rect(0,288,182,66,'#bf3144');
  text(tag,19,332,144,31);text(title,201,333,546,34,'#132e4b');
- rect(0,354,768,78,'#0d2239');text(t<2.15?'接下来请看本台记者发回的报道。':caption,384,402,724,29,'#fff6dc','center');
+ rect(0,354,768,78,'#0d2239');text(t<2.15?(en?'Over to our reporter.':'接下来请看本台记者发回的报道。'):caption,384,402,724,29,'#fff6dc','center');
  rect(0,427,768*t/8,5,'#84ebd2')
+}
+function tvSet(){
+ if(!onAir){
+   const canvas=document.createElement('canvas');canvas.width=768;canvas.height=432;
+   const map=new T.CanvasTexture(canvas);map.generateMipmaps=false;map.minFilter=T.LinearFilter;
+   const mesh=new T.Mesh(new T.PlaneGeometry(2.754,1.55),new T.MeshBasicMaterial({map,toneMapped:false}));
+   mesh.name='蓉城晚点 · 虚构新闻';scene.add(mesh);onAir={canvas,map,mesh,frame:-1,time:0}
+ }
+ return onAir
+}
+function playFrame(q,seconds){
+ q.mesh.visible=true;
+ const frame=Math.floor(seconds*12);
+ if(frame===q.frame)return;
+ q.frame=frame;broadcast(q.canvas,seconds);q.map.needsUpdate=true
 }
 function tick(dt){
  visitStep(dt);
@@ -72,24 +95,25 @@ function tick(dt){
  if(!player||!playingTV.size)return;
  const h=config.find(o=>playingTV.has(o.id)&&abs(o.x-player.x)<25&&abs(o.z-player.z)<25&&abs(o.y-player.y)<6&&!down(o));
  if(!h)return;
- if(!onAir){
-   const canvas=document.createElement('canvas');canvas.width=768;canvas.height=432;
-   const map=new T.CanvasTexture(canvas);map.generateMipmaps=false;map.minFilter=T.LinearFilter;
-   const mesh=new T.Mesh(new T.PlaneGeometry(2.754,1.55),new T.MeshBasicMaterial({map,toneMapped:false}));
-   mesh.name='蓉城晚点 · 虚构新闻';scene.add(mesh);onAir={canvas,map,mesh,frame:-1,time:0}
- }
- const q=onAir;
+ const q=tvSet();
  if(q.home!==h){
-   q.home=h;
+   q.home=h;q.frame=-1;
    const v=theatre(h),pt=position(h,...v.screen,h.y+1.683);
    q.mesh.position.set(pt.x,pt.y,pt.z);q.mesh.rotation.y=v.angle;
    q.mesh.scale.setScalar(v.width/2.754)
  }
- q.mesh.visible=true;
- q.time+=dt;
- const frame=Math.floor(q.time*12);
- if(frame===q.frame)return;
- q.frame=frame;broadcast(q.canvas,q.time);q.map.needsUpdate=true
+ q.time+=dt;playFrame(q,q.time)
+}
+// Keep the same single screen across both property types. Neighbours use
+// the same channel clock, even if one arrives midway through a segment.
+function showFlat(screen,seconds){
+ const q=tvSet();
+ if(q.home!==screen.id){
+   q.home=screen.id;q.frame=-1;
+   q.mesh.position.set(screen.x,screen.y,screen.z);q.mesh.rotation.y=screen.face;
+   q.mesh.scale.setScalar(screen.width/2.754)
+ }
+ playFrame(q,seconds)
 }
 function watch(q){
  const h=get(q.p.home);

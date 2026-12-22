@@ -161,14 +161,14 @@ const LaneTiles=(()=>{
    uniforms[name]={value:tex};uniforms[name+'Rect']={value:u};
    return {g,tex,u}
  }
- const district=panel('districtInk',compact?1344:2048,compact?2816:4096);
+ const district=panel('districtInk',lightScene?768:compact?1344:2048,lightScene?1600:compact?2816:4096);
  // Each entry gives world width in metres and the desktop / compact pixel counts.
  // All clipmap levels share the same drawing commands and world grid.
  // The central 68% is sampled. Snapping by a quarter sheet leaves a guard
  // strip on every side, so changing a sheet does not expose an outer seam.
  const tiles=[[32,1152,736],[128,1344,896],[352,1760,1056],[832,2080,1248]].map(
     ([m,desktop,mobile],i)=>{
-       const t=panel('pave'+i,compact?mobile:desktop);
+       const t=panel('pave'+i,lightScene?mobile*.625:compact?mobile:desktop);
        t.m=m;t.u.w=m*.34;return t
     }
  );
@@ -250,21 +250,22 @@ const WaterBanks=(()=>{
     pos=new T.BufferAttribute(new Float32Array(xyz),3).setUsage(T.DynamicDrawUsage);
     g.setAttribute('position',pos);g.setIndex(index);
     const mat=new T.ShaderMaterial({uniforms,side:T.DoubleSide,vertexShader:
-      'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}',
+      'varying vec3 toBank;void main(){toBank=position-cameraPosition;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*toBank,1.);}',
       fragmentShader:sampleShadow+glnoise+`
-      varying vec3 p;uniform float clock;
+      varying vec3 toBank;uniform float clock;
       void main(){
-        vec3 n=normalize(cross(dFdx(p),dFdy(p)));
+        vec3 n=normalize(cross(dFdx(toBank),dFdy(toBank)));
+        vec3 p=toBank+cameraPosition;
         float grain=noise(p.xz*4.7+p.y*vec2(4.1,8.9));
         float h=-p.y;
         vec3 col=mix(vec3(.26,.24,.205),vec3(.54,.48,.38),grain);
         col=mix(col,vec3(.33,.392,.218),.57*(1.-smoothstep(.05,.28,h)));
         col*=1.-.37*smoothstep(.56,1.04,h);
         col*=ambientColor()+sunColor()*max(0.,dot(sun,n))*.69;
-        float d=distance(p,cameraPosition);
+        float d=length(toBank);
         // Through the water, haze must match the bed immediately below
         // the quay. Otherwise its unattenuated top floats on the horizon.
-        vec3 ray=normalize(p-cameraPosition);
+        vec3 ray=normalize(toBank);
         col=mix(col,hazeColor(ray),1.-exp(-d*.00044));
         gl_FragColor=vec4(underwater(col,p,ray,d,clock),1.);
       }`});

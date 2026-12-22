@@ -21,14 +21,13 @@
 @media(min-width:1541px){#battle{--beltMid:calc(50% + 77px)}}
 @media(max-width:1160px){
  #battle{--beltMid:calc(50% + 77px);--beltSize:clamp(33px,calc((100vw - 655px)/10),53px)}
- #heroTray{width:206px}
  #battle .bagTiles{gap:6px}
  #battle #armory #equipment{min-width:185px}
  #battle #abilityRow button{padding:7px 8px}
 }
 @media(max-width:1010px){
  #battle{--beltSize:clamp(34px,4.25vw,45px);--beltMid:50%;--beltBase:10px}
- #battle #heroTray{width:184px;left:var(--s)}
+ #battle #heroTray{left:var(--s)}
  #legendHint{display:none}
  #battle #armory #equipment{min-width:156px;gap:6px;padding:7px 10px}
  #battle #abilityRow button{padding:6px 7px}#abilityRow kbd{display:none}
@@ -46,7 +45,7 @@
  #battle.calm #raidNews{top:calc(var(--s) + 97px)}
  #battle #rest:has(#learn:not([hidden]))~#raidNews{top:calc(var(--s) + 149px)}
  #battle #learn{padding:4px 7px;font-size:10px;gap:5px}
- #battle #heroTray{width:44vw;max-width:192px}#battle #armory #equipment{min-width:113px;padding:6px}
+ #battle #armory #equipment{min-width:113px;padding:6px}
  #battle #belt button b,#battle #belt button em{font-size:9px}#battle #belt button b{top:1px;left:2px}#battle #belt button em{bottom:1px;right:2px}
  #sheet .bagTiles{grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
  #sheet .bagTiles .invTile{padding:7px 10px 9px}#sheet .invTile .glyph{width:61px;height:39px}#sheet .invTile strong{font-size:13px}

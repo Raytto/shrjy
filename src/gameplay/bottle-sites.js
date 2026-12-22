@@ -161,7 +161,7 @@ const FlipSites=(()=>{
    const {x,y,z,a}=player;
    const sets=CityLife.inspect().groups.filter(o=>abs(o.x-x)<6&&abs(o.z-z)<6&&abs(o.y-y)<.72);
    const straight=tryLane(p,framed,a,sets,false);
-   if(straight)return straight;
+   if(straight)return frame(straight,sets,framed);
    let best=null,cost=Infinity;
    for(let i=1;i<=8;i++)for(const sign of (i===8?[1]:[1,-1])){
      const q=tryLane(p,framed,a+sign*i*Math.PI/8,sets,true);
@@ -169,7 +169,59 @@ const FlipSites=(()=>{
      const c=hypot(q.x-x,q.z-z)+i*.016+(q.distance<1.04?.32:0);
      if(c<cost){best=q;cost=c}
    }
-   return best
+   return best&&frame(best,sets,framed)
+ }
+ // Keep the original lane search and its clearance tests. Once it has
+ // succeeded, see how far back the camera can sit for the whole throw.
+ // Look down along the throw from above the wrist. The second ray is
+ // the same one already checked when choosing the lane beside furniture.
+ function frame(q,sets,framed){
+   const {x,z,base}=q;
+   let best,score=-Infinity;
+   // A clear centre ray can pass between a seat and its back while the
+   // back still hides the bottle. Check the wrist, arc and landing strip
+   // against real furniture before accepting a seat. Only at pickup.
+   function visible(view){
+     const eye=V(x+view.si*view.distance,base+view.height+view.rise*view.distance,z+view.co*view.distance);
+     let hits=0;
+     for(const [u,h] of [[-.46,.46],[-.29,.09],[0,.075],[.24,.075],[.51,.084],[0,1.25]]){
+       const p=V(x+q.co*u,base+h,z-q.si*u),ray=V().subVectors(eye,p),d=ray.length();
+       if(followSpace(p,ray.normalize(),d+.05)<d+.035)hits++
+     }
+     return hits
+   }
+   function probe(view,height,rise){
+     const eye=V(x,base+height,z),axis=V(view.si,rise,view.co);
+     const scale=axis.length(),reach=2.56*scale+.136;
+     let clear=followSpace(eye,axis.normalize(),reach);
+     for(let r=.16;r<clear/scale;r+=.18){
+       if(occupied(sets,x+view.si*r,z+view.co*r,true)){clear=r*scale;break}
+     }
+     const distance=(clear-.136)/scale;
+     if(distance<.65||distance<=score)return;
+     const candidate={...view,height,rise,distance};
+     const value=distance-3*visible(candidate)-(height<.8?.14:0);
+     if(value<=score||value<score+.14&&view!==q.view)return;
+     if(view!==q.view&&score>=1.4&&framed&&!framed(candidate))return;
+     best=candidate;score=value
+   }
+   probe(q.view,.84,.32);
+   if(score<1.65)probe(q.view,.62,.32);
+   // A stool next to the lens shouldn't force an extreme wide angle.
+   // Only change the viewing side, never the lane or the throw direction.
+   if(score<1.50)for(const tilt of [.39,.61,.86,-.39,-.61,0,PI-.61]){
+     const rot=q.rot-tilt;
+     if(abs(rot-q.view.rot)<.001)continue;
+     const view={x,z,base,rot,co:cos(rot),si:sin(rot)};
+     probe(view,.84,.32);
+     if(score>=1.65)break
+     probe(view,.62,.32);
+     if(score>=1.65)break
+   }
+   q.view=best||{...q.view,height:.62,rise:.32,distance:q.distance/hypot(1,.32)};
+   q.distance=q.view.distance;
+   q.hand=cos(q.rot-q.view.rot)<0?-1:1;
+   return q
  }
  function tryLane(p,framed,a,sets,turn){
    let fallback;
@@ -193,7 +245,7 @@ const FlipSites=(()=>{
      if(levels.length!==7)continue;
      if(abs(side)>.33&&obAt(x+.22*co+.5*side*si,y+.03,z-.22*si+.5*side*co,.17,.87,.035))continue;
      const base=levels[2],eye=V(X,base+.62,Z);
-     for(const tilt of (turn?[.61,-.61,.86,-.86,.39,-.39]:[.61,.86,.39])){
+     for(const tilt of (turn?[.34,-.34,.61,-.61,.86,-.86]:[.34,.61,.86])){
        const view={x:X,z:Z,base,rot:rot-tilt,co:cos(rot-tilt),si:sin(rot-tilt)};
        const back=V(view.si,.32,view.co).normalize();
        let clear=followSpace(eye,back,1.73);

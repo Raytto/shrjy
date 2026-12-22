@@ -150,8 +150,8 @@ function riverWest(){
  }
  loopwork(52,131.608,166.83,1.17);
  const anchor={...satin,skin:363,frame:0x525d67,glass:0xcedee6,floors:23,trim:2,banding:0};
- office(247.79,175.36,50.835,52.23,105.34,'吉泰壹号 · 办公塔',{...anchor,poster:458,sign:458});
- office(246.7,228.938,43.4,72.66,22.15,'吉泰壹号 · 商业群楼',{...market,frame:slate,side:3});
+ tianfuOfficeFinish(office(247.79,175.36,50.835,52.23,105.34,'吉泰壹号 · 办公塔',{...anchor,poster:458,sign:458}),'jitai');
+ tianfuOfficeFinish(office(246.7,228.938,43.4,72.66,22.15,'吉泰壹号 · 商业群楼',{...market,frame:slate,side:3}),'shops');
  cornerOffice(52,351.39,174.12,51.39,55.62,123.19,28,'吉泰锦江 · 北楼',{...arc,rad:3.6,arcs:2,skin:184,edge:false,frame:paper,poster:459,bar:9.512});
  office(359.28,230.45,63.83,57.55,100.56,'吉泰锦江 · 南楼',{...satin,floors:23,skin:184,frame:silver,side:3,trim:2,banding:.345,sign:459,ratio:.94});
  office(395.8,211.66,27.71,117.66,18.4,'吉泰锦江 · 展厅',{...market,floors:4,side:3});

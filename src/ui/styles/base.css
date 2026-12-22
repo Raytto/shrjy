@@ -30,7 +30,8 @@ button:active{transform:scale(.94)}button:focus-visible{outline:2px solid #99eaf
 @media(max-width:535px){.playing #releaseGuide{top:calc(100% + 46px)}}
 
 #grain,#hud{pointer-events:none}
-#grain{background:radial-gradient(ellipse at 49% 44%,transparent 45%,#17243d0e 67%,#030e2370 122%),linear-gradient(#07162c40,transparent 18%,transparent 79%,#0814265a)}
+body:not(.inHome) #grain{display:none}
+body.inHome:has(#sheet.home:not([hidden])) #grain{background:radial-gradient(ellipse at 49% 44%,transparent 45%,#17243d0e 67%,#030e2370 122%),linear-gradient(#07162c40,transparent 18%,transparent 79%,#0814265a)}
 #hud{z-index:2}
 .brandStack{position:absolute;top:var(--s);left:var(--s);display:grid;gap:12px;justify-items:start}
 .wordmark{display:flex;gap:8px;align-items:center;filter:drop-shadow(0 2px 3px #172439e8);height:29px}

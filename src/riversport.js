@@ -181,5 +181,5 @@ function build(row,array){
    }
  }
  /* @include gameplay/beach-view.js */
- return {lakes,build,sand,near,serve,hint,tick,hud,draw,reset,receive,peer,control,cameraAt,label,active:()=>!!current,match:()=>current?.s}
+ return {lakes,build,sand,near,serve,hint,tick,hud,draw,reset,receive,peer,control,cameraAt,label,key,invite,leave:()=>current&&stop(),active:()=>!!current,match:()=>current?.s}
 })();

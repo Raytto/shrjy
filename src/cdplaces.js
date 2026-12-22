@@ -8,7 +8,9 @@ const CDPlaces=(()=>{
  const pane=1,mirrorGlass=2,bronze=3,light=4,water=5,shingle=6,paver=7,beacon=8,
        seat=9,grass=10,ribbon=11,whiteLight=12,jet=13;
  let model,target,material,minX=Infinity,maxX=-Infinity,minZ=Infinity,maxZ=-Infinity;
+ /* @include chengdu-map/places-paving-height.js */
  /* @include chengdu-map/places-geometry.js */
+ /* @include chengdu-map/places-stream.js */
  /* @include chengdu-map/places-shading.js */
  /* @include chengdu-map/places-square.js */
  /* @include chengdu-map/places-towers.js */
@@ -31,7 +33,7 @@ const CDPlaces=(()=>{
      /* @include chengdu-map/places-peoples-park.js */
      /* @include chengdu-map/places-peoples-park-vistas.js */
      /* @include chengdu-map/places-peoples-park-rides.js */
-     return {parkReplaced,peoplesPark,parkMap,parkLawn,coaster}
+     return {parkReplaced,peoplesPark,parkMap,parkLawn,parkOutside,coaster,walkLinks,teaAccess,teaDropOff}
    })();
    const schools=(()=>{
      /* @include chengdu-map/places-schools.js */
@@ -45,8 +47,10 @@ const CDPlaces=(()=>{
      /* @include chengdu-map/places-schools-gate.js */
      /* @include chengdu-map/places-schools-hall.js */
      /* @include chengdu-map/places-schools-wenmiao.js */
+     /* @include chengdu-map/places-schools-link.js */
+     /* @include chengdu-map/places-schools-street.js */
      /* @include chengdu-map/places-schools-shuhua.js */
-     return {sections:schoolSteps,replaced,campusLot:key=>replaces.has(key),campusCount:replaces.size,drawMap,patch,trim,shadeTree,classroomStep,roofShape,tileRoof,fixture,doorman}
+     return {sections:schoolSteps,heji,replaced,campusLot:key=>replaces.has(key),campusCount:replaces.size,drawMap,patch,trim,shadeTree,classroomStep,roofShape,tileRoof,fixture,doorman}
    })();
    const wen=(()=>{
      /* @include chengdu-map/places-wen.js */
@@ -98,7 +102,12 @@ const CDPlaces=(()=>{
      /* @include chengdu-map/places-zoo-habitats.js */
      return {sections,replaced,drawMap,walkLinks}
    })();
-   const extras=[chunxi,uestc,scu,ringSites,innerMalls,zooPark];
+   const swufe=(()=>{
+     /* @include chengdu-map/places-swufe-cake.js */
+     /* @include chengdu-map/places-swufe.js */
+     return {sections,replaced,drawMap,walkLinks}
+   })();
+   const extras=[chunxi,uestc,scu,ringSites,innerMalls,zooPark,swufe];
    function* sections(){
      for(const create of [southAvenue,middleAvenue,centralAvenue,polarCoast,mallCircuit,
         luhuHomes,lakeside,gardenStops,conventionDistrict]){create();yield}
@@ -113,11 +122,12 @@ const CDPlaces=(()=>{
    /* @include chengdu-map/home-plans.js */
    /* @include chengdu-map/home-tv.js */
    /* @include chengdu-map/home-tours.js */
-   return {build,config,status,arrival,lift,prompt,interact,tick,watch,tour,touring,endTour,renderGuide}
+   return {build,config,status,arrival,lift,prompt,interact,tick,watch,showFlat,tour,touring,endTour,renderGuide}
  })();
  function init(){for(const _ of initSteps()){}}
- function* initSteps(){
+ function* initSteps(streamDetails=false){
    if(sites.length)return;
+   recordDetails=streamDetails;
    for(const create of [centralSquare,scienceHall,cityMuseum,shufeng,pandaTower,anshun,
       chongli,phoenixHill,jinsha,musicPark,culturalQuarter]){create();yield}
    yield* Avenue.sections();homes.build();yield;
@@ -125,14 +135,14 @@ const CDPlaces=(()=>{
    yield* Avenue.park.peoplesPark();
    yield* Avenue.wen.wenSteps();
    for(const area of Avenue.extras)yield* area.sections();
-   sealSite();scratch.length=0;
+   sealSite();scratch.length=0;recordDetails=false;
    marks.sort((a,b)=>a.id-b.id);
    material=makePlaceMaterial();yield;
    for(const s of sites){
      minX=Math.min(minX,s.x-s.rx);maxX=Math.max(maxX,s.x+s.rx);
      minZ=Math.min(minZ,s.z-s.rz);maxZ=Math.max(maxZ,s.z+s.rz);
      s.base=attach(s.base,s.name);
-     s.detail=attach(s.detail,s.name+' · 近景');Avenue.link(s);indexContacts(s);yield
+     s.detail=detailMesh(s);Avenue.link(s);indexContacts(s);yield
    }
    model=target=null;contactReady=true;
  }
@@ -154,7 +164,7 @@ const CDPlaces=(()=>{
    const m=s.outline=new T.Mesh(geo,s.base.material);m.name=s.name+' · 远景';
    m.matrixAutoUpdate=false;scene.add(m)
  }
- function update(x,z,y=0){
+ function update(x,z,y=0,managed=false){
    let made=0;
    Avenue.schools.classroomStep(x,z,y);
    if(material&&typeof inGameTime==='function')material.uniforms.cityHour.value=inGameTime();
@@ -164,7 +174,11 @@ const CDPlaces=(()=>{
      const far=!s.base.visible&&d2<9070**2&&(s.h>=34||s.h>=16&&Math.max(s.w,s.d)>75);
      if(far&&!s.outline&&made++<2)silhouette(s);
      if(s.outline)s.outline.visible=far;
-     if(s.detail)s.detail.visible=d2<s.near*s.near
+     if(s.detail){
+       s.detail.visible=d2<s.near*s.near;
+       // Direct camera shots don't pass through travel or the frame loop.
+       if(!managed&&s.detail.visible&&s.pending)buildDetail(s.pending,Infinity)
+     }
    }
  }
  function distance(x,z){
@@ -190,6 +204,11 @@ const CDPlaces=(()=>{
      if(Math.abs(a)>s.rx+r*1.42||Math.abs(b)>s.rz+r*1.42)continue;
      if(Math.abs(a*s.c+b*s.t)<=s.w+r&&Math.abs(b*s.c-a*s.t)<=s.d+r)return true
    }
+   if(pathReserved(x,z,r))return true;
+   for(const d of marks)if((r<=9||!d.infill)&&Math.abs(x-d.a)<r+8&&Math.abs(z-d.b)<r+8)return true;
+   return false
+ }
+ function pathReserved(x,z,r){
    // Retain the walk to the road when loading a garden after the player
    // has already selected a route from across town.
    for(const p of footpaths){
@@ -197,8 +216,16 @@ const CDPlaces=(()=>{
      const t=Math.max(0,Math.min(1,((x-p.x)*p.dx+(z-p.z)*p.dz)/p.len2));
      if((x-p.x-t*p.dx)**2+(z-p.z-t*p.dz)**2<=(p.r+r)**2)return true
    }
-   for(const d of marks)if((r<=9||!d.infill)&&Math.abs(x-d.a)<r+8&&Math.abs(z-d.b)<r+8)return true;
    return false
+ }
+ function lawnSpace(x,z,r){
+   const nearby=contactReady&&r<=contactPad?siteCells.get(contactKey(x,z,256)):sites;
+   if(nearby)for(const s of nearby){
+     const a=x-s.x,b=z-s.z;
+     if(Math.abs(a*s.c+b*s.t)>s.w+r||Math.abs(b*s.c-a*s.t)>s.d+r)continue;
+     if(s.avenue!==72||!Avenue.park.parkOutside(x,z,r)&&!Avenue.park.parkLawn(x,z,r+.18))return false
+   }
+   return !pathReserved(x,z,r)
  }
  // Retain shopfronts along the two driving approaches. Higher buildings
  // can grow again immediately outside the sight wedge. The centre line
@@ -387,7 +414,7 @@ const CDPlaces=(()=>{
    for(const s of sites){
      hit+=s.hit.length;
      for(const m of [s.base,s.detail])if(m){
-       const n=m.geometry.index.count/3;
+       const n=m===s.detail&&s.pending?s.pending.plan.i.length/3:m.geometry.index.count/3;
        if(m===s.base)base+=n;else detail+=n;
        if(m.visible){visible++;triangles+=n}
      }
@@ -395,8 +422,11 @@ const CDPlaces=(()=>{
    return {locations:marks.length,sites:sites.length,frontages:Avenue.plots.size,hit,base,detail,visible,triangles}
  }
  return {init,initSteps,warm,update,blocked,floor,ray,distance,reserve,marks,sites,footpaths,stats,frontages:Avenue.plots,clearance,homes,
-   schools:Avenue.schools,extras:Avenue.extras,parkMap:Avenue.park.parkMap,wenMap:Avenue.wen.wenMap,
-   parkLawn:Avenue.park.parkLawn,coaster:Avenue.park.coaster,
+   arrival,pump,approaching,get queued(){return awaiting.size},
+   pavingHeight:pavingHeight.at,pavingDecal:pavingHeight.decal,
+   schools:Avenue.schools,heji:Avenue.schools.heji,extras:Avenue.extras,parkMap:Avenue.park.parkMap,wenMap:Avenue.wen.wenMap,
+   parkLawn:Avenue.park.parkLawn,lawnSpace,coaster:Avenue.park.coaster,
+   park:{walkLinks:Avenue.park.walkLinks,teaAccess:Avenue.park.teaAccess,teaDropOff:Avenue.park.teaDropOff},
    wen:{walkLinks:Avenue.wen.walkLinks}}
 })();
 const ChengduHomes=CDPlaces.homes;

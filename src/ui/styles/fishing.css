@@ -1,5 +1,5 @@
 /* 沿江垂钓 */
-body.casting>:not(#world):not(#sheet):not(#streetVoice){visibility:hidden!important}
+body.casting>:not(#world):not(#sheet):not(#streetVoice):not(#miniExit){visibility:hidden!important}
 #sheet.angling,#sheet.angling *{touch-action:none;user-select:none}
 #sheet.angling{padding:0;display:block;overflow:hidden;background:linear-gradient(180deg,#03152262 0%,transparent 19%,transparent 68%,#08172080 100%);backdrop-filter:none}
 #sheet.angling[hidden],#sheet.angling [hidden]{display:none!important}

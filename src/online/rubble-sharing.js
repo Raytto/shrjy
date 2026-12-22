@@ -29,7 +29,7 @@ const Shared=(()=>{
  function defer(j,fn,args){
    if(!enabled(j))return false;
    if(j.loading||j.k[0]==='s'||j.k[0]==='v')return true;
-   if(lease(j.k)?.mine&&!j.backlog&&!j.queuedInputs)return false;
+   if(!j.queuedInputs&&!j.backlog&&lease(j.k)?.mine)return false;
    // Commands awaiting a lease are discarded on receipt. Only a successor
    // with a missing final snapshot has to execute them.
    (j.queuedInputs??=[]).push([fn,...args]);
@@ -151,10 +151,36 @@ const Shared=(()=>{
    }
    return true
  }
+ // Keep each job's original strike order. Finish nearby piles first, with
+ // no upload until the last queued member has reached the height field.
+ function catchUp(list){
+   if(list.length>1){
+     const eye=vehicle||player||camera.position;
+     const d=j=>(j.x-eye.x)**2+(j.z-eye.z)**2;
+     list.sort((a,b)=>d(a)-d(b))
+   }
+   const until=performance.now()+3;
+   for(const j of list){
+     const items=j.queuedInputs;
+     let i=0;
+     while(i<items.length){
+       const end=min(i+24,items.length);
+       for(;i<end;i++){
+         const [fn,...args]=items[i];
+         fn(j,...args)
+       }
+       if(performance.now()>=until)break
+     }
+     if(i<items.length){items.splice(0,i);break}
+     j.queuedInputs=null;
+     if(performance.now()>=until)break
+   }
+ }
  function tick(){
    if(typeof ZoneNet==='undefined'||!ZoneNet.ready||!Online.connected)return;
    SiteArchive.save();SiteTransfer.tick();
    tokens=min(32768,tokens+min(.5,max(0,clock-last))*26000);last=clock;
+   let large,encoded=false;
    for(const j of jobs.values()){
      if(!j.shared||!j.g||!j.s||j.k[0]==='s'||j.k[0]==='v'||waiting(j)||j.cached||!resident(j))continue;
      const l=lease(j.k);
@@ -178,6 +204,7 @@ const Shared=(()=>{
      }
      if(!l?.mine){j.outgoing=null;continue}
      if(j.queuedInputs){
+       if(j.b&&j.mass){(large??=[]).push(j);continue}
        const items=j.queuedInputs;j.queuedInputs=null;
        for(const [fn,...args] of items)fn(j,...args)
      }
@@ -185,6 +212,10 @@ const Shared=(()=>{
      if(clock-j.touched<.24||clock<j.attempt||j.lot?.down&&!j.lot.finished||
          j.b&&cascades.some(a=>a.b===j.b)||!Heap.ready(j))continue;
      if(!j.outgoing||j.outgoing.e!==l.epoch){
+       if(j.b&&j.mass){
+         if(encoded)continue;
+         encoded=true
+       }
        let body;
        try{body=encode(j)}catch{j.attempt=clock+6;continue}
        if(body.length>PART*16){j.attempt=clock+6;continue}
@@ -197,6 +228,7 @@ const Shared=(()=>{
      tokens-=data.length+150;sentBytes+=data.length;
      if(++o.i===o.n){j.provisional=o.body;j.outgoing=null;j.attempt=clock+3}
    }
+   if(large)catchUp(large)
  }
  return {reset,lease,defer,send,notice,tick,receive,apply,enabled,projects,
    stats:()=>({reviewed,calculated,applied,sentBytes})}

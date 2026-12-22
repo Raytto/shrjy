@@ -29,7 +29,9 @@ function westSideBlocks(row,array){
  C('峰汇中心','blue',27,38.21,41.49,[[335.1,319.9],[334,330.29,23],[352.9,323.96,21],[365.68,319],[369,331.15,24],[354,332,5,.018,60.49,18,'warm']]);
  C('泰合国际金融中心','ink',23,64.38,36.4,[[206.39,352.47,23,.01,64.382,27.187,'ink',95.85],[228.11,354.32,19,.161,49.81,36.45,'pearl',86.9],[241.82,354.08,5,.02,49.7,37.44,'warm'],[235.51,368.65,4,-.05,74.41,48.39,'warm']]);
  C('金融城 · 生产园区','pearl',9,52.28,34.76,[[275,350.55,5,.02,104.7,35.04,'white'],[270,370.6,7],[282,369.88,11],[302,351.8],[315.2,351.3,10],[327.4,359.45,10,1.634,97.5,29.18],[301.72,367.71,8],[316.12,372.8,8,.027,51.66,31.2,'blue']]);
+ const firstInsurance=typeof houses==='undefined'?0:houses.length;
  C('太平洋保险金融大厦','blue',31,55.181,44.529,[[350.6,351.46,28],[366.27,354.11,26],[349.25,368.34,4,.03,79.17,37.91,'fog'],[367.92,369.34,23,.003,46.31,47.23,'black']]);
+ if(typeof houses!=='undefined')for(const b of houses.slice(firstInsurance))tianfuOfficeFinish(b,'cpic');
  C('招银金融中心','olive',23,43.76,38.47,[[270,391],[281.27,394,21],[272.81,411.32,26],[283.56,413.98,20,1.58,77.48,28.84,'pearl'],[302,391.8,21],[324,392,25],[306,413.5,25],[327,417.4,21],[312,390,6,.08,47.82,31.38,'gold'],[318,412,5,.02,42.89,51.55,'fog']]);
  C('财智中心','fog',25,44.57,40.05,[[348.12,391,25],[364.78,391.4,28],[350.37,413.31,5,.015,80,38.16,'white'],[365.23,413.91,23,.67,49.15,22.943,'ink']]);
  C('林荫办公区','sky',12,50.71,29.25,[[233.08,392.71,5],[242.5,402.6,14,1.555],[231,414,11],[207,373,19,-.233],[204.6,386,13,-.348],[202,396.3,13,-.523]]);
@@ -47,7 +49,7 @@ Object.assign(civicSigns,{
  509:['天府软件园 G 区','T I A N F U   S O F T W A R E   P A R K','#5f5050','#fffdf7'],
  510:['文化方洲','C U L T U R E   /   P A R K','#296358','#e2feea'],
  511:['南郡七英里','SEVEN    MILES','#675042','#f7ddaa'],
- 512:['英伦联邦','B R I T I S H     T O W N','#5e5445','#e5d2aa'],
+ 512:['中德 · 英伦联邦','A   /   会龙大道 365 号','#3c3633','#ffdfa0'],
  513:['锦江慢行道',' /     J I N    R I V E R     /','#375f3c','#fcfff0']
 });
 function fuchengQuarter(){
@@ -68,3 +70,97 @@ function fuchengQuarter(){
  kioskSign(89,249.97,273.42,9.16,HPI,507)
 }
 
+// Vertical blades follow the glazing bays. Trim shares the original wall
+// handles, so there are no new room, stair, or damage addresses here.
+function tianfuOfficeFinish(b,kind){
+ if(!b?.all)return;
+ const bank=kind==='cpic',low=b.H<32,steel=bank?0xc6dae3:0x344451,night=0x23313c;
+ for(const o of b.all){
+   if(o.type!=='wall'||o.h<3)continue;
+   const dx=o.x-b.x,dz=o.z-b.z,x=dx*b.co-dz*b.si,z=dx*b.si+dz*b.co;
+   const k=abs(z)-b.d*.5>abs(x)-b.w*.5?(z>0?0:2):(x>0?1:3);
+   const f=streetSide(b,k),u=[x,-z,-x,z][k],m=o.draw[0]?.m.elements;
+   if(!m)continue;
+   const w=hypot(m[0],m[2]),top=o.y+o.h*.5;
+   if(w<3||w>f.len+.2)continue;
+   const n=max(1,round(w/(bank?2.24:2.63))),pitch=w/n;
+   const base=o.y-o.h*.5,cut=max(base,bank?4.6:5.22);
+   if(top>cut+.5){
+     const y=(top+cut)*.5,h=top-cut;
+     for(let i=0;i<n;i++){
+       const a=u-w*.5+(i+.23)*pitch,edge=i===0||i===n-1;
+       f.trim(o,a,y,.23,bank?.106:edge?.31:.19,h-.008,edge?.62:.49,steel);
+       if(!bank&&edge)f.trim(o,a+.104,y,.535,.058,h-.021,.087,0xabc4cf)
+     }
+     if(bank&&!low){
+       // Slim diagonal fins with light nodes on the blue curtain wall.
+       const rows=max(1,round(h/4.2)),rise=h/rows;
+       for(let j=0;j<rows;j++){
+         const left=u-w*.5+(j%3)*pitch;
+         for(let i=0;i<n-1;i+=3){
+           const a=left+i*pitch;
+           if(a+pitch>u+w*.5+.02)break;
+           const [U,V]=f.pt(a+pitch*.5,.61);
+           band(b,o,U,cut+(j+.5)*rise,V,.081,hypot(rise,pitch),.092,0xc2dbe8,4,f.a,0,-atan2(pitch,rise));
+           f.trim(o,a,cut+j*rise+.04,.68,.173,.174,.118,0xf4faf9,7)
+         }
+       }
+     }
+     if(top>b.H-.35){
+       f.trim(o,u,top+.18,.12,w-.025,.76,.58,steel);
+       f.trim(o,u,top-.32,.48,w-.05,.126,.21,night)
+     }
+   }
+   if(bank&&base<.14){
+     if(k===0&&u<=.1&&u> -w&&!b.lobby)tianfuLobby(b,o,f,u,true);
+     f.trim(o,u,4.67,.83,w-.03,.55,1.83,0xdacfc0,48);
+     f.trim(o,u,4.32,1.42,w-.08,.097,.126,0xffebbc,7);
+     for(const s of [-1,1])f.trim(o,u+s*(w*.5-.67),2.19,.24,.74,4.38,.64,0xd3ccbc,48)
+   }
+ }
+ if(kind==='jitai'){
+   const f=streetSide(b,0),q=b.all.find(o=>o.type==='lintel'&&o.z>b.z);
+   if(q){
+     f.trim(q,0,5.09,3.49,16.54,.19,6.74,0x667e8d,6);
+     for(let i=-4;i<=4;i++)f.trim(q,i*2,4.88,3.48,.18,.312,6.82,night);
+     f.trim(q,0,4.97,6.89,16.65,.44,.24,night);
+     for(const s of [-1,1])f.trim(q,s*5.5,4.701,6.79,4.1,.074,.127,0xffedc7,7)
+   }
+ }
+ return b
+}
+
+// Keep the panel address and full bounds. Members tests the individual
+// pieces for collision, shooting and repairs, including the open centre.
+function tianfuLobby(b,o,f,u,office){
+ const h=office?3.76:2.71,gap=office?2.6:1.51;
+ const m=o.draw[0].m.elements,w=hypot(m[0],m[2]);
+ let strip=0;
+ for(const r of o.draw){
+   const e=r.m.elements,y=e[13],dy=abs(e[5]),low=y-dy*.5;
+   if(low>=h)continue;
+   const dx=e[12]-b.x,dz=e[14]-b.z;
+   const x=(dx*b.co-dz*b.si)*cos(f.a)-(dx*b.si+dz*b.co)*sin(f.a);
+   if(abs(x-u)>gap+hypot(e[0],e[2])*.5)continue;
+   if(y+dy*.5>h+.12){
+     const cut=h-low;
+     e[13]+=cut*.5;e[5]-=cut
+   }else{
+     // Reuse the former door graphic as the inset lintel.
+     e[13]=h+.085+strip++*.146;e[5]=.121
+   }
+   r.B.mesh.setMatrixAt(r.k,r.m);r.B.dirty=true
+ }
+ // Wide residential wings have a built-in wardrobe on the bay axis.
+ const offset=!office&&b.w>50?4.38:0;
+ u+=offset;
+ for(const s of [-1,1]){
+   const wing=w*.5-gap-s*offset;
+   f.trim(o,u+s*(gap+.5*wing),h*.5,-.19,wing,h,.48,office?0xbdb5ab:0xb28672,48);
+   f.trim(o,u+s*(gap+.16),h*.5,.16,.33,h,.74,0xf0e4d2,48);
+   f.trim(o,u+s*(gap+.16),h-.254,.25,.44,.25,.85,0xb6a07f,48)
+ }
+ f.trim(o,u,h+.138,.897,2*gap+1.23,.274,2.31,0xd0bda4,48);
+ f.trim(o,u,h-.046,1.83,2*gap,.072,.12,0xffe0ab,7);
+ b.lobby=worldPair(b,...f.pt(u,.12))
+}

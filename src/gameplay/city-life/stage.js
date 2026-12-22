@@ -56,6 +56,15 @@ function sceneAt(at,stage){
  if(at.parkTea)kind='tea';
  if(at.petWalk)kind='stroll';
  if(at.petGuide!=null)kind='maps';
+ // A single neighbour asking for directions may instead be mid-call.
+ const calling=at.solo&&at.nearStreet&&PhoneUncle.choose(at,stage,spice);
+ if(calling)kind='maps';
+ if(kind==='river'){
+   const bankSite=RiverUncle.table(at);
+   if(!bankSite)kind='sun';
+   else if(RiverUncle.occupied(bankSite))return null;
+   else at=bankSite
+ }
  const sun=['sun','tent','river','work','mat'].includes(kind);
  const vendor=!at.parkTea&&kind==='tea'||kind==='cake'||kind==='sugar';
  const a=at.a,c=cos(a),s=sin(a),tone=stoolColors[floor(unit(spice+171)*stoolColors.length)];
@@ -105,12 +114,16 @@ function sceneAt(at,stage){
    u=.66;v=1.37;off=-2.64;
    o.bottle=plate(o,.213,.655,.355)
  }else if(kind==='river'){
-   add(-1,-.7,.45,'sit');add(.02,-.92,-.25,'sit');add(1.16,-.68,-.46,'sit');
+   Object.assign(add(-1,-.7,0,'sit'),at.fishingLine,{folk:'uncle',hello:-2,watch:0});
+   add(.02,-.92,-.25,'sit');add(1.16,-.68,-.46,'sit');
    u=1.47;v=.41;off=-1.33;
    o.bottle=plate(o,-.29,.24,.604)
  }else if(kind==='sun'||kind==='tea'||kind==='work'){
    add(-1.04,-.21,1.33,'sit');add(.08,-1.01,.044,'sit');add(1.02,-.122,-1.23,'sit');
-   if(o.full)add(0,1.12,PI,'sit');
+   if(o.full){
+     o.people[0].folk='uncle';
+     add(0,1.12,PI,'sit')
+   }
    else if(kind==='tea'&&!o.tiles&&(!at.parkTea||x===-1624))add(-1.14,-1.48,.2,'pot',3);
    u=0;v=1.12;off=PI;
    o.bottle=o.tiles?plate(o,.414,.245,.61):plate(o,.28,.11,.61)
@@ -126,7 +139,7 @@ function sceneAt(at,stage){
    o.bottle={...p,y:o.y,id:'lawn-'+key,kind:bottleKind(key)}
  }
  if((kind==='tea'&&!o.tiles||kind==='sun'||kind==='river')&&o.people[0]?.pose==='sit'){
-   const tea=o.people[0];tea.streetLook='teaCup';tea.folk=kind==='tea'&&unit(o.key+34)>.5?'aunt':'uncle'
+   const tea=o.people[kind==='river'?1:0];tea.streetLook='teaCup';tea.folk=kind==='tea'&&unit(o.key+34)>.5?'aunt':'uncle'
  }
  const spot=local(o,u,v),sa=a+off,model={...spot,y:o.y+.236,h:.444,dead:false};
  if(kind==='mat')model.picnic=true;
@@ -141,6 +154,7 @@ function sceneAt(at,stage){
    Object.assign(o.stop,{verb:lang?'Join game':'加入牌局',openAir:false,reach:2.68})
  }
  if(at.parkTea)o.stop.title=lang?'Heming · Courtyard tea':'鹤鸣茶社 · 坝坝茶';
+ if(calling)PhoneUncle.start(o,spice);
  if(o.bottle)o.bottle.owner=o.stop.o;
  MarketMoves.open(o,lease);
  return o
@@ -228,6 +242,10 @@ function near(extend=0){
    if(o.petGuide!=null||o.petSpeaker||o.people.at(-1)?.hound)StreetPets.label(o);
    if(o.fixed){p.title=titles.bench[english()?1:0];p.verb=english()?'Sit':'坐下'}
    const owner=o.petSpeaker||o.people[0];
+   if(o.phoneCall){
+     if(!PhoneUncle.canChat(owner))continue;
+     PhoneUncle.label(o)
+   }
    if(o.gone||o.entry||p.o.dead||(o.petGroup?!o.petSpeaker:o.streetCast?!o.people.some(StreetCast.invites):owner?.streetDown||owner?.captured)||abs(player.y-o.y)>.67)continue;
    if((o.walk||o.petGuide!=null)&&!canAskWalker(owner))continue;
    if(o.tiles&&!freeTiles(o))continue;
@@ -295,6 +313,7 @@ function use(p){
    return Mahjong.street(p)
  }
  if(spotDistance(p,player)>(p.reach+.12)**2)return;
+ if(o.phoneCall)return PhoneUncle.talk(n,true);
  if(o.streetCast){
    let best=null,d=Infinity;
    for(const person of o.people){

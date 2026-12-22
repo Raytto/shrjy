@@ -22,11 +22,11 @@ const HeroLook=(()=>{
    if(tool===3&&!guard.orbMode)return false;
    return q===-1||tool===0&&guard.slot===2
  }
- function arm(o,q,stride,baseLean){
+ function arm(o,q,stride,baseLean,step=o.step){
    const up=clamp(o.p,-1.17,1.25),heavy=guard.slot===2;
    const carrying=tool===0?(heavy?.97:.75):tool===3?.34:.56;
    const carry=mix(carrying,tool===0?1.31:1.03,aimBlend);
-   const swing=sin(o.step)*stride*(aiming||kick>.01?.004:.022);
+   const swing=sin(step)*stride*(aiming||kick>.01?.004:.022);
    return -(carry+up*.62+baseLean+swing+q*.08)+min(1,lifting)*.49
  }
  function inWorld(frame,x,y,z,w,h,d,color,mat,ry=0,rx=0,rz=0){
@@ -104,19 +104,85 @@ const HeroLook=(()=>{
    People.art.arm(style,null,1,shoulder,elbow,palm,lod,false,-o.a);
    People.art.palm(style,trs(attachment,palm.x,palm.y,palm.z,1,1,1,PI-o.a,-1.31-clamp(o.p,-1,1),-.67),1,lod)
  }
+ // Reading freezes the solo simulation. The case and wrist still follow
+ // the panel's real-time lift, including a reversal during either motion.
+ const phones=new WeakMap();
+ const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)');
+ function phoneLift(o,hero,pose){
+   const owner=hero?o:o.handsetOwner||o;
+   const open=hero?(Online.phoneHeld?Online.phoneHeld():gate==='phone'):!!o.handset;
+   const last=phones.get(owner);
+   if(!last&&!open)return 0;
+   const seat=pose?.q;
+   if(Online.arena||o.swim||o.down||o.racket||o.volley||o.playSlide||hero&&shootout||
+      seat&&(seat.mode!=='bench'||seat.p.gym||seat.p.parkTrain||seat.p.kind==='ear'||
+        seat.p.kind==='hotpot'||seat.p.streetScene?.tableInUse)){
+     phones.delete(owner);return 0
+   }
+   if(reduced?.matches){phones.delete(owner);return open?1:0}
+   const at=performance.now();
+   // A paused solo backdrop can sit untouched for minutes. Honour the
+   // current exit animation, but never replay a hidden peer's old state.
+   if(!open&&at-last.at>600&&(!hero||Online.phoneFrame&&!Online.phoneFrame())){
+     phones.delete(owner);return 0
+   }
+   const p=last||{t:0,open,at};
+   p.t=clamp(p.t+(at-p.at)/(p.open?390:-320));
+   if(!open&&!p.t){phones.delete(owner);return 0}
+   p.open=open;p.at=at;
+   if(!last)phones.set(owner,p);
+   return max(.0001,p.t*p.t*(3-2*p.t))
+ }
+ const phoneCase=M(),phoneGrip=M(),phoneShoulder=V(-.354,.358,0),phoneElbow=V(),phonePalm=V();
+ function phoneArm(frame,style,lod,lift,pose,elbow,hand){
+   // The rig faces +Z, so the wearer's right shoulder is at -X. Bend
+   // both links while preserving their lengths as the hand moves inward.
+   const x=mix(-.022,.012,lift),w=mix(-.021,.13,lift);
+   const upper=mix(.102,1.225,lift),lower=mix(.232,2.34,lift)+.18*sin(lift*PI);
+   const a=sqrt(.263**2-x*x),b=sqrt(.25**2-w*w);
+   phoneElbow.set(phoneShoulder.x+x,phoneShoulder.y-a*cos(upper),a*sin(upper));
+   phonePalm.set(phoneElbow.x+w,phoneElbow.y-b*cos(lower),phoneElbow.z+b*sin(lower));
+   if(pose&&elbow&&hand&&lift<1){
+     // Bench, sofa and desk hand targets are in seat space, before the
+     // body's lean. Convert them back before releasing the original pose.
+     for(const v of [phoneElbow,phonePalm]){
+       const p=v===phoneElbow?elbow:hand;
+       const y=p.y-pose.h,z=p.z-pose.z,c=cos(pose.bend),s=sin(pose.bend);
+       v.set(mix(p.x,v.x,lift),mix(c*y+s*z,v.y,lift),mix(c*z-s*y,v.z,lift))
+     }
+   }
+   People.art.arm(style,frame,-1,phoneShoulder,phoneElbow,phonePalm,lod,false);
+   if(!lod){
+     const cuff=People.art.segment(frame,phoneElbow,phonePalm,.25);
+     model(cuff,0,-.15,0,.179,.074,.209,style.coat);
+     model(cuff,0,-.179,0,.183,.051,.214,0x1a2330);
+     model(cuff,0,-.174,0,.187,.032,.218,0x253643);
+     model(cuff,0,-.158,0,.19,.009,.22,0xe9dcc6)
+   }
+   phoneCase.multiplyMatrices(frame,trs(localFrame,phonePalm.x,phonePalm.y,phonePalm.z,1,1,1,
+     mix(-1.16,-.18,lift),mix(.03,.41,lift),-.04));
+   phoneGrip.multiplyMatrices(phoneCase,trs(localFrame,0,0,0,1,1,1,1.19));
+   People.art.palm(style,phoneGrip,-1,lod);
+   // The thumb hooks over the near bezel. The camera bump faces out
+   // while the illuminated display faces the eyes, on local -Z.
+   phoneCase.multiply(trs(localFrame,.14,.076,-.024,1,1,1));
+   model(phoneCase,0,0,0,.156,.272,.029,ink);
+   model(phoneCase,0,0,-.016,.135,.249,.006,0x317db9,7);
+   model(phoneCase,.042,.095,.019,.05,.052,.013,soft);
+   if(lod>1)return;
+   model(phoneCase,.043,.096,.028,.03,.031,.007,0x061628);
+   model(phoneCase,.048,.1,.033,.012,.012,.004,aqua,7);
+   model(phoneCase,0,.11,-.021,.042,.009,.004,ink);
+   model(phoneCase,.01,.064,-.021,.086,.028,.004,cream,7);
+   model(phoneCase,-.011,.023,-.021,.086,.024,.004,aqua,7);
+   model(phoneCase,0,-.108,-.021,.058,.006,.004,cream,7)
+ }
  function peer(o,lower){
    const p=palmPoint.set(0,-.251,0).applyMatrix4(lower);
-   if(o.handset){
-     trs(attachment,p.x,p.y,p.z,1,1,1,o.a,.28,0);
-     model(attachment,0,.115,.073,.149,.245,.033,ink);
-     model(attachment,0,.115,.053,.128,.214,.014,aqua,7);
-     model(attachment,.037,.193,.094,.034,.034,.012,soft);
-     return
-   }
    const k=o.heldGun;if(!arsenal[k])return;
    const tilt=clamp(o.p||0,-1.17,1.24)+(o.flash||0);
    trs(gun,p.x,p.y,p.z,1.34,1.34,1.34,o.a-PI,tilt,0);
    drawGear(inWorld,gun,true,{slot:0,reload:0,flash:o.flash,gear:{k,color:arsenal[k].color,tier:round((arsenal[k].lo-1)*.69),crowns:0}})
  }
- return {uniform,rig,arm,hand,support,peer}
+ return {uniform,rig,arm,hand,support,peer,phoneLift,phoneArm}
 })();

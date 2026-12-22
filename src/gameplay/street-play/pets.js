@@ -4,7 +4,7 @@
  const {arm,disk,hand,oval}=ParkBits,ground={x:0,y:0,z:0};
  const px=h=>h.headX??h.X??h.x,pz=h=>h.headZ??h.Z??h.z,py=h=>h.up??h.y;
  const gap=(h,p)=>hypot(px(h)-p.x,pz(h)-p.z);
- const activePet=(q,h)=>q.pets.some(v=>v.h===h);
+ const activePet=(q,h)=>!h.alarm&&q.pets.some(v=>v.h===h);
  function floorOf(x,y,z,r=.18){
    const b=floorAt(x,y+.19,z,r);
    if(!Number.isFinite(b)||abs(b-y)>.225||overWater(x,z)||obAt(x,b+.047,z,r,.634,.13))return null;
@@ -14,8 +14,11 @@
    if(o.disc)return o.disc;
    if(o.discCheck>sim)return null;
    o.discCheck=sim+1.38;
-   for(const [u,v] of [[.08,.13],[.59,-.21],[-.42,.62]]){
-     const x=o.x+u,z=o.z+v,y=floorOf(x,o.y,z,.249);
+   // Keep the loose disc beside the resting animal, outside its paws.
+   // Its anchor stays put while a pet wanders or retrieves a throw.
+   const a=o.a||0,c=cos(a),s=sin(a),r=o.cat?.49:.64;
+   for(const [u,v] of [[r,.11],[-r,.11],[.12,-.79],[-.15,.81]]){
+     const x=o.x+c*u+s*v,z=o.z-s*u+c*v,y=floorOf(x,o.y,z,.249);
      if(y!=null)return o.disc={x,y:y+.046,z,spin:o.a||0,tilt:.02}
    }
  }
@@ -39,6 +42,29 @@
    q.offerAt=null;q.pat=null;q.lock=null;q.disc=null;
    q.flying=q.focusWho=q.lastFoot=null;q.lift=0;q.followThrough=0;q.touching=0;
    q.pets.length=q.discs.length=0
+ }
+ function alarm(q,h,o){
+   const touched=q.pet===h||q.pat===h||q.invite===h||q.lock?.pet===h||q.focusWho===h;
+   const lost=q.offerAt===o||q.chase?.h===h||q.pick===o||q.lock?.pick===o;
+   if(o.disc){
+     const i=q.discs.indexOf(o.disc);
+     if(i>=0)q.discs.splice(i,1);
+     o.disc=null;o.discCheck=sim+9
+   }
+   const i=q.pets.findIndex(v=>v.h===h);
+   if(i>=0)q.pets.splice(i,1);
+   if(!touched&&!lost)return;
+   if(pressedKey?.q===q)pressedKey=null;
+   if(framed===q)framed=framing=null;
+   if(current?.q===q)current=null;
+   if(q.offerAt===o||q.chase?.h===h){
+     if(q.offerAt){q.offerAt.disc=null;q.offerAt.discCheck=sim+9}
+     freeDog(q);q.disc=q.flying=q.offerAt=q.lastFoot=null;
+     q.lift=q.followThrough=0
+   }
+   if(badge){badge.pet=null;badge.hidden=true}
+   receiver=null;q.pet=q.invite=q.pat=q.lock=q.pick=q.patch=q.focusWho=null;
+   q.touching=0;q._until=-1
  }
  function homeward(c){
    c.phase='home';c.retrace=!corridor(c,home(c));c.retry=0
@@ -158,7 +184,7 @@
      $('battle').appendChild(badge)
    }
    const name=lang(petName(h));
-   const code=padActive?'Y':touchUI?'':mapped()?SceneKeys.label('play-f',''):'F';
+   const code=padActive?(typeof SceneKeys!=='undefined'&&SceneKeys.padSecondary?.()||'Y'):touchUI?'':mapped()?SceneKeys.label('play-f',''):'F';
    const caption=q.pet?(code?code+' ':'')+name:lang(['靠近','Move closer · '])+name;
    badge.pet=h;if(badge.disabled!==!q.pet)badge.disabled=!q.pet;
    write(badge.firstElementChild,caption);
@@ -239,7 +265,7 @@
    if(!touch){x-=.087*c+.111*s;y-=.034;z+=.111*c-.087*s}
    const elbow=hand(ground,player,.377,.107,.037);
    const wrist=[mix(x,elbow[0],.178),mix(y,elbow[1],.178),mix(z,elbow[2],.178)];
-   const coat=(typeof OutfitTone!=='undefined'?OutfitTone[guard?.kit?.wear?.body]:null)??player.palette??0xef8e16;
+   const coat=sleeveColor();
    rod(ground,elbow,wrist,.123,coat);
    rod(ground,wrist,[x,y,z],.114,0x263b4d);
    oval(ground,x,y,z,.141,.079,.143,0x1b2f41,-a,-.14);
@@ -448,9 +474,10 @@
  }
  onReady(()=>{
    if(typeof CityLife==='undefined'||!CityLife.pet)return;
-   register({id:'pet',x:0,y:0,z:0,r:2.32,range:22,priority:-.69,pets:[],discs:[],throws:0,returns:0,
+   const site=register({id:'pet',x:0,y:0,z:0,r:2.32,range:22,priority:-.69,pets:[],discs:[],throws:0,returns:0,
      title:['公园里的新朋友','A new park friend'],touching:0,lift:0,followThrough:0,
      hint,follow:survey,enabled:q=>q.pets.length>0||!!q.disc,near:offer,act:pointer,release,pose,
      reset:resetPets,draw,update:step})
+   CityLife.pet.onAlarm=(h,o)=>alarm(site,h,o)
  })
 })();

@@ -101,7 +101,7 @@ const BasinRain=(()=>{
    const sun=gate==='home'||director||viewer;
    power=sun||mode===1?0:mode===2?1:pulse*(.78+.158*sin(seconds*.433));
    dampness=sun||mode===1?0:mode===2?1:smooth((auto-98)/17)*(1-smooth((auto-144)/37));
-   snow=smooth((west+55-p.x)/120)*smooth((p.x-worldLeft+39)/110)*smooth((p.z-CDTerrain.westJoin)/365)*smooth((p.y-65)/13);
+   snow=smooth((CDTerrain.xilingFoot+55-p.x)/120)*smooth((p.x-CDTerrain.xilingLeft+39)/110)*smooth((p.z-CDTerrain.westJoin)/365)*smooth((p.y-65)/13);
    mask=1;
    const darkness=power>.01?power:0;
    const rain=darkness>0&&uniforms.immersion.value.x<.01&&p.y>-1.08;

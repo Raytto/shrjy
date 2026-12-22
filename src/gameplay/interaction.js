@@ -46,6 +46,7 @@ function makeBlock(hit,remove=false){
  stats.placed++;award(51,'搭建');sfx('place');ring(p,1.39,0xffcd83,.24);lifting=.46;
 }
 function useAt(x,y,alt=false){
+ if(player?.skate)return;
  if(typeof RiverSport!=='undefined'&&RiverSport.active())return;
  if(raceDriving()){RaceProtection.banned();return}
  if(Online.arena)return Arena.use(Number.isFinite(x)?x:W/2,Number.isFinite(y)?y:H/2);

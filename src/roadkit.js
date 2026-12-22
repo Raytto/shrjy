@@ -8,6 +8,29 @@ const drivingProfiles=[
 ];
 for(let id=4;id<drivingProfiles.length;id++)carNames[id]=drivingProfiles[id].name;
 Motorbikes.register(drivingProfiles,carNames);
+// A tyre's physical support can lie below paint, tiles, track and court
+// surfaces. Sample the permanent receiver only at grade. Never pull a
+// car or its shadow out of a cut, up to a bridge, or onto a roof.
+function groundPrint(x,z,h,clearance,road=false){
+ const top=abs(h)<.012&&typeof CDPlaces!=='undefined'?CDPlaces.pavingDecal?.(x,z)||0:0;
+ if(road&&(typeof CDRoads!=='undefined'&&CDRoads.wheelSurface?.(x,z,h)==='asphalt'||
+    typeof Circuits!=='undefined'&&Circuits.inBounds?.(x,z)&&Circuits.surface(x,h,z)))clearance=.066;
+ return top?max(h+clearance,top):h+clearance
+}
+function renderedPaving(c,x,z){
+ const top=CDPlaces.pavingHeight(x,z);
+ if(!c.def?.open||typeof CDRoads==='undefined'||CDRoads.wheelSurface?.(x,z,c.y)!=='asphalt')return top;
+ return max(top,.056)
+}
+function pavingLift(c){
+ // Interpolate in world space. A painted stripe under one tyre must not
+ // jerk the chassis, even after a teleport or an out-of-order replay.
+ if(c.studio||c.y<-.012||c.y>.19||typeof CDPlaces==='undefined'||!CDPlaces.pavingHeight)return 0;
+ const x=floor(c.x),z=floor(c.z);
+ const height=mix(mix(renderedPaving(c,x,z),renderedPaving(c,x+1,z),c.x-x),
+                  mix(renderedPaving(c,x,z+1),renderedPaving(c,x+1,z+1),c.x-x),c.z-z);
+ return max(0,height-abs(c.y))
+}
 const roadTreads=[],roadProbes=new Float32Array(4);
 function prepareCar(c){
  const f=c.def=drivingProfiles[c.style];
@@ -233,7 +256,8 @@ function tyreTrack(c){
    const loose=kind==='dirt'||kind==='gravel'||kind==='snow';
    const opacity=(ink+w.ink)*.5;
    const width=(f.tyre||.214)*(loose?1.14:w.clamped||w.scuff>.19?.93:.71);
-   roadTreads.push({x:(x1+x2)*.5,z:(z1+z2)*.5,y:(y1+y2)*.5+max(lift,w.treadLift),d:hypot(d,dh)+.022,opacity,loose,
+   const x=(x1+x2)*.5,z=(z1+z2)*.5;
+   roadTreads.push({x,z,y:groundPrint(x,z,(y1+y2)*.5,max(lift,w.treadLift)),d:hypot(d,dh)+.022,opacity,loose,
       a:atan2(x2-x1,z2-z1),p:-atan2(dh,d),w:clamp(width,f.bike?.051:.116,.46),
       color:treadColors[kind]??treadColors.road,life:sim+60,probe:sim+.15+roadTreads.length%41*.013,clear:true})
  }
@@ -273,14 +297,14 @@ function makeTreadBatch(){
  const ground=new T.PlaneGeometry(1,1).rotateX(-PI*.5);
  const paint=new T.ShaderMaterial({
    uniforms,transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetUnits:-2,
-   vertexShader:`
+   vertexShader:worldInstanceClip+`
      attribute vec4 detail;
      varying vec2 road;
      varying vec3 tint;
      varying vec4 data;
      void main(){
        vec4 p=instanceMatrix*vec4(position,1.);
-       gl_Position=projectionMatrix*viewMatrix*p;
+       gl_Position=groundInstanceClip(instanceMatrix,position);
        road=p.xz;
        data=vec4(uv*2.-1.,detail.xy);
        tint=instanceColor;

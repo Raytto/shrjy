@@ -16,14 +16,20 @@
    const a=document.createElement('div');a.setAttribute('role','status');a.className='loadProfileNote';a.textContent=t;
    $('sheet').append(a);setTimeout(()=>a.remove(),2500)
  }
+ // Keep existing matches and data intact while the beta is unlisted.
+ const listArena=false;
  function picker(){
+  window.parkViewport?.browse();
   const opt=(key,icon,label)=>'<button class="uiAlt" type="button" data-go="'+key+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h5m5 0h8M3 12h11m5 0h2M3 18h5m5 0h8"/><circle cx="10.5" cy="6" r="2"/><circle cx="16.5" cy="12" r="2"/><circle cx="10.5" cy="18" r="2"/></svg>'+label+'</button>';
-     const mode=(id,key,label,art)=>'<button id="'+id+'" class="modeEntry" type="button" data-go="'+key+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+art+'</svg><span>' +label+'<em>'+(id==='joinOnline'?'联机游玩，一起赛车、对战':id==='joinArena'?'战场单排（还没打磨）':'单机游玩，打卡专用，可开作弊，无限弹药，直接解锁巨龙')+'</em></span>'+(id==='joinArena'?'<small translate="no">Beta</small>':'')+'</button>';
-     return '<div class="modeSelect"><header class="modeHeading"><span>守护软件园<small class="parkAddress" translate="no">tfgta.com</small></span><h2 id="pauseTitle">模式选择</h2></header><div class="modeList">'+
+  const settings=opt('page-settings','settings','游戏设置');
+  const actions=window.parkUseLite?'<div class="modeActions">'+settings+
+    '<button class="uiAlt" type="button" data-lite><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3C12 7 4 4 4 14a6 6 0 0 0 6 6C20 20 21 11 21 3ZM3 22l11-11"/></svg>轻量模式</button></div>':settings;
+     const mode=(id,key,label,art)=>'<button id="'+id+'" class="modeEntry" type="button" data-go="'+key+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+art+'</svg><span>' +label+'<em>'+(id==='joinOnline'?'联机游玩，一起赛车、对战':id==='joinArena'?'战场单排（还没打磨）':'旅游打卡专用，无限弹药破坏，随意传送')+'</em></span>'+(id==='joinArena'?'<small translate="no">Beta</small>':'')+'</button>';
+     return '<div class="modeSelect"><header class="modeHeading"><span>天府GTA<small class="parkAddress" translate="no">tfgta.com</small></span><h2 id="pauseTitle">'+(window.parkMemorySaver?'轻量模式':'模式选择')+'</h2></header><div class="modeList">'+
        mode('joinOnline','online','Online','<circle cx="9" cy="8" r="3.4"/><path d="M2.5 20v-1.4a6.5 5 0 0 1 13 0V20M15 5a3.2 3.2 0 0 1 0 6m2 3q5 1 4.5 6"/>')+
        mode('playNow','resume','单人爽打','<circle cx="12" cy="12" r="9"/><path d="m16 8-2.4 5.6L8 16l2.4-5.6Z"/>')+
-       mode('joinArena','arena','吃鸡战场','<path d="M2 12a10 10 0 0 1 20 0M2 12q2.5-2 5 0 5-2 10 0 2.5-2 5 0l-8 8h-4l-8-8m5 0 3 8m7-8-3 8M7 12Q8 4 12 2q4 2 5 10"/>')+
-       '</div>'+opt('page-settings','settings','游戏设置')+document.querySelector('#splash [data-language]').outerHTML+'</div>'
+       (listArena?mode('joinArena','arena','吃鸡战场','<path d="M2 12a10 10 0 0 1 20 0M2 12q2.5-2 5 0 5-2 10 0 2.5-2 5 0l-8 8h-4l-8-8m5 0 3 8m7-8-3 8M7 12Q8 4 12 2q4 2 5 10"/>'):'')+
+       '</div>'+actions+document.querySelector('#splash [data-language]').outerHTML+'</div>'
  }
  // No WebGL context, network admission or world exists at this point.
  // Keep this picker keyboard and controller accessible without the game loop.
@@ -36,14 +42,24 @@
   document.body.classList.toggle('streetLoading',view==='loading')
  }
  function takePad(){const i=padSlot;padSlot=-1;return i}
+ function trackChoice(mode){
+   if(mode==='resume'||mode==='online'||mode==='arena')
+     window.parkStep?.(mode==='resume'?'solo':mode==='online'?'street':'arena')
+ }
+ function chooseMode(button,enter){
+   trackChoice(button.dataset.go);
+   if(window.parkViewport)window.parkViewport.enter(button,enter);
+   else enter()
+ }
  function pick(){
-  if(!hosted)return 'offline';
+  if(!hosted){window.parkViewport?.enter();return 'offline'}
   cover('options');
   const el=$('sheet');
   el.className='pause entry';el.hidden=false;
   el.innerHTML='<section class="pausePanel" data-page="main" role="dialog" aria-modal="true" aria-labelledby="pauseTitle">'+picker()+'</section>';
   if(window.parkLanguage.en)UI.refresh(el);
   accountMenu();$('joinOnline').focus({preventScroll:true});
+  window.parkStep?.('picker');
   return new Promise(done=>{
    let frame=0,held=false;
    const buttons=()=>[...el.querySelectorAll('.modeSelect button')];
@@ -58,7 +74,12 @@
    }
    function choose(e){
     const b=e.target.closest('[data-go]');if(!b||!el.contains(b)||choice)return;
-    e.preventDefault();choice=b.dataset.go;
+    e.preventDefault();
+    if(b.classList.contains('modeEntry'))chooseMode(b,()=>finish(b.dataset.go));
+    else finish(b.dataset.go)
+   }
+   function finish(mode){
+    choice=mode;
     el.removeEventListener('click',choose);removeEventListener('keydown',keyboard);removeEventListener('pointerdown',point,true);cancelAnimationFrame(frame);
     el.hidden=true;el.replaceChildren();el.onpointerdown=null;
     cover('loading');done(choice)
@@ -71,8 +92,12 @@
    }
    function pad(){
     if(choice)return;
-    if(window.parkViewport?.blocked){held=true;frame=requestAnimationFrame(pad);return}
-    const pads=navigator.getGamepads?.()||[];
+    if(window.parkViewport?.blocked){window.parkViewport.padBack();held=true;frame=requestAnimationFrame(pad);return}
+    let pads;
+    try{
+     if(typeof navigator.getGamepads!=='function')return;
+     pads=navigator.getGamepads()||[]
+    }catch{point();return}
     if(padSlot>=0&&!pads[padSlot]?.connected){point();held=false}
     const i=Array.from(pads).findIndex(p=>p?.connected&&p.mapping==='standard'&&
      (p.buttons.some(b=>b.pressed)||p.axes.some(v=>Math.abs(v)>.56)));
@@ -89,7 +114,7 @@
     if(!choice)frame=requestAnimationFrame(pad)
    }
    addEventListener('pointerdown',point,true);el.addEventListener('click',choose);addEventListener('keydown',keyboard);
-   if(navigator.getGamepads)frame=requestAnimationFrame(pad)
+   frame=requestAnimationFrame(pad)
   })
  }
  // Focus on input while signing in. A timeout also advances slower devices
@@ -108,17 +133,25 @@
  async function slice(steps){
   for(const _ of steps)await yieldToUI()
  }
+ let canPoll=true,canPost=true;
+ function inputPending(){
+  if(canPoll)try{return !!navigator.scheduling?.isInputPending?.()}catch{canPoll=false}
+  return false
+ }
  async function yieldToUI(force=false){
-  if(!force&&performance.now()-scheduledAt<7&&!navigator.scheduling?.isInputPending?.())return;
+  if(!force&&performance.now()-scheduledAt<7&&!inputPending())return;
   const state=seed;
   // A browser task boundary accepts input and paint without making the
   // next pass wait for an entire idle frame on a busy device.
   try{
-    if(window.scheduler?.postTask)await window.scheduler.postTask(()=>{}, {priority:'background'});
-    else await new Promise(done=>setTimeout(done,0))
+    if(canPost)try{
+      if(window.scheduler?.postTask){await window.scheduler.postTask(()=>{}, {priority:'background'});return}
+    }catch{canPost=false}
+    await new Promise(done=>setTimeout(done,0))
   }finally{seed=state;scheduledAt=performance.now()}
  }
  function start(mode){
+  if(hosted)trackChoice(mode);
   choice=mode;
   if(mode==='resume')cover('loading');else cover('options');
   if(nextMode){nextMode(mode);nextMode=null}
@@ -188,11 +221,12 @@
  }
  function game(entered){
   cover('street');
+  if(hosted)window.parkStep?.(Online.active?(Online.arena?'arenaIn':'streetIn'):'soloIn');
   // Close the login sheet before choosing the first street panel. Resizing
   // the window never owns, dismisses or recreates this continuation.
   if(hosted&&entered)queueMicrotask(()=>{
     if(!gate&&StreetStart.ready&&$('splash').dataset.stage==='street')entered()
   })
  }
- const api={checkpoint,cityPass,entryProgress,onNetwork,report,get spawn(){return spawn},pick,takePad,picker,accountMenu,esc,names,colors,skins,avatar,cover,game,start,settings,yieldToUI,settle,slice,rebuild,get built(){return built},builtCity,
+ const api={inputPending,checkpoint,cityPass,entryProgress,onNetwork,report,get spawn(){return spawn},pick,takePad,picker,chooseMode,accountMenu,esc,names,colors,skins,avatar,cover,game,start,settings,yieldToUI,settle,slice,rebuild,get built(){return built},builtCity,
   begin(){constructing=true;if(hosted)for(const k of activeEvents)addEventListener(k,activeInput,{passive:true,capture:true})},get loading(){return constructing},get ready(){return baseReady},get mode(){return choice},get pending(){return !!nextMode}}

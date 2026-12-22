@@ -106,11 +106,14 @@ const MapLanding=(()=>{
      const q=foot(a,b);if(!q)return null;y=q.y-.046
    }else if(!clear(a,b,y)||abs(floorAt(a,y+.046,b)-y)>.38)return null;
    const dir=atan2(s.co,-s.si),fly=max(y,0)+131,short=CDRoads.displayName(r.name);
+   const en=window.parkLanguage.en;
+   const use=r.kind==='pedestrian'?(en?'Walk or cycle':'步行与骑行'):
+     r.lanes?r.lanes+(en?(r.lanes===1?' lane':' lanes'):' 车道'):(en?'Follow the road':'沿路前行');
    const d={id:pin===900?901:900,local:true,custom:true,name:short+' · '+kind,
      drivable:!s.local&&r.kind!=='pedestrian'&&!r.name.includes('快速公交'),
      short,x:a,z:b,a,b,h:y+1.6,feet:y+.053,yaw:dir,pitch:-.085,
-     tapX:a,tapZ:b,hint:kind+'  ·  '+(r.kind==='pedestrian'?'步行与骑行':r.lanes?r.lanes+' 车道':'沿路前行')+
-       (abs(y)>1?'  ·  相对地面 '+(y>0?'+':'')+round(y)+' m':''),
+     tapX:a,tapZ:b,hint:kind+'  ·  '+use+
+       (abs(y)>1?(en?'  ·  From ground level ':'  ·  相对地面 ')+(y>0?'+':'')+round(y)+' m':''),
      shot:[a-101*s.co-41*s.si,b-101*s.si+41*s.co,fly,a,b,max(y,0),55]};
    pending={d,x:a,z:b,kind:'custom'};return pending
  }

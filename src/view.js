@@ -1,7 +1,14 @@
 function plotEnemies(g,x,z,scale){
  const b=guard;
  const dot=(x1,z1,r,c,person=false)=>{
-   let size=r/scale,dx=x1-x,dz=z1-z,fac=max(1,hypot(dx,dz)*scale/152);
+   const size=r/scale,dx=x1-x,dz=z1-z,d=hypot(dx,dz);
+   if(person){
+     if(!Number.isFinite(d)||d>1000)return;
+     // Preserve the actual position inside the dial. Before the white
+     // outline reaches the mask, move the artwork onto the compass layer.
+     if(d*scale+r+4>174)return StreetHud.edgePlayer(dx*scale,dz*scale,r,c)
+   }
+   const fac=person?1:max(1,d*scale/152);
    g.beginPath();g.arc(x+dx/fac,z+dz/fac,size,0,TAU);g.fillStyle=c;g.fill();g.strokeStyle='#111d2d';g.lineWidth=1.43/scale;g.stroke();
    if(person){
      g.beginPath();g.arc(x+dx/fac,z+dz/fac,size+2.5/scale,0,TAU);
@@ -27,7 +34,7 @@ function syncGuard(){
  $('hud').classList.add('combat');$('battle').classList.toggle('handheld',touchUI);
  $('battle').classList.toggle('onFootFollow',!!modeCam&&!vehicle);
  const label=vehicle?.rig&&vehicle.support===1?(followBack?'船上':'跟船'):vehicle&&!vehicle.wyrm?(followBack?(vehicle.rig?'座舱':'车内'):'跟车'):(followBack?'第一人称':'第三人称');
- $('camToggle').hidden=false;put('camToggle',(padActive?'R3  ':touchUI?'':'X  ')+label);
+ $('camToggle').hidden=false;
  $('camToggle').setAttribute('aria-label','切换到'+label+'视角');
  $('camToggle').title='切换到'+label+'视角'+(padActive?' (R3)':touchUI?'':' (X)');
  $('battle').hidden=mutedUI;$('marks').hidden=mutedUI;
@@ -114,7 +121,7 @@ function drawMarkers(){
   if(shown.length>=4)break
  }
  for(let n of crowd){
-  if(n.seated||g.free)continue;
+  if(n.seated||n.streetDown||g.free)continue;
   if(abs(c.y-n.y)>3.42&&n!==buddy)continue;
    let dist=hypot(c.x-n.x,c.z-n.z,c.y-n.y),aid=n.rescuedDown>0;
   if(dist>(n===buddy?31:aid?16:9.81))continue;

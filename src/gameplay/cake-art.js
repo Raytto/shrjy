@@ -651,5 +651,67 @@ const CakeArt=(()=>{
    camera.fov=min(92,max(fov,2*atan2(halfSpan*H/W,dist)*180/PI));
    camera.updateProjectionMatrix();camera.updateMatrixWorld();viewChanged=false;return true
  }
- return {eye,draw}
+ // Fixed shop. Its cart and worktop belong to the destructible storefront.
+ // Reuse the folding pastry, filling, steam and character rig at street scale.
+ let baker,campusBaker;
+ function shop(p,q){
+   prepare();
+   const {x,z}=p.o,a=p.a,base=trs(M(),x,0,z,1,1,1,a);
+   const t=q?q.age:-1,near=blip(camera.position,p)<18;
+   const pour=up(0,.27,t)-up(.63,.93,t),fill=up(2.67,3.12,t)-up(3.35,3.67,t);
+   const fold=up(3.55,4.28,t),serve=up(4.27,5.2,t),reach=up(4.22,4.83,t)-up(5.03,5.58,t);
+   const lift=up(4.29,4.61,t),size=up(.25,.76,t),heat=up(.65,2.77,t)*.57;
+   box(base,0,1.087,-.143,.57,.094,.556,ink);
+   disc(base,0,1.155,-.147,.473,.055,copper);
+   disc(base,0,1.184,-.147,.434,.017,0x49322a);
+   box(base,0,1.139,.125,.237,.022,.024,q?.cooking?0xffb126:steel,0,0,0,q?.cooking?7:0);
+   for(let i=0;i<8;i++){
+     const u=(i<4?-1:1)*(.484+.294*(i%2)),v=i%4<2?-.109:.199;
+     const col=[0xd39742,0xfff2c2,0xa6391e,0x433027,0xf5d285,0xffb95d,0x892924,0x53944d][i];
+     disc(base,u,1.111,v,.259,.146,silver);
+     disc(base,u,1.185,v,.237,.017,col);
+     if(near){
+       for(let j=0;j<7;j++)puff(base,u+.069*cos(j*2),1.192+.004*(j%3),v+.069*sin(j*2),.054,.034,.058,col);
+       box(base,u,1.256,v-.059,.022,.191,.021,bone,0,-.43)
+     }
+   }
+   // The crowd index and random streams stay unchanged when entering a shop.
+   const style=p.swufe?(campusBaker??={...outfit(4),hat:1,cap:0xffbb49,coat:0x187868,job:3,bag:0}):
+     (baker??={...outfit(2),hat:1,cap:bone,coat:0xb13d29,job:3,bag:0});
+   const anim=sim*2.3,working=q?.cooking?1:0,lean=.08+.17*working+.21*reach;
+   const floor=child(base,0,.046,-1.17+.18*working+.215*reach);
+   const pelvis=child(floor,0,.836+.006*sin(anim),0);
+   const body=child(pelvis,0,0,.052+.052*working,lean,0,.04*cos(anim));
+   const head=child(body,0,.695,.028,.034+.137*working,.012*sin(anim),.028*cos(anim*.35));
+   const art=People.art,lod=near?0:1;
+   art.torso(style,body,pelvis,lod);art.head(style,head,sim,{expression:reach>.35?'smile':'',lod});
+   for(const s of [-1,1]){
+     const ankle=V(.151*s,.122,s*.058);
+     art.leg(style,floor,s,V(.133*s,.721,0),V(s*.151,.412,.086+.072*working),ankle,child(floor,ankle.x,ankle.y,ankle.z),lod);
+     const use=s<0?pour:fill;
+     const u=s*(.34-.19*use-.143*reach-.137*(fold-lift));
+     const y=1.048+.085*working+.289*use+.211*reach+.062*sin(PI*fold)+.014*cos(anim+s);
+     const v=-.664+.181*working+.142*use+.44*reach+.115*(fold-lift);
+     const wrist=V(u,y,v),shoulder=V(s*.346,1.236,-1.077+.324*working+.326*reach);
+     const elbow=V().lerpVectors(shoulder,wrist,.5);
+     elbow.x+=s*.103;elbow.y-=.184-.097*reach;
+     art.arm(style,base,s,shoulder,elbow,wrist,lod);
+     if(use>.01){
+       const end=u*.22;
+       rod(base,u,y,v,end,y-.09,-.17,.018,steel);
+       disc(base,end,y-.093,-.17,.097,.044,silver);
+       if(s<0&&t>.25&&t<.76)disc(base,end,(y+1.09)*.5,-.17,.026,max(.012,y-1.281),cream);
+       if(s>0&&t<3.24)disc(base,end,y-.071,-.17,.08,.041,sauce[q.flavour[2]])
+     }
+   }
+   if(!q?.cooking||size<.01)return;
+   const u=(q.x-x)*cos(a)-(q.z-z)*sin(a),v=(q.x-x)*sin(a)+(q.z-z)*cos(a);
+   const pass=up(4.87,5.2,t);
+   const h=mix(1.195+lift*.151,q.base+1.155,pass);
+   const tray=child(base,u*.74*pass,h,mix(-.147+.397*serve,max(.32,v-.41),pass),0,0,.077*serve);
+   if(lift>.02)box(tray,0,-.018,.051,.385,.015,.282,bone);
+   pancake(tray,heat,size,q.flavour[2],up(3.074,3.394,t),fold,sim);
+   if(heat>.06&&t<4.27)vapour(tray,heat,sim,clamp(heat*2.1))
+ }
+ return {eye,draw,shop}
 })();

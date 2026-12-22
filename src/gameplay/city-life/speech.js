@@ -13,6 +13,7 @@ let legacy=null;
 const rounds={angling:{},bottle:{},pebble:{}};
 function endCheers(mode){
  if(voice?.round===rounds[mode]){voice=null;voices.hidden=true}
+ if(mode==='bottle')StreetResponse.reset();
  rounds[mode]={}
 }
 function fresh(k,solo){
@@ -42,7 +43,7 @@ function bestLine(k,solo=false){
  return pick
 }
 function able(n){
- return n&&!n.seated&&!n.pooled&&!n.dead&&!n.captured&&!n.down&&!n.swim&&!n.rescuedDown&&
+ return n&&!n.seated&&!n.pooled&&!n.dead&&!n.captured&&!n.streetDown&&!n.down&&!n.swim&&!n.rescuedDown&&
   !n.guest&&!n.streetPeer&&!n.angry&&!n.strike&&!n.partner&&!n.streetTask&&!n.follow&&!n.racket&&
   !n.outOfWorld&&(!n.gathering||!n.gathering.gone&&!n.gathering.entry)
 }
@@ -78,7 +79,7 @@ function speak(n,pair,k,priority=1,second=false,cab=null){
  // The HUD measures the visible line together with its exclusion zones.
  // Multiple speech events in one simulation step must not force multiple
  // page layouts, especially if a task takes precedence before the draw.
- voice.tone=priority>=4?'cheer':priority===3?'monster':cab?'ride':n.gathering?.vendor?'hawker':'chat';
+ voice.tone=k==='bottleMiss'||k==='bottleWatch'?'chat':priority>=4?'cheer':priority===3?'monster':cab?'ride':n.gathering?.vendor?'hawker':'chat';
  heard.set(n,sim+11);utterances++;lastHail=sim;
  if(!second)answer=null;else replyCount++;
  nextLine=end+(vehicle?2.1+unit(topicSeed+95)*.89:priority>2?2.25:player.stool?5.24:2.6+unit(topicSeed+203)*2.17);
@@ -88,6 +89,7 @@ function exchange(n,k,priority=1){
  if(StreetPets.chat(n,priority))return true;
  const mate=n.gathering?.people.find(v=>v!==n&&able(v)&&!v.lie);
  const solo=priority<3&&(!mate||!!vehicle);
+ if(k==='fullTiles'&&mate&&!vehicle&&NeighTalk.role(n)==='uncle'&&fresh('uncleTiles',false))k='uncleTiles';
  if(priority===1&&!fresh(k,solo)){
    const pool=[n.gathering?.kind,season==='night'?'late':season==='rain'?'rain':null,
      n.gathering?.bank?'river':null,vehicle?'road':null,'street'];
@@ -152,6 +154,7 @@ function gesture(n,base,head,face){
  const talking=voice?.n===n&&voice.round===rounds[gate]&&sim<voice.end;
  if(!clapping&&n.gathering){
    if(talking)face.expression='talk';
+   if(n.gathering.saying)return SayingArt.pose(n,base,head,face);
    if(n.streetLook&&!n.gathering.pack&&!n.gathering.entry){
      const pose=ChengduDress.pose(n,base,head,face.lod);
      if(pose)return pose
@@ -252,11 +255,16 @@ function conversation(p){
      speak(mate,pair,k,until?2:1,true);return
    }
  }
- if(sim<nextLine||playing(guard))return;
+ if(TrikeCall.busy||TrikeCall.tryStart(p)||sim<nextLine||playing(guard))return;
  nextLine=sim+.72;
  const radius=vehicle?min(48,24+abs(vehicle.sp)*.68):26.5;
  const list=neighbors(p,radius);
  for(const {n,d} of list){
+   if(n.gathering?.saying)continue;
+   if(n.gathering?.phoneCall){
+     if(!vehicle&&!sitting&&d<13**2&&PhoneUncle.talk(n))return;
+     continue
+   }
    if(heard.get(n)>sim||n.panic||n.stayQuiet>sim||n.rn?.alarm>sim||!n.gathering&&d>17**2||n.gathering&&sim-n.gathering.start<.81)continue;
    if(!vehicle&&d>21.5**2&&!n.gathering?.vendor&&!n.gathering?.lawn)continue;
    if(sitting&&n.gathering!==sitting)continue;
@@ -340,8 +348,8 @@ function anchor(el,n){
  pin(el,n,legacy);return true
 }
 function paint(){
- paintCooking();
- const departing=voice?.departure&&voice.n.gathering?.gone&&!voice.n.dead&&!voice.n.down&&!voice.n.captured;
+ TrikeCall.advance();paintCooking();
+ const departing=voice?.departure&&voice.n.gathering?.gone&&!voice.n.dead&&!voice.n.streetDown&&!voice.n.down&&!voice.n.captured;
  if(!voice||!alive()||sim>=voice.end||!(voice.cab?cabVisible(voice.cab,voice.n)&&cars.includes(voice.cab):departing||able(voice.n))||viewer||director||mutedUI||
     voice.round!==rounds[gate]||gate&&!(voice.priority===4&&(gate==='angling'||gate==='bottle'))||Subway.active()||
     !gate&&paused||spotDistance(voice.cab||voice.n,vehicle||player)>(voice.vehicle?85:33)**2){
@@ -363,5 +371,5 @@ function resetDialogue(){
  const dice=new Uint32Array(1);
  globalThis.crypto?.getRandomValues?.(dice);
  lastHail=since=lastMonster=-30;nextLine=1.1;monsterAt=0;topicSeed=dice[0]||1;lastThreat='';
- lastSaid.clear();groupsOfLines.clear();heard.clear()
+ TrikeCall.reset();lastSaid.clear();groupsOfLines.clear();heard.clear()
 }

@@ -129,8 +129,8 @@ const Arena=(()=>{
    put('roundLabel',lobby()?'乐狗天台 · 单排':'吃鸡战场 · 单排');
    put('roundName',placeName(player));put('killcount','× '+(state.kills||0));
    put('record','异兽 '+(state.monsters||0));put('runTime',round(Online.latency)+' ms');
-   put('shieldNumber','护甲 '+(gear?.vest?.hp||0));put('levelText','头盔');put('xpNumber',gear?.helmet?'耐久 '+gear.helmet.hp:'未装备');
-   fillID('xpFill',(gear?.helmet?.hp||0)/85);put('legendHint','')
+   put('shieldNumber','护甲 '+(gear?.vest?.hp||0));put('helmetLabel','头盔');put('helmetValue',gear?.helmet?'耐久 '+gear.helmet.hp:'未装备');
+   fillID('helmetFill',(gear?.helmet?.hp||0)/85);put('legendHint','')
  }
  function key(e){
    const k=e.code;

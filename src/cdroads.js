@@ -19,6 +19,10 @@ const CDRoads=(()=>{
  /* @include chengdu-map/east-data.js */
  /* @include chengdu-map/east-districts.js */
  /* @include chengdu-map/campus-roads.js */
+ /* @include chengdu-map/west-road-data.js */
+ /* @include chengdu-map/west-roads.js */
+ /* @include chengdu-map/huayang-roads.js */
+ /* @include chengdu-map/swufe-roads.js */
  /* @include chengdu-map/survey.js */
  /* @include chengdu-map/contacts.js */
  /* @include chengdu-map/brt-data.js */
@@ -37,17 +41,22 @@ const CDRoads=(()=>{
  /* @include chengdu-map/structures.js */
  /* @include chengdu-map/footprints-data.js */
  /* @include chengdu-map/reclaimed-data.js */
+ /* @include chengdu-map/west-buildings-data.js */
  /* @include chengdu-map/reclaimed.js */
  /* @include chengdu-map/footprints.js */
  /* @include chengdu-map/old-homes.js */
  /* @include chengdu-map/old-shops.js */
  /* @include chengdu-map/old-courts.js */
+ /* @include chengdu-map/shop-display.js */
  /* @include chengdu-map/shop-trim.js */
  /* @include chengdu-map/homes-layout.js */
+ /* @include chengdu-map/old-frontage.js */
+ /* @include chengdu-map/home-entry.js */
  /* @include chengdu-map/homes-detail.js */
  /* @include chengdu-map/lot-ruptures.js */
  /* @include chengdu-map/blocks.js */
  /* @include chengdu-map/gardens.js */
+ /* @include chengdu-map/huayang-river.js */
  /* @include chengdu-map/traffic.js */
  /* @include chengdu-map/skyline.js */
  /* @include chengdu-map/stream.js */
@@ -71,7 +80,10 @@ const CDRoads=(()=>{
    if(expansion){
      yield* expansion;
      yield* eastCorridors();
-     yield* campusRoads()
+     yield* campusRoads();
+     yield* westRoads();
+     yield* huayangRoads();
+     yield* swufeRoads()
    }
    yield* finishJoints();
    yield* buildSurvey();
@@ -112,7 +124,7 @@ const CDRoads=(()=>{
    return true
  }
  function gardenAt(x,z){
-   return gardens.some(([u,v,w,d])=>((x-u)/w)**2+((z-v)/d)**2<1)
+   return inDayuanPark(x,z)||gardens.some(([u,v,w,d])=>((x-u)/w)**2+((z-v)/d)**2<1)
  }
  // Leave room for the full pad of each pier of the pre-existing circuit.
  function clearSupport(x,z){

@@ -9,9 +9,13 @@ const BossView=(()=>{
    [-874.6,-4615.6,8,.013,332],[-1017.5,-11822,8,1.546],[-843,-12734.5,12,PI-.025]
  ];
  const names={web:'绒夜蛛后',moth:'金翅 · 短路',ram:'铁蹄 · 路障',shell:'炽钳 · 岩炉',king:'渊冠 · 沉钟',dragon:'烬羽 · 天龙'};
+ // Negative camp numbers identify marching waves. Keep their rigs independent
+ // of the permanent bounty map, including its respawn and rage clocks.
+ const invaders=['web','moth','ram','shell','king','dragon'].map((type,i)=>
+   ({lv:i+1,mode:2,waves:[type],wave:0,invading:true}));
  function sync(n,meta){
-   const [index,role,top,height,air,until,wind,x,z,r,line,aims]=meta;
-   const s=BossAtlas.sites[index];
+   const [index,role,top,height,air,until,wind,x,z,r,line,aims,facadeY]=meta;
+   const s=index<0?invaders[-index-1]:BossAtlas.sites[index];
    if(!s)return;
    const type=role===1?s.waves[s.wave]:n.kind;
    if(n.bounty!==s||n.type!==type){
@@ -21,7 +25,7 @@ const BossView=(()=>{
      if(n.giant||n.dragon)n.radius=height*(n.dragon?.29:.43)
    }
    n.phase=n.hp<top*.5?2:1;
-   n.cast=until?{until,x,z,r,wind,line,aims}:null;
+   n.cast=until?{until,x,z,r,wind,line,aims,facadeY}:null;
    n.windTotal=(wind||900)/1000;
    if(n.role===1&&s.mode===1){
      const wall=walls[index];
@@ -151,7 +155,7 @@ const BossView=(()=>{
  }
  function animate(n,dt,step){
    const clock=Online.serverNow;
-   if(n.cast)sample(clock);
+   if(n.cast&&n.cast.facadeY==null)sample(clock);
    if(n.dash||n.turn){n.dash=max(0,n.dash-dt);n.turn=n.dash>0}
    n.wind=n.cast?max(0,(n.cast.until-clock)*.001):0;
    if(n.dragon){
@@ -195,7 +199,16 @@ const BossView=(()=>{
  }
  function draw(n){
    if(n.siege)facade(n);
-   if(n.cast&&n.wind>0){
+   if(n.cast?.facadeY!=null&&n.wind>0){
+     // Aim at the actual facade. Only attacks on players get a red ground zone.
+     const {x,z,facadeY}=n.cast,q=clamp(1-n.wind/n.windTotal);
+     const from=n.dragon?DragonArt.muzzle(n):enemyCenter(n);
+     const u=q*q,dx=x-from.x,dz=z-from.z;
+     trs(frame,from.x+dx*u,mix(from.y,facadeY,u)+sin(PI*u)*1.5,from.z+dz*u,1,1,1);
+     const size=.17+q*.44;
+     model(frame,0,0,0,size,size,size,0xffa039,7,sim*6,sim*4,0,hides);
+     model(frame,0,0,0,size*.54,size*1.6,size*.54,0xffeda4,7,sim*3,sim*5,sim*3)
+   }else if(n.cast&&n.wind>0){
      const {x,z,r,line,aims}=n.cast;
      const progress=clamp(1-n.wind/n.windTotal),pieces=n.role===1?24:12;
      const y=floorAt(x,.58,z,.23);
@@ -229,7 +242,7 @@ const BossView=(()=>{
    const q=n.cast;
    if(q?.aims&&n.wind>0&&!vehicle&&abs(player.y)<3.6&&q.aims.some(([x,z])=>hypot(player.x-x,player.z-z)<q.r+.03)){
      // In first person the ring underfoot may be entirely out of view.
-     const text=window.parkLanguage.en?'Sprint out':touchUI||padActive?'冲刺躲避':'Shift 冲刺躲避';
+     const text=window.parkLanguage.en?'Sprint out':'冲刺躲避';
      healthMark(W*.5,H*.675,min(140,W*.38),n.wind/n.windTotal,'#ff9362',text+'  '+n.wind.toFixed(1)+'s',true)
    }
    const dist=round(hypot(c.x-n.x,c.z-n.z));
@@ -246,6 +259,10 @@ const BossView=(()=>{
    const stage=rage==null?'':rage>0?'  狂暴 '+rage+'s':'  狂暴回血';
    healthMark(left,top,w,n.hp/n.top,hue,n.name+stage,true);
    let action=s.mode===1?'破坏中':s.mode===2?(n.wind>0?(n.cast?.aims?'躲红圈！':'躲开！'):'交战中'):'';
+   if(s.invading){
+     if(n.cast?.facadeY!=null)action=window.parkLanguage.en?'Attacking building':'正在攻楼';
+     else if(!n.cast)action=window.parkLanguage.en?'Advancing':'向园区推进'
+   }
    if(!action&&n.role===1)action='靠近或攻击开战';
    worldText((action?action+' · ':'')+dist+' m · '+n.hp+'/'+n.top,left,top+21,hue,11)
  }

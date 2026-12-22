@@ -1,14 +1,14 @@
 const stamps=(()=>{
  const m=M(),ground=new T.PlaneGeometry(1,1),paint=new T.ShaderMaterial({
    uniforms,transparent:true,depthWrite:false,side:T.DoubleSide,polygonOffset:true,polygonOffsetUnits:-2,
-   vertexShader:`
+   vertexShader:worldInstanceClip+`
       attribute vec4 detail;
       varying vec4 data;
       varying vec2 st;
       varying vec3 tint,point;
       void main(){
          point=(instanceMatrix*vec4(position,1.)).xyz;
-         gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
+         gl_Position=detail.x<1.5?groundInstanceClip(instanceMatrix,position):worldInstanceClip(instanceMatrix,position);
          st=2.*uv-1.;tint=instanceColor;data=detail;
       }`,
    fragmentShader:`
@@ -65,7 +65,8 @@ const stamps=(()=>{
     if(abs(h-y)>.153)return;
     const spray=tag>1;
     const X=sx*d+sz*drift,Z=-sz*d+sx*drift;
-    m.set(sz*w,X,0,x,bank*w,grade*d-rise,1,h+(spray?.062+rise*.5:.033),sx*w,Z,0,z,0,0,0,1);
+    const base=groundPrint(x,z,h,.033,true);
+    m.set(sz*w,X,0,x,bank*w,grade*d-rise,1,base+(spray?.029+rise*.5:0),sx*w,Z,0,z,0,0,0,1);
     pool.add(m,col,tag,alpha,hue,rand)
  }
  function halo(x,y,z,w,h,col,a){
@@ -118,17 +119,16 @@ const stamps=(()=>{
     const small=bike?.55:1;
     const h=clamp((c.roadAngle||0),-.379,.379);
     ux=c.x;uz=c.z;y0=c.y;sx=sin(c.a);sz=cos(c.a);grade=Math.tan(h);
-    bank=clamp((c.roll||0)-clamp((c.spinSteer||0)*(c.sp||0)*.0044,-.122,.122)*(f.mass>2?.78:1),-.123,.123);
-    if(abs(bank)<.028)bank=0;
-    if(abs(grade)<.009)grade=0;
-    const elevated=abs(c.y)>.7||grade||bank;
+    // Use the road crossfall. Steering and suspension roll belong to
+    // the chassis and must never lift one side of a flat tyre stamp.
+    bank=clamp(c.crossFall||0,-.135,.135);
     const b=brakeMode(c),turn=signal(c),k=uniforms.cycle.value.z;
     if(ours)markerGlints(c,hp,b,turn,k);
     if(c.grounded===false||carWater(c))return;
     // A raised wheel has no contact shadow or spray. On the side, the
     // body has moved over the support line and rests on its flank.
     const tilt=c.dynamics?.tilt||(!bike&&abs(c.roll||0)>.35?c.roll:0);
-    if(elevated||f.d>5.6)put(-.45*f.h*sin(tilt),0,f.w*1.63,f.d*1.224,0x0b101b,0,elevated?.42*fade:.23*fade);
+    // The car has one chassis shadow in shadowsUnder, also on slopes.
     if(abs(tilt)>=PI*.5-.03)return;
     const trail=ours&&wet>.10&&speed>.06&&quality!==0&&c.sp>0;
     const glow=k*.357+wet*.157,live=ours&&(b||turn||drive>.21||wet>.14||k>.15);

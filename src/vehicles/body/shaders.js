@@ -1,4 +1,4 @@
-const vert=`
+const vert=worldInstanceClip+`
 attribute vec4 detail, lacquer;
 attribute vec2 hinge;
 uniform float clock;
@@ -139,7 +139,7 @@ void main(){
  wp=(instanceMatrix*vec4(p,1.)).xyz;p0=position;
  info=vec4(type,health,detail.yz);
  pig=lacquer.rgb*(abs(type-1.)<.11||abs(type-13.)<.11?instanceColor:vec3(1.));
- gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);
+ gl_Position=worldInstanceClip(instanceMatrix,p);
 }`;
 const finish=sampleShadow+`
 varying vec3 N,wp,pig,p0,ding;

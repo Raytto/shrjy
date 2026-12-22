@@ -21,8 +21,13 @@ const CityLife=(()=>{
  /* @include gameplay/city-life/driveby.js */
  /* @include gameplay/city-life/caption-layout.js */
  /* @include gameplay/city-life/speech.js */
+ /* @include gameplay/city-life/trike-call.js */
+ /* @include gameplay/city-life/alarm-voice.js */
  /* @include gameplay/city-life/interludes.js */
+ /* @include gameplay/city-life/phone-uncle.js */
  /* @include gameplay/city-life/stage.js */
+ /* @include gameplay/city-life/sayings.js */
+ /* @include gameplay/city-life/sayings-art.js */
  /* @include gameplay/city-life/residents-scenes.js */
  /* @include gameplay/city-life/sugar-sketch.js */
  /* @include gameplay/city-life/sugar.js */
@@ -42,9 +47,14 @@ const CityLife=(()=>{
  /* @include gameplay/city-life/river-uncle.js */
  /* @include gameplay/city-life/resident-reactions.js */
  /* @include gameplay/city-life/resident-adapter.js */
+ /* @include gameplay/city-life/street-alarm-people.js */
+ /* @include gameplay/city-life/pet-motions.js */
+ /* @include gameplay/city-life/pet-details.js */
  /* @include gameplay/city-life/pets-art.js */
  /* @include gameplay/city-life/pets.js */
+ /* @include gameplay/city-life/street-alarm.js */
  function reset(){
+   StreetAlarm.reset();AlarmVoice.reset();
    StreetPets.reset();
    if(typeof StreetImpacts!=='undefined')StreetImpacts.reset();
    StreetCast.reset();StreetActors.reset();MarketTalk.clear();MarketMoves.reset();Sugar.reset();
@@ -52,7 +62,7 @@ const CityLife=(()=>{
    BottleWitness.reset();StoneWatch.clear();RiverUncle.reset();season='';nextVisit=nextChat=0;legacy=null
  }
  function tick(dt){
-   Sugar.tick();
+   TrikeCall.advance();Sugar.tick();
    if(!alive()){BottleWitness.clear();return}
    BottleWitness.update();
    const p=vehicle||player;
@@ -61,7 +71,7 @@ const CityLife=(()=>{
    nextChat=sim+.126;
    if(!vehicle)previousRide=-1;
    else if(previousRide<0)previousRide=sim;
-   Diner.update(p);RiverUncle.update(p);StreetTalk.update(p);
+   Diner.update(p);RiverUncle.update(p);StreetTalk.update(p);StreetSayings.update(p);
    if(abs(p.y)<6.5||vehicle)conversation(p)
  }
  // Races skip the normal town loop. Visit the road ahead and animate
@@ -78,7 +88,7 @@ const CityLife=(()=>{
      for(const [n,until] of heard)if(until<sim||n.dead)heard.delete(n)
    }
    for(const o of groups)walkGroup(o);
-   StreetPets.tick(dt,p)
+   StreetPets.tick(dt,p);StreetAlarm.tick(dt,p)
  }
  function curbFloor(x,z,r,fixed=false){
    return curbReserved(x,z,r,fixed)?null:baseAt(x,z,r,fixed)
@@ -96,17 +106,18 @@ const CityLife=(()=>{
    return !!(near(Diner.person())||near(BottleWitness.person())||StreetActors.near(x,y,z,r)||
      typeof StreetImpacts!=='undefined'&&StreetImpacts.occupiedAt(x,y,z,r))
  }
- return {tick,draw,reset,cheer,near,use,market:MarketMoves,npcs:StreetActors,paint(){paint();Sugar.paint();MarketTalk.paint();StreetResponse.paint()},gesture,shadows,inspect,anchor,shuffle,canShuffle,watching,lowerHands,stallSite,curbReserved,curbFloor,hawker,
+ return {tick,draw,reset,cheer,near,use,market:MarketMoves,npcs:StreetActors,paint(){paint();Sugar.paint();MarketTalk.paint();StreetResponse.paint();AlarmVoice.paint()},gesture,shadows,inspect,anchor,shuffle,canShuffle,watching,lowerHands,stallSite,curbReserved,curbFloor,hawker,
+   alarm:AlarmVoice.start,alarmRay:StreetAlarm.ray,alarmHit:StreetAlarm.hit,alarmNoise:StreetAlarm.noise,
    encounter(n,pair){return alive()&&speak(n,pair,'play',2)},
    playGroups:()=>groups,playBusy:()=>!!busyScene||!!Sugar.site||!!Sugar.held,
    dragon:fn=>SugarSketch.draw(0,1,fn),
    checkBenches:FixedBenches.recheck,occupiedAt,occupiedTiles,raceTick,matchLawns,canGreet:DistrictTalk.canGreet,finishedChat:DistrictTalk.finished,
-   sugar:{key:Sugar.key,eat:Sugar.eat,focused:Sugar.focused,first:SugarArt.first,body:SugarArt.body,camera:SugarArt.cameraView},
+   sugar:{key:Sugar.key,eat:Sugar.eat,focused:Sugar.focused,cancel:Sugar.cancel,get site(){return Sugar.site},first:SugarArt.first,body:SugarArt.body,camera:SugarArt.cameraView},
    anglers:RiverUncle,stoneFans:StoneWatch,pebbleFan,watchBottle:BottleWitness.watch,bottleRoom:BottleWitness.room,
    endCheers,endBottle(){endCheers('bottle');BottleWitness.clear()},
-   shot:StreetTalk.shot,signal:StreetTalk.signal,pan:()=>busyScene?.o,
+   shot:StreetTalk.shot,signal:StreetTalk.signal,pan:()=>busyScene?.o,endPan,
    hello:DistrictTalk.hello,occupied:DistrictTalk.occupied,hornHeard:DistrictTalk.horn,
-   taxiHello,residentLine(n,incident){
+   taxiHello,trikeSeat:TrikeCall.seat,residentLine(n,incident){
      const pair=DistrictTalk.approach(n,incident);
      return pair?.[english()?1:0]
    },

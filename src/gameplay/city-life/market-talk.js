@@ -85,7 +85,7 @@ const MarketTalk=(()=>{
      if(!q.check||sim>q.check){q.seen=visibleFrom(p,n);q.check=sim+.29}
      if(q.seen){winner=q;score=rank}
    }
-   if(!winner||$('speech')?.hidden===false||!voices.hidden&&(voice?.priority>=3||voice?.k==='recipient'))return;
+   if(!winner||$('speech')?.hidden===false||!voices.hidden&&(voice?.priority>=3||voice?.k==='recipient'||voice?.k==='trikeCall'||voice?.k==='saying'))return;
    if(!el){
      el=document.createElement('div');el.id='marketVoice';el.dataset.tone='hawker';
      el.setAttribute('role','status');el.setAttribute('translate','no');

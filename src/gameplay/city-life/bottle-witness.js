@@ -45,10 +45,16 @@ const BottleWitness=(()=>{
  }
  function watch(pos,q,win){
    if(!alive()||gate!=='bottle'||!pos||!q)return;
-   // On a win normal spectators have already been asked to cheer. A
-   // miss near a real spectator doesn't summon a second fan.
-   if(!win&&bottleViewers(pos).length)return;
+   // Real spectators get first pick. A new attempt can prompt an
+   // existing onlooker, but only a settled throw can bring someone in.
+   const k=win===true?'bottle':win===false?'bottleMiss':'bottleWatch';
+   const local=win===true?null:bottleViewers(pos)[0]?.n;
+   if(local){
+     if(speak(local,bestLine(k),k,4))reaction(local,pos,false);
+     return
+   }
    if(!guest){
+     if(win==null)return;
      if(last&&sim-last.at<6&&spotDistance(last,pos)<11**2)return;
      guest=entrance(pos,q);
      if(!guest)return;
@@ -56,12 +62,9 @@ const BottleWitness=(()=>{
    }
    const n=guest;
    n.end=sim+6.8;n.pos=pos;
-   if(!n.spoke||sim-n.spoke>5.8){
-     const line=n.spoke?(win?bestLine('bottle'):['再甩一盘嘛！','One more go!']):['NB！','Awesome!'];
-     if(speak(n,line,'bottle',4)){
-       n.spoke=sim;reaction(n,pos,true);
-       if(win)cheers++
-     }
+   if(speak(n,bestLine(k),k,4)){
+     reaction(n,pos,win===true);
+     if(win===true)cheers++
    }
    return n
  }

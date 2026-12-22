@@ -4,7 +4,7 @@ function avoidHUD(state,x,y,w,h,edge,pad){
  const feed=$('onToasts'),count=feed?.childElementCount||0,last=feed?.lastElementChild;
  const sight=$('cross')?.hidden===false,thumb=$('aimTouch')?.hidden===false;
  const event=$('satHud')?.hidden===false,shore=$('shoreChoices')?.hidden===false;
- const seat=!!player.stool,wide=W>1010&&H>580&&!seat&&!thumb;
+ const seat=!!player.stool,ride=vehicle?($('energyWarning')?.hidden===false?2:1):0,wide=W>1010&&H>580&&!seat&&!thumb;
  const play=$('streetPlay'),action=$('streetAction'),prompt=$('promptBar');
  const alt=$('flipExtra'),flip=alt&&!alt.hidden,game=play&&!play.hidden;
  const button=(action&&!action.hidden?(action.style?.transform||'on')+(action.streetMeasure||''):'')+
@@ -15,12 +15,12 @@ function avoidHUD(state,x,y,w,h,edge,pad){
  // talking. Re-read only when the stack or its position changes.
  if(wide&&!count&&!sight&&!event&&!shore&&!button&&!hint){state.panels=null;return [x,y]}
  const anchor=count?feed.style?.getPropertyValue?.('--tip-y'):'';
- if(!state.panels||state.w0!==W||state.h0!==H||state.seat!==seat||state.shore!==shore||sim>state.readBy||
+ if(!state.panels||state.w0!==W||state.h0!==H||state.seat!==seat||state.ride!==ride||state.touch!==touchUI||state.shore!==shore||sim>state.readBy||
     state.button!==button||state.hint!==hint||state.sight!==sight||state.event!==event||
     state.thumb!==thumb||state.tipCount!==count||state.lastTip!==last||state.tipAnchor!==anchor){
    state.button=button;state.hint=hint;
    state.sight=sight;state.thumb=thumb;state.event=event;state.shore=shore;
-   state.w0=W;state.h0=H;state.seat=seat;state.readBy=sim+.52;
+   state.w0=W;state.h0=H;state.seat=seat;state.ride=ride;state.touch=touchUI;state.readBy=sim+.52;
    state.tipCount=count;state.lastTip=last;state.tipAnchor=anchor;
    state.panels=[];
    // A side bubble can be wider than half a tall phone's viewport. Reserve
@@ -48,11 +48,12 @@ function avoidHUD(state,x,y,w,h,edge,pad){
        const half=id==='onToasts'?max(...Array.from(el.children,row=>row.offsetWidth))/2:b.width*.5;
        const cx=(b.left+b.right)*.5;
        state.panels.push({l:cx-half-w-7,r:cx+half+w+7,t:b.top-h/2-8,b:b.bottom+h/2+12,
+         tray:id==='heroTray'||id==='wearOpen',
          tip:id==='onToasts'||id==='streetAction'||id==='streetPlay'||id==='promptBar'||id==='flipExtra'})
      }
    }
  }
- if((count||button||hint)&&state.x!=null)state.avoidJump=state.panels.some(r=>r.tip&&state.x>r.l&&state.x<r.r&&state.y>r.t&&state.y<r.b);
+ if(state.x!=null)state.avoidJump=state.panels.some(r=>(r.tip||r.tray)&&state.x>r.l&&state.x<r.r&&state.y>r.t&&state.y<r.b);
  function finish(a,b){
    if(sight&&state.x!=null){
      const r=state.panels[0];
@@ -79,6 +80,16 @@ function avoidHUD(state,x,y,w,h,edge,pad){
  for(const r of state.panels){
    if(!side){consider(r.l,y);consider(r.r,y)}
    if(!cap){consider(x,r.t);consider(x,r.b)}
+ }
+ // A low-fuel warning can fill the entire gap between the radar and wheel.
+ // If sliding along the edge failed, keep the arrow on the speaker's side
+ // and try just inside the tray before allowing it to cover the gauges.
+ if(side&&best>=500)for(const r of state.panels)if(r.tray){
+   const a=edge==='left'?r.r:r.l;
+   if(edge==='left'?a<W*.5:a>W*.5){
+     consider(a,y);
+     for(const p of state.panels){consider(a,p.t);consider(a,p.b)}
+   }
  }
  // A tall viewport may have controls above *and* beside the speaker.
  // Try the nearest free corner before settling for a one-axis move.

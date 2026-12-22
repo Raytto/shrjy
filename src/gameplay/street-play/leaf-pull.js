@@ -33,6 +33,7 @@
  }
  setup('stalk',-373.59,9.91,{
    y:.034,r:1.92,reserve:2.04,title:['银杏长椅 · 扯老根儿','Ginkgo bench · leaf tug'],
+   inRound:q=>q.playing,endRound:stop,
    init(q){
      const n=host(q,.945,.998,-2.41,42736,0x794d39);
      n.folk='uncle';n.playPitch=.18;
@@ -56,7 +57,7 @@
        q.defends?['原梗还能再来一盘','Keep the same stem for another round']:leaves[q.leaf][2]:
        t<h-reduce(q)?['慢慢拉，等他绷紧','Pull gently. Wait for the tug']:
        t<h+reduce(q)?['绷紧了，松手！','Taut! Let go!']:['绷过头了！','Too tight!'];
-     return {e:q.offered?['接过来','Take it']:['按住轻拉','Hold to pull'],f:['换梗 · 长按收手','Swap · Hold to quit'],hint}
+     return {space:!q.offered,e:q.offered?['接过来','Take it']:['按住轻拉','Hold to pull'],f:['换梗 · 长按收手','Swap · Hold to quit'],hint}
    },
    act(q,k){
      focus(q,-.514);

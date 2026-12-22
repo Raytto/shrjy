@@ -5,6 +5,10 @@
 /* @include gameplay/studio-gate.js */
 /* @include gameplay/workday.js */
 /* @include gameplay/match-corner.js */
+/* @include gameplay/ear-art.js */
+/* @include gameplay/ear-talk.js */
+/* @include gameplay/ear-care.js */
+/* @include gameplay/classroom-seats.js */
 const streetSeats=new Map();
 function addOutdoorSeat(o,a,title='街角长椅',base=0){
  const v=sin(a),u=cos(a),x=o.x+v*.176,z=o.z+u*.176;
@@ -33,15 +37,19 @@ Object.defineProperties(useVerb,{
  pebble:{get:()=>window.parkLanguage.en?'Catch pebbles':'抓石子'},
  hotpot:{get:()=>window.parkLanguage.en?'Sit for hotpot':'坐下涮火锅'},
  malt:{get:()=>window.parkLanguage.en?'Choose':'选糖'},
+ clothes:{get:()=>window.parkLanguage.en?'Try on':'试衣'},
  flip:{get:()=>window.parkLanguage.en?'Flip':'扔瓶子'},
  streetAct:{get:()=>window.parkLanguage.en?'Join in':'凑个热闹'}
 });
 let localPause=null,openOffice=null;
 function liveStop(p){return p&&p.o&&!p.o.dead&&!p.o.falling}
 function streetClear(){
+ EarCare.reset();
  if(typeof StreetPlay!=='undefined')StreetPlay.reset();
  if(typeof Hotpot!=='undefined')Hotpot.reset();
  if(typeof MaltCandy!=='undefined')MaltCandy.reset();
+ if(typeof ClothesMarket!=='undefined')ClothesMarket.reset();
+ if(typeof ClothesShop!=='undefined')ClothesShop.reset();
  BumperPark.reset();Workday.reset();CityLife.reset();Saturday.reset();CampusCS.reset();BottleFlip.reset();PebbleSpots.reset();openOffice=localPause=null;Leisure.reset();if(player)player.stool=null;if(typeof resetLocals==='function')resetLocals()
 }
 function streetStart(g){
@@ -66,6 +74,7 @@ function nearestStop(extend=0){
  if(!guard||guard.ended||vehicle||player.stool||player.swim||player.fly||player.y<-.8&&!EastCourt.inside(player.x,player.z))return lift||fish;
  const bumper=BumperPark.near();if(bumper)return bumper;
  const board=Online.boards?.near(extend);if(board)return board;
+ const flat=typeof WalkupLife!=='undefined'&&WalkupLife.near(extend);if(flat)return flat;
  const campus=D4Access.inside(player.x,player.z)||player.x>=-560&&player.x<=30&&player.z>=-225&&player.z<=285;
  const interior=occupiedRoom(player)?.b?.indoorStops||(typeof guiStops!=='undefined'?guiStops:null);
  let best=lift,high=-99,X=sin(player.a),Z=-cos(player.a);
@@ -86,11 +95,14 @@ function nearestStop(extend=0){
  }
  const anchor=Leisure.nearestBottle(best,high,extend)||Workday.nearby(best,extend)||lift||fish;
  if(anchor||Online.arena)return anchor||null;
+ const seat=typeof ClassroomSeats!=='undefined'&&ClassroomSeats.near();if(seat)return seat;
+ const ear=EarCare.near(extend);if(ear)return ear;
  const pot=typeof Hotpot!=='undefined'&&Hotpot.near(extend);if(pot)return pot;
  const candy=typeof MaltCandy!=='undefined'&&MaltCandy.near(extend);if(candy)return candy;
  const gym=typeof CityGym!=='undefined'&&CityGym.near(extend);if(gym)return gym;
  const coaster=typeof CDPlaces!=='undefined'&&CDPlaces.coaster?.near(extend);
  if(coaster)return coaster;
+ const clothes=typeof ClothesMarket!=='undefined'&&ClothesMarket.closest(extend);if(clothes)return clothes;
  const stall=ChengduStalls.near(extend);if(stall)return stall;
  const activity=CityLife.near(extend),drink=BottleFlip.near(extend);
  if(activity?.streetScene?.tiles&&drink)return BottleFlip.aimed(drink)?drink:activity;
@@ -127,10 +139,12 @@ function stationPrompt(){
  const p=nearestStop();
  if(!p)return aidNow()?(touchUI?'救援':prefix+'救援')+' · '+NeighTalk.nickname(neighbor):
     Online.active&&neighbor?.walkId&&CityLife.canGreet(neighbor)&&!nearCar?(touchUI?'打招呼':prefix+'打招呼')+' · '+NeighTalk.nickname(neighbor):'';
+ if(p.kind==='classSeat')return ClassroomSeats.prompt(p);
  if(p.gym)return (touchUI?'':padActive?'→ ':prefix)+p.title;
  const cd=stationCD(p),verb=(touchUI?'点击 ':prefix)+Leisure.verb(p);
  if(p.kind==='food'){
    if(cd>0)return p.title+' · 正在补货　'+ceil(cd)+' 秒';
+   if(p.heji)return verb+'　'+Daylife.heji.offer(p);
    if(p.laneSite)return verb+'　'+ChengduStalls.offer(p);
    const price=Online.active?' · ¥'+p.price:' · '+p.price+' 金币';
    return verb+'　'+p.title+price+' · 生命 +'+p.hp
@@ -142,6 +156,7 @@ function stationCD(p){
  return max(0,(p.kind==='vending'?g.drink:p.kind==='coffee'?g.paidLeave:p.kind==='desk'?g.fixes:p.cooldown||0)-g.time)
 }
 function streetKey(mobile=false){
+ if(mobile&&!gate&&!paused&&!player.stool&&!vehicle&&typeof SchoolChalk!=='undefined'&&SchoolChalk.touch())return;
  if(!gate&&!paused&&Online.boards?.placing)return Online.boards.place();
  if(typeof StreetPlay!=='undefined'&&StreetPlay.tap('e'))return;
  if(!gate&&!paused&&typeof RiverSport!=='undefined'&&RiverSport.active())return RiverSport.serve();
@@ -223,12 +238,15 @@ function sitDown(p){
 function standUp(silent=false){
  const o=player,p=o.stool;if(!p)return;
  Leisure.leave(p);o.stool=null;
+ if(p.p?.kind==='flatSeat')return WalkupLife.leave(p);
+ if(p.p?.kind==='classSeat')return ClassroomSeats.leave(p);
  if(!vehicle&&hypot(o.x-p.x,o.z-p.z)<.53){
    let [x,z,y]=p.back;
    if(y<2&&(obAt(x,y,z,.283,1.8)||cars.some(c=>!c.dead&&abs(c.y-y)<1.96&&blip(c,{x,z})<1.39)))[x,z]=clearSpot(x,z,.369);
    o.x=x;o.z=z;o.y=y>=2?y+.01:max(terrainDeck(x,z,y+.9)+.04,y);o.ground=true;o.vy=0;
    if(!silent&&p.mode==='vending'&&!p.consumed)toast('已取消，金币已退回',1.58)
  }
+ if(p.p?.kind==='ear'&&Online.active&&Online.connected)Online.position(true);
 }
 function resting(x,z,t){
  const o=player,p=o.stool;if(!p)return false;
@@ -236,6 +254,9 @@ function resting(x,z,t){
  standUp(true);return false
 }
 function useStation(p){
+ if(p?.kind==='flatSeat')return WalkupLife.use(p);
+ if(p?.kind==='classSeat')return ClassroomSeats.start(p);
+ if(p?.kind==='ear')return EarCare.start(p);
  if(p?.parkTrain)return CDPlaces.coaster.use(p);
  if(p?.kind==='match')return MatchCorner.read(p);
  if(p?.kind==='bumper')return BumperPark.join();
@@ -243,6 +264,7 @@ function useStation(p){
  if(p?.kind==='pebble')return PebbleSpots.open(p);
  if(p?.kind==='hotpot')return Hotpot.open(p);
  if(p?.kind==='malt')return MaltCandy.open(p);
+ if(p?.kind==='clothes')return ClothesShop.open(p);
  if(p?.gym)return CityGym.begin(p);
  if(p?.kind==='flip')return BottleFlip.open(p);
  if(p?.streetScene)return CityLife.use(p);
@@ -324,6 +346,8 @@ function localTags(){
  if(player.stool||vehicle||race)return;
  if(typeof StreetPlay!=='undefined'&&StreetPlay.active('e'))return;
  const p=nearestStop(4.55);
+ if(p?.kind==='flatSeat')return;
+ if(p?.kind==='classSeat')return;
  if(!p||p.kind!=='pebble'&&!liveStop(p)||p.kind==='food'&&stationCD(p)>0)return;
  // The unified action pill already labels the nearby activity. Floating
  // a second label above this low prop covers faces and the speaker's eyes.

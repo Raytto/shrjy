@@ -298,6 +298,18 @@
    const taxi=booked();
    if(mine()?.data.valet||taxi?.data.cab?.valet)return showCurrent();
    let html=account();
+   const active=changingTaxi();
+   if(active){
+     const current=taxi?.data;
+     const title=current&&!current.cab.street?taxiKinds[active.tier].name:'乘客行程';
+     html+=card((current?artwork(catalog.get(current.style),true):'')+item(title,safe(active.name))+
+       item('已付车费',active.free?'单机免费':money(active.fee))+item('剩余路程',StreetNav.metres(active.left)));
+     if(!active.free)html+=tip('按已行驶里程和新路线计价，确认后多退少补。');
+     html+=btn('map','在地图上改终点',true);
+     if(current)html+=btn('skip','跳过行驶过程　+'+quote(skipFee));
+     else html+=btn('backRide','返回行程');
+     return page('蓉城打车',html,()=>Online.close())
+   }
    if(taxi?.data.cab.street){
      return page('蓉城打车',html+tip('正在乘坐街边车辆，下车后可预约下一段行程。')+
        btn('backRide','返回行程',true),()=>Online.close())

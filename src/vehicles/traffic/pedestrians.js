@@ -122,5 +122,8 @@
        }
     }
     if(!vehicle)see(player,true);
-    for(const n of crowd)if(!n.seated)see(n,false)
+    for(const n of crowd)if(!n.seated){
+       const p=n.streetDown?.alarmed?n.streetDown:n;
+       if(!p.hidden)see(p,false)
+    }
  }

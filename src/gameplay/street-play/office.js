@@ -72,7 +72,7 @@
    if(abs(side)>1.21||front>.16)return;
    if(q.stage==='draft')return {f:['折纸飞机','Fold a plane'],hint:['废稿《下班按钮 · 第一版》','Clock-out button · Draft one']};
    if(q.stage==='rest')return {f:['再折一架','Another plane'],hint:q.finalCopy?['带着红批稿，还能到 C7 折纸船','Try folding the red draft into a boat at C7']:['落在隔壁组的工位上了','It landed on the next team’s desk']};
-   if(q.stage==='ready')return {e:['投出去','Launch'],f:['调机翼','Trim wings'],hint:q.marked&&q.trim<=q.review?
+   if(q.stage==='ready')return {space:true,e:['投出去','Launch'],f:['调机翼','Trim wings'],hint:q.marked&&q.trim<=q.review?
      ['红箭头朝上，抬一点试试','Red arrow points up. Lift the tips.']:wings[q.trim+1]};
    return {hint:q.tooHigh?['机头太高，扎进了键盘','Too steep! Into the keyboard.']:q.over?['还是第一版好。','The first draft was better.']:q.stage==='fold'?['沿中线压紧，折出两翼','Crease the spine and fold the wings']:
        q.stage==='return'||q.stage==='catch'?review:q.far?['这次越过了两排工位','Beyond the second row this time']:q.title}
@@ -205,8 +205,8 @@
    if(abs(u)>1.17||v<.24)return;
    if(q.handover)return {hint:['他伸出了一根指头……','One finger, very carefully…']};
    if(!q.left)return {f:['拆另一张','New sheet'],hint:q.given?['最后一颗，给他了','He got the very last one']:['只剩平平的一张膜','Every bubble is flat']};
-   if(q.left===1)return {e:['自己按','Pop it'],f:['递给旁边的人','Offer it'],hint:['还剩最后一颗','One bubble left']};
-   return {e:['按泡泡','Pop'],f:['双手拧','Twist'],hint:['点一颗，按住划一排','Tap for one, hold to run down a row']}
+   if(q.left===1)return {space:true,e:['自己按','Pop it'],f:['递给旁边的人','Offer it'],hint:['还剩最后一颗','One bubble left']};
+   return {space:q.left<28,e:['按泡泡','Pop'],f:['双手拧','Twist'],hint:['点一颗，按住划一排','Tap for one, hold to run down a row']}
  }
  function pop(q,all=false){
    if(!q.left)return;
@@ -297,7 +297,7 @@
    if(q.moving)return {hint:q.count===5&&q.saturday?['有人偷偷摆上了星期六','Someone just added Saturday']:q.title};
    if(q.fallen>=5)return {e:['全立起来','Stand them up'],f:['收好桌牌','Pack away'],
       hint:q.fallen===6?['星期六也倒了……','Saturday fell too…']:q.turn?['周六安稳地站着','Saturday is still standing']:['最后多了一块桌牌','One more card at the end']};
-   return {e:q.fallen?['再推一把','Push the next']:['推星期一','Push Monday'],
+   return {space:true,e:q.fallen?['再推一把','Push the next']:['推星期一','Push Monday'],
       f:q.saturday?['转动星期五','Turn Friday']:q.tight?['拉开间距','Widen gap']:['靠近一点','Close the gap'],
       hint:q.fallen?['中间断了，间距有点远','The gap is too wide']:q.turn?['星期五斜着摆了','Friday is turned aside']:q.title}
  }

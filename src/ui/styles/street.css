@@ -72,7 +72,7 @@ body.onStreet #hud.combat:not(.touch) .mini{bottom:calc(var(--s) + 41px)}
 #streetAction:after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:#a3f4de}
 #battle #promptBar:empty{display:none}
 @media(min-width:1011px) and (min-height:581px){
- #battle:not(.handheld) #heroTray{left:calc(var(--s) + var(--street-map) + 14px);width:clamp(190px,17vw,306px)}
+ #battle:not(.handheld) #heroTray{left:calc(var(--s) + var(--street-map) + 14px)}
 }
 @media(min-width:851px) and (max-width:1010px) and (min-height:581px){
  #hud.combat:not(.touch) .mini{bottom:calc(var(--s) + 164px)}

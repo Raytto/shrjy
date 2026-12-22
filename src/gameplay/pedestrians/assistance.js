@@ -76,7 +76,7 @@
     }
     for(const n of nearby){
        const r=n.rn;
-       if(!free(n)||r.act||n.wave||n.look||n===sayWho&&now<talkEnd||square(n,player)>25**2||inWay(n))continue;
+       if(n.skate||!free(n)||r.act||n.wave||n.look||n===sayWho&&now<talkEnd||square(n,player)>25**2||inWay(n))continue;
        if(r.familiar>sim&&r.again<=sim&&!r.mood&&!playing(guard)&&square(n,player)<7.5**2&&viewOK(n)){
           n.look=max(n.look,1.16);n.wave=1.24;r.again=sim+37;
           share(r,'又见面啦！',2.7);continue

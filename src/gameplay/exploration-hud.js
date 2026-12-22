@@ -89,22 +89,33 @@ function mapHUD(x,z,a){
  if(practice)scale=practice===Circuits.kart?2.88:clamp(1.29-abs(vehicle.sp)*.008,.657,1.29);
  g.scale(scale,scale);g.rotate(-a);g.translate(-x,-z);
  mapBase(g,x,z,scale);
- if(getMapPin()&&!StreetNav.blocked())RouteLine.stroke(g,scale,RouteLine.update(),false);
+ const dst=getMapPin(),guided=dst&&!StreetNav.blocked();
+ if(guided)RouteLine.stroke(g,scale,RouteLine.update(),false);
  g.fillStyle='#f3e5ca';
  for(let c of cars)if(!c.dead&&c!==vehicle){g.save();g.translate(c.x,c.z);g.rotate(-c.a);g.fillStyle=c===nearCar?'#ffbd33':'#e3f0ef';g.fillRect(-.94,-1.86,1.88,3.72);g.restore()}
- for(let n of crowd)if(!n.seated){g.fillStyle=n.follow?'#51ffd2':'#c5d9d3';g.beginPath();g.arc(n.x,n.z,n.follow?1.46:.68,0,TAU);g.fill()}
+ for(const n of crowd)if(!n.seated){
+   const p=n.streetDown?.alarmed?n.streetDown:n;
+   if(p.hidden)continue;
+   g.fillStyle=n.follow?'#51ffd2':'#c5d9d3';g.beginPath();g.arc(p.x,p.z,n.follow?1.46:.68,0,TAU);g.fill()
+ }
+ let way=null;
  const pin=(ix,iz,c)=>{
-  const d=max(1,hypot(ix-x,iz-z)*scale/146);
+  const range=hypot(ix-x,iz-z)*scale;
+  // Only a destination goes on the compass. Keep the race ghost on
+  // the original canvas along with the route and nearby landmarks.
+  const ghost=c==='#b1a6ff';
+  if(!ghost&&range>152){way={x:ix,z:iz,ink:c};return}
+  const d=ghost?max(1,range/146):1;
   g.save();g.translate(x+(ix-x)/d,z+(iz-z)/d);g.rotate(a+PI/4);g.fillStyle=c;g.fillRect(-2.28,-2.28,4.56,4.56);g.strokeStyle='#fff8';g.lineWidth=.51;g.strokeRect(-2.28,-2.28,4.56,4.56);g.restore()
  };
- if(race)mapRace(g,scale,pin);else if(getMapPin()&&!StreetNav.blocked())pin(getMapPin().a,getMapPin().b,'#ffcb35');
+ if(race)mapRace(g,scale,pin);else if(guided)pin(dst.a,dst.b,'#ffcb35');
  g.restore();g.save();g.translate(174,174);
  AtlasMarks.mini(g,x,z,a,scale);
  if(guard){
    g.save();g.scale(scale,scale);g.rotate(-a);g.translate(-x,-z);
    plotEnemies(g,x,z,scale);g.restore()
  }
- StreetHud.mini(g,x,z,a,scale);
+ StreetHud.mini(g,x,z,a,scale,way);
  mapNorth.style.setProperty('--bearing',a+'rad');
  g.beginPath();g.moveTo(0,-22);g.lineTo(15.5,15);g.lineTo(0,9);g.lineTo(-15.5,15);g.closePath();g.lineWidth=4;g.strokeStyle='#162531';g.stroke();g.fillStyle=Online.active&&!Online.arena?'#77fa97':'#ffbf37';g.fill();
  // Mask the completed map once. Clipping the live canvas with a rounded

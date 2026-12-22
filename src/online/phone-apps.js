@@ -7,7 +7,7 @@ const phoneShelf=(()=>{
  const online='online';
  const layout={
    grid:[
-     ['work',showFolder],['mall',showFolder],['settings',()=>openPhoneSettings()],
+     ['work',showFolder],['mall',showFolder],['settings',()=>openPhoneSettings()],['feedback',()=>phoneFeedback.open()],
      ['garage',motor],['homes',homes],['food',()=>openAtlas(null,false,false,false,'food')],
      ['city',()=>openAtlas()],['taxi',motor,online],['service',motor,online],
      ['race',id=>ActivityNet.open(id)],['friends',()=>friends(),online],

@@ -1,5 +1,5 @@
 // ─── touch.js ───
-let touchUI=isTouch,sensitivity=1,pressing=null,handFire=false,locked=false,fireKey=false,stickID=null;
+let touchUI=isTouch||window.parkMobileDevice,sensitivity=1,pressing=null,handFire=false,locked=false,fireKey=false,stickID=null;
 soundOn=true;
 // Plane actions are dispatched once through the shared online capture path.
 // Normal jump physics are available in the rooftop waiting area and on foot.
@@ -38,12 +38,12 @@ function quickKey(k){
 let followBack=false;
 function restorePerspective(c=vehicle){
  modeCam=c?Number(!followBack):Number(followBack);
+ if(!c&&typeof BodyFacing!=='undefined'&&player)BodyFacing.reset(player);
  reflectDirty=true
 }
 function cycleCamera(){
  followBack=!followBack;restorePerspective();
  if(guard)syncGuard();
- toast(followBack?(vehicle?.rig&&vehicle.support===1?'已切换到跟船视角':vehicle?'已切换到跟车视角':'已切换到第三人称'):'已切换到第一人称',1.45)
 }
 function timeMode(){if(Online.active)return;slow=!slow;sfx('click');$('slow').classList.toggle('active',slow);toast(slow?'慢动作 ×0.26':'正常速度')}
 function toggleFlight(){
@@ -67,9 +67,11 @@ function audioToggle(){
 function flightNotice(){
  toast(!player.fly?'已退出飞行':touchUI?'按住 ↑ 上升，按住「降」下降':'飞行中 · 空格上升，C 下降')
 }
+/* @include input/match-exit.js */
 /* @include input/pointer-lock.js */
 /* @include input/keyboard.js */
 /* @include input/mouse-camera.js */
+/* @include input/ball-touch.js */
 /* @include input/touch-camera.js */
 
 canvas.addEventListener('wheel',e=>{
@@ -103,7 +105,7 @@ function panel(view=null){
  const info=touchUI?[
  ['移动 / 转向','摇杆向上推到底加速，拖动画面转向'],['释放能力','点目标，或按右侧准星键'],['乘车 / 下车','靠近车辆按右侧上车键'],['驾驶','左右滑动方向盘，右侧踩油门，按住刹车可倒车'],['跳跃 / 飞行','轻点向上键，双击切换飞行'],['互动','招呼行人、邀请同行或按喇叭'],['搭建设施','选木方块，点地面放置']
  ]:[
- ['城市地图','M 或 Tab  ·  点图标或空地传送'],['移动 / 走跑','W A S D 步行  ·  按住 Shift 跑步'],['转动镜头','点画面锁定鼠标，移动可连续转向'],['暂停 / 释放鼠标','Esc 暂停，L 释放  ·  点击场景恢复瞄准'],['瞄准与使用','左键或 K 朝准星使用  ·  右键聚焦'],['跳跃 / 飞行','空格跳跃，双击或按 Z 飞行，C 下降'],['切换能力','1 – 4 或滚轮  ·  选方块后点击地面搭建'],['拳击 / 拆除方块','F 出拳  ·  搭建时右键拆除'],['抢车 / 上下车','靠近按 E  ·  在车内按 X 切视角'],['交朋友 / 接送','G 邀请同行，车上按 G 接人或鸣笛'],['驾驶 / 手刹','W / ↑ 加速，S 刹车或倒车，空格手刹'],['环城挑战 / 实机演示','J 挑战  ·  V 演示  ·  按任意移动键接手'],['D 区 / 龙泉山 / 希顿','B  ·  T  ·  N'],['地图 / 载具调度','M 打开地图  ·  Y 调度载具'],['慢动作 / 视角 / 隐藏界面','Q  ·  X  ·  I'],['暂停 / 声音 / 重建','H  ·  O  ·  R']
+ ['城市地图','M 或 Tab  ·  点图标或空地传送'],['移动 / 走跑','W A S D 快跑  ·  按住 Shift 慢走'],['转动镜头','点画面锁定鼠标，移动可连续转向'],['暂停 / 释放鼠标','Esc 暂停，L 释放  ·  点击场景恢复瞄准'],['瞄准与使用','左键或 K 朝准星使用  ·  右键聚焦'],['跳跃 / 飞行','空格跳跃，双击或按 Z 飞行，C 下降'],['切换能力','1 – 4 或滚轮  ·  选方块后点击地面搭建'],['拳击 / 拆除方块','F 出拳  ·  搭建时右键拆除'],['抢车 / 上下车','靠近按 E  ·  在车内按 X 切视角'],['交朋友 / 接送','G 邀请同行，车上按 G 接人或鸣笛'],['驾驶 / 手刹','W / ↑ 加速，S 刹车或倒车，空格手刹'],['环城挑战 / 实机演示','J 挑战  ·  V 演示  ·  按任意移动键接手'],['D 区 / 龙泉山 / 希顿','B  ·  T  ·  N'],['地图 / 载具调度','M 打开地图  ·  Y 调度载具'],['慢动作 / 视角 / 隐藏界面','Q  ·  X  ·  I'],['暂停 / 声音 / 重建','H  ·  O  ·  R']
  ];
  $('toggleFly').parentElement.hidden=Online.active||Online.arena;
  if(Online.active||Online.arena){

@@ -161,6 +161,10 @@ script.plantSeat.push(
  ["这个位置有主了哇？","Is this seat taken?","对，绿萝先来的，你坐它旁边。","By the pothos. You can sit next to it."],
  ["花盆底下垫的是啥子？","What's under the flowerpot?","我写的周报，终于派上用场了。","My weekly report. Finally useful."]
 );
+script.uncleTiles=[
+ ["等哈，刚才那张九筒我还想碰！","Wait, I wanted to claim that nine of dots!","算了嘛，大爷，算了嘛。","Let it go, Uncle. Let it go."],
+ ["我看一眼就晓得下张是啥子。","I can tell what tile is coming next.","大爷，你把眼镜戴起，那是茶盖盖。","Glasses on, Uncle. That’s the lid of your teacup."]
+];
 script.fullTiles=[
  ["四个人三个戴眼镜，咋还少张牌？","Three pairs of glasses at this table and we still lost a tile."],
  ["碰！等一哈，这张该我先摸噻。","Pung! Hang on, isn’t it my draw first?","你先把手头那张打了嘛。","Discard the tile you’re holding first!"],

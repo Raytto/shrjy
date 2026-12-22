@@ -17,7 +17,7 @@ const PadHud=(()=>{
    phone:'方向键 选择　A 确认　B 返回　Menu 关闭',
    map:'↑ ↓ 地点　← → 分类　LT / RT 缩放　A 前往　X 标记　Y 预览　B 返回',
    photo:'← → 上下站　A 前往　B 地图',
-   pack:'方向键 选格　A 使用　X 交换　B 返回',
+   pack:'方向键 选格　A 使用　X 交换　Y 操作　B 返回',
    landlord:'← → 选牌　A 确认　X 提示　Y 出牌　RT 不要　B 返回',
    mahjong:'方向键 选牌　A 确认　X 推荐　Y 换牌或出牌　RT 过　B 返回',
    ideas:'使用键盘输入建议　B 返回',
@@ -106,7 +106,7 @@ const PadHud=(()=>{
    pressText($('learn').querySelector('span'),on?'LB + ↑ 提前挑战，赢取装备和载具':'按J开启挑战，赢取武器和载具');
    $('atlasQuick').title=on?'城市地图 View':'城市地图 M';
    $('helpGuard').title=on?'暂停 Menu':'暂停 H';
-   if(gate==='pack')pressText($('packStatus'),on?'A 使用　X 交换位置　B 返回':touchUI?'轻点使用，按住拖动换位':'点击使用，拖动换位');
+   if(gate==='pack')pressText($('packStatus'),on?'A 使用　X 交换　Y 操作　B 返回':touchUI?'轻点使用，按住拖动换位':'点击使用，拖动换位');
    if(gate==='map')pressText($('mapFine'),on?'虚线为最后一段步行':touchUI?'点选地标  ·  虚线为最后一段步行':'方向键切换  ·  M 返回  ·  虚线为最后一段步行');
    if($('metroExit'))pressText($('metroExit'),on?'B　出站 ↑':'Q　出站 ↑');
    syncLook();cup()
@@ -139,7 +139,9 @@ const PadHud=(()=>{
        const cell=document.createElement('div');
        cell.className='padSlot';cell.style.setProperty('--angle',i*36+'deg');
        const icon=el.children[1].cloneNode(true);cell.append(icon);
-       const value=document.createElement('small');value.textContent=el.children[2].textContent;
+       // The tenth button opens the inventory. It has an icon and a title
+       // but no stack counter, unlike the nine item slots.
+       const value=document.createElement('small');value.textContent=el.querySelector('em')?.textContent??'';
        cell.append(value);cell.style.setProperty('--item',el.style.getPropertyValue('--item'));
        cell.classList.toggle('spent',el.classList.contains('empty'));
        cell.classList.toggle('chosen',el.classList.contains('active'));
@@ -179,7 +181,7 @@ const PadHud=(()=>{
    if(str.includes('鼠标已释放'))return 'Menu 继续游戏';
    if(str.includes('按住空格蹬墙'))return '按住 X 蹬墙出坑　左摇杆选择落点';
    if(str.includes('试射重炮'))return nearCar?'RT 使用　左摇杆进楼　Y '+(boardingVerb(boardingTarget())||'上车'):'RT 使用　LB / RB 换工具　长按 LB 选格';
-   if(str.includes('按住 Shift 跑步'))return '左摇杆移动　A 奔跑　→ 互动　Menu 帮助';
+   if(str.includes('按住 Shift 慢走'))return '左摇杆移动　A 奔跑　→ 互动　Menu 帮助';
    if(str.includes('空格 / C')&&vehicle)return vehicle.wyrm?'左摇杆飞行　X / B 升降　RT 喷火　Y 降落':'左摇杆飞行　X / B 升降　RT 使用　Y 离开';
    if(str.includes('W / ↑')&&car){
      if(vehicle?.jinjiang)return boatHelp(vehicle);

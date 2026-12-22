@@ -254,8 +254,9 @@
       mirrorAlert(c,g,n);
       // Don't retain deleted vehicle objects through a static viewport.
       for(let j=0;j<n;j++)traffic[j].c=null;
-      for(let o of crowd){
-         if(o.seated||o.down>.2||abs(c.y-o.y)>2.43)continue;
+      for(const n of crowd){
+         const o=n.streetDown?.alarmed?n.streetDown:n;
+         if(o.seated||o.hidden||o.down>.2||abs(c.y-o.y)>2.43)continue;
          const dx=o.x-c.x,dz=o.z-c.z,z=dz*co-dx*si,x=dx*co+dz*si;
          if(z<1.5||z>19||abs(x)>z*1.22)continue;
          const d=min(55,D/z),a=pole+x*d,b=horizon+min(94,d*(mirrorEye()+c.y-o.y));

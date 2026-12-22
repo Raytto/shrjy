@@ -136,13 +136,16 @@
     stand.identity();
     piece(stand,0,-798,mid,2*half,40,depth,ink);
     // Low glances expose the footwell, lap, stitching and centre console.
-    const clothes=player.pants??0x22344b;
+    const clothes=wornTone('legs',player.pants??0x22344b),shoes=wornTone('feet',ink);
+    const wear=guard?.kit?.wear;
+    const shorts=wear&&!Online.arena&&!wear.legs&&!OutfitData.catalog[wear.body]?.suit;
+    const shin=shorts?player.skin??WardrobeB.colour(People.shape(player.character),'skin'):soft(clothes,.851);
     for(const k of sides){
        const x=k*136;
        piece(stand,x,-556,cabF-182,153,146,564,clothes,0,-k*.052,-.136);
        piece(stand,x+k*14,-518,cabF-422,154,162,155,clothes,0,0,-.151);
-       piece(stand,x+k*14,-635,cabF-471,142,242,135,soft(clothes,.851),0,0,.249);
-       piece(stand,x+k*8,-727,cabF-536,121,94,216,ink);
+       piece(stand,x+k*14,-635,cabF-471,142,242,135,shin,0,0,.249);
+       piece(stand,x+k*8,-727,cabF-536,121,94,216,shoes);
        piece(stand,x+k*8,-754,cabF-536,122,14,218,slate);
        for(let i=0;i<3;i++)piece(stand,x+k*8,-683,cabF-603+i*25,88,6,9,steel);
        piece(stand,x,-454,cabF-343,114,5,9,soft(clothes,1.22));

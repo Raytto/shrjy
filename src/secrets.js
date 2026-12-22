@@ -45,7 +45,7 @@ const Secrets=(()=>{
        tracks.set(b,{b,l,gift,y,hit:null})
     }
     // Away from the arrival points and existing loose souvenirs.
-    for(const [x,z,gift] of [[-2287,-1384,6],[-1764,-2793,15]]){
+    for(const [x,z,gift] of [[-2287-xilingShift,-1384,6],[-1764,-2793,15]]){
        const y=terrainDeck(x,z);
        if(!obAt(x,y+.03,z,.76,1.78))caches.push({x,z,y,gift,age:0,landed:true})
     }

@@ -7,6 +7,7 @@ const carNames=['旅行轿车','海湾出租车','赤焰跑车','港口皮卡'];
 let jumps=0,lastJump=-10,grace=0,vanish=0,rush=0,notice='',until=0,stun=0,lastHorn=-10;
 const initialAppearance={skin:0xe9a169,palette:0xffae22,pants:0x263a51,hair:0x202530,variant:3};
 function initPlayer(){
+ if(typeof SkateStreet!=='undefined')SkateStreet.reset();
  player={...courtStart,y:.012,step:0,swim:false,speed:0,vy:0,vx:0,vz:0,ground:true,fly:false,walking:true,
  ...initialAppearance,down:0,tilt:0,strike:0,id:42,wave:0,panic:0};
  grace=0;vehicle=null;hudPause=false;restorePerspective(null);lastJump=lastHorn=-10;stun=0;rush=0;jumps=0;lookFree=0;
@@ -131,8 +132,9 @@ function cross(o,dx,dz,r=.319,h=1.7){
      o.y=.04;o.x=x;o.z=z;o.depth=null;o.vy=max(.122,o.vy);return
    }
  }
- if(!obAt(x,o.y,o.z,r,h))o.x=x;
- if(!obAt(o.x,o.y,z,r,h))o.z=z;
+ const shop=o===player&&typeof ClothesMarket!=='undefined'&&ClothesMarket.near(o.x,o.z,r+abs(dx)+abs(dz));
+ if(!obAt(x,o.y,o.z,r,h)&&!(shop&&ClothesMarket.blocked(x,o.y,o.z,r,h)))o.x=x;
+ if(!obAt(o.x,o.y,z,r,h)&&!(shop&&ClothesMarket.blocked(o.x,o.y,z,r,h)))o.z=z;
 }
 // Approach to the revolving doors in the three low-rise campus buildings.
 // Steer a straight approach into the nearer gap. Keep the collision checks
@@ -167,6 +169,7 @@ function inBreak(o){
  return !vehicle&&!o.swim&&!o.fly&&o.y<-.73&&!CDTerrain.plain(o.x,o.z)&&!CDRoads.inTube(o.x,o.y,o.z)&&!Arcades.inside(o.x,o.z)&&!D4Access.inside(o.x,o.z)&&o.z<coast&&!overWater(o.x,o.z)&&o.y<(tunnelLevel(o.x,o.z)??0)-.73
 }
 function jump(){
+ if(player?.skate)return;
  if(vehicle||paused)return;
  if(Takeover.active())Takeover.cancel(true);
  if(player.stool)standUp(true);
@@ -218,9 +221,13 @@ function kickSafeStep(o,dx,dz){
  else if(!obAt(x,o.y,o.z)&&open(x,o.z))o.x=x;
  else{o.x=x;o.z=z}
 }
-// Keyboard movement is hold-to-run. Touch scales the full pace by stick deflection.
-const footRun=(keys,stick)=>padActive?Controller.drive.sprint:
- !!(stick.x||stick.y||keys.has('ShiftLeft')||keys.has('ShiftRight'));
+// On land, Shift slows keyboard movement. In water it still boosts the stroke.
+const footRun=(keys,stick,swimming=false)=>{
+ if(padActive)return Controller.drive.sprint;
+ if(stick.x||stick.y)return true;
+ const shift=keys.has('ShiftLeft')||keys.has('ShiftRight');
+ return swimming?shift:!shift
+};
 const footPace=running=>running?8.52:1.8;
 // One cycle drives propulsion, breathing, arm recovery and the camera.
 // The collision reference remains 79 cm below water at the surface.
@@ -260,6 +267,9 @@ const SwimMotion=(()=>{
 function controlHero(t){
  const o=player;
  o.strike=max(0,o.strike-t);o.wave=max(0,o.wave-t);punchTime=max(0,punchTime-t);waveTime=max(0,waveTime-t);stun=max(0,stun-t);
+ // These modes can start and finish between renders and skip the gait
+ // update. Release the walker before restoring the view on departure.
+ if((o.stool||o.playSlide||o.fly)&&typeof BodyFacing!=='undefined')BodyFacing.pose(o);
  // A restored exploration state must not carry personal flight into the street.
  if(Online.active&&!Online.arena&&o.fly){o.fly=false;o.vy=min(o.vy,0);lastJump=-10}
  if(!Online.active)MotorNet.curb.tick(t);
@@ -267,12 +277,13 @@ function controlHero(t){
  if(o.playSlide&&ParkSlides.tick(o,t))return;
  if(typeof RiverSport!=='undefined'&&RiverSport.control(t))return;
  Interior.prime(o,0);
- const x=inputX(),z=inputY(),k=1/max(1,hypot(x,z)),m=o.fly?isDown('ShiftLeft','ShiftRight','turbo'):footRun(pressed,pad);
- o.walking=!m;
+ const x=inputX(),z=inputY(),k=1/max(1,hypot(x,z));
  if(o.stool&&resting(x,z,t))return;
  const w=currentAt(o.x,o.z),flow=w.h;
  const wasSwimming=o.swim,inTube=CDRoads.inTube(o.x,o.y,o.z);
  o.swim=!inTube&&(w.bank?w.depth>.66:overWater(o.x,o.z)||flow>.96)&&o.y<flow-.31&&!o.fly;
+ const m=o.fly?isDown('ShiftLeft','ShiftRight','turbo'):footRun(pressed,pad,o.swim);
+ o.walking=!m;
  // On the bank the camera rises with the swimmer straightening up,
  // instead of snapping from horizontal to standing eye height.
  if(o.swim||o.fly)o.swimExit=0;
@@ -289,21 +300,31 @@ function controlHero(t){
  }
  let speed=o.fly?m?26:12:o.swim?SwimMotion.stroke(o,flow,z*k,x*k,m,t):footPace(m);
  if(stun>0)speed*=.53;if(guard)speed*=1+guard.haste+(guard.espresso>0&&!o.fly&&!o.swim?.28:0);
- const dx=(z*sin(o.a)+x*cos(o.a))*speed*k,dz=(-z*cos(o.a)+x*sin(o.a))*speed*k;
+ // Only the free-flying character cruises and descends at triple speed.
+ // Keep ordinary takeoff, climbing and the match parachute unchanged.
+ const soloFlight=o.fly&&!Online.active&&!Online.arena,cruise=soloFlight?speed*3:speed;
+ const dx=(z*sin(o.a)+x*cos(o.a))*cruise*k,dz=(-z*cos(o.a)+x*sin(o.a))*cruise*k;
  o.speed=damp(o.speed,hypot(dx,dz),11,t);
  // River and sea elevations can be negative. Use the submerged length
  // there so the mapped current is still felt away from flooded streets.
  const wind=!o.fly&&flow>o.y+.17?clamp((w.bank?min(w.depth,flow-o.y):o.swim&&flow<=0?min(1.5,flow-o.y):flow)*.34,0,.79):0;
  const drag=o.swim?(x||z?5.4:3.45):o.ground?15:6.9;
- o.vx=damp(o.vx,dx+w.vx*wind,drag,t);o.vz=damp(o.vz,dz+w.vz*wind,drag,t);
+ if(o.skate)SkateStreet.drive(o,x,z,t);
+ else{
+   o.vx=damp(o.vx,dx+w.vx*wind,drag,t);o.vz=damp(o.vz,dz+w.vz*wind,drag,t);
+ }
  if(o.fly){
-   o.vy=damp(o.vy,((isDown('Space')?1:0)-(isDown('KeyC','ControlLeft')?1:0))*speed,12,t);
+   const vertical=(isDown('Space')?1:0)-(isDown('KeyC','ControlLeft')?1:0);
+   o.vy=damp(o.vy,vertical*(vertical<0?cruise:speed),12,t);
    o.x=clamp(o.x+o.vx*t,CDTerrain.left,CDTerrain.right);o.z=clamp(o.z+o.vz*t,CDTerrain.top,CDTerrain.bottom);
    const minY=max(groundAt(o.x,o.z)+.04,Peak.floorY+.12);
    // Sweep the feet from the previous height. This also catches a thin deck
    // during a fast descent. Only still-standing parts participate in region().
    const from=o.y,contact=o.vy<=0?max(minY,floorAt(o.x,from,o.z)):minY;
-   let to=clamp(from+o.vy*t,contact,515);
+   // Taking off from a taller roof or reloading above the new ceiling
+   // must never snap the player down through the structure.
+   const ceiling=soloFlight?max(515*2/3,from):515;
+   let to=clamp(from+o.vy*t,contact,max(contact,ceiling));
    if(o.vy>0){
      region(o.x,o.z,.45,part=>{
        if(!part.solid||part.type!=='floor')return;
@@ -313,6 +334,7 @@ function controlHero(t){
        if(u*u+v*v<.0784){to=max(from,face);o.vy=0}
      })
    }
+   if(soloFlight&&to>=ceiling&&o.vy>0)o.vy=0;
    o.y=to;o.ground=o.vy<=0&&to<=contact+.001;
    if(o.ground){o.fly=false;o.vy=0;grace=.11;lastJump=-10;o.walking=!footRun(pressed,pad);flightNotice()}
    return;
@@ -389,7 +411,8 @@ function controlHero(t){
    if(o.vy<-10)shaking=max(shaking,min(.17,-o.vy*.006));
    o.vy=0;o.ground=true;grace=.11;o.y=ground;
  }else{o.ground=false;grace=max(0,grace-t)}
- Footwork.advance(o,beforeX,beforeZ,t,true);
+ if(o.skate){SkateStreet.after(o,beforeX,beforeZ,t);return}
+ Footwork.advance(o,beforeX,beforeZ,t,true,dx,dz);
  if((x||z)&&o.ground&&typeof ParkSlides!=='undefined'&&ParkSlides.walk(o,beforeX,beforeZ))return;
  if((x||z)&&o.ground&&!o.swim&&!o.stool)Subway.walk(beforeX,beforeZ);
 }
@@ -422,7 +445,7 @@ function closestActors(){
  if(!vehicle&&guard)for(const c of parkedRigs)rideRank(c);
  nearCar??=blockedCar;
  for(const n of crowd){
-  if(n.seated||abs(n.y-who.y)>3.17)continue;
+  if(n.seated||n.streetDown||abs(n.y-who.y)>3.17)continue;
   const d=blip(who,n),front=((n.x-who.x)*sin(who.a)-(n.z-who.z)*cos(who.a))/max(.5,d);
   const spent=street&&d<=6.36&&!n.rescuedDown&&!n.streetTask&&CityLife.finishedChat(n);
   const rank=d-(vehicle?0:front*4.15)+(front<.16?3:0)+(spent?5.8:0);
@@ -456,6 +479,7 @@ function boardingVerb(c){
  return c.style===15?'骑车':'驾驶'
 }
 function board(target=null){
+ if(player?.skate)return SkateStreet.off();
  if(vehicle?.bumperRide)return BumperPark.leave();
  if(Takeover.active())return Takeover.cancel(true);
  standUp(true);
@@ -507,20 +531,21 @@ function greet(){
  if(vehicle){
   const c=vehicle;if(c.rig){openFleet();return}
   const rehearsal=typeof StreetEvents!=='undefined'&&StreetEvents.active()==='hornBand';
-  if(!rehearsal&&!Online.active&&!c.motorId&&!c.motorRemote&&c.style!==15&&c.style!==11&&!c.def.open&&neighbor&&!neighbor.rescuedDown&&!c.passenger&&abs(c.sp)<5.5){
+  if(!rehearsal&&!Online.active&&!c.motorId&&!c.motorRemote&&c.style!==15&&c.style!==11&&!c.def.open&&neighbor&&!neighbor.streetDown&&!neighbor.rescuedDown&&!c.passenger&&abs(c.sp)<5.5){
     const n=neighbor;n.seated=true;n.follow=false;n.angry=n.panic=0;c.passenger=n;c.trip=0;c.door=1;
     if(buddy===n)buddy=null;
     toast(NeighTalk.nickname(n)+' 上车了，行驶 12 米后下车送达');sfx('door');return;
   }
   if(now-lastHorn>(rehearsal?.245:.56)){
     if(typeof Saturday!=='undefined')Saturday.horn();
-    sfx('horn');lastHorn=now;c.light=.64;for(let p of crowd)if(!p.seated&&blip(p,c)<9){
+    sfx('horn');lastHorn=now;c.light=.64;for(let p of crowd)if(!p.seated&&!p.streetDown&&blip(p,c)<9){
     CityLife.hornHeard?.(p,c);
     if(p.walkId)WalkNet.scare(p,p.x-c.x,p.z-c.z);else p.panic=1.95
   }}
   if(c.passenger)toast(NeighTalk.nickname(c.passenger)+' · '+(c.trip>=12?'按提示下车送达':'再行驶 '+ceil(12-c.trip)+' 米'));
   return;
  }
+ if(neighbor?.streetDown)neighbor=null;
  if(Online.active&&!buddy&&neighbor&&!CityLife.hello(neighbor))return;
  player.wave=waveTime=1.3;sfx('click');
  if(buddy){buddy.wave=1.84;buddy.wait=1.45;buddy.follow=false;toast(NeighTalk.nickname(buddy)+' 和你挥手道别');buddy=null;return}
@@ -561,10 +586,11 @@ function bop(target=null){
    if(h){wound(h.n,21+guard.level*3,'fist',false,h.p);h.n.kx=sin(player.a)*8;h.n.kz=-cos(player.a)*8;sfx('bonk');ring(h.p,1.4,0xffc368,.22);return}
  }
  let n=target;
+ if(n?.streetDown)return;
  if(!n){
   let dist=5.92;
   for(let p of crowd){
-   if(p.seated||abs(p.y-player.y)>2.2)continue;
+   if(p.seated||p.streetDown||abs(p.y-player.y)>2.2)continue;
    const d=blip(p,player);
    if(d<dist&&((p.x-player.x)*sin(player.a)-(p.z-player.z)*cos(player.a)>d*.1||d<1.67)){n=p;dist=d}
   }

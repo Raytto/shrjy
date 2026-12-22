@@ -35,6 +35,11 @@ const Club=(()=>{
  function resume(){
    held.clear();s=null;v=c=null;closeSheet(true);prev=performance.now()
  }
+ if(typeof MiniExit!=='undefined')MiniExit.bind('club',()=>{
+   const session=s;
+   return session&&{title:session.mode==='billiard'?['退出台球？','Leave pool?']:['退出街机游戏？','Leave the arcade game?'],
+     valid:()=>s===session,pause:()=>held.clear(),leave:resume}
+ });
  function begin(p){
    held.clear();s={p,mode:p.kind,end:'',t:0,live:false,flash:'',life:0,points:0,rounds:0,alt:!!p.hard};
    if(p.kind==='billiard')poolInit();
@@ -101,6 +106,7 @@ const Club=(()=>{
  }
  function step(dt){
    if(!s||gate!=='club')return;
+   if(typeof MiniExit!=='undefined'&&MiniExit.active('club'))return;
    const d=padActive?Controller.drive.x:(held.has('KeyD')||held.has('ArrowRight')?1:0)-(held.has('KeyA')||held.has('ArrowLeft')?1:0);
    s.t+=dt;if(s.life>0)s.life-=dt;
    if(!s.end){

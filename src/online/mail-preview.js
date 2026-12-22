@@ -13,7 +13,7 @@ const mailPreviews={
  court:['网球约练，去空场找路人对打，也可以等朋友来。','Play tennis. Find a free court to practice with a local or wait for a friend.'],
  spin:['乒乓球约战，横移对准来球，试试压着网回一板。','Play table tennis. Move sideways to meet the ball and return it low over the net.'],
  hoop:['篮球投篮，捡起篮下的球，试试五次能投进几个。','Shoot hoops. Grab the ball under the basket and try five shots.'],
- sand:['沙滩排球双打，跑进落点圈接球，缺人也能开局。','Beach volleyball doubles. Step into the landing circle to return the ball. Bots fill empty spots.'],
+ sand:['沙排双打，等朋友或点空位叫路人。跑进落点圈接球。','Beach doubles. Wait for friends or tap a spot to invite a local. Run into the ring to return.'],
  dragon:['小龙滑车，来人民公园儿童乐园坐一趟双螺旋过山车。','Ride the Dragon Coaster. Find the twin spirals in the playground at People’s Park.'],
  bumper:['碰碰车，5币玩60秒，来人民公园撞出高分。','Bumper cars cost 5 coins. Score as many hits as you can in 60 seconds at People’s Park.'],
  boat:['湖上划船，到少城码头挑条船，双桨一起划就能前进。','Go rowing. Pick a boat at Shaocheng Pier and pull both oars to move forward.'],

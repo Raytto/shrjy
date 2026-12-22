@@ -14,7 +14,8 @@ function pottedPlant(f,u,h,v,sway){
 function poseProp(n,f,head){
  const {pose:k,gathering:g}=n;
  if(g?.pack||g?.entry)return MarketMoves.pose(n,f);
- if(k==='angler')return RiverUncle.pose(n,f,head);
+ if(k==='angler'||g?.kind==='river'&&!g.gone&&n.index===0&&n.courtSit&&!n.bringStool)
+   return RiverUncle.pose(n,f,head);
  if(n.bringStool){
    const style=People.of(n),lod=People.detail(n);
    if(lod>1)return 0;
@@ -41,6 +42,7 @@ function poseProp(n,f,head){
  if(!g||!k||k==='sit'||k==='lie'||g.gone||n.speed>.2)return 0;
  const style=People.of(n),lod=People.detail(n);
  if(lod>1)return 0;
+ if(k==='call')return PhoneUncle.pose(n,f,head,style,lod);
  const lift=g.showUntil>sim?.14:0,sway=sin(sim*3.12+n.id);
  let reach=.36,height=.136+lift,grip=.148;
  if(k==='umbrella'){
@@ -333,11 +335,8 @@ function furnishings(o,d,emit=model){
        if(detail)for(let i=0;i<9;i++)emit(f,x+sin(i*2)*.062,h+.052,z+.119+cos(i*2)*.074,.03,.028,.083,0x593c21,0,i,0,0,frag)
      }
      if(o.kind==='river'){
-       // Short rod, coiled line and creel on the landward edge of the bank.
-       box(-.84,.649,.671,.029,.034,1.985,walnut,.056,-.201);
-       box(-.833,.667,.884,.023,.027,1.907,0xcf8840,.056,-.201);
+       // Only the creel belongs to the table. The seated angler holds the rod.
        disc(-1.22,.208,.73,.352,.403,0x387a85);disc(-1.22,.422,.73,.375,.04,0x214d57);
-       if(detail)emit(f,-.829,.56,.305,.103,.054,.103,0x8a9195,0,0,0,HPI,wheel)
      }
    }
  }
@@ -369,6 +368,7 @@ function draw(){
 }
 function shadows(blob){
  ChengduStalls.shadows(blob);
+ if(typeof ClothesMarket!=='undefined')ClothesMarket.shadows(blob);
  if(!alive())return;
  if(typeof StreetImpacts!=='undefined')StreetImpacts.shadows(blob);
  StreetActors.shadows(blob);

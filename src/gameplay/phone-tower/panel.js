@@ -86,7 +86,7 @@ function syncPhase(r){
     g.phase==='fall'?(en?'Falling':'下落中'):
     g.phase==='settle'?(en?'Landed':'已落稳'):(en?'Tipping':'倾倒中');
   el.action.textContent=message;
-  el.hint.textContent=g.phase==='swing'?(padActive?'A':touchUI?(en?'Tap':'轻触'):(en?'Space':'空格')):'';
+  el.hint.textContent=g.phase==='swing'?(padActive?'A':touchUI?(en?'Tap':'轻触'):(en?'E / Space':'E / 空格')):'';
   el.tip.hidden=g.phase!=='swing'||g.height>0&&!g.hook.correct;
   if(!el.tip.hidden)el.tip.textContent=g.height===0?
     (en?'Line up the arrow with the green mark':'对准绿色标记放下楼层'):
@@ -126,6 +126,15 @@ function leave(){
     resume={owner:r.owner,g:r.g,previous:r.previous}
   }else resume=null
 }
+if(typeof MiniExit!=='undefined')MiniExit.bind('phone',()=>{
+  const r=current;
+  if(!r||!active(r))return;
+  return {title:['退出叠到天外？','Leave Sky Stack?'],
+    valid:()=>current===r&&r.root.isConnected&&identity()===r.owner,
+    pause(){cancelAnimationFrame(r.frame);r.frame=0},
+    resume(){r.tick=performance.now();queue(r)},
+    leave:()=>Online.home()}
+});
 function open(){
   if(current)leave();
   const owner=identity();if(owner==null)return;
@@ -137,7 +146,7 @@ function open(){
     '<div><span>'+(en?'Height':'高度')+'</span><b id="sky-level"></b></div>'+
     '<div><span>'+(en?'Best':'最高分')+'</span><b id="sky-best"></b></div></div>'+
     '<div class="skyTags"><span id="sky-zone"></span><span id="sky-streak"></span></div>'+
-    '<button type="button" id="sky-drop" aria-keyshortcuts="Space Enter"><span id="sky-tip"></span>'+
+    '<button type="button" id="sky-drop" aria-keyshortcuts="E Space Enter"><span id="sky-tip"></span>'+
       '<span class="skyKey"><i id="sky-hint"></i><b id="sky-action"></b></span></button>'+
     '<button type="button" id="sky-pause" aria-keyshortcuts="K" title="'+(en?'Pause · K':'暂停 · K')+'" aria-label="'+(en?'Pause':'暂停')+'"><i></i><i></i></button>'+
     '<div id="sky-sheet" hidden><div class="skyCard"><strong id="sky-title"></strong><small id="sky-subtitle"></small>'+
@@ -179,9 +188,18 @@ function open(){
 }
 function key(e){
   const r=current;
-  if(!active(r)||e.isComposing||e.metaKey||e.altKey||e.ctrlKey)return false;
+  if(!active(r)||e.isComposing||e.keyCode===229||e.metaKey||e.altKey||e.ctrlKey||
+     e.target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName))return false;
   const k=e.code;
   if(['Escape','KeyP','Tab'].includes(k))return false;
+  if(k==='KeyE'){
+    // Match the drop button only. Space and Enter keep their native
+    // behaviour when the pause or restart buttons have keyboard focus.
+    const target=e.target?.closest?.('button');
+    if(target&&!r.root.contains(target))return false;
+    if(!e.repeat&&!e.shiftKey)primary(r);
+    return true
+  }
   if(k==='Space'||k==='Enter'||k==='NumpadEnter'){
     const target=e.target?.closest?.('button');
     if(target&&!r.root.contains(target))return false;

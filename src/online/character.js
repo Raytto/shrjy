@@ -21,10 +21,12 @@
    const editor=mountCharacter($('bMount'),original,!!window.parkLanguage?.en);
    $('bMount').querySelector('.bStage').insertAdjacentHTML('beforeend','<aside class="bIdentity" translate="no">'+avatar(hero.avatar)+'<span>'+tr('街坊头像','Friends icon')+'</span><span>'+tr('手机列表','Phone & list')+'</span></aside><b class="bIdentityTitle" translate="no">'+tr('街区形象<br>场景内','In town · 3D')+'</b>');
    const go=$('onGo'),back=$('onBack');
+   window.parkStep?.('fitting');
    const state=fitting={editor,pending:null,timer:0};
    if(returning)back.onclick=()=>{if(!state.pending){endFitting();ready()}};
    go.onclick=()=>{
      if(fitting!==state||state.pending)return;
+     window.parkStep?.('enterTry');
      if(!me){
        if(state.waiting||StreetStart.ready)return;
        CharacterView.prefetch(People.of(People.profile(editor.parts(),hero.avatar),true,{}));
@@ -55,8 +57,10 @@
    const f=fitting;if(!f?.pending)return;
    clearTimeout(f.timer);
    if(WardrobeB.valid(me.look)&&me.look.join('.')===f.pending.join('.')){
+     window.parkStep?.('lookSaved');
      endFitting();goStreet();return
    }
+   window.parkStep?.('lookFail');
    f.pending=null;f.editor.lock(false);$('onGo').disabled=$('onBack').disabled=false;
    if(reason==='closed')return finish(localName('请重新进入街区设置形象','Rejoin to edit your look.'));
    status(reason==='conflict'?localName('形象已在别处更新，请核对后再保存','Look changed elsewhere. Review before saving again.'):
@@ -76,8 +80,18 @@
  function goStreet(){
    // This is the explicit entry from the welcome or finished wardrobe.
    // Socket resumes, foregrounding and closing the phone do not pass here.
-   if(!me||inArena||gate!=='auth'||fitting)return;
+   if(!me||inArena||gate!=='auth'||fitting||StreetArrival.active)return;
+   window.parkStep?.('enterTry');
    const id=me.id;
+   StreetArrival.begin(()=>{
+     authPage(localName('正在进入街区','Entering the neighbourhood'),
+       '<section id="onArrival" translate="no"><span role="status"></span><progress max="5" value="0"></progress></section>');
+     return {card:$('onArrival'),preview:previewPhone()}
+   },()=>{
+     if(me?.id===id&&connected&&!inArena&&gate==='auth'&&!fitting)enterStreet(id)
+   })
+ }
+ function enterStreet(id){
    StreetStart.game(()=>{
      // A mandatory panel or an activity owns the first screen. If it
      // takes precedence, never reopen the phone later as a delayed action.

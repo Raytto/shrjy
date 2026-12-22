@@ -10,23 +10,25 @@ body:is(.onStreet,.soloStreet):has(#sheet.phone:not([hidden])) :is(#hud,#battle,
 #sheet.phone:not([hidden]){display:block;padding:0;overflow:hidden;background:rgb(0 0 0 / 24%);backdrop-filter:none;z-index:134;touch-action:none}
 @media(prefers-reduced-motion:no-preference){
  #sheet.phone:not([hidden]){animation:phoneCurtainIn .18s ease-out}
- body:has(>.onExitShell):not(:has(#sheet:not([hidden])))::after{content:'';position:fixed;inset:0;background:#000;pointer-events:none;z-index:133;animation:phoneCurtainOut .2s ease-out both}
 }
 @keyframes phoneCurtainIn{from{background-color:transparent}to{background-color:rgb(0 0 0 / 24%)}}
-@keyframes phoneCurtainOut{from{opacity:.24}to{opacity:0}}
 #sheet.phone:not([hidden]):has(.raceSignup){display:flex;padding:10px}
-#sheet.phone .onPhone:not(.raceSignup),body>.onExitShell{
+#sheet.phone .onPhone:not(.raceSignup){
  box-sizing:border-box;position:fixed;left:var(--ph-x);top:auto;bottom:var(--ph-b);
  margin:0;width:var(--ph-w);height:var(--ph-h);max-height:none;max-width:none;
  display:flex;flex-direction:column;isolation:isolate;overflow:hidden;container-type:inline-size;
- border:6px solid #101215;border-radius:calc(var(--ph-w)*.124);
+ --ph-radius:calc(var(--ph-w)*.124);--ph-border:6px;--ph-rim:#101215;
+ --ph-glass:calc(var(--ph-radius) - var(--ph-border) + 2px);
+ border:var(--ph-border) solid var(--ph-rim);border-radius:var(--ph-radius);
  box-shadow:0 0 0 1px #13151a,0 0 0 2px #9ba3a8,0 0 0 3.5px #484950,0 15px 40px #0311228c;
  background:linear-gradient(151deg,#163348,#0e1e31 78%);color:#f8fbff;
  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif;
  font-variant-numeric:tabular-nums;line-height:1.3
 }
-body>.onExitShell{bottom:auto;pointer-events:none;z-index:141}
-body>.onExitShell>div:not(.onAlert){overflow:hidden}
+body>.onExitShell{position:fixed;pointer-events:none;z-index:141;border:0;background:none;box-shadow:none}
+/* Keep the scroll boxes measurable during the handoff from the live
+   screen. A different menu must always cover the outgoing page. */
+body:has(#sheet:not([hidden]))>.onExitShell{opacity:0}
 #sheet.phone .ios-dismiss{
  position:fixed;left:calc(var(--ph-x) + var(--ph-w)/2);bottom:calc(var(--ph-b) - 35px);transform:translateX(-50%);
  padding:5px 12px;background:#09111fcc;color:#fff;border:1px solid #fff2;font-size:12px;
@@ -45,16 +47,12 @@ body:is(.onStreet,.soloStreet) #onLayer button#onMobile{
 body:is(.onStreet,.soloStreet) #onLayer #onMobile:hover{bottom:0;filter:none}
 #onMobile .ios-grip{
  position:absolute;display:flex;align-items:center;justify-content:center;gap:4px;
- bottom:calc(100% + 11px);left:50%;transform:translateX(-50%);border-radius:20px;
- white-space:nowrap;background:#05162adb;border:1px solid #daeaff55;padding:3px 9px;font:750 12px/1.15 var(--num),sans-serif
+ bottom:calc(100% + var(--mail-up,11px));left:calc(50% + var(--mail-across,0px));transform:translateX(-50%);border-radius:20px;
+ white-space:nowrap;background:#05162adb;border:1px solid #daeaff55;padding:2px 9px;font:750 12px/1.15 var(--num),sans-serif
 }
 #onMobile #onPhoneKey{font-size:10px}
-/* Give desktop shortcuts a bottom row of their own, even at the breakpoint
-   where the last inventory slot used to fall under the phone hint. */
-body:is(.onStreet,.soloStreet):not(.arMode) #battle:not(.handheld){--beltBase:55px}
-body:is(.onStreet,.soloStreet):not(.arMode):has(#battle:not(.handheld)) #onMobile .ios-grip{
- left:auto;right:calc(100% + 16px);bottom:12px;transform:none
-}
+/* Keep the phone and its shortcut together below the last inventory slots. */
+body:is(.onStreet,.soloStreet):not(.arMode) #battle:not(.handheld){--beltBase:72px}
 @media(min-width:836px){
  body:is(.onStreet,.soloStreet):not(.arMode) #battle:not(.handheld) #armory{bottom:var(--beltBase)}
 }
@@ -93,16 +91,20 @@ body:is(.onStreet,.soloStreet):not(.arMode):has(#battle:not(.handheld)) #onMobil
  padding:11px 13px;border-radius:14px;color:#102236;background:#f6f9fff5;border:1px solid #fff;
  font:650 13px/1.4 var(--num),sans-serif;text-align:center;box-shadow:0 6px 26px #040a1966;pointer-events:none
 }
-#sheet.phone .ds-wall,.ds-wall{
- position:absolute;display:block;z-index:-2;inset:0;width:100%;height:100%;stroke:none;fill:none;pointer-events:none
+/* Clip the HTML viewport in CSS pixels. The SVG inside scales and crops
+   its own viewBox. Leave a little extra rim along the diagonal so the
+   anti-aliased curve stays dark on fractional scales during the lift. */
+#sheet.phone .onPhone.ds-desktop:not(.raceSignup){background:var(--ph-rim)}
+#sheet.phone .ds-wallpaper{
+ position:absolute;inset:0;z-index:-2;pointer-events:none;
+ overflow:hidden;border-radius:var(--ph-glass);clip-path:inset(0 round var(--ph-glass))
 }
-.ds-desktop::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#160f1d36,#170c1533 38%,#160f1d0d)}
-/* Clip the wallpaper alone. A rounded overflow mask around all the
-   animated glass layers can stall the first desktop composite. The
-   content retains its own clipping and the frame keeps its shadow. */
+#sheet.phone .ds-wall,.ds-wall{display:block;width:100%;height:100%;stroke:none;fill:none;pointer-events:none}
+#sheet.phone .onPhone:not(.raceSignup) .ds-island{overflow:hidden;border-radius:var(--ph-glass) var(--ph-glass) 0 0}
+.ds-desktop::before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(#160f1d36,#170c1533 38%,#160f1d0d);border-radius:var(--ph-glass)}
+/* Keep the shadow and animated backdrop filters outside the wallpaper mask. */
 @supports (clip-path:inset(0 round 1px)){
  #sheet.phone .onPhone.ds-desktop:not(.raceSignup){overflow:visible}
- #sheet.phone .ds-desktop .ds-wall,#sheet.phone .ds-desktop::before{clip-path:inset(0 round calc(var(--ph-w)*.124 - 6px))}
 }
 #sheet.phone .ds-desktop:not(.raceSignup) #onContent{
  display:flex;flex-direction:column;padding:0;overflow:hidden;position:relative;min-height:0
@@ -187,7 +189,7 @@ body.padMode #sheet.phone .onApps .ds-tile.padFocus{outline-offset:-1px;box-shad
 @media(max-width:720px){
  :root{--ph-h:min(89dvh,190vw);--ph-w:min(96vw,calc(var(--ph-h)*.503));--ph-x:calc((100vw - var(--ph-w))*.5)}
  body:is(.onStreet,.soloStreet) #onLayer button#onMobile{--ph-w:138px;--ph-x:calc(100vw - var(--ph-w) - 10px)}
- #onMobile .ios-grip{font-size:10px;bottom:calc(100% + 6px)}
+ #onMobile .ios-grip{font-size:10px}
  #onMobile .ios-volt{height:10px;font-size:8px}
  #onMobile .ios-sys svg{width:23px}
  #onMobile .ios-sys{gap:3px}
@@ -203,12 +205,11 @@ body.padMode #sheet.phone .onApps .ds-tile.padFocus{outline-offset:-1px;box-shad
  #iosDrawer h3{font-size:6cqw}
  body:is(.onStreet,.soloStreet) #onLayer button#onMobile{--ph-w:146px;--ph-x:calc(100vw - var(--ph-w) - 12px)}
 }
-/* On very narrow screens the ten slots need the full width. Keep the
-   hint beside the status strip, with both on their own bottom row. */
+/* On narrow screens the ten slots need the full width. */
 @media(max-width:700px),(max-width:920px) and (orientation:portrait){
- body.onStreet:not(.arMode) #battle{--beltBase:52px}
+ body.onStreet:not(.arMode) #battle:not(.handheld){--beltBase:67px}
  body:is(.onStreet,.soloStreet) #onLayer button#onMobile{--ph-w:146px;--ph-x:calc(100vw - 158px)}
- body:is(.onStreet,.soloStreet) #onMobile .ios-grip{left:auto;right:calc(100% + 16px);bottom:12px;transform:none;font-size:11px}
+ body:is(.onStreet,.soloStreet) #onMobile .ios-grip{font-size:11px}
 }
 :root:lang(en) .ios-home .ds-appname,:root:lang(en) #iosDrawer .ds-appname{font-family:Arial,sans-serif;font-size:clamp(8.75px,3.65cqw,13.5px);letter-spacing:-.02em}
 :root:lang(zh) .ios-home [data-app=boss] .ds-appname{font-size:clamp(9px,3.85cqw,15px)}
@@ -227,14 +228,7 @@ body.padMode #sheet.phone .onApps .ds-tile.padFocus{outline-offset:-1px;box-shad
  body:is(.onStreet,.soloStreet):has(#battle.handheld) #onMobile .ios-volt{height:10px;font-size:8px}
  body:is(.onStreet,.soloStreet):has(#battle.handheld) #onMobile .ds-island{padding:0 4cqw;font-size:10px}
  body:is(.onStreet,.soloStreet):has(#battle.handheld) #onMobile .ios-grip{font-size:10px}
- body.onStreet #battle.handheld{--beltSize:clamp(23px,calc((100vw - 358px)/10),46px)}
-}
-@media(orientation:landscape) and (min-width:541px){
- body:is(.onStreet,.soloStreet):not(.arMode) #battle.handheld{--beltBase:52px}
- body:is(.onStreet,.soloStreet):has(#battle.handheld) #onMobile .ios-grip{left:auto;right:calc(100% + 16px);bottom:12px;transform:none}
-}
-@media(orientation:landscape) and (min-width:776px) and (max-width:910px){
- body.onStreet:not(.arMode) #hud.combat.touch #mobile #aimTouch{--sight-size:44px;bottom:4px}
+
 }
 .play-list{display:grid;grid-template-columns:minmax(0,1fr);gap:9px;min-width:0;padding:3cqw 1cqw}
 .play-list>*,.play-list p,.play-list [data-venue]>span{min-width:0;overflow-wrap:anywhere;white-space:normal}

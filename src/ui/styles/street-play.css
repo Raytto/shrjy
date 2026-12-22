@@ -27,7 +27,7 @@
  margin:0;padding:5px 12px;background:#102431e6;border-radius:12px;
  font-weight:600;text-wrap:balance;box-shadow:0 2px 5px #07182126
 }
-#streetPlay p:empty,#streetPlay button[hidden],body.playE :is(#mobTalk,#promptBar,#streetAction:not([data-action=ride])),body.playF #mobBoard{display:none!important}
+#streetPlay p:empty,#streetPlay button[hidden],body.playE :is(#mobTalk,#promptBar,#streetAction:not([data-action=ride])),body.playF:not(.hasBoarding) #mobBoard{display:none!important}
 body.playE #battle #promptBar.actionHint{display:none!important}
 body.playF:not(.playE) #battle #promptBar.actionHint{bottom:calc(var(--s,12px) + 191px)!important}
 #streetPlay>div{display:flex;justify-content:center;gap:7px;max-width:100%}

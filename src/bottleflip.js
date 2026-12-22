@@ -16,6 +16,10 @@ const BottleFlip=(()=>{
    game=null;CityLife.endBottle();closeSheet();cool=max(.17,cool);
    reflectDirty=true;viewCamera(.01)
  }
+ if(typeof MiniExit!=='undefined')MiniExit.bind('bottle',()=>{
+   const s=game;
+   return s&&{title:['退出扔瓶子？','Leave Bottle Flip?'],valid:()=>game===s,pause:()=>cancel(),leave}
+ });
  function open(p){
    if(game||!p||gate||paused||hudPause||!FlipSites.street()||!FlipSites.valid(p.o))return false;
    if(p.kind==='empty'&&(!p.o.settled||p.o.owner!==guard))return false;
@@ -29,7 +33,7 @@ const BottleFlip=(()=>{
    const kind=p.type||'water';
    const s=game={source:p,lane,kind,fill:FlipSites.fill(p),player,guard,
      home:{x:player.x,y:player.y,z:player.z},style:People.of(player),phase:'ready',
-     t:0,power:0,take:0,holder:null,body:null,camX:-.135,camY:.542,reveal:0,
+     t:0,power:0,take:0,holder:null,body:null,
      say:lang('翻一圈，让瓶底先着地','Land it on its base')};
    bootSound();
    openSheet('bottle',FlipPanel.markup(s));
@@ -92,6 +96,11 @@ const BottleFlip=(()=>{
  function press(who){
    const s=game;
    if(!fresh(s)||!['ready','landed'].includes(s.phase))return false;
+   if(s.phase==='landed'){
+     CityLife.endCheers('bottle');
+     const q=s.lane;
+     CityLife.watchBottle({x:q.x,y:q.base,z:q.z},q.view,null)
+   }
    s.from=s.body?pose(s):null;s.body=null;s.holder=who;s.power=0;
    start(s,'charge');tone(254,373,.088,.072);
    return true
@@ -112,6 +121,7 @@ const BottleFlip=(()=>{
  function sip(){
    const s=game;
    if(!s||!fresh(s)||!s.fill||!['ready','landed'].includes(s.phase))return;
+   CityLife.endCheers('bottle');
    s.body=s.from=null;s.power=0;s.drunk=false;
    start(s,'sip')
  }
@@ -137,14 +147,7 @@ const BottleFlip=(()=>{
    const q=s.lane,pos={x:q.x+q.co*b.x,y:q.base,z:q.z-q.si*b.x};
    const applause=b.stood&&CityLife.cheer('bottle',pos);
    if(b.inverted)capWitnesses(pos);
-   const n=applause?CityLife.inspect().voice?.n:CityLife.watchBottle(pos,q.view,b.stood);
-   // Keep the bottle in view and leave the angle alone for someone behind us.
-   s.showCrowd=false;
-   if(n&&!matchMedia('(prefers-reduced-motion:reduce)').matches){
-     const dx=(n.pose==='watch'?n.x0:n.x)-q.x,dz=(n.pose==='watch'?n.z0:n.z)-q.z;
-     const u=dx*q.view.co-dz*q.view.si,d=-dx*q.view.si-dz*q.view.co;
-     s.showCrowd=d>.56&&d<8.6&&abs(u)<.56*(d+q.distance)*min(1.9,W/H)&&abs(n.y-q.base)<.76
-   }
+   if(!applause)CityLife.watchBottle(pos,q.view,b.stood);
    start(s,'landed')
  }
  function tick(dt){
@@ -156,6 +159,7 @@ const BottleFlip=(()=>{
      abs(player.y-s.home.y)>.48||!FlipSites.valid(s.source.o)||s.source.kind==='empty'&&s.source.o.t>105){
      leave();return
    }
+   if(typeof MiniExit!=='undefined'&&MiniExit.active('bottle'))return;
    if(s.holder==='pad'&&!padActive)cancel('pad');
    s.t+=dt;
    if(s.phase==='charge'){
@@ -182,42 +186,41 @@ const BottleFlip=(()=>{
    }
    FlipPanel.paint(s)
  }
- function eye(t){
+ // Frame all four silhouettes at pickup, including a full-power empty
+ // bottle. A sip, a spectator and the next throw keep the same horizon.
+ function framing(q){
+   const {view,distance:d}=q,aspect=W/H;
+   const y=view.height+d*view.rise,a=q.rot-view.rot,side=sin(a),across=cos(a);
+   // The lane runs away from us unless we had to turn at a wall.
+   const high=atan2(2.56-y,d-side*(side<0?-.26:.075));
+   const low=atan2(y+.012,d-side*(side<0?-.85:.39));
+   const top=aspect<1?.73:.942,bottom=W<720&&H>460||H<320?.405:.544;
+   // Solve atan(top*k) + atan(bottom*k) = high + low. The off-centre
+   // composition leaves the controls below the point of impact.
+   const v=(top+bottom)/Math.tan(high+low);
+   const k=(sqrt(v*v+4*top*bottom)-v)/(2*top*bottom);
+   const pitch=Math.atan(k*bottom)-low;
+   const width=(x,h,z)=>abs(x*across+z*side)/((d+x*side-z*across)*cos(pitch)+(h-y)*sin(pitch));
+   const span=max(width(-.65,.56,.036*q.hand),width(.85,0,0),width(-.23,.74,.77*q.hand));
+   const lens=max(k,span/(aspect*.94));
+   return {w:W,h:H,at:V(q.x+view.si*d,q.base+y,q.z+view.co*d),
+     target:V(q.x,q.base+y+d*Math.tan(pitch),q.z),fov:2*Math.atan(lens)*180/PI}
+ }
+ function eye(){
    const s=game;if(!s||!fresh(s))return false;
-   const q=s.lane,b=s.body,pt=pose(s);
-   const phase=b?clamp((b.y-.08)/.47):1;
-   // Leave room ahead of the hand. Follow big throws without chasing
-   // every centimetre of the arc or rotating the world with the bottle.
-   const aimX=-.074;
-   const aimY=!b ? .523 : b.hit?max(.19,min(.426,b.y+.105)):
-     b.y>.63?.542+(b.y-.63)*.63:.207+b.y*.52;
-   const reveal=s.phase==='landed'&&s.showCrowd?smooth((s.t-.22)/.56):0;
-   s.reveal=damp(s.reveal,reveal,17,t);
-   s.camX=damp(s.camX,W<H?(b?b.x:pt.x):aimX,13,t);
-   s.camY=damp(s.camY,aimY,17,t);
-   // Keep the whole silhouette, including a light bottle's longer
-   // end, in the frame on a full-power throw and on a narrow phone.
-   if(b){
-     s.camY=clamp(s.camY,b.y-.288,b.y+.15);
-     const room=W<H?.036:.234;
-     s.camX=clamp(s.camX,b.x-room,b.x+room)
-   }
-   const x=q.x+q.co*s.camX,y=q.base+mix(s.camY,.522,s.reveal),z=q.z-q.si*s.camX;
-   const target=V(x,y,z),slope=mix(.34+.139*(1-phase),-.029,s.reveal),axis=V(q.view.si,slope,q.view.co).normalize();
-   const dist=max(.46,min(q.distance,followSpace(target,axis,q.distance+.13)-.123));
-   camera.position.copy(target).addScaledVector(axis,dist);
-   camera.lookAt(target);
-   const h=max(.335*H/W,mix(mix(.483,.676,phase),1.075,s.reveal)+max(0,.68-W/H)*.26);
-   camera.fov=clamp(2*atan2(h,dist)*180/PI,35,94);
-   camera.updateProjectionMatrix();camera.updateMatrixWorld();viewChanged=false;
+   if(s.shot?.w!==W||s.shot.h!==H)s.shot=framing(s.lane);
+   const {at,target,fov}=s.shot;
+   camera.position.copy(at);camera.lookAt(target);
+   if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix()}
+   camera.updateMatrixWorld();viewChanged=false;
    return true
  }
  function drawGame(s){
    const q=s.lane,p=pose(s),b=s.body,{co,si}=q;
-   const x=q.x+co*p.x+si*p.z,z=q.z-si*p.x+co*p.z;
+   const x=q.x+co*p.x+si*p.z*q.hand,z=q.z-si*p.x+co*p.z*q.hand;
    const sway=b?sin(b.a*2+.12)*.024*(b.settled?0:1):sin(p.a)*.15+sin(p.pitch)*.083;
    const spread=p.pitch>.085?-.001-smooth((p.pitch-.59)/1.07):b?.spread||0;
-   FlipArt.drink(s.kind,s.fill,x,q.base+p.y,z,q.rot,p.a,spread,sway,p.pitch,!!b?.settled);
+   FlipArt.drink(s.kind,s.fill,x,q.base+p.y,z,q.rot,p.a,spread,sway,p.pitch*q.hand,!!b?.settled);
    const u=p.x+sin(p.a)*FlipPhysics.types[s.kind].h*.454;
    FlipArt.footprint(q.x+co*u,FlipSites.floorOn(q,u),q.z-si*u,q.rot,s.kind,p.a);
    if(!b)FlipArt.hand(s,p);

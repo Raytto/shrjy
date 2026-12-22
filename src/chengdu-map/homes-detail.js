@@ -28,85 +28,8 @@
      }
      return {at,wall,edge,flat,cube,pot}
    }
-   function grilles(g,b,low){
-     const s=OldHomes.select(b),loops=Survey.outline.call(b),loop=loops[0];
-     const n=OldHomes.levelsOf(b),h=b.h/n,lot=(b.survey?b.seed:s)%251;
-     if(h<2.4||n<2||!s&&(!b.survey||b.variant>2))return 0;
-     const painted=new Set(),limit=low?16:26;
-     function project(start,i){
-       const a=loop[i],b=loop[(i+1)%loop.length],len=hypot(b[0]-a[0],b[1]-a[1]);
-       const nx=(b[1]-a[1])/len,nz=(a[0]-b[0])/len;
-       for(let j=start/4;j<g.attr.length/4;j++){
-         const offset=(g.xyz[j*3]-a[0])*nx+(g.xyz[j*3+2]-a[1])*nz;
-         g.attr[j*4]=(offset-.006)*nx;g.attr[j*4+1]=(offset-.006)*nz;
-         g.attr[j*4+3]=-58
-       }
-     }
-     function cage(f,i,k,u,w,y,t,depth,bars,flowers,primary=false){
-       const key=f.i+'_'+i+'_'+k;
-       if(painted.has(key)||painted.size>=limit||t-y<.72)return;
-       painted.add(key);
-       const p={x:f.mx,z:f.mz,ux:f.ux,uz:f.uz},l=u-w,r=u+w,d=-depth;
-       const {cube,wall,flat,pot,at}=artist(g,p);
-       const trim=(lot+i)&1?0x8a9391:0x777f83,steel=(lot+k)&1?0xb2b9b5:0xa1a8a9;
-       // The lip and both returns have real thickness, visible from below.
-       cube(l-.052,r+.052,d-.058,-.009,y-.078,y+.012,0x999c96);
-       cube(l-.046,r+.046,d-.048,-.009,t-.018,t+.031,0xa8ada7);
-       for(const H of [y+.054,y+(t-y)*.36,t-.043]){
-         cube(l-.025,r+.025,d-.036,d+.021,H-.029,H+.024,trim);
-         for(const x of [l,r])cube(x-.021,x+.021,d,-.008,H-.026,H+.023,trim)
-       }
-       for(const x of [l,r]){
-         cube(x-.032,x+.032,d-.034,d+.037,y,t,trim);
-         for(const q of [.09,.43,.75]){
-           const z=d*q;
-           cube(x-.014,x+.014,z-.014,z+.014,y+.041,t-.048,steel)
-         }
-       }
-       for(let j=1;j<bars;j++){
-         const x=l+2*w*j/bars;
-         if(low){
-           g.quad(at(x-.016,y+.07,d-.012),at(x+.016,y+.07,d+.012),
-            at(x+.016,t-.061,d+.012),at(x-.016,t-.061,d-.012),steel);
-           g.quad(at(x-.015,y+.07,d+.012),at(x+.015,y+.07,d-.012),
-            at(x+.015,t-.061,d-.012),at(x-.015,t-.061,d+.012),trim)
-         }else cube(x-.015,x+.015,d-.016,d+.016,y+.066,t-.048,steel)
-       }
-       if(!primary||!flowers)pot(u+.52*w,d*.48,y+.018,lot+k+i,.88);
-       if(!low&&((i+k+lot)%4===1||primary)){
-         cube(l+.058,r-.058,d*.48-.009,d*.48+.01,t-.256,t-.239,0x65594d);
-         const z=d*.48-.021;
-         wall(l+.14,l+w*.76,z,t-.845,t-.244,0x7c9aae);
-         wall(l+.14,l+w*.76,z-.004,t-.809,t-.781,0xd9e2dc);
-         flat(l+.14,l+w*.76,z-.021,z+.045,t-.246,0xbac7c7);
-         wall(u-.18,u+.187,z,t-.722,t-.243,0xc48562)
-       }
-     }
-     let features;
-     if(s){
-       features=OldHomes.draw(g,b,s,loop,streetSides(loop),'grilles',(...q)=>cage(...q,true));
-       if(features)project(0,features.face)
-     }
-     // Wall quads begin at the end of a survey edge, so the texture's
-     // integer bay number runs backwards with respect to our U coordinate.
-     for(let j=0;j<loop.length&&painted.size<limit;j++){
-       const a=loop[j],b1=loop[(j+1)%loop.length],dx=b1[0]-a[0],dz=b1[1]-a[1],w=hypot(dx,dz);
-       if(w<2.46)continue;
-       const f={i:j,mx:a[0]+dx*.5,mz:a[1]+dz*.5,ux:dx/w,uz:dz/w};
-       const count=max(1,round(w/3.35)),bay=w/count,start=g.attr.length;
-       for(let i=0;i<count;i++){
-         if(features?.face===j&&(features.slot===i||features.second===i)&&n>=3)continue;
-         for(let k=1;k<min(3,n);k++){
-           if((count-1-i+lot+2*k)%3!==1)continue;
-           cage(f,i,k,(i+.5)*bay-w*.5,bay*.372,max(b.survey?2.96:4.23,h*(k+.237)),h*(k+.8),
-             .422+(i+k+lot)%3*.051,clamp(round(bay*4.07),10,17),false)
-         }
-       }
-       project(start,j)
-     }
-     // A separate style moves this geometry back towards its own wall and
-     // fades it into the sill and grille painted in the original atlas.
-     return painted.size
+   function grilles(g,b,low,x,z,y){
+     return OldFrontage.draw(g,b,low,x,z,y).cages
    }
    function mask(r,start,length=6){
      const a=r.tile.mesh.geometry.index;
@@ -117,35 +40,63 @@
    // Retessellate only the selected facade. The original first N quads,
    // roof and vertex ranges remain intact for the building's collapse.
    function opening(g,r){
-     const {p,b}=r,{wall,cube,flat,pot}=artist(g,p);
+     const {p,b}=r,{wall}=artist(g,p);
      const mesh=r.tile.mesh.geometry,profile=mesh.attributes.profile.array,idx=mesh.index.array;
-     const a=p.door,h=p.lintel;
+     // A promotion replaces the porch in one pass. The mask remains in
+     // force and keeps the original indices until the last batch leaves.
+     const fresh=!r.hidden.length,hide=index=>{if(fresh)mask(r,index)};
      function cut(index,l,bottom,z,right,top){
        const off=idx[index]*4,w=profile[off+4],height=profile[off+9],c=profile[off+2],m=profile[off+3];
+       // The residential side of a row has windows and numbered doors.
+       // Keep the street's original shops and all upper-floor UVs intact.
+       const residential=p.unit&&index===b.walkWall+p.face*6;
        function face(x,X,y,t){
          if(X<=x||t<=y)return;
+         if(residential&&y<p.h&&t>p.h){face(x,X,y,p.h);face(x,X,p.h,t);return}
          wall(x,X,z,y,t,c,m);
          const j=g.attr.length-16;
          for(let k=0;k<4;k++){
            g.attr[j+k*4]=(right-([X,x,x,X][k]))*w/(right-l);
-           g.attr[j+k*4+1]=((k<2?y:t)-bottom)*height/(top-bottom)
+           g.attr[j+k*4+1]=((k<2?y:t)-bottom)*height/(top-bottom)+(residential&&t<=p.h?1:0)
          }
        }
-       face(l,-a,bottom,top);face(a,right,bottom,top);face(-a,a,max(bottom,h),top);
-       mask(r,index)
+       // Tessellate the whole facade once. All door cuts share its UV
+       // origin and mask, so no overlapping wall can seal a sibling stair.
+       let start=l;
+       for(const {p:a} of r.stacks){
+         const u=a.offset-p.offset;
+         face(start,u-a.door,bottom,top);
+         face(u-a.door,u+a.door,max(bottom,a.lintel),top);
+         start=u+a.door
+       }
+       face(start,right,bottom,top);
+       hide(index)
      }
      const L=-p.length*.5-p.offset,R=p.length*.5-p.offset;
      cut(b.walkWall+p.face*6,L,0,0,R,b.h);
      if(b.walkSkirt!=null){
        cut(b.walkSkirt+p.face*6,L-.415,.016,-.415,R+.415,.506);
        cut(b.walkSkirt+30+p.face*6,L-.2,.55,-.2,R+.2,3.75);
-       for(const i of [24,54])mask(r,b.walkSkirt+i)
+       for(const i of [24,54])hide(b.walkSkirt+i)
      }
      if(b.walkBand!=null){
-       mask(r,b.walkBand+24);
-       if(floor(abs(b.x+b.z))%5<3)mask(r,b.walkBand+54)
+       hide(b.walkBand+24);
+       if(floor(abs(b.x+b.z))%5<3)hide(b.walkBand+54)
      }
+     for(const s of r.stacks)frame(g,s.p,!s.slots.size)
+   }
+   function frame(g,p,preview){
+     const {wall,cube,flat,pot}=artist(g,p),a=p.door,h=p.lintel;
      const tint=[0x356966,0x51687a,0x8a5e45,0x725449][p.seed%4];
+     if(p.unit){
+       // Shallow masonry returns give the enamel plate a solid backing.
+       for(const side of [-1,1]){
+         const l=side<0?-a-.746:a,r=side<0?-a:a+.746;
+         cube(l,r,-.111,.012,.017,h+.239,0xcac6b9);
+         cube(l-.014,r+.014,-.134,-.016,.019,.287,0x8a8982)
+       }
+       cube(-a-.775,a+.775,-.219,.017,h+.231,h+.311,0x7c7f7b)
+     }
      for(const u of [-a,a]){
        cube(u-.077,u+.077,-.238,.156,.013,h+.114,tint);
        cube(u-.111,u+.111,-.272,.102,.014,.285,0x766f65);
@@ -154,11 +105,32 @@
      cube(-a-.133,a+.133,-.253,.14,h-.048,h+.142,tint);
      cube(-a-.199,a+.199,-.531,.021,h+.163,h+.268,0x817d72);
      flat(-.426,.426,-.478,-.351,h+.158,0xffefb9,-3);
+     wall(-.426,.426,-.536,h+.173,h+.258,0xffe6ae,-3);
+     for(const u of [-a,a])wall(u-.031,u+.031,-.254,.352,h-.113,0xffe6ae,-3);
      flat(-a-.051,a+.051,-.437,.16,.037,0xada89d);
      wall(a+.13,a+.62,-.154,1.67,1.94,0x29736d);
-     wall(a+.164,a+.24,-.16,1.718,1.898,0xd4e1d4);
-     wall(a+.281,a+.564,-.16,1.776,1.811,0xd4e1d4);
-     pot(p.compact?-1.026:-1.194,p.narrow?-.372:.407,.034,p.seed,p.compact?.9:1.34)
+     if(p.unit){
+       const digits=String(p.unit);
+       for(let i=0;i<digits.length;i++){
+         const x=a+.375-(i-(digits.length-1)*.5)*.147;
+         enamel(+digits[i],(l,r,y,t)=>wall(x+l*1.3,x+r*1.3,-.166,1.805+y*1.27,1.805+t*1.27,0xfff3d2),-1)
+       }
+     }else{
+       wall(a+.164,a+.24,-.16,1.718,1.898,0xd4e1d4);
+       wall(a+.281,a+.564,-.16,1.776,1.811,0xd4e1d4)
+     }
+     if(preview)walkUpEntrance(g,p,artist);
+     else pot(p.compact?-1.026:-1.194,p.narrow?-.372:.407,.034,p.seed,p.compact?.9:1.34)
+   }
+   function enamel(digit,mark,dir=1){
+     const mask=[63,6,91,79,102,109,125,7,127,111][digit];
+     if(mask&1)mark(-.032,.032,.063,.077);
+     if(mask&8)mark(-.032,.032,-.077,-.063);
+     if(mask&64)mark(-.032,.032,-.006,.006);
+     for(const [m,side,head] of [[2,1,1],[4,1,0],[16,-1,0],[32,-1,1]]){
+       const x=.029*dir*side;
+       if(mask&m)mark(x-.007,x+.007,head?.004:-.067,head?.067:-.004)
+     }
    }
    function floorMesh(g,p,f){
      const {cube,flat,wall,edge,at}=artist(g,p),{base,top,k}=f;
@@ -234,16 +206,10 @@
        edge(a-unit.side*.128,1.909,2.316,base+1.291,base+1.541,sign);
        for(const [i,c] of String(unit.number).split('').entries()){
          // Small seven-segment enamel apartment number beside the jamb.
-         const mask=[63,6,91,79,102,109,125,7,127,111][+c],y=base+1.423;
+         const y=base+1.423;
          const z=2.11+(i-(String(unit.number).length-1)*.5)*.091*unit.side;
          const mark=(a,b,l,r)=>edge(p.half*unit.side-unit.side*.137,z+a,z+b,y+l,y+r,0xf1e6c9);
-         if(mask&1)mark(-.032,.032,.063,.077);
-         if(mask&8)mark(-.032,.032,-.077,-.063);
-         if(mask&64)mark(-.032,.032,-.006,.006);
-         for(const [m,side,head] of [[2,1,1],[4,1,0],[16,-1,0],[32,-1,1]]){
-           const x=.029*unit.side*side;
-           if(mask&m)mark(x-.007,x+.007,head?.004:-.067,head?.067:-.004)
-         }
+         enamel(+c,mark,unit.side)
        }
      }
    }
@@ -368,17 +334,27 @@
      m.name=label;r.tile.mesh.add(m);LotRupture.register(m,r.b);return m
    }
    function remove(m){if(m?.geometry){m.unregisterCut?.();m.parent?.remove(m);m.geometry.dispose()}}
+   function unloadFloors(r){
+     for(const slot of r.slots.values()){remove(slot.base);remove(slot.detail)}
+     r.slots.clear();A.release(r.p)
+   }
+   function doorway(r){
+     const preview=r.stacks.every(s=>!s.slots.size);
+     const g=new Batch();opening(g,r);
+     const next=put(r,g,(preview?'亮灯门厅 ':'单元门 ')+r.p.key);
+     remove(r.entry);r.entry=next;r.preview=preview;
+     LotRupture.refresh(r.b)
+   }
    function close(r){
      for(const [a,start,q] of r.hidden){
        a.array.set(q,start);a.addUpdateRange(start,q.length);a.needsUpdate=true
      }
-     remove(r.entry);r.entry=null;
-     for(const slot of r.slots.values()){remove(slot.base);remove(slot.detail)}
+     remove(r.entry);r.entry=null;r.preview=false;
+     for(const s of r.stacks)unloadFloors(s);
      // Rebuild the visible facade only after unregistering the departing
      // floors. Otherwise a broken room gets cut a second time at eviction.
      if(r.hidden.length)LotRupture.refresh(r.b);
      r.hidden.length=0;
-     r.slots.clear();A.release(r.p)
    }
    function clearCourt(r){
      OldCourts.remove(r.b);remove(r.cages);r.cages=null;r.grilleCount=0
@@ -400,7 +376,7 @@
    let jobs=[],lastX=Infinity,lastZ=Infinity,lastY=Infinity,nextScan=0,lastSweep=0,lastVersion=0,small;
    let built=0,lastMs=0;
    function scan(x,z,y,now,low){
-     const byLot=new Map(),range=low?33:38;
+     const byLot=new Map(),range=low?33:38,reach=low?55:80;
      function add(b,d,owner){
        if(b.down||!A.home(b))return;
        const tile=tiles.get(id(floor(b.x/tileSpan),floor(b.z/tileSpan)));
@@ -409,9 +385,9 @@
        const job=byLot.get(b);job.d=min(d,job.d);
        if(owner)job.owners.push(owner)
      }
-     if(y<range+16||abs(y)<200)nearLots(x,z,range+8,b=>{
+     if(abs(y)<200)nearLots(x,z,reach+14,b=>{
        const d=b.survey?b.distance(x,z):hypot(max(0,abs((x-b.x)*b.co+(z-b.z)*b.si)-b.w),max(0,abs((z-b.z)*b.co-(x-b.x)*b.si)-b.d));
-       if(d<range&&y<b.h+15)add(b,d)
+       if((d<range||y<22&&d<reach+5)&&y<b.h+15)add(b,d)
      });
      function occupied(p,local){
        if(!p||p.ride||p.y<-.45||hypot(p.x-x,p.z-z)>85)return;
@@ -420,27 +396,51 @@
      }
      if(typeof player!=='undefined')occupied(player,true);
      if(typeof Online!=='undefined'&&Online.active)for(const p of Online.peers.values())occupied(p,false);
-     jobs=[...byLot.values()].sort((a,b)=>a.d-b.d).slice(0,low?10:17);
+     // Extra jobs are limited to one shared facade. They must not extend
+     // the near-field grille, garden, furniture or collision budgets.
+     const ranked=[...byLot.values()].sort((a,b)=>a.d-b.d);
+     const near=ranked.filter(j=>j.d<range).slice(0,low?10:17);
+     const far=ranked.filter(j=>{
+       if(j.d<range)return false;
+       const r=liveHomes.get(j.b);
+       return r?.p!==null&&(!r?.p||r.stacks.some(s=>hypot(x-s.p.x,z-s.p.z)<reach+6))
+     }).slice(0,low?9:17);
+     jobs=near.concat(far);
      for(const job of jobs){
        const {b,tile,d,owners}=job;
        let r=liveHomes.get(b);
        if(!r){
-         r={b,tile,slots:new Map(),hidden:[],entry:null,cages:null,grilleCount:0};
+         r={b,tile,stacks:[],hidden:[],entry:null,cages:null,grilleCount:0};
          liveHomes.set(b,r)
        }
-       r.stamp=now;job.r=r;r.d=d;
+       r.stamp=now;job.r=r;r.d=d;r.near=d<range;r.reach=reach;
        if(r.p)remember(r,owners,x,z,y,now)
      }
      // These opaque batches are already fully faded outside 31 m. A
      // fast car should not keep the metalwork of the preceding blocks.
-     for(const r of liveHomes.values())if(r.stamp!==now&&r.cages&&!byLot.has(r.b)){
+     for(const r of liveHomes.values())if(r.cages&&(r.stamp!==now||!r.near)){
        clearCourt(r)
      }
      lastX=x;lastZ=z;lastY=y;nextScan=now+238;lastVersion=served
    }
    function remember(r,owners,x,z,y,stamp){
+     // Keep all the porches visible, but only preheat the closest one.
+     // A player in any other stack or a breach there has its own demand.
+     r.nearest=Infinity;r.occupied=false;r.cutRev=r.b.cutRev;
+     for(const s of r.stacks){
+       s.nearest=hypot(x-s.p.x,z-s.p.z,y-1.4);
+       if(s.nearest<r.nearest){r.nearest=s.nearest;r.focus=s}
+     }
+     r.lit=r.nearest<r.reach+(r.entry?5:0);
+     if(r.lit)r.litStamp=stamp;
+     for(const s of r.stacks){
+       requestStack(s,owners,x,z,y,s===r.focus);
+       if(s.occupied)r.occupied=true;
+       if(s.wanted.length)s.insideStamp=r.insideStamp=stamp
+     }
+   }
+   function requestStack(r,owners,x,z,y,focus){
      const p=r.p,wanted=new Set();
-     r.nearest=hypot(x-p.x,z-p.z,y-1.4);
      function request(o){
        const u=U(p,o.x,o.z),d=D(p,o.x,o.z);
        if(!A.inside(p,u,d,o.y))return;
@@ -456,7 +456,7 @@
      r.occupied=wanted.size>0;
      // A high window or roof breach can be the first view of this home.
      // Bring up the exposed floors even when the original door is distant.
-     const cuts=r.b.ruptures;r.cutRev=r.b.cutRev;
+     const cuts=r.b.ruptures;
      if(cuts?.length)for(const c of cuts){
        if(wanted.size>=6||hypot(c.x-x,c.z-z,c.y-y)>15+c.r)continue;
        const u=U(p,c.x,c.z),d=D(p,c.x,c.z),e=c.r*1.415;
@@ -466,26 +466,40 @@
        if(k&&c.y-c.r<=k*p.h)wanted.add(k-1);
        if(k+1<p.count&&c.y+c.r>=(k+1)*p.h)wanted.add(k+1)
      }
-     if(r.nearest<14||r.occupied)wanted.add(0);
-     if(p.count>1&&r.nearest<5.8)wanted.add(1);
-     if(wanted.size)r.insideStamp=stamp;
+     if(focus&&r.nearest<14||r.occupied)wanted.add(0);
+     if(focus&&p.count>1&&r.nearest<5.8)wanted.add(1);
      r.wanted=[...wanted].slice(0,6)
    }
    function advance(job,x,z,y,now,low,urgent){
      const {r,b}=job;
      if(liveHomes.get(b)!==r||b.down||!r.tile.mesh)return false;
-     if(r.p===undefined&&job.d<16){
+     if(r.p===undefined&&(job.d<16||!urgent)){
        r.p=A.plan(b);
-       if(r.p)remember(r,job.owners,x,z,y,now)
+       if(r.p){
+         r.stacks=A.units(b).map(p=>({p,b,tile:r.tile,slots:new Map()}));
+         remember(r,job.owners,x,z,y,now)
+       }
      }
-     if(r.p&&r.wanted.length){
+     if(r.focus&&advanceStack(r,r.focus,now,low,urgent))return true;
+     for(const s of r.stacks)if(s!==r.focus&&advanceStack(r,s,now,low,urgent))return true;
+     if(!urgent&&r.lit){
+       let redraw=!r.entry;
+       for(const s of r.stacks)if(s.slots.size&&!s.wanted.length&&now-s.insideStamp>4250){
+         unloadFloors(s);redraw=true
+       }
+       if(redraw){doorway(r);return true}
+     }
+     return !urgent&&advanceFront(r,b,x,z,y,low)
+   }
+   function advanceStack(row,r,now,low,urgent){
+     if(r.wanted.length){
        const key=r.p.key;
        // A teleport to an upper room must have solids and an opaque floor
        // immediately. The first landing is ready before opening its facade.
-       if(!r.entry){
+       if(!r.slots.size){
          mountFloor(r,0,now);
          if(r.wanted[0]!==0)mountFloor(r,r.wanted[0],now);
-         const g=new Batch();opening(g,r);LotRupture.refresh(b);r.entry=put(r,g,'单元门 '+key);
+         doorway(row);
          return true
        }
        for(const k of r.wanted){
@@ -499,8 +513,17 @@
          slot.detail=put(r,g,'住宅陈设 '+key+' / '+(k+1)+'F')||true;return true
        }
      }
-     if(!urgent&&r.cages===null&&y<41){
-       const g=new Batch();r.grilleCount=grilles(g,b,low);
+     return false
+   }
+   function advanceFront(r,b,x,z,y,low){
+     // Follow the nearest bays of a long block. Swap the whole batch
+     // after it has been built, never leave gaps while the queue drains.
+     if(r.near&&y<41&&(r.cages===null||r.closeLow!==low||
+        r.moveFront&&(x-r.facadeX)**2+(z-r.facadeZ)**2+(y-r.facadeY)**2>72.25)){
+       const g=new Batch();r.grilleCount=grilles(g,b,low,x,z,y);
+       r.facadeX=x;r.facadeZ=z;r.facadeY=y;r.closeLow=low;
+       r.moveFront=!b.hall&&(b.survey?b.variant<=2&&b.levels>=2:!!OldHomes.select(b));
+       if(r.cages){remove(r.cages);OldCourts.remove(b)}
        OldCourts.attach(g,b,low,artist);
        r.cages=put(r,g,'防盗网 '+(b.key||b.x))||false;
        return !!r.cages
@@ -530,11 +553,12 @@
        // Remember a notification even for a house in the unloading grace
        // period, which may no longer be among the nearest active jobs.
        if(r.p&&r.cutRev!==r.b.cutRev){r.cutRev=r.b.cutRev;refresh=true}
-       if(low!==small)clearCourt(r);
+       if(!refresh&&r.focus&&!r.focus.slots.size&&r.nearest<18&&
+          (x-r.focus.p.x)**2+(z-r.focus.p.z)**2+(y-1.4)**2<196)refresh=true;
        if(now-r.stamp>5200){drop(r);continue}
-       if(r.entry&&now-r.insideStamp>4250){close(r);continue}
-       for(const [k,f] of r.slots)if(now-f.stamp>4320&&!r.wanted.includes(k)){
-         remove(f.base);remove(f.detail);r.slots.delete(k)
+       if(r.entry&&now-(r.litStamp??-Infinity)>1600&&(r.preview||now-r.insideStamp>4250)){close(r);continue}
+       for(const s of r.stacks)for(const [k,f] of s.slots)if(k&&now-f.stamp>4320&&!s.wanted.includes(k)){
+         remove(f.base);remove(f.detail);s.slots.delete(k)
        }
      }
      if(now>=lastSweep+643){A.sweep(now);lastSweep=now}
@@ -553,20 +577,21 @@
      built+=made;lastMs=performance.now()-now
    }
    function stats(){
-     let entrances=0,floors=0,furnished=0,cages=0,triangles=0,bytes=0;
+     let entrances=0,porches=0,floors=0,furnished=0,cages=0,triangles=0,bytes=0;
      function count(m){
        if(!m?.geometry)return;
        triangles+=m.geometry.index.count/3;bytes+=m.geometry.index.array.byteLength;
        for(const a of Object.values(m.geometry.attributes))bytes+=a.array.byteLength
      }
      for(const r of liveHomes.values()){
-       if(r.entry)entrances++;if(r.cages)cages+=r.grilleCount;
+       if(r.cages)cages+=r.grilleCount;
        count(r.entry);count(r.cages);
-       for(const f of r.slots.values()){
+       if(r.entry)for(const s of r.stacks){entrances++;if(!s.slots.size)porches++}
+       for(const s of r.stacks)for(const f of s.slots.values()){
          floors++;if(f.detail)furnished++;count(f.base);count(f.detail)
        }
      }
-     return {entrances,floors,furnished,cages,live:liveHomes.size,colliders:A.count(),triangles,bytes,built,lastMs}
+     return {entrances,porches,floors,furnished,cages,live:liveHomes.size,colliders:A.count(),triangles,bytes,built,lastMs}
    }
-   return {update,retire,room:A.room,stats,pump,get queued(){return pending}}
+   return {update,retire,room:A.room,stats,pump,flat:o=>A.room(o,true),intact:A.intact,get queued(){return pending}}
  })();

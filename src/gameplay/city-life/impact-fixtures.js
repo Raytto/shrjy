@@ -35,6 +35,11 @@
      box('cart',0,0,kind==='sugar'?2.537:kind==='cake'?2.208:2.333,1.047,1.014);
      if(kind!=='sugar')box('cart',0,.01,2.656,.48,1.664,0,2.01)
    }
+   if(kind==='clothes'){
+     box('cart',-.78,-.08,1.54,2.14,.79);
+     box('cart',.76,.24,1.57,.93,.76);
+     box('cart',0,-.142,3.26,.54,1.51,0,2.095)
+   }
    if(kind==='plant'&&!o.solo)box('chair',.016,.697,.548,.943,.54);
    if(kind==='d5')for(const j of [-1,1])box('chair',.741*j,.574,.66,1.11,.302);
    if(area===2&&(o.stop.kind==='bench'||o.tiles)){

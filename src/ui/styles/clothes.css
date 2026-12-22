@@ -1,0 +1,92 @@
+#sheet.clothes:not([hidden]){
+ padding:clamp(5px,2dvh,18px) max(8px,env(safe-area-inset-right)) clamp(6px,2dvh,18px) max(8px,env(safe-area-inset-left));
+ background:radial-gradient(ellipse at center,#08172338,#03122193);z-index:149
+}
+#clothesShop{
+ --gap:clamp(9px,2.15dvh,17px);--pad:clamp(14px,3.2dvh,26px);
+ --rim:1px solid #65819780;color:#f4f9ff;
+ width:min(840px,100%,153dvh);padding:0 var(--pad) var(--pad);
+ background:linear-gradient(130deg,#183449,#0c1e30 65%);border:1px solid #86aec891;border-radius:20px;
+ box-shadow:inset 0 1px 0 #c3e7ff30,0 15px 56px #0008;
+ font-size:clamp(14px,2.3dvh,17px);font-weight:650;
+}
+#clothesShop header,#clothesShop .clothItem,#clothesShop .clothActions,#clothParts,#clothCuts,#clothDyes,.clothTurn{
+ display:flex;align-items:center;gap:var(--gap)
+}
+#clothesShop header{padding:calc(var(--pad)*.62) 0;border-bottom:var(--rim);margin-bottom:var(--gap)}
+#clothesShop header>svg{color:var(--ui-select);width:1.8em;height:1.8em}
+#clothesShop h2{font-size:1.35em;margin:0;letter-spacing:.02em;line-height:1.2}
+#clothCash{margin-left:auto;color:#ffda69;font:800 1.3em var(--num)}
+#clothClose,.clothTurn button{height:40px;min-width:40px;border-radius:10px;background:#10283dbc;color:#f5fbff;border:var(--rim)}
+#clothesShop .clothFit{display:grid;grid-template-columns:38fr 62fr;gap:var(--pad)}
+#clothesShop .clothMirror{
+ position:relative;overflow:hidden;border-radius:13px;border:var(--rim);
+ background:radial-gradient(ellipse 53% 7% at 50% 82%,#071a2d77,transparent),
+   radial-gradient(ellipse at 50% 34%,#92c6d3 0,#407590 64%,#183954 100%)
+}
+.clothMirror::before{
+ content:"";position:absolute;inset:0 0 17%;opacity:.39;
+ background:repeating-linear-gradient(90deg,#b6efff21 0 1px,transparent 1px 11%),
+   linear-gradient(120deg,transparent 18%,#f3ffff56 18% 23%,transparent 23% 26%,#f3ffff38 26% 27%,transparent 27%);
+ border-bottom:1px solid #c6e9ee
+}
+#clothModel{position:absolute;inset:1% 0 14%;width:100%;height:85%;object-fit:contain;filter:drop-shadow(1px 5px 4px #1028344f)}
+.clothTurn{position:absolute;bottom:3%;left:4%;width:92%;justify-content:space-between;gap:4px}
+#clothCompare{padding:0 12px;font-size:.86em}
+#clothRight svg{transform:scaleX(-1)}
+.clothOptions{display:flex;flex-direction:column;justify-content:center;min-width:0;gap:var(--gap);padding:6px 0}
+#clothParts,#clothCuts{gap:clamp(6px,1.25dvh,12px);align-items:stretch}
+#clothParts button,#clothCuts button{
+ background:#203b52;flex:1;min-width:0;color:#e5f3ff;min-height:42px;border-radius:var(--ui-radius);
+ border:1px solid #446176;box-shadow:0 2px 0 #06152380
+}
+#clothCuts button{position:relative;flex-direction:column;gap:3px;padding:9px 0;font-size:.92em;background:#11293b}
+#clothCuts #clothCut-schoolTop:lang(zh){flex-grow:1.36}
+#clothCuts svg{width:100%;height:clamp(48px,10dvh,76px)}
+#clothesShop button[aria-pressed=true]{
+ color:var(--ui-select);box-shadow:inset 0 0 0 1px var(--ui-select);background:#103d42;border-color:var(--ui-select)
+}
+#clothCuts button[aria-pressed=true]::after,#clothDyes button[aria-pressed=true]::after{
+ content:"✓";position:absolute;right:5px;top:2px;font-weight:950;color:var(--ui-select)
+}
+#clothesShop button:enabled:not(.uiAction):hover{background-color:#355870}
+#clothesShop button:focus-visible{outline:2px solid #ffd36a;outline-offset:2px}
+#clothesShop .clothItem{justify-content:space-between;gap:5px;line-height:1.2}
+#clothLabel{font-weight:800;font-size:1.18em}
+#clothOwn{font-size:.83em;color:var(--ui-select)}
+#clothDyes{gap:9px;min-height:42px}
+#clothDyes button{
+ height:42px;width:56px;border:var(--rim);position:relative;border-radius:9px;background:#1c374e;justify-content:flex-start;padding-left:5px
+}
+#clothDyes i{width:28px;height:28px;border-radius:6px;background:var(--dye);border:1px solid #f5ffff66}
+#clothDyes button[aria-pressed=true]::after{top:50%;transform:translateY(-50%);font-size:.92em}
+.schoolTrim{display:flex;align-items:center;gap:10px;color:#ccdef4;font-size:.94em}
+.schoolTrim::before{
+ content:"";width:48px;height:26px;border-radius:6px;border:1px solid #e2f4ff7a;
+ background:linear-gradient(115deg,#f4f8f5 0 38%,#2056ab 38% 58%,#f4f8f5 58% 64%,#213973 64% 100%)
+}
+#clothStatus{display:block;min-height:1.45em;line-height:1.45;color:var(--ui-muted);font-size:.89em}
+#clothStatus.good{color:var(--ui-select)}
+#clothStatus.bad{color:#ffba96}
+#clothesShop .clothActions{gap:10px}
+#clothBuy{flex:1}
+#clothesShop .clothActions button{min-height:48px;padding:8px 12px}
+@media(max-height:530px),(max-width:720px){
+ #clothesShop{--gap:clamp(5px,1.9dvh,10px);--pad:clamp(9px,3dvh,15px);font-size:clamp(12px,3.75dvh,15px);width:min(740px,100%,186dvh);border-radius:14px}
+ #clothesShop header{padding:5px 0}
+ #clothesShop .clothFit{grid-template-columns:34fr 66fr}
+ .clothOptions{padding:2px 0 3px}
+ #clothClose,.clothTurn button,#clothParts button{min-width:32px;min-height:32px;height:clamp(32px,9.5dvh,40px)}
+ .clothTurn{bottom:2.5%}
+ #clothCompare{padding:0 6px}
+ #clothCuts svg{height:clamp(36px,10.5dvh,52px)}
+ #clothCuts button{gap:0;padding:3px 0 5px}
+ #clothDyes{min-height:32px}
+ #clothDyes button{height:32px;width:48px}
+ #clothDyes i{width:22px;height:22px}
+ #clothesShop .clothActions button{min-height:clamp(34px,10dvh,44px);padding:6px 9px}
+}
+@media(max-width:550px) and (orientation:portrait){
+ #clothesShop .clothFit{grid-template-columns:1fr}
+ #clothesShop .clothMirror{height:clamp(150px,35dvh,330px)}
+}

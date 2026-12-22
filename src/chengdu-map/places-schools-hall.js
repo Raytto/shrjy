@@ -112,10 +112,12 @@ function lectureHall(){
   tileRoof(x,z,7.64,31.88,24.78,4.98,15.91,'hall',a)
 }
 function hallCourt(){
-  walk(-119.47,-112.71,37.81,24.56,0xbdb7a9);
-  walk(-117.42,-127.12,22.81,11.87,0xbdb7a9);
+  // The forecourt overlaps the campus paving. Keep it under the service
+  // lanes, with the through path above the side path at their junction.
+  patch(-119.47,-112.71,37.81,24.56,.044,0xbdb7a9,paver);
+  patch(-117.42,-127.12,22.81,11.87,.044,0xbdb7a9,paver);
   ribbonWalk([[-127.7,-132],[-128.4,-119],[-129,-107],[-97.1,-105.7],[-99.4,-61.8]],4.12,0x9f9b95,.079,0xcac4af,.17);
-  ribbonWalk([[-128.4,-118.8],[-38,-116.3]],3.92,0xa09d93,.079,0xcac4af,.17);
+  ribbonWalk([[-128.4,-118.8],[-38,-116.3]],3.92,0xa09d93,.069,0xcac4af,.17);
   ribbonWalk([[-117.18,-136.51],[-118.17,-111.64],[-118.98,-99.92]],6.47,0xc3bdb1,.098,0x989080,.34);
   for(const b of [-1,1])for(const d of [6.31,13.56]){
     const x=-118.78+b*d,z=-102.46+.052*b*d;

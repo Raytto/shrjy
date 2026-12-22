@@ -1,5 +1,6 @@
 // English UI · places
 lex(`
+温江 · 东门吃蛋烘糕，沿柳林路进校园|Wenjiang · Try an egg cake at the east gate, then follow Liulin Road into campus.
 从临街门廊抬头看，浅色竖框一直伸到玻璃塔冠。|Look up from the street entrance. Pale fins rise all the way to a glass crown.
 人民南路西边的白色门诊楼，玻璃转角朝向华西坝。|The white clinic west of 人民南路 has a glass corner facing 华西坝.
 从人民南路向东看，路口两侧的双楼之间留着一条斜街。|Look east from 人民南路 for a diagonal street between the two towers.
@@ -238,7 +239,7 @@ D 区东路向南加速|Head south on D East Rd
 东侧|East
 左转锦悦东路|Left on 锦悦东路
 横过天府大道|Cross 天府大道
-天府二街向西入山|West on 天府二街
+从西岭山道向西入山|Take 西岭山道 west to the pass
 收油驶过锦城弯|Ease off at 锦城弯
 穿过雪松林|Through cedars
 登上山顶观景台|Climb to summit lookout
@@ -250,21 +251,25 @@ D 区东路向南加速|Head south on D East Rd
 前方左急弯|Sharp left ahead
 穿过雪线|Cross snow line
 右转冲顶|Right to summit
-下山后沿天府二街直行|Follow 天府二街 downhill
-右转吉泰路|Right on 吉泰路
-在腾讯双塔旁左转|Left at 腾讯双塔
-冲过天府三街|Cross 天府三街
+下山后沿西岭山道直行|Follow 西岭山道 downhill
+右转进入南弯|Turn right at the south bend
+过弯后左转|Turn left after the bend
+冲向西岭联络路|Sprint to 西岭联络路
 雪峰出发|Summit start
 连续左弯|Left bends
 右弯下坡|Downhill right
 左侧发卡弯|Left hairpin
 出弯回正|Straighten out
 下坡出山|Downhill exit
-天府二街东行|East on 天府二街
+西岭山道东行|East on 西岭山道
+山门直道|Gate straight
+沿南弯出山|Follow south bend out
+继续直行|Continue straight
+前方右弯|Right bend ahead
 路口直行|Straight through
 下个路口右转|Next right
 沿弯向南|Follow bend south
-左转天府三街|Left on 天府三街
+左转进直道|Left into the straight
 直线冲刺|Sprint
 从西岸沿滨海路东行|Head east from the west shore on the coast road
 西岸出发|West shore start

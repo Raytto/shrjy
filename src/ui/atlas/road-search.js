@@ -6,10 +6,16 @@ const StreetFinder=(()=>{
  const clean=t=>String(t).toLowerCase().replace(/[\s·（）()，/]/g,'');
  // Exact spoken aliases share the destination, category and rank of the official name.
  const aliases=new Map([['香奈',1803],['香奈广场',1803],['ogc',1804],['ogc国际',1804],['ogc国际中心',1804]]);
- for(const key of ['四中','4中','第四中学','石室中学','文翁校区','四中石室校区'])aliases.set(key,1647);
+ for(const key of ['四中','4中','第四中学','石室中学','文翁校区','四中石室校区','shishi'])aliases.set(key,1647);
  for(const key of ['十四中','14中','14中学','第十四中学','蜀华校区','蜀华小区'])aliases.set(key,1646);
  // Distinguish the mall, the opposite corner screen and the street itself.
  for(const [id,words] of [
+   [1961,['贺记','贺记蛋烘糕','贺记蛋烘糕理想大厦店','文庙西街1号','heji']],
+   [1962,['时代学生','文具店','学生时代文具','文庙前街92号附1号','studentstationery']],
+   [1963,['沙县全味小吃','沙县小吃','shaxian']],
+   [1965,['吉泰一号','吉泰壹号','吉泰一号大厦','天府五街777号','jitai']],
+   [1966,['太平洋保险','太平洋保险大厦','天府三街太平洋保险大厦','天府三街199号','太保大厦','cpic']],
+   [1964,['石室中学对外交流中心','文翁天桥','石室天桥','四中天桥','shishiexchange']],
    [1627,['ifs','国际金融中心','熊猫墙']],[1628,['太古里','成都太古里','taikooli']],
    [1674,['春熙路','春熙路步行街','中山广场']],[1675,['王府井','总府路','王府井百货','王府井大圆球']],
    [1676,['茂业','茂业百货']],[1677,['群光','群光广场']],[1678,['香槟广场']],[1679,['银石广场']],
@@ -22,6 +28,9 @@ const StreetFinder=(()=>{
    [1684,['四川大学','川大','川大望江','四川大学望江校区','望江校区','SCU Wangjiang']],
    [1685,['川大华西','华西校区','四川大学华西校区','华西坝','SCU West China']],
    [1686,['川大江安','四川大学江安校区','江安校区','SCU Jiangan',"SCU Jiang'an"]],
+   [1770,['西财','西南财大','西南财经大学','西财东门','西南财大东门','财大东门','西南财经大学东门',
+     '柳林校区','柳林校区东门','西财柳林','温江','温江西财','柳浪湾','西南财经大学柳林校区','西南财经大学柳林校区东门',
+     'SWUFE','SWUFE Liulin','SWUFE Liulin Campus','SWUFE East Gate']],
    [1720,['凯德金牛','凯德广场金牛','金牛凯德','CapitaMall Jinniu']],
    [1721,['凯德新南','凯德广场新南','新南凯德','CapitaMall Xinnan']],
    [1722,['万象城','万象城一期','万象城二期','MixC']],
@@ -63,6 +72,8 @@ const StreetFinder=(()=>{
    ['g4215','蓉遵高速'],['成自泸','蓉遵高速'],['成自泸高速','蓉遵高速'],['成仁高速','蓉遵高速'],
    ['g76','厦蓉高速'],['成渝高速','厦蓉高速'],['g319','成简快速通道'],['成龙简快速路','成简快速通道'],
    ['g5','京昆高速'],['g318','沪聂线'],['天府国际机场高速','天府机场高速'],['筑蓉高速','天府机场高速'],['s3','天府机场高速'],
+   ['南薰大道','南熏大道'],['南薰大道三段','南熏大道三段'],['nanxunavenue','南熏大道'],['nanxunavenuesection3','南熏大道三段'],
+   ['guanghuaavenue','光华大道'],['guanghuaavenuesection3','光华大道三段'],['liulangwannorth1ststreet','柳浪湾北一街'],['liulinroad','柳林路'],
    ['天府大道南延线','天府大道南'],['大安园路','大安桥路'],['汉洲路','汉州路'],['汉洲路566号','汉州路566号']
  ]);
  function names(){
@@ -81,11 +92,18 @@ const StreetFinder=(()=>{
      const kind=s.r.kind==='pedestrian'?'步行':s.r.link?'匝道':level< -4.4?'下穿':level>4.6?'桥上':'街面';
      add(CDRoads.displayName(s.r.name),kind,s)
    }
-   for(const r of RoadReal.roads)if(r.pts?.length>1&&r.name){
+   function addLine(r,kind){
+     if(!r.name||!r.pts?.length)return;
      for(let j=1;j<r.pts.length;j++){
        const a=r.pts[j-1],b=r.pts[j],len=hypot(b[0]-a[0],b[1]-a[1]);if(len<1)continue;
-       add(r.name,'园区',{r,x:(a[0]+b[0])*.5,z:(a[1]+b[1])*.5,len,co:(b[0]-a[0])/len,si:(b[1]-a[1])/len,local:true})
+       add(r.name,kind,{r,x:(a[0]+b[0])*.5,z:(a[1]+b[1])*.5,len,co:(b[0]-a[0])/len,si:(b[1]-a[1])/len,local:true})
      }
+   }
+   for(const r of RoadReal.roads)addLine(r,'园区');
+   // Campus paths can include a street crossing to join the route graph.
+   // Only their signed, walkable section is a search destination.
+   if(typeof CDPlaces!=='undefined')for(const area of CDPlaces.extras||[]){
+     for(const line of area.walkLinks?.()||[])if(line.searchable)addLine({name:line.name,pts:line.searchable,kind:'pedestrian'},'步行')
    }
    return index
  }
@@ -112,6 +130,8 @@ const StreetFinder=(()=>{
  }
  function connect(c,pois,select){
    const trigger=$('mapSearch'),box=$('roadSearch'),field=$('roadName'),results=$('roadMatches'),en=window.parkLanguage.en;
+   const levels={'街面':'Street level','桥上':'Bridge','下穿':'Underpass','匝道':'Ramp','步行':'Footpath','园区':'Campus'};
+   const level=hit=>en&&hit.segments?levels[hit.kind]||hit.kind:hit.kind;
    const samples=['天府广场','科华南路','二环高架路','蜀峰 468','春熙路','绕城高速'];
    let hits=[];
    function open(on){
@@ -125,8 +145,11 @@ const StreetFinder=(()=>{
        const score=s=>(s.x-c.x)**2+(s.z-c.z)**2+(s.len<14?4096:0);
        const options=[...hit.segments].sort((a,b)=>score(a)-score(b));
        for(const s of options){
-         p=MapLanding.road(s,hit.kind);if(p)break
+         p=MapLanding.road(s,level(hit));if(p)break
        }
+       // Selected survey roads are created after the static city directory.
+       // Keep the same proper name on the sign, map and arrival toast.
+       if(p)UI.locations([p.d],[],[])
      }
      if(!p){results.textContent=en?'No safe landing found':'该处没有安全落点，请选其他路段';return}
      open(false);select(p.d.id,true)
@@ -145,7 +168,7 @@ const StreetFinder=(()=>{
      if(!hits.length){results.textContent=en?'No match. Try a shorter name.':'没搜到，试试更短的名称';return}
      hits.forEach((p,i)=>{
        const b=document.createElement('button'),name=document.createElement('span'),hint=document.createElement('small');
-       name.textContent=p.name;hint.textContent=p.kind+' · '+StreetNav.metres(p.gap);
+       name.textContent=p.name;hint.textContent=level(p)+' · '+StreetNav.metres(p.gap);
        b.append(name,hint);b.type='button';b.onclick=()=>pick(i);results.appendChild(b)
      })
    }

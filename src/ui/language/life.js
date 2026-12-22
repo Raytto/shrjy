@@ -49,6 +49,8 @@ lex(`
 乐狗招募组|Legou Careers
 工位给你留着，今天来试一天？|We've saved you a desk. Try a shift today?
 先看看离办公室有多远。到软件园 D4 打卡，找张空工位坐下，把手上的活儿做完再领工资。|Check your commute, clock in at Software Park D4, take a free desk and finish the work to get paid.
+贺记蛋烘糕|Heji Egg Cake
+西财东门蛋烘糕|SWUFE East Gate Egg Cake
 蛋烘糕摊主|Pancake Vendor
 摊位我来找，掌勺的事交给你。|I'll find a spot. You take the pan.
 找块空地支起摊子，客人点什么馅就夹什么。递到手上，一个挣 5 元。|Set up on open ground, add the filling each customer orders and earn ¥5 per cake you serve.
@@ -185,7 +187,7 @@ P 关闭|P to close
 可标记路线或先看打车报价|Set a route or get a taxi quote
 重新连接|Reconnecting
 联机游玩，一起赛车、对战|Race and battle together online
-单机游玩，打卡专用，可开作弊，无限弹药，直接解锁巨龙|Solo sightseeing · Cheats unlock infinite ammo and a dragon
+旅游打卡专用，无限弹药破坏，随意传送|Sightsee · Infinite ammo · Teleport freely
 战场单排（还没打磨）|Solo battle (work in progress)
 工位里的 Claude Code 暂不可用。|Claude Code is locked on this work PC.
 它先下班了。|It clocked out early.
@@ -711,11 +713,11 @@ lex(`
 随机装备|Random gear
 护卫|Guards
 冲刺躲避|Sprint to dodge
-Shift 冲刺躲避|Shift to dodge
 狂暴倒计时|Rage in
 狂暴回血|Rage healing
 交战中|In combat
 破坏中|Attacking buildings
+软件园防卫奖励|Software Park defense reward
 游荡|Roaming
 躲红圈！|Dodge the red zone!
 躲开！|Dodge!

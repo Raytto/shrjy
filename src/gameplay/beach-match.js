@@ -16,6 +16,7 @@ function near(){
 function stop(send=true){
  if(current){
    const {cam,s}=current;
+   seatsOff();
    document.body.classList.remove('beachPlaying');
    modeCam=cam;player.volley=null;
    player.vx=player.vz=player.speed=0;player.p=-.155;
@@ -55,7 +56,7 @@ function absorb(s){
 function start(s,i){
  const c=sand[s.c],a=s.team[i];
  if(!c||!netOn(c)||!valid()||gate||!a){stop();return}
- current={c,s,i,cam:modeCam,received:0,confirm:-1,sendAt:0,dx:0,dy:0,local:{...a}};
+ current={c,s,i,cam:modeCam,received:0,confirm:-1,sendAt:0,dx:0,dy:0,local:{...a},calls:new Map()};
  document.body.classList.add('beachPlaying');
  queue=null;modeCam=1;handFire=fireKey=aiming=false;aimBlend=0;
  Object.assign(player,rules.world(c.idx,a.u,a.v),{y:0,vx:0,vy:0,vz:0,ground:true,p:-.17,volley:a});
@@ -94,9 +95,9 @@ function serve(){
  if(Online.active){
    Online.userInput();
    queue={c:id,at:performance.now()};
-   if(!Online.send({t:'beach.join',c:id}))queue=null
+   if(!Online.send({t:'beach.join',c:id,open:1}))queue=null
  }else{
-   const s=rules.create(id,++season*131+id*7671);start(s,rules.join(s,'solo'))
+   const s=rules.create(id,++season*131+id*7671,true);start(s,rules.join(s,'solo'))
  }
  return true
 }
@@ -109,15 +110,43 @@ function hint(){
  const e=touchUI?'':padActive?'Ⓐ ':typeof SceneKeys==='undefined'?'E ':SceneKeys.label('main','E')+' ';
  if(queue)return lang('正在加入沙滩排球','Joining beach volleyball');
  if(current)return e+label();
- return e+lang('加入沙滩排球  ·  2 对 2，缺人自动补位','Beach volleyball  ·  2v2 with bot fill')
+ return e+lang('加入沙排 · 等球友或叫路人','Beach 2v2 · Wait for friends or invite a local')
+}
+function invite(i){
+ const q=current;
+ if(!q||!valid()||gate||paused||q.s.phase!=='waiting')return false;
+ const now=performance.now();
+ const open=k=>rules.vacant(q.s.team[k])&&!(q.calls.get(k)>now);
+ if(i==null)i=[q.i^2,q.i^1,q.i^3].find(open);
+ if(i==null||!open(i))return false;
+ q.confirm=-1;
+ if(!Online.active)return rules.invite(q.s,i);
+ if(!Online.send({t:'beach.call',c:q.s.c,i}))return false;
+ q.calls.set(i,now+1500);return true
+}
+function key(e){
+ if(!current||gate||paused||e.altKey||e.metaKey||e.ctrlKey)return false;
+ if(e.code!=='KeyF'&&e.code!=='Space')return false;
+ e.preventDefault();
+ if(!e.repeat){
+   if(e.code==='KeyF')invite();
+   else if(current.s.phase==='serve'&&current.s.server===current.i)serve()
+ }
+ return true
 }
 function control(t){
  const q=current;if(!q)return false;
- if(!valid()||gate||viewer||!netOn(q.c)||blip(q.c.mid,player)>11.5){
+ if(!valid()||gate&&gate!=='ask'||viewer||!netOn(q.c)||blip(q.c.mid,player)>11.5){
     stop();return false
  }
  const a=q.s.team[q.i],p=Online.active?q.local:a,o=player;
- const x=inputX(),y=inputY();
+ // Keep the seat while an exit confirmation is on screen. Movement stops,
+ // but the network court clock and the other three people keep playing.
+ const x=gate?0:inputX(),y=gate?0:inputY();
+ if(q.s.phase==='waiting'){
+   p.u=a.u;p.v=a.v;p.run=p.dx=p.dy=0;
+   o.vx=o.vz=o.speed=0;o.volley=a;modeCam=1;return true
+ }
  rules.input(p,x,y);
  if(Online.active){
     const now=performance.now();
@@ -138,10 +167,11 @@ function control(t){
  return true
 }
 function tick(dt){
+ if(!current||gate||current.s.phase!=='waiting')seatsOff();
  if(queue&&performance.now()-queue.at>5500)stop();
  if(guard?.ended||!guard||gate==='home'||Online.arena){if(games.size||queue)reset();return}
  const q=current;if(!q)return;
- if(!valid()||!netOn(q.c)||gate||!sand.includes(q.c)){stop();return}
+ if(!valid()||!netOn(q.c)||gate&&gate!=='ask'||!sand.includes(q.c)){stop();return}
  if(Online.active){
     if(!Online.connected||performance.now()-games.get(q.s.c).at>4200)stop();
     return
@@ -151,7 +181,7 @@ function tick(dt){
 }
 function cameraAt(){
  const q=current;
- if(!q||gate||director||viewer)return false;
+ if(!q||gate&&gate!=='ask'||director||viewer)return false;
  const sg=rules.sign(q.i),o=rules.world(q.s.c,0,14.15*sg),p=q.c.mid;
  camera.position.set(o.x,8.26,o.z);
  camera.lookAt(V(p.x,1.16,p.z));camera.fov=clamp(64/max(.69,camera.aspect),59,87);

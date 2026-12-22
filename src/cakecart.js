@@ -41,6 +41,11 @@ const CakeCart=(()=>{
    if(s.phase==='pack'||s.phase==='fault'){clear();return}
    show(s,'close')
  }
+ if(typeof MiniExit!=='undefined')MiniExit.bind('cake',()=>{
+   const s=game;
+   return s&&s.phase!=='close'&&{title:['收起蛋烘糕摊？','Close the cake stall?'],
+     valid:()=>game===s&&s.phase!=='close',leave:()=>close(s)}
+ });
  function send(s,cmd){
    if(s!==game||s.waitFor)return;
    if(s.local){
@@ -131,6 +136,7 @@ const CakeCart=(()=>{
      if(s.phase!=='fault'){s.waitFor=s.retry='';show(s,'fault')}
      return
    }
+   if(typeof MiniExit!=='undefined'&&MiniExit.active('cake'))return;
    s.anim+=dt;
    if((s.waitFor||s.retry)&&s.phase!=='close')return;
    const len=times[s.phase];
@@ -179,7 +185,7 @@ const CakeCart=(()=>{
    else if(/^Digit[123]$/.test(k))act(game,'pick',Number(k[5])-1);
    return true
  }
- return {open,confirm,tick,key,pad,
+ return {open,confirm,tick,key,pad,drawShop:CakeArt.shop,
    draw(){if(game&&gate==='cake')CakeArt.draw(game)},
    eye(dt){return game&&gate==='cake'&&CakeArt.eye(game,dt)},
    busy(x,z,r){return !!game&&hypot(x-game.site.x,z-game.site.z)<r+5.4}}

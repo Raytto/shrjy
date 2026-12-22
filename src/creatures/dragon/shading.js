@@ -2,7 +2,7 @@
  uniform vec3 sun;
  uniform vec4 cycle,immersion,shower,plumeFx;
  varying vec4 ink;
- varying vec3 wp,localP;
+ varying vec3 toSkin,localP;
  float hash21(vec2 p){
     vec3 p3=fract(p.xyx*vec3(.1031,.1030,.0973));
     p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);
@@ -31,10 +31,10 @@
     return c+vec3(.17,.079,.083)*rim*rim+vec3(.074,.093,.156)*pow(max(0.,n.y),2.);
  }
  void main(){
-   vec3 delta=cameraPosition-wp;
+   vec3 delta=-toSkin;
    float d=length(delta);
    vec3 eye=delta/max(d,.001);
-   vec3 n=normalize(cross(dFdx(wp),dFdy(wp)));
+   vec3 n=normalize(cross(dFdx(toSkin),dFdy(toSkin)));
    float rim=1.-abs(dot(eye,n));
    float day=clamp(cycle.x+.38*cycle.y,.0,1.);
    float key=clamp(dot(n,sun)*.55+.46,.0,1.);
@@ -69,8 +69,8 @@
  varying vec4 ink;varying vec2 uvw;
  void main(){
    ink=plume;uvw=disc;
-   vec4 w=instanceMatrix*vec4(position,1.);
-   gl_Position=projectionMatrix*(viewMatrix*w);
+   vec3 w=(instanceMatrix[3].xyz-cameraPosition)+mat3(instanceMatrix)*position;
+   gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*w,1.);
  }`;
  const haloFS=`
  varying vec4 ink;varying vec2 uvw;

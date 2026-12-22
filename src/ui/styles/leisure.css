@@ -7,6 +7,16 @@
  max-width:94vw;overflow:hidden
 }
 #leisureCard[hidden]{display:none}
+#flatSleep{
+ position:absolute;transform:translate(-50%,-100%);pointer-events:none;
+ border-radius:14px 14px 14px 3px;padding:6px 13px;
+ background:#fff9e8;color:#354360;box-shadow:0 2px 7px #0f1d324d;
+ font:700 clamp(14px,1.1vw,18px)/1.25 "Microsoft YaHei",sans-serif
+}
+#flatSleep:after{
+ content:"";position:absolute;bottom:-6px;left:6px;
+ border:6px solid transparent;border-top-color:#fff9e8;border-left-color:#fff9e8
+}
 #leisureName{color:#8df6d6}
 #leisureValue{font-variant-numeric:tabular-nums}
 #leisureCard i{position:absolute;bottom:0;left:0;width:100%;height:4px;background:#e6fff72b}
@@ -40,3 +50,7 @@
 body:has(#leisureCard.meal:not([hidden])) :is(#speech,#learn,#onToasts [data-kind=guide],#streetVoice[data-tone=hawker]){display:none!important}
 body.onStreet #battle.onBreak #leisureCard.meal{top:clamp(67px,11vh,105px)}
 @media (max-width:640px){body #battle.onBreak #leisureCard.meal,body.onStreet #battle.onBreak #leisureCard.meal{top:105px;width:min(88vw,345px)}}
+/* The brush and speech are above the chair. Use the inactive weapon strip
+   for the countdown while the customer is resting. Keep room alerts visible. */
+body:has(#leisureCard.ear:not([hidden])) :is(#armory,#belt,#learn){visibility:hidden!important}
+#battle.onBreak #leisureCard.ear{top:auto!important;bottom:max(18px,env(safe-area-inset-bottom))}

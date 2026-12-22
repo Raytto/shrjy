@@ -5,7 +5,7 @@
  const replaces=new Set([
    'l-69.-407.0w','l-69.-406.52','l-68.-405.0l','l-68.-405.3a','l-67.-405.1n',
    'l-53.-390.1d','l-53.-388.0t','l-52.-386.43','l-52.-387.59','l-52.-382.08',
-   'l-51.-388.6c','l-50.-382.3s','l-50.-388.2m','l-49.-387.5k','l-48.-386.2h'
+   'l-51.-388.6c','l-50.-382.3s','l-50.-388.2m','l-49.-387.5k','l-48.-386.2h','l-47.-385.2g'
  ]);
  const replaced=key=>replaces.has(key)||park.parkReplaced(key)||wen.wenLots.has(key)||extras.some(area=>area.replaced(key)),campuses=[];
  const jade=0x285749,ochre=0xeba445,ivory=0xf1ede2,brick=0x9b3e32,
@@ -17,9 +17,10 @@
      // The red gate has only thin side walls and a broad, shallow roof.
      // Include its roof projection without filling the opening in physics.
      model.school.ink=model.hit.filter(o=>o.parcel&&
-       (o.top-o.base>2.2&&o.w*o.d>1.6||o.base>=6&&o.top-o.base>1&&o.w*o.d>12));
+       (o.top-o.base>2.2&&(o.w*o.d>1.6||o.parcel.fence)||o.base>=6&&o.top-o.base>1&&o.w*o.d>12||o===model.school.bridge));
      campuses.push(model);yield
    }
+   yield* wenmiaoShops()
  }
  function drawMap(g,x,z,rx,rz,alpha){
    if(alpha<=0)return;
@@ -85,7 +86,7 @@
        }
        extra?.(i)
      },key);
-     plots.get(key).lots[0].limit=7
+     const lot=plots.get(key).lots[0];lot.limit=7;lot.fence=true
    }
  }
  // Split crowns keep the arcade visible between the branches. The main
@@ -136,12 +137,13 @@
    const e=d/2-gallery;
    let opening;
    if(opt.shuttle)opening=shuttleGallery(opt.shuttle,{pos,a,w,d,levels,gallery,rise,pitch,bays});
-   else if(opt.court)classWing(x,z,w,d,levels,a,gallery,rise,hall);
+   else if(opt.court||opt.classes)classWing(x,z,w,d,levels,a,gallery,rise,hall,opt.classes);
    else if(hall>0){
      for(const side of [-1,1])block(...pos(side*(w+hall)/4,-gallery/2),(w-hall)/2,d-gallery,0,rise,tiles,0,a);
      block(...pos(0,-gallery/2),w,d-gallery,rise,height,tiles,0,a)
    }else block(...pos(0,-gallery/2),w,d-gallery,0,height,tiles,0,a);
-   if(opt.court) courtWing(x,z,w,d,levels,a,gallery,rise);
+   if(opt.classes)shuGallery(x,z,w,d,levels,a,gallery,rise,opt);
+   else if(opt.court) courtWing(x,z,w,d,levels,a,gallery,rise);
    else if(gallery&&!opening){
      block(...pos(0,(d-gallery)/2),w,gallery,0,.17,warm,paver,a);
      // A single overhead contact covers the inaccessible upper corridors.
@@ -188,7 +190,7 @@
      }
    }
    for(let k=0;k<levels;k++)for(const side of [-1,1]){
-     if(opt.court&&side>0)continue;
+     if((opt.court||opt.classes)&&side>0)continue;
      const y=k*rise,v=side<0?-d/2:e;
      for(let i=0;i<bays;i++){
        const u=(i+.5)*pitch-w/2,halfWidth=pitch*.362;

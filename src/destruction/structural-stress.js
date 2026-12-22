@@ -27,6 +27,7 @@ function testSupport(b,p,secondary=false){
   }
   if(!mode.list.length){b.active=l;if(b.parking)D4Access.sync();settleConnections(b,p);return}
   buckle(mode,p);b.fall=mode;b.active=l;if(b.parking)D4Access.sync();cascades.push(mode);stats.toppled++;
+  if(typeof CityLife!=='undefined')CityLife.alarmNoise?.(b,'collapse');
   settleConnections(b,p);
   award((b.levels-l)*920,b.unmarked?'结构失稳':b.name+' · 结构失稳');
   sfx('fall',clamp(53/(camera.position.distanceTo(pivot)+15),.08,.93),pivot);shaking=max(shaking,.12);break;

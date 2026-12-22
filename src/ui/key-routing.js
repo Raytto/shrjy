@@ -1,4 +1,9 @@
 function exploreKeys(e,k){
+ if(!gate&&typeof player!=='undefined'&&player?.skate){
+   if(k==='Space'){e.preventDefault();pressed.add(k);return true}
+   if(k==='KeyF'){e.preventDefault();if(!e.repeat)SkateStreet.off();return true}
+   if(/^(Key[EJKZ]|F2)$/.test(k)){e.preventDefault();return true}
+ }
  if(vehicle?.bumperRide&&!gate&&!/^(Key[WASDOL]|Arrow(Up|Down|Left|Right)|Escape|F3)$/.test(k)){
    e.preventDefault();if(!e.repeat&&k==='KeyF')BumperPark.leave();return true
  }
@@ -18,6 +23,7 @@ function exploreKeys(e,k){
  }
  if(gate==='tennis')return Tennis.key(e,k);
 
+ if(gate==='clothes')return ClothesShop.key(e,k);
  if(Ideas.key(e,k)||GrandPrix.key(e,k)||OrbTeam.key(e,k))return true;
  if(gate==='angling')return Angling.key(e,k);
  if(gate==='mahjong')return Mahjong.key(e,k);
@@ -44,7 +50,14 @@ function exploreKeys(e,k){
     }else if(k==='ArrowRight'||k==='ArrowLeft'){
       e.preventDefault();
       atlasView?.guide?.browse();
-      const filters=Array.from(document.querySelectorAll('#atlasTabs button:not(:disabled),#mapKinds button:not(:disabled)')).filter(b=>b.getClientRects().length),i=filters.findIndex(b=>b.getAttribute('aria-pressed')==='true');
+      // The food and boss lists temporarily collapse neighbouring filters.
+      // Read the normal row order while retaining viewport and disabled rules.
+      const guide=$('atlasGuide'),compact=guide.classList.contains('foodMode')?'foodMode':guide.classList.contains('bossMode')?'bossMode':'';
+      if(compact)guide.classList.remove(compact);
+      const filters=Array.from(document.querySelectorAll('#atlasTabs button:not(:disabled),#mapKinds button:not(:disabled)'))
+        .filter(b=>b.getClientRects().length&&!b.closest('[hidden],[inert],[aria-hidden="true"]'));
+      if(compact)guide.classList.add(compact);
+      const i=filters.findIndex(b=>b.getAttribute('aria-pressed')==='true');
       filters[(i+filters.length+(k==='ArrowLeft'?-1:1))%filters.length]?.click()
     }
     else if(k==='Enter'){

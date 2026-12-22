@@ -243,5 +243,5 @@ const Skipping=(()=>{
    CityLife.stoneFans.clear();owner=null;best=0
  }
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&game?.stone)cancel(game.stone)});
- return {enter,step,offer,pad,key,cancel,release,clear,sceneKeys,offered:()=>!!choices&&!choices.hidden}
+ return {enter,step,offer,pad,key,cancel,release,clear,finishRound,sceneKeys,offered:()=>!!choices&&!choices.hidden}
 })();

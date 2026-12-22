@@ -53,20 +53,68 @@
    if(h>r)CityProps.tag(g,first,'tree',x,0,z,r*.126,h,c,CityProps.crown(x,h+r*.165,z,r,r*1.51,c,2,offset));
    else CityProps.tag(g,first,'hedge',x,h-r*.59,z,r*1.75,r*1.51,c)
  }
+ function inDayuanPark(x,z){
+   if(x< -2752||x> -2143||z< -1212||z> -751)return false;
+   let inside=false,prev=dayuanPark.at(-1);
+   for(const p of dayuanPark){
+     if((p[1]>z)!==(prev[1]>z)&&x<(prev[0]-p[0])*(z-p[1])/(prev[1]-p[1])+p[0])inside=!inside;
+     prev=p
+   }
+   return inside
+ }
+ // The square beside the west-bank shops is reached from the same walk
+ // as the water-street pin. Place its lamps and seats clear of the walk,
+ // entrances and banks. Each post or seat has a stable fracture address.
+ const waterStreetProps=[
+   [-2470,-1909,1.36,1],[-2469,-1905,1.36,0],[-2465,-1885,1.36,1],
+   [-2464,-1880,1.36,0],[-2462,-1873,1.36,1],[-2452,-1859,1.39,0],
+   [-2445,-1820,1.39,1],[-2433,-1791,1.21,1],[-2423,-1768,1.21,1],[-2416,-1756,1.21,1],
+   [-2510,-982,1.63,0],[-2510,-974,1.63,0]
+ ];
+ function waterStreet(g,t){
+   for(const [x,z,a,lantern] of waterStreetProps){
+     if(floor(x/tileSpan)!==t.i||floor(z/tileSpan)!==t.j)continue;
+     const q=fine.get(cell(x,z));
+     if(q&&lotHit(q,x,0,z,1.6,3.5,.05,true))continue;
+     const first=g.index.length,post=0x633929;
+     if(lantern){
+       box(g,x,0,z,.39,.34,.39,a,0x625e5a);
+       box(g,x,.34,z,.15,2.03,.15,a,post);
+       box(g,x,2.25,z,.58,.085,.58,a,post);
+       box(g,x,2.335,z,.468,.57,.468,a,0xf99636,-3);
+       box(g,x,2.9,z,.73,.09,.73,a,0x303a41);
+       box(g,x,2.99,z,.48,.09,.48,a,0x445159);
+       box(g,x,3.08,z,.2,.115,.2,a,0x806453);
+       const top=CityProps.body(x,2.72,z,.66,.94,.66,0xc35a24,-a);
+       CityProps.tag(g,first,'lamp',x,0,z,.225,2.34,post,top).head=[x,2.62,z]
+     }else{
+       const seat=0xa96638;
+       for(const dir of [-1,1])box(g,x+dir*.76*cos(a),0,z+dir*.76*sin(a),.18,.39,.54,a,0x625e5a);
+       for(let u=-1;u<=1;u++)box(g,x-u*.215*sin(a),.39,z+u*.215*cos(a),2.06,.08,.19,a,seat);
+       CityProps.tag(g,first,'sign',x,0,z,.51,.47,post,CityProps.body(x,.25,z,2.08,.45,.63,seat,-a))
+     }
+   }
+ }
  function gardensAt(g,t,level){
+   const waterBlock=abs(t.x+2410)<431&&abs(t.z+1900)<528;
    const parks=gardens.filter(q=>abs(q[0]-t.x)<q[2]+234&&abs(q[1]-t.z)<q[3]+234);
-   const hasRamp=parks.length||t.lines.some(s=>s.k>=0&&s.k<=2&&s.r.link&&s.y+s.dy*.5>3.2);
-   if(!parks.length&&!t.shore&&level===2)return;
+   const dayuan=abs(t.x+2447)<534&&abs(t.z+981)<460;
+   if(dayuan||waterBlock)waterStreet(g,t);
+   const hasPark=parks.length||dayuan||waterBlock;
+   const hasRamp=hasPark||t.lines.some(s=>s.k>=0&&s.k<=2&&s.r.link&&s.y+s.dy*.5>3.2);
+   if(!hasPark&&!t.shore&&level===2)return;
    const rnd=cityRand(Math.imul(t.key,1726891)^0x4a2acca);
-   const n=parks.length?32:t.shore?25:hasRamp?19:12,b=tileSpan/n;
+   const n=hasPark?32:t.shore?25:hasRamp?19:12,b=tileSpan/n;
    const detail=level===3;
    // Spread over the whole block to avoid a sharp border at tile changes.
    for(let i=0;i<n;i++)for(let j=0;j<n;j++){
      const x=tileSpan*t.i+(i+.24+rnd()*.52)*b,z=tileSpan*t.j+(j+.24+rnd()*.52)*b;
      const mixSeed=rnd(),u=rnd(),v=rnd(),q=fine.get(cell(x,z));
      if(tianfuYardArea(x,z,5.5))continue;
-     if(!q&&!parks.length&&!t.shore||x>21440||!CDTerrain.plain(x,z)||x>west-31&&x<east+31&&z>north-31&&z<coast+30)continue;
-     const park=parks.some(p=>((x-p[0])/p[2])**2+((z-p[1])/p[3])**2<1)||t.shore&&SouthLakes.near(x,z,38);
+     if(!q&&!hasPark&&!t.shore||x>21440||!CDTerrain.plain(x,z)||x>west-31&&x<east+31&&z>north-31&&z<coast+30)continue;
+     const street=waterBlock&&x> -2588&&x< -2260&&z> -2152&&z< -1736;
+     if((street||dayuan)&&waterStreetProps.some(([u,v])=>(x-u)**2+(z-v)**2<35))continue;
+     const park=street||dayuan&&inDayuanPark(x,z)||parks.some(p=>((x-p[0])/p[2])**2+((z-p[1])/p[3])**2<1)||t.shore&&SouthLakes.near(x,z,38);
      const density=park?.88+.22*cos(.056*x+sin(.045*z)):(hasRamp?.33:.22);
      if(mixSeed>density||!park&&!detail||SouthLakes.near(x,z,2.2)||occupied(x,z,3)||typeof MetroMap!=='undefined'&&MetroMap.reserved?.(x,z,2,true)||places().reserve(x,z,9))continue;
      const rad=park?3.35+u*1.63:2.66+u*1.26,h=rad*(1.46+v*.53);

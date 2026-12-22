@@ -114,11 +114,11 @@ kicks=(()=>{
      observer={x:player.x,z:player.z};watch=sim;Online.send({t:'kick.watch'})
    }
  }
- function* sources(){
+ function* sources(ballsOnly=false){
    // A full can on the low picnic mat accepts an intentional kick. Only
    // loose cans on the ground respond to passing feet and jump landings.
-   for(const p of FlipSites.originals())if((p.loose||p.o?.picnic)&&p.type==='can'&&!hidden(p.id))yield p;
-   for(const p of moving.values())if(!p.lost)yield p;
+   if(!ballsOnly)for(const p of FlipSites.originals())if((p.loose||p.o?.picnic)&&p.type==='can'&&!hidden(p.id))yield p;
+   for(const p of moving.values())if(!p.lost&&(!ballsOnly||p.ball))yield p;
    for(const p of balls.values())if(!hidden(p.id))yield p;
    for(let i=0;i<fieldPlay.length;i++){
      const pitch=fieldPlay[i],p=pitch.b,id='field/'+i;
@@ -167,7 +167,23 @@ kicks=(()=>{
    }
    return true
  }
- function kickOne(kind='foot',source=null){
+ // A deliberate tap selects a particular ball, even beside another one.
+ // Keep the same physical reach and never turn a tap into a kick at a can.
+ function touchBalls(){
+   const list=[];
+   if(!usable()||game)return list;
+   for(const p of sources(true)){
+     if(p.reset||p.y-player.y<-.24||p.y-player.y>1.86||blip(p,player)>2.13)continue;
+     const point={x:p.x,y:p.y,z:p.z,r:.151};
+     if(p.y-player.y<.4&&abs(player.y)<=2.45&&hypot(p.vx||0,p.vz||0)<=2.8){
+       const ground=groundAt(p.x,p.z,.45);
+       if(abs(ground)<.5){point.ringY=ground;point.ringR=.78}
+     }
+     list.push({kind:'football',id:p.id,rev:p.rev||0,points:[point],act:a=>kickOne('foot',p,a)})
+   }
+   return list
+ }
+ function kickOne(kind='foot',source=null,aim){
    if(!usable())return false;
    if(kind==='fist'&&(guard.slot!==4||tool!==3||OrbTeam.held()))return false;
    const p=source||near(kind==='fist');
@@ -178,7 +194,8 @@ kicks=(()=>{
    // Taking aim from rest is steadier than a running kick. A street can
    // remains heavy on its second kick, after it left its original spot.
    const spread=!b.ball&&hypot(velocity.vx,velocity.vz)<.72 ? .48 : 1;
-   KickMotion.shoot(b,player.a,player.p||0,velocity.vx,velocity.vz,noise()*spread,noise());
+   const aimed=b.ball&&Number.isFinite(aim);
+   KickMotion.shoot(b,aimed?aim:player.a,player.p||0,velocity.vx,velocity.vz,aimed?0:noise()*spread,noise());
    if(!b.ball&&!b.flat&&b.fill>0){
      const sip=1/(1+b.fill*1.52);
      b.vx*=sip;b.vy*=sip;b.vz*=sip
@@ -352,7 +369,8 @@ function paint(){
     button.onclick=e=>{if(!e.detail)act()};
     document.body.append(button)
   }
-  const key=padActive?'Y':touchUI?'':typeof SceneKeys==='undefined'?'F':SceneKeys.label('kick','F');
+  const key=padActive?(typeof SceneKeys!=='undefined'&&SceneKeys.padKick?.()||'Y'):
+    touchUI?'':typeof SceneKeys==='undefined'?'F':SceneKeys.label('kick','F');
   if(!key&&!padActive&&!touchUI&&p.pitch&&nearPitchBall()===p.pitch){button.hidden=true;return}
   const air=p.y-player.y>.58&&p.rest===false;
   const label=air?lang('空中补踢','Volley'):p.ball?lang('踢足球','Kick ball'):lang('踢罐子','Kick can');
@@ -373,6 +391,15 @@ function paint(){
     spots.push([anchor.right+dx,cy],[anchor.left-dx,cy],[cx,anchor.top-dy],[cx,anchor.bottom+dy])
   }
   if(touchUI){
+    // In chase view the original banner can sit on top of the ball.
+    // Leave a finger-sized opening for a directional drag on the mesh.
+    if(p.ball){
+      const center=projected(p.x,p.y,p.z);
+      if(center.in){
+        obstacles.push({left:center.x-22,right:center.x+22,top:center.y-20,bottom:center.y+22});
+        spots.unshift([center.x,center.y-20-dy])
+      }
+    }
     for(const id of ['mobTalk','mobBoard','fireTouch','aimTouch','leap','descend','stick']){
       const rect=$(id)?.getBoundingClientRect();
       if(rect?.width&&rect.height)obstacles.push(rect)
@@ -395,7 +422,7 @@ function paint(){
   if(button.style.top!==top)button.style.top=top
 }
 
- return {near,kick:kickOne,hidden,drinks,reset,draw,paint,tick,receive,ball,states:moving,loose:balls,
+ return {near,kick:kickOne,touchBalls,hidden,drinks,reset,draw,paint,tick,receive,ball,states:moving,loose:balls,
    fromPitch(p){const id='field/'+fieldPlay.indexOf(p);return kickOne('foot',{...(moving.get(id)||p.b),pitch:p,id,ball:true})},
    activePitch(p){return moving.get('field/'+fieldPlay.indexOf(p))}}
 })();

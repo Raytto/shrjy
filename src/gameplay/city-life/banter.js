@@ -89,6 +89,7 @@ const script={
   ['电话没得声了。今天最安静的一截路。','No phone signal. Best stretch of the day.']
  ],
  cabStop:[
+  ['算了嘛，师傅，喇叭又吹不绿红灯。','Easy, driver. Honking won’t turn the light green.'],
   ['等这一哈，前头那个娃儿都背完一首诗了。','That kid up front has recited a whole poem.'],
   ['隔壁那辆都跟我等出感情了。','Getting attached to the car next door.'],
   ['刹车踩稳了，锅里的汤刚好平。','Hold it steady. The soup just settled.'],
@@ -215,6 +216,7 @@ const script={
   ['你在这儿数了好久的云。','Still counting clouds?','刚才那朵像个辞职申请，飘走了。','My resignation just floated away.']
  ],
  work:[
+  ['这版要不要再改一哈？','One more revision?','算了嘛，电脑都合起了，你还想加班嗦？','Let it go. Laptops shut. You want overtime?'],
   ['跑到公园来，你还把电脑背起？','You brought your laptop to the park?','它也缺钙。','It needs the sunshine too.'],
   ['屏幕好黑，啥也看不到。','Can’t see a thing on this screen.','莫调亮度，这才叫带薪晒太阳。','Good. We’re sunbathing on company time.'],
   ['公司让大家出来团建。','Office outing today?','对，写各自的周报。','Yes. We write our reports together.'],
@@ -283,6 +285,7 @@ const script={
   ['刚出锅的！吃完回去，电脑刚好重启。','Fresh off the pan. Your laptop should be back up by the last bite.']
  ],
  tea:[
+  ['这碗算我的！','Tea’s on me!','算了嘛，我俩再抢到付钱，人家都收摊了。','Let it go. They’ll close before we settle who pays.'],
   ['盖碗茶，续水不要钱！续会就要收。','Free refills on tea. Extra meetings cost extra.'],
   ['耳朵伸过来，给你掏句“下班”。','Lean in. I’ll whisper “time to go home.”'],
   ['开水壶响了。我以为谁又发语音。','That was the kettle. Thought it was another voice note.'],
@@ -414,6 +417,8 @@ const script={
  seer:[['灯开小点嘛，鱼都不咬钩了。','Dim that light. You’re scaring the fish.'],['这条街的路灯总算修亮了？','They finally fixed the streetlights?'],['这盏会飘，电费咋个算？','How do you meter a floating lamp?']],
  king:[['钟都敲了，老板还没散会嗦？','The bell’s rung. Is the meeting still going?'],['这个身高，楼上窗户顺便擦一哈。','While you’re up there, clean the windows.'],['它站门口，打卡算不可抗力嘛？','With that at the door, can I clock in late?']],
  monster:[['这位也没带工牌，前台咋个放进来的？','No badge. How did reception let that one in?'],['留活的哈，前端还差一个。','Save that one. We need a front-end developer.'],['跟你讲道理，你还长一条血条？','We’re talking this out and you grow a health bar?']],
+ bottleWatch:[['嚯，甩瓶子嗦？','Oh, flipping bottles?'],['这个确实有点难哈。','That’s a tricky one.'],['我来看一哈。','Let me have a look.'],['慢慢来，莫慌哈。','Take your time. No rush.']],
+ bottleMiss:[['哎呀，差一点点了！','Aw, so close!'],['再甩一盘嘛！','Give it another go!'],['这个确实有点难哈。','That’s a tricky one.'],['哎哟，又倒了。','Aw, it tipped over.']],
  bottle:[['卧槽，牛逼！','Whoa! Nailed it!'],['真厉害！','Impressive!'],['NB！','Wow!'],['牛逼！它站得比我还直！','Damn! Better posture than me!'],['安逸！这下稳当了。','Nice! Rock solid.'],['嚯！水都没晃出来。','Whoa! Didn’t spill a drop.'],['我看到了！不是蒙的！','I saw that! All skill!'],['你先莫动，我拍一张！','Freeze! I need a picture!'],['再整一个嘛！','Do it again!']],
  fish:[['卧槽，牛逼！','Damn, what a catch!'],['真厉害，锦江还有这么大的？','That big? In this river?'],['你这个钩，挂的是啥子简历？','What kind of résumé did you put on that hook?'],['NB！我光顾到看，自己漂都沉了。','Wow! Missed my own bite watching you.'],['拿稳了！它还在申请退款。','Hold on! It’s asking for a refund.'],['可以哦，今晚有菜了！','Dinner’s sorted!']],
  table:[['卧槽，麻将桌都钓得起！','You hooked a mahjong table?!'],['三缺一，水底下再钓一个。','One player short. Try the river again.'],['今天定缺，缺个前端！','We’re a suit short. Front-end, anyone?']],

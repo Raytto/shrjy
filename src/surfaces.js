@@ -49,7 +49,7 @@ const districtSigns=[
  ['熊猫便利店','OPEN　 /　 24 H','#e69a28','#183835']
 ];
 function* districtTextures(){
- const n=isTouch?192:384,old=seed,C=document.createElement('canvas');C.width=C.height=8*n;
+ const n=lightScene?128:isTouch?192:384,old=seed,C=document.createElement('canvas');C.width=C.height=8*n;
  const g=C.getContext('2d',{willReadFrequently:true});seed=783;g.textAlign='center';g.textBaseline='middle';
  function box(x,y,w,h,col){g.fillStyle=col;g.fillRect(x,y,w,h)}
  function line(x1,y1,x2,y2,w,c){g.strokeStyle=c;g.lineWidth=w;g.beginPath();g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke()}

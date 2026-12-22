@@ -152,7 +152,81 @@
      if(!plans.has(b))plans.set(b,make(b));
      return plans.get(b)
    }
-   const unitSeed=(p,k,i)=>hash(p.key+'/'+(k+1)+'/'+(i+1));
+   // Keep the original stair, flat and shop addresses. Only the remaining
+   // strips of the same elevation are available for additional stairs.
+   // OldShops.expand needs plan(b), so resolve its reserved rooms only
+   // once the first stair has been memoised and never from make().
+   const rows=new WeakMap(),empty=[];
+   function units(b){
+     const p=plan(b);
+     if(!p)return empty;
+     let row=rows.get(b);if(row)return row;
+     row=[p];
+     if(p.length>=30&&p.count>1&&!b.hall&&OldHomes.select(b)){
+       const shops=OldShops.units(b);
+       for(const side of [-1,1]){
+         const end=p.length*.5-side*p.offset-.18;
+         const edge=side<0?-p.l:p.r;
+         for(let centre=20;centre-5.8<end;centre+=20){
+           const l=centre===20?edge+.24:centre-9.88,r=min(end,centre+9.88);
+           if(r-l<6.8)continue;
+           const next=fitStair(b,p,shops,side,centre,l,r);
+           if(next)row.push(next)
+         }
+       }
+       if(row.length>1){
+         row.sort((a,b)=>a.offset-b.offset);
+         for(let i=0;i<row.length;i++)row[i].unit=i+1
+       }
+     }
+     rows.set(b,row);return row
+   }
+   function fitStair(b,p,shops,side,centre,start,end){
+     // Match a full double flat first. In a taper or a short residual bay
+     // leave one party wall blank and use the existing single-flat layout.
+     // Test a reduced room before rejecting a blocked nominal centre.
+     for(const pair of p.micro?[false]:[true,false]){
+       const half=p.half,least=p.micro?4.2:p.compact?4.52:5.08;
+       const maxWidth=min(p.micro?6.05:pair?7.32:7.06,(end-start-2*half)/(pair?2:1));
+       if(maxWidth<least)continue;
+       const fit=pair?clamp(end-centre-half,least,maxWidth):maxWidth;
+       for(const width of fit>least+.28?[fit,least]:[fit]){
+         for(const towards of pair?[0]:[-1,1]){
+           const lo=max(centre-5.8,start+half+(towards<=0?width:0));
+           const hi=min(centre+5.8,end-half-(towards>=0?width:0));
+           if(lo>hi+1e-6)continue;
+           const u=clamp(centre,lo,hi);
+           const choices=[u];
+           if(u-lo>.14)choices.push(lo);
+           if(hi-u>.14)choices.push(hi);
+           for(const v of choices){
+             const shift=v*side,x=p.x+shift*p.ux,z=p.z+shift*p.uz;
+             const sign=side*towards,l=-half-(sign<=0?width:0),r=half+(sign>=0?width:0);
+             const annex=p.key+'/stair/'+side*centre;
+             const a={...p,x,z,l,r,width,offset:p.offset+shift,sides:pair?[1,-1]:[sign],
+               annex,seed:hash(annex),floors:new Map()};
+             if(!inOutline(b,a,l,r,a.depth)||shops.some(q=>meetsShop(a,q,-half,half,a.depth))||!accessible(b,a))continue;
+             a.ground=a.sides.filter(d=>!shops.some(q=>meetsShop(a,q,d<0?l:half,d<0?-half:r,a.depth)));
+             return a
+           }
+         }
+       }
+     }
+   }
+   // The room envelopes are disjoint along U, including in a rotated
+   // courtyard. An empty strip must remain solid instead of snapping to
+   // either neighbouring flat.
+   function at(b,x,z){
+     const p=plan(b);if(!p||p.length<30)return p;
+     const row=units(b);
+     if(row.length===1)return p;
+     const u=U(p,x,z);
+     for(const a of row){
+       const v=u+p.offset-a.offset;
+       if(v>=a.l&&v<=a.r)return a
+     }
+   }
+   const unitSeed=(p,k,i)=>hash((p.annex??p.key)+'/'+(k+1)+'/'+(i+1));
    // Axis-aligned boxes in the house frame describe jambs, lintels, walls,
    // furniture and landings. The same list is used for camera and gun rays.
    function storey(p,k){
@@ -278,7 +352,7 @@
      return k*p.h+lift
    }
    function floorAt(b,x,y,z,r=.29){
-     const p=plan(b);
+     const p=at(b,x,z);
      if(!p)return -Infinity;
      const u=U(p,x,z),d=D(p,x,z);
      let deck=support(p,u,d,y);
@@ -295,7 +369,7 @@
    }
    function clear(b,x,y,z,r,h,step){
      if(y<-.29||!home(b))return false;
-     const p=plan(b);if(!p)return false;
+     const p=at(b,x,z);if(!p)return false;
      const u=U(p,x,z),d=D(p,x,z),head=y+h;
      const cut=b.ruptures?.length;
      if(u-r<p.l||u+r>p.r||d+r>p.depth||d< -r-.001||
@@ -325,11 +399,11 @@
      return d>=-.001&&d<=p.depth&&u>=p.l&&u<=p.r&&y>=-.14&&y<p.h*p.count&&
        (abs(u)<=p.half||y>=p.h-.14||p.ground.includes(Math.sign(u)))
    }
-   function room(o){
+   function room(o,details=false){
      const q=fine.get(cell(o.x,o.z));if(!q)return;
      for(const b of q.lots){
        if(b.down||o.y>=b.h-.13||!home(b)||!overlapsLot(b,o.x,o.z,.01))continue;
-       const p=plan(b);if(!p)continue;
+       const p=at(b,o.x,o.z);if(!p)continue;
        const u=U(p,o.x,o.z),d=D(p,o.x,o.z);
        if(!inside(p,u,d,o.y))continue;
        const l=clamp(floor((o.y+.07)/p.h),0,p.count-1);
@@ -338,14 +412,17 @@
        const space=key?key.number+' · '+(d<key.split?'客厅':key.rear?d>key.rear?'卧室':lateral<key.edge?'走廊':'卫生间':
           (lateral<key.edge)===key.mirror?'卧室':'卫生间'):
           (l+1)+'F · '+(p.count>1&&d>p.front?'楼梯间':'门厅');
-       return {b,l,tag:'居民楼 · '+space}
+       if(details)return key&&{b,p,u,d,unit:key,floor:level(p,l)};
+       return {b,l,tag:'居民楼 · '+(p.unit?p.unit+'单元 · ':'')+space}
      }
    }
    // Undefined keeps the original exterior/shop ray. A null result means
    // the ray got through a real door without meeting an indoor solid.
    function ray(b,o,v,limit,hit){
      if(!home(b)||(!hit||hit.p.y>lintel)&&(!overlapsLot(b,o.x,o.z,.04)||o.y<0||o.y>b.h))return;
-     const p=plan(b);if(!p)return;
+     let p=at(b,o.x,o.z);
+     if(hit&&(!p||D(p,o.x,o.z)<-.045))p=at(b,hit.p.x,hit.p.z);
+     if(!p)return;
      const u=U(p,o.x,o.z),d=D(p,o.x,o.z),du=v.x*p.ux+v.z*p.uz,dd=v.z*p.ux-v.x*p.uz;
      const enter=inside(p,u,d,o.y)||d>=-.045&&d<0&&abs(u)<door&&o.y<p.lintel&&dd>0;
      if(!enter&&(!hit||dd<1e-7||abs(d+dd*hit.d)>.014||abs(u+du*hit.d)>door||hit.p.y>p.lintel))return;
@@ -376,5 +453,11 @@
      return {d:t,n,p:o.clone().addScaledVector(v,t),o:{type:'wall',parcel:b,solid:true,dead:false,
        draw:[],x:b.x,y:b.h*.5,z:b.z,w:b.w*2,h:b.h,d:b.d*2,color:b.c}}
    }
-   return {plan,level,release,sweep,room,inside,point,U,D,home,clear,floorAt,ray,count:()=>hot.size}
+   // Keep furniture and support queries local to a single furnished flat.
+   // A through-hole at the anchor removes the seat along with its mesh.
+   function intact(b,x,y,z,height){
+     return !b.down&&(!b.ruptures?.length||
+       !LotRupture.hole(b,x,y+height,z)&&!LotRupture.hole(b,x,y-.071,z))
+   }
+   return {plan,units,at,level,release,sweep,room,inside,point,U,D,home,clear,floorAt,ray,intact,count:()=>hot.size}
  })();

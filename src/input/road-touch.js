@@ -88,6 +88,6 @@ const RoadTouch=(()=>{
    },true)
  }
  addEventListener('resize',()=>{if(owner)reset()});
- document.addEventListener('visibilitychange',()=>{if(document.hidden&&owner)reset()});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)reset()});
  return {get wheel(){return !!owner&&mode!=='passenger'},locked,start,steer,center,sync,reset}
 })();

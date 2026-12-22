@@ -11,6 +11,12 @@ body.inTransit #sheet .loadProfileNote{position:absolute;bottom:7vh;padding:8px 
 body.inTransit #sheet .onAuth{box-shadow:0 22px 60px #050d1970}
 #splash[data-stage="error"]{z-index:1100}
 body.streetLoading #sheet{pointer-events:none}
+#onArrival{display:grid;gap:10px;padding-block:10px 6px;font-size:14px}
+#onArrival progress{width:100%;height:9px;accent-color:var(--onmint,#6aecc3)}
+/* Let the first HUD and phone layers reach the compositor under the
+   poster. A fully opaque cover makes the browser cull these draws. */
+body.inTransit:has(#onArrival)::before{opacity:.994}
+body.inTransit:has(#sheet.auth #onArrival) :is(#hud,#battle,#marks){visibility:visible;pointer-events:none}
 #onProgress{padding:6px 0 3px;font-size:14px}
 #onProgress .onNetwork,#onProgress .onBuild{display:flex;align-items:center;gap:9px;line-height:1.46}
 #onProgress .onNetwork{color:#c0d4e1;font-size:13px}

@@ -95,7 +95,8 @@ function pose(o,hero,body,supply=null){
    const palm=gripAt(item,side).applyMatrix4(grip);
    const shoulder=V(side*.351,.36,0).applyMatrix4(body);
    const elbow=V(side*(log?.334:.436),log?.22-.09*amt:.578-.417*amt,log?.261:.047+amt*.25).applyMatrix4(body);
-   People.art.arm(People.of(o,hero,{},true),null,side,shoulder,elbow,palm,People.detail(o,hero),false,o.a);
+   People.art.arm(People.of(o,hero,{},true),null,side,shoulder,elbow,palm,People.detail(o,hero),false,
+     hero&&typeof BodyFacing!=='undefined'?-BodyFacing.yaw(o):o.a);
    model(grip,gripAt(item,side).x,gripAt(item,side).y,gripAt(item,side).z,.193,.178,.183,coal)
  }
  shapeAt(grip,item);

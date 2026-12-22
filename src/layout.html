@@ -1,5 +1,5 @@
 
-<canvas id="world" aria-label="守护软件园 三维破坏沙盒" tabindex="0"></canvas>
+<canvas id="world" aria-label="天府GTA 三维破坏沙盒" tabindex="0"></canvas>
 <div id="grain"></div>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-wave" viewBox="0 0 64 64">__PARK_BADGE__</symbol>
@@ -22,7 +22,7 @@
 </defs></svg>
 <main id="hud">
  <div class="brandStack">
-  <div class="wordmark"><svg><use href="#i-wave"/></svg><span translate="no" class="altName">PARK GUARDIANS</span><b>守护软件园</b></div>
+  <div class="wordmark"><svg><use href="#i-wave"/></svg><span translate="no" class="altName">TIANFU GTA</span><b>天府GTA</b></div>
   <button id="mission" title="查看全部挑战"><span class="diamond"><svg><use href="#i-flag"/></svg></span><span class="task"><span class="caption" id="goalIndex">街区挑战</span><strong id="goalTitle">打穿园区外墙</strong><span id="goalTip">对准左前方 D 区办公楼</span></span></button>
  </div>
  <div id="counter"><div class="scorecard"><b id="score">000000</b><span>破坏积分</span></div><span id="combo"></span><span id="plus"></span></div>
@@ -87,7 +87,7 @@
 <div id="demoBar" hidden><span id="chapter"></span><button id="takeover">接手游玩</button><div><b id="demoProgress"></b></div></div>
 <section id="panel" hidden>
  <div class="panelCard">
-  <header><div><small translate="no"><span class="altName">PARK GUARDIANS &nbsp; / &nbsp; </span>07</small><h1>守护软件园</h1></div><button id="close" aria-label="关闭"><svg><use href="#i-x"/></svg></button></header>
+  <header><div><small translate="no"><span class="altName">TIANFU GTA &nbsp; / &nbsp; </span>07</small><h1>天府GTA</h1></div><button id="close" aria-label="关闭"><svg><use href="#i-x"/></svg></button></header>
   <nav id="tabs"><button data-view="help">操作指南</button><button data-view="tasks">街区挑战</button><button data-view="options">设置</button></nav>
   <div id="help" class="page">
    <div id="keys"></div>
@@ -127,7 +127,7 @@
    <button type="button" id="onWalletHud" hidden aria-label="打开钱包"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8V6l14-3v5M3 8h18v12H3z M21 12h-6v4h6"/></svg><span id="onCash"></span></button>
    <small id="gameVersion" aria-label="游戏版本">V__PARK_VERSION__</small>
    <div id="clock"><span id="cityTime"></span><b id="runTime"></b><span id="record"></span></div>
-   <button id="camToggle" aria-label="切换到第三人称视角" hidden>第三人称</button>
+   <button id="camToggle" type="button" aria-label="切换到第三人称视角" hidden><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2 12Q6 5 12 5T22 12Q18 19 12 19T2 12Z"/><circle cx="12" cy="12" r="3.4"/></svg></button>
    <button id="modeButton" title="暂停和模式选择">守城</button>
    <button id="helpGuard" aria-label="暂停" title="暂停 H"><svg viewBox="0 0 24 24"><rect x="5" y="4" width="4" height="16" fill="currentColor" stroke="none"/><rect x="15" y="4" width="4" height="16" fill="currentColor" stroke="none"/></svg></button>
  </div>
@@ -145,8 +145,7 @@
    <div id="pilot" class="plate"><span id="healFloat"></span>
      <div id="lifeText"><span id="hpNumber"></span><span id="shieldNumber"></span></div>
      <div class="meter"><i id="hpFill"></i></div>
-     <div class="meter"><i id="wardFill"></i></div>
-     <div id="rank"><b id="levelText"></b><div class="meter"><i id="xpFill"></i></div><span id="xpNumber"></span></div>
+     <div id="helmetStatus" hidden><b id="helmetLabel"></b><div class="meter"><i id="helmetFill"></i></div><span id="helmetValue"></span></div>
    </div>
    <div id="frameHP" class="plate" hidden><div id="cockpitPower" hidden></div><span id="hullName"></span><strong id="hullValue"></strong><div class="meter"><i id="hullFill"></i></div></div>
  </div>
@@ -166,18 +165,20 @@
 <div id="mapTarget" hidden><span>◆</span><b></b><em></em><small hidden></small></div>
 <div id="postcard" hidden><div><small id="postIndex"></small><strong id="postName"></strong></div><div><button id="postPrev" aria-label="上一站">‹</button><button id="postNext" aria-label="下一站">›</button><button id="postAtlas">地图</button><button id="postVisit">到街面</button></div></div>
 <div id="splash" aria-live="polite"><button data-language type="button" class="langKey" translate="no"><span lang="en">English</span><span lang="zh-CN">简体中文</span></button><div class="loadWrap">
-<div class="loadMark"><svg><use href="#i-wave"/></svg><div><b>守护软件园</b><em>PARK GUARDIANS</em></div></div>
+<div class="loadMark"><svg><use href="#i-wave"/></svg><div><b>天府GTA</b><em>TIANFU GTA</em></div></div>
 <div class="releaseLine"><span id="loadVersion">V__SPLASH_VERSION__</span><span translate="no" class="parkAddress">tfgta.com</span><span id="updating" hidden>正在升级版本</span></div>
 <div id="loadTrack" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="游戏加载进度"><i></i></div><div class="loadInfo"><small id="loading">准备进入天府软件园</small><strong id="loadPct">0%</strong></div>
 <p id="mobileTip" hidden></p>
 <button id="loadRetry" hidden>重新加载</button>
 <small class="loadCredit">powered by GPT6.3<br>designed by PP, DM, WH, 海盗, LYH, Dafei, Alan</small></div></div>
-<section id="landscapeGate" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="landscapeTitle" aria-describedby="landscapeHint" translate="no" hidden>
+<section id="landscapeGate" tabindex="-1" role="dialog" aria-modal="true" aria-labelledby="landscapeTitle" aria-describedby="landscapeMode landscapeHint" translate="no" hidden>
  <svg viewBox="0 0 96 84" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
   <path opacity=".38" d="M45 31V12a6 6 0 0 0-6-6H15a6 6 0 0 0-6 6v52a6 6 0 0 0 6 6h3"/>
   <path d="M56 9a27 27 0 0 1 26 22l-9-6m9 6 5-10"/>
   <rect x="25" y="40" width="64" height="36" rx="6" stroke="#8af3da" fill="#8af3da12"/><path d="M82 54v8" stroke="#8af3da"/>
  </svg>
+ <strong id="landscapeMode" hidden></strong>
  <h2 id="landscapeTitle">请用横屏</h2><p id="landscapeHint">旋转设备或加宽窗口即可继续</p>
  <small id="landscapeProgress"></small>
+ <button type="button" id="landscapeBack" hidden>返回模式选择</button>
 </section>

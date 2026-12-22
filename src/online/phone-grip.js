@@ -1,43 +1,69 @@
-// The right edge of each 160-unit drawing meets the bezel. The mirrored
-// glove moves down a little to keep the thumbs at different heights.
-const gripShape='<svg viewBox="0 0 160 200" focusable="false" aria-hidden="true">'+
-  // Sleeve and cuff. The flared lower end continues below the viewport.
-  '<path fill="currentColor" d="M70 121L154 170 -286 1180 -712 1010Z"/>'+
-  '<path fill="#081a33" opacity=".32" d="M128 160L154 170 -286 1180 -428 1135Z"/>'+
-  '<path fill="white" opacity=".14" d="M70 121L85 129 -655 1038 -712 1010Z"/>'+
-  '<path fill="#13212e" d="M55 149L72 113 153 155 136 193 83 172Z"/>'+
-  '<path fill="#354c60" d="M62 142L73 121 140 158 128 181 85 161Z"/>'+
-  '<path fill="#bfd2d7" d="M60 146L62 141 84 153 131 174 129 179 82 159Z"/>'+
-  '<path fill="#0c1e2a" d="M70 119L78 77 108 34 156 45 161 138 144 166 118 161Z"/>'+
-  '<path fill="#263e52" d="M73 115L82 71 110 40 152 72 156 133 137 156 105 147Z"/>'+
-  // Curled fingers behind the edge of the phone.
-  [0,1,2,3].map(i=>'<g transform="translate('+(102-i*4)+' '+(18+22*i)+') rotate(-10)">'+
-    '<path fill="#0d1c29" d="M0 7L10 0H58V23H7L0 18Z"/>'+
-    '<path fill="#31475a" d="M2 8L11 2H57V18H10L2 15Z"/>'+
-    '<path fill="#577087" d="M2 8L11 2H54V5H13L7 11Z"/>'+
-    '<path fill="#1b3042" d="M38 5H40V18H38Z"/></g>').join('')+
-  // Base of thumb and reinforced knuckle. At most 3 units over the bezel.
-  '<path fill="#132437" d="M76 118L87 76 118 46 147 46 162 62 160 80 139 95 120 135 99 138Z"/>'+
-  '<path fill="#30485c" d="M76 114L89 76 121 48 146 48 161 61 159 75 132 91 112 127 96 132Z"/>'+
-  '<path fill="#3b556c" d="M77 110L89 76 121 48 143 49 134 60 104 83 93 115Z"/>'+
-  '<path fill="#61798d" d="M86 86L90 74 120 47 143 48 136 52 122 53 94 78Z"/>'+
-  '<path fill="#203446" d="M105 78L114 79 129 96 125 102 111 83Z"/>'+
-  '<path fill="#122334" d="M90 114L98 98 114 105 106 122Z"/>'+
-  '<path fill="currentColor" d="M93 113L99 102 110 107 105 118Z"/></svg>';
-function phoneGrip(){
-  const shade=OutfitTone[guard?.kit?.wear?.body]??player?.palette??0xf7b442;
-  const paint=(Number(shade)&0xffffff).toString(16).padStart(6,'0');
-  return '<div class="ds-grip" inert aria-hidden="true" style="color:#'+paint+'">'+gripShape+gripShape+'</div>'
+// The phone screen is interactive DOM. The one right hand is rendered by
+// the same camera and instance pools as the player's equipment. Follow the
+// live screen (including the shrink-to-pocket animation), never its shadow.
+let loweringPhone=null,phoneRepaintUntil=0,phoneViewportW=0,phoneViewportH=0;
+let phoneExitStyle=null;
+function phonePanel(){
+  if(gate!=='phone')return null;
+  const node=$('onContent')?.parentElement;
+  return node&&!node.classList.contains('raceSignup')?node:null
 }
-function liftGrip(el,out,r,frames,timing){
-  const grip=el.parentElement?.querySelector('.ds-grip');
-  if(!grip||el.classList.contains('raceSignup'))return;
-  const hand=out?grip.cloneNode(true):grip;
-  if(out){
-    hand.classList.add('ds-grip-out');
-    Object.assign(hand.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
-    document.body.append(hand)
+function phoneHeld(){return !!phonePanel()}
+function phoneFrame(){
+  if(gate&&loweringPhone)clearLoweringPhone();
+  const el=phonePanel()||(!gate&&loweringPhone?.isConnected?loweringPhone:null);
+  if(!el)return null;
+  const rect=el.getBoundingClientRect();
+  return rect.width&&rect.height?rect:null
+}
+function clearLoweringPhone(){
+  if(!loweringPhone)return;
+  loweringPhone.remove();loweringPhone=null
+}
+function settlePhone(item){
+  item.remove();if(loweringPhone===item)loweringPhone=null
+}
+// The desktop, messages and camera all use rules scoped to #sheet. Keep
+// that hierarchy inside an inert shadow tree during the exit. Its IDs
+// (including SVG paint servers) stay local and the live sheet can be
+// emptied immediately. Clone the bundled inline style verbatim so the
+// browser can share its parsed rules instead of copying computed styles.
+function exitPhone(el,r){
+  if(!el.attachShadow)return null;
+  phoneExitStyle??=Array.from(document.querySelectorAll('style')).find(n=>n.textContent.includes('.onExitShell'));
+  if(!phoneExitStyle)return null;
+  const item=document.createElement('div'),stage=document.createElement('div');
+  item.className='onExitShell';item.inert=true;item.setAttribute('aria-hidden','true');
+  Object.assign(item.style,{left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
+  stage.id='sheet';stage.className='phone';stage.style.display='contents';
+  const copy=el.cloneNode(true);
+  Object.assign(copy.style,{position:'absolute',inset:'0',width:'100%',height:'100%'});
+  const scroll=[];
+  for(const selector of ['#onContent','.ios-feed','#iosDrawer']){
+    const n=el.querySelector(selector);
+    if(n&&(n.scrollTop||n.scrollLeft))scroll.push([copy.querySelector(selector),n.scrollLeft,n.scrollTop])
   }
-  const anim=hand.animate(frames,timing);
-  if(out)anim.oncancel=anim.onfinish=()=>hand.remove()
+  const paging=el.querySelector('.onApps.paging .ds-grid');
+  if(paging?.getAnimations().length){
+    const shift=getComputedStyle(paging).transform;
+    for(const n of copy.querySelectorAll('.onApps .ds-grid'))Object.assign(n.style,{transition:'none',transform:shift})
+  }
+  // cloneNode does not carry canvas pixels. The stopped finder can move
+  // intact, without a GPU readback or a second copy of the picture.
+  const finder=el.querySelector('#iosFinder');
+  if(finder)copy.querySelector('#iosFinder').replaceWith(finder);
+  stage.append(copy);
+  item.attachShadow({mode:'open'}).append(phoneExitStyle.cloneNode(true),stage);
+  document.body.append(item);
+  for(const [node,x,y] of scroll)node.scrollTo({left:x,top:y,behavior:'instant'});
+  loweringPhone=item;
+  return item
+}
+// Some solo panels stop the clock. Animate the hand without ticking play.
+function phoneRepaint(){
+  if(phoneViewportW!==innerWidth||phoneViewportH!==innerHeight){
+    phoneViewportW=innerWidth;phoneViewportH=innerHeight;
+    return true
+  }
+  return performance.now()<=phoneRepaintUntil
 }

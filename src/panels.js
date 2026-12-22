@@ -16,12 +16,27 @@ let sheetWasReleased=false,pausePage='main',pauseParent='';
 // A floating street window owns input (paused/gate), while simulation
 // and drawing continue. Keep real pause, login, races, the arena and
 // solo challenge gates independent of that rule.
-const streetWindows=new Set(['match','pack','phone','fleet','trophy','deskPC','desk','parkLift','receipt','bottle','cake']);
+const streetWindows=new Set(['match','pack','clothes','phone','fleet','trophy','deskPC','desk','parkLift','receipt','bottle','cake','chalk']);
 function liveOverlay(){
  return streetWindows.has(gate)&&!!guard&&!guard.awaitStart&&!guard.ended&&!director&&!viewer&&
    !Online.arena&&!raceDriving()&&(Online.active?!!Online.me?.hp:civilianStreet())
 }
 let sheetUnlocked=false;
+// Reconcile retained DOM nodes with their actual owners. Attribute reads
+// only, no layout measurement or forced style resolution in the game loop.
+function guardStreetCurtains(){
+ if(!guard||guard.awaitStart||guard.ended||director||viewer||$('splash').dataset.stage!=='street')return;
+ const sheet=$('sheet'),panel=$('panel'),trip=$('districtPrep');
+ if(!gate&&!cursorPanel&&!sheet.hidden)sheet.hidden=true;
+ if(!paused&&!panel.hidden)panel.hidden=true;
+ if(trip&&!trip.hidden&&!WorldStream.moving)trip.hidden=true;
+ if(!$('splash').hidden)$('splash').hidden=true;
+ if(document.body.classList.contains('inTransit'))document.body.classList.remove('inTransit')
+}
+// Street panels that can give movement back immediately. Login, results
+// and games with their own controls/exit votes keep ownership of input.
+const walkAwaySheets=new Set(['pause','ask','phone','pack','map','fleet','trophy','race','ideas',
+ 'match','parkLift','desk','deskPC','receipt','bottle','chalk','workshop','clothes','arenaKit']);
 function openSheet(name,markup){
  if(name==='auth'||name==='home'||guard?.awaitStart)sheetUnlocked=false;
  if(gate==='pack'&&name!=='pack')Pack.resetDrag();
@@ -37,6 +52,7 @@ function openSheet(name,markup){
  }
  gate=name;paused=name!=='home';
  cancelInput();leaveLook(name==='pause'&&!touchUI);$('sheet').className=name;$('sheet').toggleAttribute('data-live',liveOverlay());$('sheet').hidden=false;
+ $('sheet').toggleAttribute('data-walk',!!guard&&!guard.awaitStart&&!guard.ended&&!director&&!viewer&&walkAwaySheets.has(name));
  $('sheet').innerHTML=markup;$('sheet').scrollTop=0;
  // Esc uses the main panel in free play and the race panel during a cup.
  // Copy the two-line signature from the cover each time a panel is rebuilt.
@@ -70,10 +86,12 @@ function closeSheet(force=false){
 function resumeGame(){
  const solo=window.parkOnline&&guard?.awaitStart&&!Online.active;
  if(solo){
+   window.parkStep?.('solo');
    if(!StreetStart.ready){StreetStart.start('resume');$('sheet').hidden=true;return}
    StreetStart.game()
  }
- if(Online.hosted&&guard)guard.awaitStart=false;
+ if((Online.hosted||touchUI)&&guard)guard.awaitStart=false;
+ if(touchUI){usingHud=false;sheetWasReleased=false;leaveLook(false)}
  // Resume from a trusted click so browsers can grant pointer lock.
  hudPause=false;closeSheet(true);
  if(solo)enterSoloBoost()
@@ -85,7 +103,7 @@ function resumeUnlocked(){
  freeCursor=usingHud=false;unlockedChoice=denied=armed=true;syncLook()
 }
 function homeScreen(){
- openSheet('home','<div class="brandHome"><svg><use href="#i-wave"/></svg><span class="altName">PARK GUARDIANS </span><small translate="no">成都</small></div>'+
+ openSheet('home','<div class="brandHome"><svg><use href="#i-wave"/></svg><span class="altName">TIANFU GTA </span><small translate="no">成都</small></div>'+
  '<div class="homeActions"><button class="cityHome" data-go="tour"><svg><use href="#i-play"/></svg>看演示 <small>42 s</small></button><button class="cityHome" data-go="atlas"><svg><use href="#i-pin"/></svg>天府导览 <small>'+districts.length+' 站</small></button></div><div class="homeBody"><div class="issue"><i></i>成都 · 天府软件园　 /　 SEASON 01</div>'+
  '<h1 translate="no" class="homeTitle">'+(window.parkLanguage.en?'Wreck <span>Chengdu</span>':'守护<span>软件园</span>')+'</h1><p>'+(touchUI?'推荐在电脑上用 Chrome 游玩。<br>触屏请横置设备，点「挑战」迎战兽潮。':'从软件园 D4 出发，沿天府大道一路狂飙。<br>按 J 迎战五轮兽潮，或者把整座城市拆了重建。')+'</p>'+
  '<div class="chooseDifficulty">'+levels.map((a,i)=>'<button data-go="diff'+i+'" class="'+(difficulty===i?'picked':'')+'" aria-pressed="'+(difficulty===i)+'">'+a.title+'</button>').join('')+'</div>'+

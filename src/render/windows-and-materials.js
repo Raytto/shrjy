@@ -271,8 +271,8 @@ void main(){
     if(texture2D(channelMask,p).g>.501)discard;
     vec3 paint=groundInk(at,p,dx,dy);
     al.rgb=panelPrism||abs(n.y)>.1?finishGround(paint,at,abs(dx)+abs(dy)):vec3(.42,.35,.29);
-    if(n.y>.9&&(at.x< -2076.||at.x>1036.)){
-      turf=turfWeight(pos,min(at.x+2120.,1080.-at.x),44.)*smoothstep(.018,.061,min(paint.g-paint.r,(paint.g-paint.b)*.62));
+    if(n.y>.9){
+      turf=smoothstep(.018,.061,min(paint.g-paint.r,(paint.g-paint.b)*.62));
       turfPixel=max(length(dx),length(dy));
     }
  }else if(id>=260.&&id<=278.){

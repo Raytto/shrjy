@@ -5,9 +5,31 @@ function fallFX(d,weight){
  return q*q*weight
 }
 function curveFX(d,u,weight){return fallFX(d,weight)*u-fallFX(d*u,weight)}
-function gameCast(o,dir,limit,weight=0,size=0,actors=true,multi=false,rivals=false){
+// A reticle can see over a wall from a chase camera. Confirm the actual
+// line out of the shooter as well before alarming a person or animal.
+function streetShotClear(hit,source){
+ const p=V(hit.x,hit.y,hit.z),a=V(source.x,source.y+1.42,source.z);
+ if(!inPlaySpace(p)||SchoolGuard.target(hit.actor,p)||SchoolGuard.intercept(a,p,hit.actor,source,false)||
+    RaceProtection.inside(p)||RaceProtection.line(a,p))return false;
+ const v=p.clone().sub(a),d=v.length();
+ if(d<.05)return true;
+ v.multiplyScalar(1/d);
+ let wall=scanRay(a,v,d,true);
+ if(Online.active&&Online.boards)wall=Online.boards.clip(a,v,wall,0);
+ return !wall.o||wall.o===hit.actor||wall.d>=d-.02
+}
+// The room can relay the end of a spent shot, but never an actor ID.
+// A bystander must actually be at that point in the observer's scene.
+function streetShotEcho(source,end){
+ if(Online.arena||source.offline||source.activity||source.hp<=0||!CityLife.alarmRay)return;
+ const o=V(source.x,source.y+1.42,source.z),v=end.clone().sub(o),d=v.length();
+ if(!(d>.04&&d<242))return;
+ const hit=CityLife.alarmRay(o,v,d+.34,{source,radius:.12});
+ if(hit&&abs(hit.d-d)<.85&&streetShotClear(hit,source))CityLife.alarmHit(hit,source)
+}
+function gameCast(o,dir,limit,weight=0,size=0,actors=true,multi=false,rivals=false,shooter=null){
  const hits=[],seen=new Set();
- let offset=0,start=o,wall;
+ let offset=0,start=o,wall,alarm;
  do{
     const end=weight?min(limit,offset?offset+29:82):limit;
     const goal=o.clone().addScaledVector(dir,end);
@@ -32,12 +54,25 @@ function gameCast(o,dir,limit,weight=0,size=0,actors=true,multi=false,rivals=fal
       const rival=FieldNet.peerHit(start,segment,wall.d,size,wall.o);
       if(rival&&(!hits.length||offset+rival.d/length*(end-offset)<hits[0].d))return {wall,hits,rival}
     }
+    // Only gun callers opt in. Use the same curved segments and first
+    // solid contact as the weapon. Keep peer contacts and cover intact.
+    if(shooter&&!alarm&&!Online.arena&&typeof CityLife!=='undefined'&&CityLife.alarmRay){
+      const stop=hits.length?min(wall.d,(hits[0].d-offset)*length/(end-offset)):wall.d;
+      let hit=stop>0&&CityLife.alarmRay(start,segment,stop,{source:shooter,radius:min(size,.12)});
+      if(!hit&&!hits.length&&wall.o?.type==='citizen'){
+        const {x,y,z}=wall.p;
+        hit={kind:'person',actor:wall.o,d:wall.d,x,y,z}
+      }
+      if(hit&&hit.d>=0&&hit.d<=stop&&streetShotClear(hit,shooter)){
+        alarm={...hit,d:offset+hit.d/length*(end-offset)}
+      }
+    }
     wall.d=offset+wall.d/length*(end-offset);
     if(wall.o&&!inPlaySpace(wall.p))wall.o=null;
     if(wall.o||hits.length&&!multi||end===limit)break;
     start=goal;offset=end
  }while(offset<limit);
- return {wall,hits}
+ return {wall,hits,alarm}
 }
 function fadeCast(origin,p,color,weight,span,travel=.5){
  // Never dispatch impact callbacks for scenery beyond the action radius.

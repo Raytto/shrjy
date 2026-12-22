@@ -65,6 +65,7 @@ const sizeOf={bench:1.21,chair:.56,arcade:.74,mahjong:1.03,pingpong:1.68,treadmi
 function light(x,y,z,r,tier,d,phase=0,weak=false){
  const alpha=clamp(((weak?32:145)-d)/(weak?8:36))*(weak?.48:.96);
  if(alpha<=0)return;
+ if(d<46&&typeof LawnGrass!=='undefined')LawnGrass.clearDrop(x,y,z,r);
  const scale=r*2/.81,c=colour(tier);
  halos.add(trs(art,x,y+.039,z,scale,scale,1,0,-HPI),c,alpha,tier,phase,weak?1:0);
  if(weak)return;

@@ -101,15 +101,16 @@
  // been tested. The classification is independent of rendering distance.
  function wheelSurface(x,z,y){
    if(!ready)return null;
-   const q=fine.get(cell(x,z));if(!q)return null;
-   let walk=null;
+   const q=fine.get(cell(x,z));
+   let walk=huayangRiver.paving(x,z,y)?'stone':null;
+   if(!q)return walk;
    for(const s of q.ways){
-     if(!nearCurve(s,x,z,1.92)||abs(y-height(s,x,z))>=1.58)continue;
+     if(!nearCurve(s,x,z,s.walkWidth??1.92)||abs(y-height(s,x,z))>=1.58)continue;
      if(s.r.kind==='pedestrian'){
        if(nearCurve(s,x,z,.04))walk='stone';
      }else if(nearCurve(s,x,z,.04))return 'asphalt';
      else if(!walk&&(s.laneWalk||s.k<=4&&!s.r.link&&min(s.y,s.y+s.dy)>=-.01&&max(s.y,s.y+s.dy)<=.07)&&
-       nearCurve(s,x,z,s.k<2?.92:s.k===5?1.74:1.92))walk=s.laneWalk?'stone':'concrete';
+       nearCurve(s,x,z,s.walkWidth??(s.k<2?.92:s.k===5?1.74:1.92)))walk=s.laneWalk?'stone':'concrete';
    }
    return walk
  }
@@ -129,7 +130,7 @@
        if(q.ways.some(b=>b!==s&&nearCurve(b,x,z,w+.9)&&height(b,x,z)<h+.42&&height(b,x,z)>-1.96))continue;
        if(q.piers.some(b=>(b.x-x)**2+(b.z-z)**2<11**2))continue;
        const p={x,z,h,w,s};(s.piers??=[]).push(p);
-       visit(x,z,w+4,w+4,v=>v.piers.push(p));break
+       visit(x,z,w+4,w+4,v=>cellList(v,'piers').push(p));break
      }
    }
  }

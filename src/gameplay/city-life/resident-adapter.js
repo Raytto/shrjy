@@ -3,16 +3,16 @@
 const StreetActors=(()=>{
  const costume=new Set(['','moth','bamboo','opera','flight','grocery','fan','practice','photo','guide','teaCup']);
  const kinds=new Set(['sun','tent','river','tea','cake','lunch','plant','d5','rain','late','sugar','mat','work',
-   'parcel','maps','stroll','cosplay','grocery','fitness','outing','laneCart','angler']);
+   'parcel','maps','stroll','cosplay','grocery','fitness','outing','laneCart','angler','clothes']);
  const names={bamboo:'竹海伞客',opera:'锦狐花旦',flight:'橘子星航员',moth:'流萤机匠',practice:'晨练大爷',
    grocery:'买菜嬢嬢',photo:'摄影大爷',guide:'街拍大姐',fan:'扇舞嬢嬢'};
  const vanished=new Set(),loose=new Map();
  function reset(){
-   vanished.clear();loose.clear();StreetResponse.reset()
+   vanished.clear();loose.clear();StreetResponse.reset();StreetAlarmPeople.reset()
  }
  function bind(o){
    if(!o?.people?.length)return;
-   const area=o.kind==='laneCart'?0:o.kind==='angler'?3:2;
+   const area=o.kind==='laneCart'?0:o.kind==='angler'?3:o.kind==='clothes'?4:2;
    const id=area===0?o.id:o.key;
    for(const n of o.people){
      n.streetKey='street:'+area+':'+id+':'+o.kind+':'+n.index;
@@ -52,10 +52,11 @@ const StreetActors=(()=>{
  function valid(d){
    if(!d?.street||!['walker','coder','courier','vendor'].includes(d.id)||typeof d.key!=='string'||
       !Array.isArray(d.look)||d.look.length!==8)return false;
-   const m=/^street:(0|2|3):(-?\d{1,9}):([A-Za-z0-9]+):[0-3]$/.exec(d.key);
+   const m=/^street:(0|2|3|4):(-?\d{1,9}):([A-Za-z0-9]+):[0-3]$/.exec(d.key);
    const number=(v,l,h)=>Number.isInteger(v)&&v>=l&&v<=h;
    const [style,variant,job,skin,hair,pants,look,folk]=d.look;
    return !!m&&kinds.has(m[3])&&(m[1]==='0')===(m[3]==='laneCart')&&(m[1]==='3')===(m[3]==='angler')&&
+     (m[1]==='4')===(m[3]==='clothes')&&(m[1]!=='4'||d.echo===true&&d.id==='vendor')&&
      typeof d.name==='string'&&d.name.length<=12&&number(d.color,0,0xffffff)&&
      number(style,0,1e7)&&number(variant,0,5)&&number(job,-1,11)&&[skin,hair,pants].every(v=>v===null||number(v,0,0xffffff))&&
      costume.has(look)&&['','uncle','aunt','sis'].includes(folk)
@@ -133,6 +134,7 @@ const StreetActors=(()=>{
    ['等一哈，我的方向感还没出来。','Give me a second. My bearings are still in there.']
  ];
  function tick(dt,p){
+   StreetAlarmPeople.recover(p);
    for(const n of loose.values()){
      if(n.dead||spotDistance(n,p)>145**2){
        // A downed actor cannot be targeted. Keep its original descriptor
@@ -158,15 +160,22 @@ const StreetActors=(()=>{
      }else{n.x+=dx;n.z+=dz;n.y=y;n.speed=speed;n.step+=dt*5.7}
    }
  }
- function draw(){for(const n of loose.values())if(!n.streetDown&&!n.captured&&spotDistance(n,camera.position)<65**2)personMesh(n)}
+ function draw(){
+   StreetAlarmPeople.draw();
+   for(const n of loose.values())if(!n.streetDown&&!n.captured&&spotDistance(n,camera.position)<65**2)personMesh(n)
+ }
  function shadows(blob){
+   StreetAlarmPeople.shadows(blob);
    for(const n of loose.values())if(!n.streetDown&&spotDistance(n,camera.position)<37**2)blob(n.x,n.y,n.z,.81,.72,-n.a);
    if(typeof StreetPlay!=='undefined')StreetPlay.forPeople(n=>{
      if(!n.streetDown)blob(n.x,n.y,n.z,.81*(n.playScale||1),.72*(n.playScale||1),-n.a)
    })
  }
  function released(fn){for(const n of loose.values())fn(n)}
- function near(x,y,z,r){for(const n of loose.values())if(abs(n.y-y)<1.77&&(n.x-x)**2+(n.z-z)**2<(r+.34)**2)return true;return false}
- return {each,owns,describe,capture,release,hydrate,hide,restore,bind,reset,tick,draw,shadows,near,released,
+ function near(x,y,z,r){
+   for(const n of loose.values())if(!n.streetDown&&abs(n.y-y)<1.77&&(n.x-x)**2+(n.z-z)**2<(r+.34)**2)return true;
+   return StreetAlarmPeople.near(x,y,z,r)
+ }
+ return {each,owns,describe,capture,release,hydrate,hide,restore,bind,reset,tick,draw,shadows,near,released,silence,
    react:StreetResponse.react,leg:StreetResponse.leg,canKick:StreetResponse.canKick}
 })();

@@ -4,10 +4,18 @@
 #hud.playing #atlasQuick,#hud.playing #atlasQuick *{pointer-events:none}
 #atlasQuick .mapDial{display:block;position:relative;width:max-content;margin:auto}
 #atlasQuick .mapRing{display:block;position:relative;overflow:visible;border-color:#b3d5da;box-shadow:0 0 0 3px #0d192790,0 4px 14px #0004}
-/* The 2 px map border is the orbit. Keep the glyph outside the clipped
-   canvas and counter-rotate it, leaving the map control below the orbit. */
+/* The compass and every distant objective share the midpoint of the
+   2 px rim. Only objective artwork stays upright as the dial turns. */
 #mapNorth{--bearing:0rad;position:absolute;inset:1px;transform:rotate(calc(-1 * var(--bearing)));pointer-events:none}
-#mapNorth b{position:absolute;top:0;left:50%;transform:translate(-50%,-50%) rotate(var(--bearing));display:grid;place-items:center;width:1.4em;height:1.4em;border:1px solid #bedde5;border-radius:50%;background:#10283bee;color:white;font:800 clamp(11px,.92vw,16px)/1 Arial,sans-serif;letter-spacing:0;box-shadow:0 1px 4px #0008}
+#mapNorth .mapPlayers{position:absolute;left:-12.5%;top:-12.5%;width:125%;height:125%;pointer-events:none}
+#mapNorth b,#mapNorth .mapBearing{font:800 clamp(11px,.92vw,16px)/1 Arial,sans-serif}
+#mapNorth b{position:absolute;z-index:4;top:0;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:1.4em;height:1.4em;border:1px solid #bedde5;border-radius:50%;background:#10283b;color:white;letter-spacing:0;box-shadow:0 1px 4px #0008}
+#mapNorth .mapBearing{position:absolute;inset:0;transform:rotate(var(--azimuth))}
+#mapNorth .mapBearing canvas{position:absolute;left:50%;top:0;width:1.4em;height:1.4em;transform:translate(-50%,-50%) rotate(calc(var(--bearing) - var(--azimuth)));border-radius:50%}
+/* Two targets on one bearing share a badge. Leave the precise bearing
+   unchanged and show the second colour around the foreground glyph. */
+#mapNorth .mapBearing.shared canvas{background:var(--ink);box-shadow:0 0 0 2px var(--ink),0 0 0 3px #102337}
+#mapNorth.nearPlayer b,#mapNorth .mapBearing.nearPlayer canvas{outline:2px solid var(--neighbour);outline-offset:2px}
 #atlasQuick .mapLink{position:relative;width:max-content;margin:12px auto 0;background:#0e2032f2;border:1px solid #8ea7b7aa;border-radius:14px;font-weight:750;line-height:18px;font-size:11px;display:flex;gap:4px;align-items:center;white-space:nowrap;padding:1px 7px;box-shadow:0 2px 4px #03101d6e}
 #atlasQuick kbd{font-size:10px;line-height:14px;min-width:16px;height:16px;color:var(--gold);padding:0 3px;background:#ffc23e19;border:1px solid #efb63c78}
 #atlasQuick:hover :is(.mapLink,.mapRing){border-color:var(--gold)}
@@ -17,7 +25,7 @@
 #hud.touch .mini,#hud.combat.touch .mini{bottom:auto;top:clamp(146px,20vh,185px);left:var(--s)}
 #hud.touch #atlasQuick .mapRing{width:clamp(74px,23vw,107px)}
 #hud.touch #district,#hud.touch #atlasQuick kbd{display:none}
-#hud.touch #mapNorth b{font-size:10px}
+#hud.touch #mapNorth b,#hud.touch #mapNorth .mapBearing{font-size:10px}
 #hud.touch #atlasQuick .mapLink{font-size:10px;line-height:14px;margin-top:8px}
 @media(max-width:850px),(max-height:580px){
  #hud:not(.touch) .mini{top:calc(var(--s) + 92px);bottom:auto}
@@ -51,6 +59,7 @@
 #sheet.map .citySheet{width:min(95vw,1480px);height:min(94dvh,1010px);grid-template-columns:minmax(0,1fr) clamp(346px,31vw,404px);background:linear-gradient(150deg,#193244,#0b1929)}
 #sheet.map .chart{position:relative;display:block;background:#153247;isolation:isolate}
 #atlasCanvas{position:absolute;inset:0;width:100%;height:100%;aspect-ratio:auto;touch-action:none;cursor:grab}
+#atlasPlayers{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .chartTools,.zoomKeys{display:flex;position:absolute;gap:6px}
 .chartTools{left:14px;top:13px}
 .zoomKeys{flex-direction:column;bottom:14px;right:14px}
@@ -77,6 +86,7 @@
 .citySheet .atlasActions{min-width:0;padding-top:14px}
 #placeDist{white-space:nowrap}
 #siteHint{margin-top:6px;font-size:12px;line-height:1.48;color:#91d6d2;min-height:18px}
+#sheet.map #siteHint.counterHint{display:block;white-space:normal;overflow-wrap:anywhere;padding-top:0}
 #sheet.map #travelBtn{width:100%;font-size:15px;white-space:normal}
 #postcard #postVisit:disabled,#sheet.map #travelBtn:disabled{color:#748392;background:#263f52;box-shadow:none}
 :lang(en) #mapKinds button{font-size:11px;gap:2px}

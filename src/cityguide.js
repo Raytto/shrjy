@@ -67,6 +67,7 @@ const CityAddress=(()=>{
    if(p.y<.36&&EastCourt.inside(p.x,p.z))return p.y< -3.73?'下沉庭院 · B1':'D4 · 下沉庭院';
    const room=p.y!=null&&occupiedRoom(p);if(room)return room.tag;
    const {x,z,y=0}=p,last=districts[lastArrival];
+   if(typeof EnglandQuarter!=='undefined'&&y<12){const entry=EnglandQuarter.address(x,z);if(entry)return entry}
    if(typeof Circuits!=='undefined'&&Circuits.onLegou(x,y,z))return Circuits.legou.name;
    if(last&&last.venue!=='legou'&&hypot(last.a-x,last.b-z)<7.3)return last.short;
    if(y>=-.36&&y<=3.48&&x>-168&&x<-147&&z>155&&z<226){
@@ -81,7 +82,7 @@ const CityAddress=(()=>{
    if(CDTerrain.metro(x,y,z))return CDRoads.where(x,z,y,p===vehicle&&!p.rig?p.a:null);
    if(z>=1680&&typeof CoastLife!=='undefined'){const n=CoastLife.name(p);if(n)return n}
    if(z>=seaStart)return '南湾外海';
-   if(x<west)return hypot(x+2300,z+1383)<12?'雪峰观景台':z>73?'西岭 · 南麓':y>64?'西岭 · 望城台':'西岭盘山路';
+   if(CDTerrain.xiling(x,z))return hypot(x-Peak.summit.x,z-Peak.summit.z)<12?'雪峰观景台':z>73?'西岭 · 南麓':y>64?'西岭 · 望城台':'西岭盘山路';
    if(z>335&&z<449&&x>130&&x<165&&y>=.9&&(hypot(x-144.416,z-350.285)<9.7||hypot(x-151.21,z-436.18)<8.34))return "马蹄莲桥";
    if(abs(z+724.8)<14&&abs(x+552)<15)return "天府三街";
    const pit=CenturyWorks.at(x,z);if(pit)return '世豪中心 · '+pit.tag+'基坑';
@@ -247,11 +248,15 @@ const RouteLine=(()=>{
  }
  function path(p,dst){
     const end={x:dst.a,z:dst.b},direct=d(p,end),simple={pts:[],dx:end.x-p.x,dz:end.z-p.z,dist:direct,turn:''};
-    const pass=CDTerrain.mountain(p.x,p.z)||CDTerrain.mountain(end.x,end.z);
+    const pass=CDTerrain.mountain(p.x,p.z)||CDTerrain.mountain(end.x,end.z)||
+      CDTerrain.xiling(p.x,p.z)||CDTerrain.xiling(end.x,end.z);
     const metro=pass||CDTerrain.metro(p.x,p.y,p.z)||CDTerrain.metro(end.x,dst.feet??0,end.z);
     const layer=metro&&Number.isFinite(dst.feet)&&abs(dst.feet-p.y)>2.4;
-    const near=!layer&&direct<(metro&&p===vehicle?18:80);
-    if(near&&!(metro&&p===vehicle&&!p.rig&&CDTrip.acrossMedian(p,dst))||p.fly||p.rig||p.z>=seaStart||dst.b>seaStart||dst.id===17||dst.id===28)return simple;
+    // Keep the bend through the tea court until the visitor is past
+    // the pavilion columns. Other destinations retain their usual arrow.
+    const tea=metro&&direct<80&&typeof CDPlaces!=='undefined'&&CDPlaces.park?.teaAccess?.(dst.a,dst.b);
+    const near=!layer&&direct<(metro&&p===vehicle?18:tea?8:80);
+    if(near&&!(metro&&p===vehicle&&!p.rig&&CDTrip.acrossMedian(p,dst))||p.fly||p.rig||p.z>=seaStart||dst.b>seaStart||dst.id===17)return simple;
     if(pass||CDRoads.embeddedStreet(p.x,p.z,p.y)||CDRoads.embeddedStreet(end.x,end.z,dst.feet)||
        CDTerrain.plain(p.x,p.z)||CDTerrain.plain(end.x,end.z)||CDRoads.inTube(p.x,p.y,p.z)||CDRoads.inTube(end.x,dst.feet,end.z)||
        CDRoads.surveyedRoad(p.x,p.z,p.y)||CDRoads.surveyedRoad(end.x,end.z,dst.feet)){

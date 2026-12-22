@@ -92,8 +92,9 @@
  function paint(m){
    const {s,you,c}=m,{b,table:k}=s,d=r.dims(s),f=you.side,x=you.x;
    if(k){
-     camera.position.copy(world(x*.64+f*.15,3.58,f*2.95));
-     camera.lookAt(world(x*.28,.95,f*.166));
+     const waiting=m.mode==='waiting';
+     camera.position.copy(world(x*.64+f*(waiting?.67:.15),3.58,f*(waiting?4.65:2.95)));
+     camera.lookAt(world(x*.28,.95,f*(waiting?.48:.166)));
      camera.fov=clamp(58+max(0,1.16-camera.aspect)*35,58,86)
    }else{
      camera.position.copy(world(x*.73,4.06,f*16.45));
@@ -105,6 +106,7 @@
    drawGarden();renderTown();shadowsUnder();lampHalos();StreetNav.draw();
    for(const [i,p] of s.p.entries()){
      const a=world(p.x,0,p.side*d.base),o=m.bodies[i],h=r.head(s,p);
+     if(!o)continue;
      Object.assign(o,{x:a.x,y:0,z:a.z,a:c.a+(p.side===1?PI:0)-atan2(p.v*p.side,16)+h.turn*(p.swing?.86:.2),
         step:p.step,speed:abs(p.v),racket:p});
      personMesh(o);
@@ -124,5 +126,6 @@
      const px=max(.0001,2*camera.position.distanceTo(a)*Math.tan(camera.fov*PI/360)/H);
      rim.add(matrix,0xffffff,max(k?4.3:3.86,d.r/px),px)
    }
-   render();ring(m)
+   render();ring(m);
+   if(m.mode==='waiting')vacancy(m,m.other.x,1.17,m.other.side*d.base)
  }

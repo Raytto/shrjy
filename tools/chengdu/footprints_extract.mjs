@@ -9,7 +9,8 @@ import {fileURLToPath} from 'node:url';
 
 const local=name=>readFileSync(new URL('../../src/chengdu-map/'+name+'.js',import.meta.url),'utf8');
 const cli=process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url);
-let payload=cli&&process.argv[3]?readFileSync(process.argv[2],'utf8'):local('footprints-data');
+const includeRestored=cli&&process.argv[2]==='--all';
+let payload=cli&&!includeRestored&&process.argv[3]?readFileSync(process.argv[2],'utf8'):local('footprints-data');
 if(payload.includes('/*chengdu-gzip-1*/')){
   const packed=/const bytes=atob\('([A-Za-z0-9+/=]+)'\)/.exec(payload)?.[1];
   if(!packed)throw Error('Game stream missing');
@@ -28,6 +29,7 @@ export const credits=payload.includes('const footprintCredits=')?table('footprin
   'and Ying Long (doi:10.6084/m9.figshare.27992417.v2) and CNBH-10 m by Wanben Wu (doi:10.5281/zenodo.7923866), both CC BY 4.0.';
 const footprintCodes=table('footprintCodes');
 export const tiles=table('footprintTiles');
+export const shade=payload.includes('const footprintShade=')?table('footprintShade'):[];
 for(const tree of footprintCodes){
   if(!Array.isArray(tree)||tree.length%2||!tree.length)throw Error('Invalid prefix table');
   for(let i=0;i<tree.length;i++)if(!Number.isInteger(tree[i])||
@@ -53,11 +55,11 @@ export function asFeature(b){
     construction:b.variant===8,facade:b.style
   }}
 }
-async function extract(path){
+async function extract(path,rows){
   const out=createWriteStream(path,{encoding:'utf8',flags:'wx'});
   out.write('{"type":"FeatureCollection","license":"ODbL-1.0","attribution":'+JSON.stringify(credits)+',"features":[\n');
   let count=0;
-  for(const row of tiles){
+  for(const row of rows){
     const lines=[];
     survey.decode(row,b=>lines.push((count++?',':'')+JSON.stringify(asFeature(b))+'\n'));
     if(lines.length&&!out.write(lines.join('')))await once(out,'drain')
@@ -67,6 +69,7 @@ async function extract(path){
   console.log(count,'features',path)
 }
 if(cli){
-  if(!process.argv[2])throw Error('Provide an unused path for the GeoJSON export');
-  await extract(process.argv[3]||process.argv[2])
+  if(!process.argv[2]||includeRestored&&!process.argv[3])throw Error('Provide an unused path for the GeoJSON export');
+  const rows=includeRestored?(await import('./reclaimed.mjs')).citySurveyRows(tiles):tiles;
+  await extract(process.argv[3]||process.argv[2],rows)
 }

@@ -2,7 +2,7 @@
 
 **逐栋轮廓 · 标签高度与估高分列 · 内院留空 · 实景碰撞 · 可导出 GeoJSON**
 
-流式地图使用 [footprints-data.js](../../src/chengdu-map/footprints-data.js)。[footprints.js](../../src/chengdu-map/footprints.js) 按 448 米分块解码，墙、屋顶、射线、落脚、通行、大地图与拆毁复用同一套米制几何。既有 2 米旧格网和作者制作的单体另行维护。
+流式地图使用 [footprints-data.js](../../src/chengdu-map/footprints-data.js) 及下文列出的增量层。[footprints.js](../../src/chengdu-map/footprints.js) 按 448 米分块解码，墙、屋顶、射线、落脚、通行、大地图与拆毁复用同一套米制几何。既有 2 米旧格网和作者制作的单体另行维护。
 
 ## 数据、许可和范围
 
@@ -13,7 +13,7 @@
 - 第四层使用 Yue Zheng 等（2026）的 [CBMF](https://doi.org/10.5281/zenodo.18595960)，高度来自 [3D-gloBFP](https://doi.org/10.5281/zenodo.11397014)，遵循 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)。在原有三层之外追加 1,266 个补缺轮廓，另以相交面积和地物条件关联已有楼。用途与高度均为模型预测。和其他影像轮廓存在共同来源，几何吻合仅用于投影检查和防重。
 - 数据经过裁剪、投影、几何简化、避让和高度推算。适用于游戏，不宜作为导航、测绘、房产或建设依据。街景只参照配色与表面特征，未将参考照片放进游戏。
 
-绕城以内按游戏路网 G4202 最长闭合机动车道中心线框定。南部按 [south_layout.py](south_layout.py) 的既有南扩区域，取游戏道路沿线 163 米内和原南向连续填充带。地形、手工区、任务点与安全距离优先。道路及站口使用游戏运行时的实际位置、路宽和坡道。未收录道路不会凭建筑轮廓生成。屏蔽范围覆盖目标区及边界，未取得建筑轮廓的地块自然留空。边界外延续旧版随机地块的顺序和地址。
+绕城以内按游戏路网 G4202 最长闭合机动车道中心线框定。南部按既有南扩区域，取游戏道路沿线 163 米内和原南向连续填充带。地形、手工区、任务点与安全距离优先。道路及站口使用游戏运行时的实际位置、路宽和坡道。未收录道路不会凭建筑轮廓生成。屏蔽范围覆盖目标区及边界，未取得建筑轮廓的地块自然留空。边界外延续旧版随机地块的顺序和地址。
 
 ## 导出
 
@@ -22,6 +22,7 @@
 ```powershell
 $geo = Join-Path ([System.IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $geo
+node tools/chengdu/footprints_extract.mjs --all "$geo/all-buildings.geojson"
 node tools/chengdu/footprints_extract.mjs "$geo/footprints.geojson"
 node tools/chengdu/footprints_extract.mjs src/chengdu-map/footprints-data.js "$geo/source.geojson"
 node tools/chengdu/footprints_extract.mjs "dist/守护软件园.html" "$geo/offline.geojson"

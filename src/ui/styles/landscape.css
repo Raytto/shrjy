@@ -1,5 +1,30 @@
-/* The same gate survives cover, menu, sheet and world transitions. */
+/* Keep selection and settings usable before requesting a landscape viewport. */
 #splash #mobileTip{display:none}
+#sheet .modeActions{display:grid;grid-column:1/-1;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#sheet .modeSelect .modeActions button{grid-column:auto;margin:0;min-height:48px;font-size:16px;gap:8px;color:#e8f3ff}
+#sheet .modeSelect .modeActions button:only-child{grid-column:1/-1}
+#sheet .modeActions [data-lite] svg{color:#92e8d4;fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}
+@media(max-height:460px){
+ #sheet .modeSelect .modeActions button{min-height:34px;padding:6px;font-size:14px}
+}
+@media(max-width:440px){
+ #sheet.pause .pausePanel:has(.modeSelect){--pEdge:12px}
+ #sheet .modeActions{gap:8px}
+ #sheet .modeSelect .modeActions button{font-size:14px;padding-inline:5px;gap:5px}
+ :root:lang(en) #sheet .modeSelect .modeActions button{font-size:13px}
+ :root:lang(en) #sheet .modeActions [data-lite] svg{display:none}
+ /* Captions can use the space below the icon and badge, while the three
+    titles stay centred on the same axis at phone widths. */
+ #sheet .modeList .modeEntry{padding-inline:10px;gap:4px;grid-template-columns:36px minmax(0,1fr) 36px}
+ #sheet .modeEntry em{margin-inline:-32px}
+ #sheet .modeList .modeEntry :is(svg,small){transform:translateY(-8px)}
+}
+@media(max-width:319px){#sheet #playNow.modeEntry em{white-space:normal}}
+/* Keep the live layout for rotation, but take gameplay controls out of
+   the visible and accessible UI while the rotation dialog owns input. */
+body:has(> #landscapeGate:not([hidden])) :is(#hud,#battle,#marks){visibility:hidden!important}
+/* Street panels can explicitly show the stick and walking buttons. */
+body:has(> #landscapeGate:not([hidden])) #hud.touch #mobile{display:none!important}
 #landscapeGate:not([hidden]){
  position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;
  justify-content:center;align-items:center;box-sizing:border-box;padding:14px;
@@ -7,9 +32,17 @@
  background:radial-gradient(ellipse at 50% 44%,#203e53 0%,#102334 50%,#081424 100%);
  pointer-events:auto;outline:none;cursor:default
 }
-#landscapeGate svg{width:clamp(58px,22vmin,95px);color:#ffd174;flex:none}
+#landscapeGate svg{width:clamp(58px,22vmin,95px);height:auto;aspect-ratio:96/84;color:#ffd174;flex:none}
 #landscapeGate h2{margin:clamp(9px,4vmin,24px) 0 6px;font-size:clamp(21px,6vmin,30px);letter-spacing:.05em;line-height:1.28}
-#landscapeGate p{margin:0;color:#c7d7e7;font-size:clamp(13px,3.6vmin,16px);line-height:1.56}
+#landscapeGate p{margin:0;color:#c7d7e7;max-width:24em;text-wrap:balance;font-size:clamp(13px,3.6vmin,16px);line-height:1.56}
+#landscapeMode{margin-top:18px;font-size:16px;color:#90efd9}
+#landscapeMode:not([hidden])+h2{margin-top:5px}
+#landscapeBack{
+ margin-top:22px;padding:10px 20px;min-height:44px;border:1px solid #8ca6ba;border-radius:10px;
+ background:#18354b;color:#f3f9ff;font-size:15px;font-weight:700;touch-action:manipulation;cursor:pointer
+}
+#landscapeBack:is(:hover,:focus-visible){background:#23516a;outline:2px solid #90efd9}
+.padMode #landscapeBack::after{content:"B";width:20px;line-height:20px;border-radius:50%;background:#edf5fa;color:#153145;font-size:13px}
 #landscapeProgress{font-size:13px;color:#90efd9;line-height:1.5;margin-top:12px;font-variant-numeric:tabular-nums}
 #splash:is([hidden],[data-stage=error])~#landscapeGate #landscapeProgress,#landscapeProgress:empty{display:none}
-@media(max-height:245px){#landscapeGate svg{display:none}}
+@media(max-height:300px){#landscapeGate svg{display:none}#landscapeMode{margin-top:0}#landscapeBack{margin-top:10px}}

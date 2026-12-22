@@ -3,6 +3,7 @@
 const AtlasPlaces=(()=>{
  const all=[],byId=new Map(),portable=new WeakMap();
  let bountyList,session,buildRef,pinCount,tableCount,lastTable,hospitalSites,motorSites,nextId=2000,permanent=0;
+ let clothesStart=0,clothesVersion,clothesEnglish;
  const clinics=()=>Online.active?HospitalNet.sites:HospitalNet.local;
  const services=()=>Online.active||Online.solo&&MotorNet.sites.length?MotorNet.sites:AvenueServices.bays;
  const fish=[
@@ -32,6 +33,7 @@ const AtlasPlaces=(()=>{
    landmark:['地标','Landmarks','#adc4ff',64],
    tea:['茶楼','Tea','#63e0ac',91],
    food:['美食','Food','#ff704d',86],
+   clothes:['衣摊','Clothes','#ffa5bf',88],
    hotpot:['火锅','Hotpot','#ff8559',87],
    gym:['健身房','Gym','#55e4bc',92],
    dance:['舞厅','Dance hall','#ff87ce',92],
@@ -75,6 +77,40 @@ const AtlasPlaces=(()=>{
        ()=>!o.dead&&!o.falling,o.y-.42);
      d.placed=!o.houseTable;d.target=o
    }
+ }
+ // A stall's street address is also the position from which a shopper can
+ // interact. Keep one permanent school destination and only the street
+ // stalls currently in the scene. Never translate a raw road survey point
+ // into a purported shop. Reuse the actual front of the clothes rack.
+ function refreshClothes(){
+   clothesStart=all.length;
+   if(typeof ClothesMarket!=='undefined'){
+     clothesVersion=ClothesMarket.revision;
+     const en=clothesEnglish=window.parkLanguage.en;
+     function stall(p){
+       if(!p||!Number.isFinite(p.px+p.pz))return;
+       const school=p.id===0;
+       // Street survey numbers also identify food carts. Keep map IDs
+       // disjoint and stable through close / reopen and streaming.
+       const id=school?1967:100000000+p.id;
+       const name=school?(en?'Shishi · School uniforms':'四中门口衣摊 · 校服'):(en?'Street clothes stall':'路边衣摊');
+       const short=school?(en?'Shishi stall':'四中衣摊'):(en?'Clothes stall':'路边衣摊');
+       const hint=school?(en?'Wenmiao gate · Uniform tops and pants sold separately. Equip from your bag.':'文庙校门外 · 校服上衣、裤子分开卖，买后从背包穿上'):
+         (en?'Try on hats, tops, pants and shoes. Equip purchases from your bag.':'试穿帽子、上衣、裤子和鞋 · 买后从背包穿上');
+       const live=()=>!Online.arena&&ClothesMarket.open(p.id);
+       const y=p.py||0,d=extra(id,'clothes',name,short,p.x,p.z,p.px,p.pz,hint,live,y);
+       d.clothesId=p.id;
+       d.aliases=['路边衣摊','服装摊','衣服摊','服装店','买衣服','卖衣服','帽子','上衣','裤子','鞋子','试穿','换装',
+         'clothes stall','buy clothes','clothing','hats','tops','shirts','pants','trousers','shoes'];
+       if(school)d.aliases.push('四中校服衣服','四中校服裤子','四中校服上衣','四中衣摊','石室中学校服','石室校服','石室中学衣摊','Shishi school uniform','Shishi clothes');
+       d.feet=y+.046;d.yaw=atan2(p.x-p.px,p.pz-p.z);d.pitch=-.04;
+       const u=sin(p.a),v=cos(p.a);
+       d.shot=[p.x+u*4.4+v*1.3,p.z+v*4.4-u*1.3,y+2.45,p.x,p.z,y+1.18,49]
+     }
+     stall(ClothesMarket.school());
+     for(const p of ClothesMarket.inspect())if(p.id!==0)stall(p)
+   }
+   tables()
  }
  function rebuild(){
    // Reconnecting a service or loading a court can change the permanent
@@ -122,6 +158,8 @@ const AtlasPlaces=(()=>{
    if(typeof DanceHall!=='undefined')DanceHall.mount(extra);
    if(typeof Hotpot!=='undefined')Hotpot.mount(extra);
    if(typeof MaltCandy!=='undefined')MaltCandy.mount(extra);
+   if(typeof EarCare!=='undefined')EarCare.mount(extra);
+   if(typeof EnglandQuarter!=='undefined')EnglandQuarter.mount(extra);
    Tennis.courts.forEach((c,i)=>{
      const live=()=>c.net.every(o=>!o.dead&&!o.falling),a=c.x+c.S*9.1,b=c.z+c.C*9.1;
      const old=districts.find(d=>d.sportsSpot&&d.short==='桂溪球场'&&hypot(d.x-c.x,d.z-c.z)<2);
@@ -137,6 +175,23 @@ const AtlasPlaces=(()=>{
      const name=c.title+(c.title==='菁蓉运动场'?' '+(++repeated)+' 号场':'');
      extra(1200+i,'basket',name+' · 篮球',name,c.x,c.z,c.x,c.z+2,'场内开球 · 完成五球挑战',alive)
    });
+   const waterStreet=extra(1890,'landmark','铁像寺水街','铁像寺水街',-2475.6,-1914.3,-2475.6,-1914.3,
+     window.parkLanguage.en?'West bank shops · walk south to 盛邦街':'沿西岸逛水街，往南走到盛邦街');
+   waterStreet.yaw=2.96;waterStreet.shot=[-2368,-1788,92,-2460,-1927,8,58];
+   const dayuan=extra(1891,'landmark','大源中央公园','大源中央公园',-2510,-980,-2518,-981,
+     window.parkLanguage.en?'Walk the lake loop between 天府二街 and 天府三街':'在天府二街和天府三街之间沿湖散步');
+   dayuan.yaw=1.5;dayuan.shot=[-2586,-806,149,-2420,-992,0,61];
+   for(const [id,zh,en,x,z,hint,note,yaw] of [
+     [1962,'学生时代文具','Student Stationery',-1691.431648,-12227.019141,'文庙前街 92 号附 1 号 · 蓝白招牌下进店','92-1 Wenmiao Front St · Enter under the blue sign',-2.538593],
+     [1963,'沙县全味小吃','Shaxian Snacks',-1696.521731,-12230.523917,'文庙前街 · 文具店旁','Next to the stationery shop',-2.538593],
+     [1964,'石室中学对外交流中心','Shishi Exchange Centre',-1539.182246,-12308.441073,'从体育馆旁上两层，走天桥过街','Go up two flights beside the gym and cross the footbridge',2.028],
+     [1965,'吉泰壹号大厦','Jitai No. 1',-1473.287,247.457,'天府五街 777 号 · 北侧办公楼','777 Tianfu 5th St · North office tower',3.141593],
+     [1966,'太平洋保险金融大厦','Pacific Insurance Tower',-1258.56,-653.96,'天府三街 199 号 · 1 栋南侧入口','199 Tianfu 3rd St · South entrance to Tower 1',0]
+   ]){
+     const title=window.parkLanguage.en?en:zh;
+     const d=extra(id,'other',title,title,x,z,x,z,window.parkLanguage.en?note:hint);
+     d.yaw=yaw;d.pitch=-.13
+   }
    hospitalSites=clinics();
    if(hospitalSites)for(const q of hospitalSites){
      const d=extra(q.pin,'hospital',q.name,q.name.replace('成都市第','市第').replace('四川大学',''),q.x,q.z,q.x,q.z,
@@ -158,19 +213,21 @@ const AtlasPlaces=(()=>{
    }
    permanent=all.length;
    for(const p of counters){all.push(p);byId.set(p.d.id,p)}
-   tables()
+   refreshClothes()
  }
- // Only refresh neighbourhood vendors on opening the directory, never in
- // radar updates. Reattach tables last so their incremental updates and
- // portable IDs keep working between map visits.
+ // Food counters refresh on opening the directory. Clothing and portable
+ // tables follow them so either list can be updated cheaply on the radar.
  function refreshFood(){
    while(all.length>permanent)byId.delete(all.pop().d.id);
    AtlasFood.mount(extra);
-   tables()
+   refreshClothes()
  }
  function sync(){
    if(bountyList!==BossAtlas.sites||session!==guard||buildRef!==courts[0]||pinCount!==districts.length||!all.length||motorSites!==services()||hospitalSites!==clinics())rebuild();
-   else if(tableCount!==Angling.tables.length||lastTable!==Angling.tables.at(-1))tables()
+   else if(typeof ClothesMarket!=='undefined'&&(clothesVersion!==ClothesMarket.revision||clothesEnglish!==window.parkLanguage.en)){
+     while(all.length>clothesStart)byId.delete(all.pop().d.id);
+     refreshClothes()
+   }else if(tableCount!==Angling.tables.length||lastTable!==Angling.tables.at(-1))tables()
  }
  function get(id){return byId.get(id)||MapLanding.get(id)||(id===902?MotorNet.driver.route:null)}
  function live(p){return !!p&&(!p.alive||p.alive())}

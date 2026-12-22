@@ -1,14 +1,7 @@
-// Play against a local practice partner. No player inventory, match request
-// or payout is involved, even when entering from a network street.
+// The school owns the physical nets. Their order is shared with the
+// room's immutable list of courts, after all tennis and ping-pong sites.
 const badminton=(()=>{
- const rules=badmintonRules(),floorY=.193;
- function coords(c,p){
-   return {x:(p.x-c.x)*c.C-(p.z-c.z)*c.S,z:(p.x-c.x)*c.S+(p.z-c.z)*c.C}
- }
- function inside(c,p){
-   const {x,z}=coords(c,p);
-   return abs(x)<3.5&&abs(z)<7.075&&abs(p.y)<.86
- }
+ const rules=shuttle,floorY=.193;
  function wire(register,onReady){
    onReady(()=>{
      if(typeof CDPlaces==='undefined')return;
@@ -19,68 +12,39 @@ const badminton=(()=>{
        if(!b.shuttle||!b.accessory)continue;
        const a=-site.angle-atan2(b.t,b.c);
        const c={x:site.x+b.x*site.c-b.z*site.t,z:site.z+b.z*site.c+b.x*site.t,
-         a,C:cos(a),S:sin(a),net:[b.accessory],number:++number};
+         a,C:cos(a),S:sin(a),net:[b.accessory],number:++number,shuttle:true,id:26+number};
        const title=['四中羽毛球 · '+number+' 号场','Shishi badminton · Court '+number];
-       register({id:'shuttle-'+number,title,x:c.x,z:c.z,r:8.2,height:.86,allSides:true,
+       register({id:'shuttle-'+number,title,shuttleCourt:c,x:c.x,z:c.z,r:8.2,height:.86,allSides:true,
          enabled:()=>alive(c)&&!shootout,
-         near:(_,p)=>inside(c,p)?{e:['打羽毛球','Play badminton']}:null,
-         act:()=>enter(c)})
+         near:(_,p)=>r.inside(c,p)?{e:['打羽毛球','Play badminton']}:null,
+         act:()=>open(c)})
      }
    })
  }
- function enter(c){
-   if(game||!available()||!inside(c,player)||!alive(c))return;
-   // Always put the arriving player on the near side of the screen.
-   if(coords(c,player).z<0)c={...c,C:-c.C,S:-c.S,a:c.a+PI};
-   const guest={id:1960+c.number,type:'citizen',jobStyle:4,variant:0,palette:0xe65e34,pants:0x1a456d};
-   const m=game={badminton:true,online:Online.active,net:false,c,guest,mode:'play',bodies:[body(player),body(guest)],
-     get you(){return this.s.p[0]}};
-   document.body.classList.add('playingTennis');
-   openSheet('tennis',markup());install();
-   $('tcMenu').hidden=true;$('tennisCourt').classList.remove('tcLobby');
-   $('tcName').textContent=tr('球友','Partner');
-   $('tcTip').setAttribute('aria-live','polite');
-   if(touchUI&&!padActive){
-     $('tcReset').textContent=tr('重开','Restart');$('tcExit').textContent=tr('退出','Exit');
-     for(const id of ['tcL','tcR','tcReset','tcExit','tcHit']){
-       $(id).style.minHeight='44px';$(id).style.minWidth='44px'
-     }
-   }
-   start(m)
- }
- function start(m){
-   releasePad();m.s=rules.create();m.paid=false;m.hits=0;m.score=0;
-   step(m,0,true)
- }
- function swing(m,x,y){
-   if(m.paid)return start(m);
-   if(rules.stroke(m.s,x||direction(m),y))ui(m)
- }
  function step(m,dt,draw){
-   if(m.online&&(!Online.connected||!Online.active)||guard?.ended||player.down||gate!=='tennis'){
-     leave(false);return
-   }
    const s=m.s;
-   rules.tick(s,dt,direction(m));
-   if(s.hits&&m.hits!==s.hits)FieldAudio.play('knock',.82,s.b.from===1?2.05:1.74,0,0,.047,'table');
-   if(s.score[0]+s.score[1]!==m.score)FieldAudio.play('tile',.49,s.last===1?1.62:.91,0,0,.061,'table');
-   m.score=s.score[0]+s.score[1];m.hits=s.hits;m.paid=s.phase==='over';
+   rules.tick(s,dt);
+   if(s.hits&&s.b&&m.hits!==s.hits)FieldAudio.play('knock',.82,s.b.from===m.you.side?2.05:1.74,0,0,.047,'table');
+   if(s.score[0]+s.score[1]>m.score)FieldAudio.play('tile',.49,s.last===m.you.side?1.62:.91,0,0,.061,'table');
+   m.score=s.score[0]+s.score[1];m.hits=s.hits;
    ui(m);
    if(draw)paint(m)
  }
  function ui(m){
-   const s=m.s,q=rules.cue(s),key=padActive?'A':touchUI?tr('点按','Tap'):tr('空格','Space');
-   const label=m.paid?tr('再来一局','Again'):s.phase==='ready'&&s.serve===1?tr('发球','Serve'):tr('挥拍','Swing');
+   const s=m.s,p=m.you,q=rules.cue(s,p),key=padActive?'A':touchUI?tr('点按','Tap'):tr('空格','Space');
+   const label=s.phase==='ready'&&s.serve===p.side?tr('发球','Serve'):tr('挥拍','Swing');
    const reason=s.reason==='net'?tr('下网','Net'):s.reason==='out'?tr('出界','Out'):tr('落地','Down');
-   const status=m.paid?tr(s.result===1?'你赢了':'球友赢了',s.result===1?'You win':'Partner wins'):
-     s.phase==='point'?reason+tr(s.last===1?' · 你得分':' · 对方得分',s.last===1?' · Your point':' · Partner scores'):
-     s.phase==='ready'?s.serve===1?key+' '+label:tr('对方发球','Partner serving'):
+   const mine=s.last===p.side;
+   const status=s.phase==='game'?mine?tr('你拿下本局','You won the game'):tr('对方拿下本局','Opponent won the game'):
+     s.phase==='point'?reason+(mine?tr(' · 你得分',' · Your point'):tr(' · 对方得分',' · Opponent scores')):
+     s.phase==='ready'?s.serve===p.side?key+' '+label:tr('对方发球','Opponent serves'):
      q&&!q.reachable?(q.delta>0?tr('向右移动 →','Move right →'):tr('← 向左移动','← Move left')):
      q?.armed?tr('准备回球','Swing ready'):q?.close?key+' '+label+'!':tr('第 '+s.hits+' 拍','Rally '+s.hits);
-   const hint=m.paid?key+' '+label:padActive?tr('左摇杆移动 · A 挥拍','Move with stick · A to swing'):
+   const hint=padActive?tr('左摇杆移动 · A 挥拍','Move with stick · A to swing'):
      touchUI?tr('左右移动 · 绿圈挥拍','Move · Swing on green'):tr('A / D 移动 · 绿圈时点击或按空格','A / D to move · Click or Space on green');
-   const title=tr('四中羽毛球 · 先得 5 分','Badminton · First to 5');
-   for(const [id,txt] of [['tcGames',title],['tcScore',s.score.join('　∶　')],['tcTip',status],['tcHelp',hint],['tcHit',label]]){
+   const pair=a=>[a[m.i],a[1-m.i]].join(' ∶ ');
+   const title=tr('羽毛球 · 第 '+s.round+' 局 · 局分 ','Badminton · Game '+s.round+' · Games ')+pair(s.games);
+   for(const [id,txt] of [['tcGames',title],['tcScore',pair(s.score)],['tcTip',status],['tcHelp',hint],['tcHit',label]]){
      if($(id).textContent!==txt)$(id).textContent=txt
    }
    $('tcTip').classList.toggle('strike',!!q?.close&&q.reachable)
@@ -109,7 +73,7 @@ const badminton=(()=>{
      const elbow=shoulder.clone().lerp(grip,.51);
      const flex=sqrt(max(.001,.26**2-.25*grip.distanceToSquared(shoulder)));
      elbow.y-=flex*.88;elbow.x-=i*side*flex*.45*c.C;elbow.z+=i*side*flex*.45*c.S;
-     People.art.arm(People.of(o,i===1),null,side,shoulder,elbow,grip,0,true,o.a)
+     People.art.arm(People.of(o,p===game.you),null,side,shoulder,elbow,grip,0,true,o.a)
    };
    if(side===1){
      if(s.phase!=='ready'||s.serve!==i)return false;
@@ -125,9 +89,9 @@ const badminton=(()=>{
    const sweep=sin(PI*k);
    const tip=world(p.x+i*(.71-1.19*back-.88*sweep),
      1.79+.23*prep+.27*sweep+.025*sin(s.clock*4),p.z-i*(.51-.23*prep+.18*sweep));
-   if(serve)tip.copy(world(p.x-i*.08,1.13,p.z-.36*i));
+   if(serve)tip.copy(world(p.x+i*.71,1.68,p.z-.36*i));
    else if(k&&hit)tip.lerp(world(hit.x,hit.y,hit.z),k*k);
-   else if(t<.23&&(i<0||p.wind>0)){
+   else if(t<.23&&(s.cpu&&i<0||p.wind>0)){
      const contact=world(b.tx,b.ty,b.tz);tip.lerp(contact,ease((.23-t)/.23))
    }
    // Limit the hand through a late correction or a miss. Preserve a rigid
@@ -191,9 +155,9 @@ const badminton=(()=>{
    wheel.add(trs(matrix,n.x,floorY+.014,n.z,.19,.006,.113,c.a),0x183750)
  }
  function paint(m){
-   const {s,c,you}=m;
-   camera.position.copy(world(you.x*.51,3.18,9.14+max(0,you.z-4.18)*.49));
-   camera.lookAt(world(you.x*.22,1.75,.54));
+   const {s,c,you}=m,f=you.side;
+   camera.position.copy(world(you.x*.51,3.18,f*(9.14+max(0,you.z*f-4.18)*.49)));
+   camera.lookAt(world(you.x*.22,1.75,.54*f));
    camera.fov=clamp(64+max(0,1.18-camera.aspect)*34,64,91);
    camera.updateProjectionMatrix();camera.updateMatrixWorld();daylight();
    CDPlaces.update(camera.position.x,camera.position.z,camera.position.y);
@@ -201,6 +165,7 @@ const badminton=(()=>{
    drawGarden();renderTown();shadowsUnder();lampHalos();
    for(let j=0;j<2;j++){
      const p=s.p[j],a=world(p.x,floorY,p.z),o=m.bodies[j];
+     if(!o)continue;
      const turn=p.hit&&p.swing?(p.hit.x-p.x)*.41*clamp(p.swing/.32):clamp(p.v*.083,-.28,.28);
      o.turn=damp(o.turn||0,turn,18,max(0,s.clock-(o.racketFrame?.clock||0)));
      Object.assign(o,{x:a.x,y:a.y,z:a.z,a:c.a+(p.side===1?PI:0)-o.turn*p.side,
@@ -208,7 +173,18 @@ const badminton=(()=>{
      personMesh(o);
      wheel.add(trs(matrix,a.x,floorY+.009,a.z,.73,.011,.414,c.a),0x24465b)
    }
-   feathers(s,c);render();ring(rules.cue(s))
+   feathers(s,c);render();ring(rules.cue(s,you));
+   if(m.mode==='waiting')vacancy(m,m.other.x,1.16,m.other.z)
  }
- return {wire,start,step,swing,arm,cue:rules.cue}
+ function spare(x,y,z){
+   const cork=V(x-.089,y-.02,z),root=V(x-.038,y-.014,z);
+   frag.add(trs(matrix,cork.x,cork.y,cork.z,.079,.079,.079),0xffc22b,7);
+   beam(cork,root,.053,0x1476a0);
+   const tip=a=>V(x+.113,y+.033+.083*cos(a),z+.083*sin(a));
+   for(let i=0;i<9;i++){
+     const end=tip(i*TAU/9);
+     beam(root,end,.029,0xfffbef);beam(end,tip((i+1)*TAU/9),.015,0xffffff)
+   }
+ }
+ return {wire,step,ui,paint,arm,spare,cue:rules.cue}
 })();

@@ -3,17 +3,29 @@
    // Keep the original full-width signs. The new columns are largely
    // small floor numbers: pack them at a quarter width to save 12 MiB.
    const rows=Math.min(signs.length,64),columns=Math.ceil(signs.length/rows);
-   const atlas=document.createElement('canvas');atlas.width=1024+256*(columns-1);atlas.height=64*rows;
-   const g=atlas.getContext('2d');g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+   const width=1024+256*(columns-1);
+   const scale=globalThis.parkMemorySaver?.5:globalThis.parkMobileDevice?.75:1;
+   const atlas=document.createElement('canvas');atlas.width=width*scale;atlas.height=64*rows*scale;
+   const g=atlas.getContext('2d');g.scale(scale,scale);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
+   // The historic vertical name uses six separate atlas rows. The two
+   // long plaques read right to left. Keep modern signs in their own script.
+   const inscriptions=new Set(['學','室石翁文漢','堂講翁文']);
+   const wenmiao=new Set([...'成都石室中','成都石室中学','室石翁文',
+     '文庙前街93号','古今一校　扬辉千秋','季羡林','体育馆','逸夫演讲楼']);
    for(let j=0;j<signs.length;j++){
-     const line=signs[j];
-     g.font=(j===0||['电子科技大学','四川大学','文翁石室','石室蜀华'].includes(line)?'bold 57px "KaiTi",':'bold 53px ')+'"Microsoft YaHei",sans-serif';
+     const line=signs[j],historic=inscriptions.has(line),school=wenmiao.has(line);
+     g.save();
+     if((school||historic)&&'lang' in g)g.lang=historic?'zh-Hant':'zh-Hans';
+     g.font=(j===0||['电子科技大学','四川大学','文翁石室','石室蜀华'].includes(line)?'bold 57px "KaiTi",':'bold 53px ')+
+       (historic?'"KaiTi","STKaiti","DFKai-SB","PingFang TC","Noto Sans CJK TC","Microsoft YaHei",sans-serif':
+        school?'"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Noto Sans SC",sans-serif':'"Microsoft YaHei",sans-serif');
      const col=Math.floor(j/rows),mid=col?1024+256*(col-.5):512;
-     g.save();g.translate(mid,32+(j%rows)*64);g.scale((col?240:990)/Math.max(1,g.measureText(line).width),1);
+     g.translate(mid,32+(j%rows)*64);g.scale((col?240:990)/Math.max(1,g.measureText(line).width),1);
      g.fillText(line,0,1);g.restore()
    }
    const tex=new T.CanvasTexture(atlas);tex.anisotropy=2;
-   const vars=Object.assign({},uniforms,{lettering:{value:tex},signGrid:{value:[1024/atlas.width,rows]},cityHour:{value:14}});
+   const vars=Object.assign({},uniforms,{lettering:{value:tex},signGrid:{value:[1024/width,rows]},cityHour:{value:14},
+     classCenter:{value:[0,0,0,0]},classAxis:{value:[0,0,0,0]}});
    return new T.ShaderMaterial({uniforms:vars,side:T.DoubleSide,
     vertexShader:`
      attribute vec4 ink;
@@ -51,6 +63,7 @@
      uniform sampler2D lettering;
      uniform float clock,cityHour;
      uniform vec2 signGrid;
+     uniform vec4 classCenter,classAxis;
      varying vec3 at;
      varying vec2 st;
      flat varying vec4 paint;
@@ -100,6 +113,8 @@
          tile+=dot(tile,tile.yzx+19.19);
          float fleck=fract((tile.x+tile.y)*tile.z);
          c+=base*vec3(1.,.913,.52)*day*(transmitted+.153*blend*(fleck-.5));
+       }else if(f==251.){
+         c=base*(.28+.41*day);
        }else if(f==1.||f==2.||f==15.||f>=240.){
          vec2 uv=vec2((abs(n.z)>abs(n.x)?p.x:p.z)/2.15,p.y/3.97);
          if(f>=240.){
@@ -232,6 +247,24 @@
          float alpha=texture2D(lettering,labelUV,-.35).a;
          if(alpha<.328)discard;
          c=base*(.745+.266*smoothstep(.328,.782,alpha)+night*.34);
+       }
+       // Diffuse bounce only on the occupied side of the walls, floor
+       // and ceiling. A window's street side and the adjacent classrooms
+       // keep their normal dusk lighting. No extra draw or shadow passes.
+       if(classCenter.w>.5&&d<31.){
+         vec2 delta=p.xz-classCenter.xy;
+         vec2 coord=abs(vec2(dot(delta,classAxis.xy),dot(delta,vec2(-classAxis.y,classAxis.x))));
+         float height=p.y-classCenter.z;
+         if(height>=-.012&&height<3.45&&all(lessThan(coord,classAxis.zw-.021))){
+           vec2 falloff=coord/classAxis.zw;
+           float balance=.96-.105*dot(falloff,falloff)+.07*n.y;
+           float bounce=.85+.18*max(0.,n.y)+.08*smoothstep(.8,2.8,height);
+           vec3 local=base*vec3(1.,.991,.96)*balance*bounce;
+           if(f==7.)local*=mix(.93,1.,smoothstep(.02,.09,min(st.x,st.y)));
+           if(f==1.||f==2.)local*=.73;
+           if(f==251.)c=vec3(1.,1.,.973);
+           else c=max(c,local);
+         }
        }
        float fog=cityAir(d);
        c=mix(c,hazeColor(rd),fog);

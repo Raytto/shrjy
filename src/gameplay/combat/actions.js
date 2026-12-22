@@ -21,13 +21,17 @@ function fireGuard(x,y){
  let sent=true;
  const hitOne=(dir,lead,idx)=>{
   const weight=energy||k==='rift'||k==='orbit'?0:k==='shell'?6.3:k==='bolt'?4.6:2.55;
-  const {wall,hits,rival}=gameCast(origin,dir,220,weight,k==='shell'?.374:lead&&touchUI&&!mouseMode?.28:energy?.088:0,true,k==='bolt',Online.active&&lead);
-  const front=hits[0],spot=front?front.p:wall.p;
-  if(lead&&!front&&wall.o?.parcel)shot.parcel=wall.o.parcel;
+  const shooter=vehicle||player;
+  const {wall,hits,rival,alarm}=gameCast(origin,dir,220,weight,k==='shell'?.374:lead&&touchUI&&!mouseMode?.28:energy?.088:0,true,k==='bolt',Online.active&&lead,shooter);
+  // A flinch cannot swallow a piercing round, a blast or a duel hit.
+  const burst=lead&&(a.crowns>=3&&(k==='bolt'||k==='fan'||g.shots%5===0)||k==='storm'&&g.shots%5===0);
+  const through=burst||rig===1||rig===3||k==='bolt'||k==='arc'||k==='shell'||k==='glaze'||k==='rift'||k==='orbit';
+  const stop=alarm&&!rival&&!through;
+  const front=stop?null:hits[0],spot=stop?V(alarm.x,alarm.y,alarm.z):front?front.p:wall.p;
+  if(lead&&!stop&&!front&&wall.o?.parcel)shot.parcel=wall.o.parcel;
    // Resolve the boundary before sending any target, effects or damage.
    // Empty space beyond the campus is protected along the path as well.
-   const shooter=vehicle||player;
-   const blocked=SchoolGuard.intercept(emit,rival?.p||spot,(rival&&Online.peers?.get(rival.id))||rival||front?.n||wall.o,shooter)||
+   const blocked=SchoolGuard.intercept(emit,rival?.p||spot,stop?alarm.actor:(rival&&Online.peers?.get(rival.id))||rival||front?.n||wall.o,shooter)||
       (!rival&&front&&(k==='rift'||k==='orbit')&&SchoolGuard.intercept(emit,enemyCenter(front.n),front.n,shooter));
    if(blocked){
      if(Online.active&&lead){sent=FieldNet.fire(k,blocked.p,null,null,true);if(!sent)return}
@@ -38,7 +42,7 @@ function fireGuard(x,y){
    if(RaceProtection.active()){
      const c=vehicle||player;
      const h=RaceProtection.line({x:c.x,y:c.y+1.42,z:c.z},rival?.p||spot,k==='shell'?.375:.015)||
-       (!rival&&!front&&wall.shield)||
+       (!stop&&!rival&&!front&&wall.shield)||
        (Online.active&&RaceWard.radius(k)&&RaceProtection.contact(rival?.p||spot,RaceWard.radius(k)));
      if(h){
        const at=V(h.p.x,h.p.y,h.p.z);
@@ -51,11 +55,13 @@ function fireGuard(x,y){
        sent=FieldNet.fire(k,rival.p,null,rival.id);if(sent)trace(emit,rival.p,a.color,.135,.042);
        return
      }
-     sent=FieldNet.fire(k,spot,front?.n);if(!sent)return;
-     if(RubbleNet.shoot(origin,dir,front?.d??wall.d,k==='shell'?5:k==='glaze'?3.8:0)){
+     sent=stop?FieldNet.fire(k,spot,null,null,true):FieldNet.fire(k,spot,front?.n);if(!sent)return;
+     if(!stop&&RubbleNet.shoot(origin,dir,front?.d??wall.d,k==='shell'?5:k==='glaze'?3.8:0)){
        trace(emit,spot,a.color,.135,.042);return
      }
    }
+   if(alarm&&!rival)CityLife.alarmHit(alarm,shooter);
+   if(stop){trace(emit,spot,a.color,.095,.04);return}
    if(lead&&typeof catchOnRay==='function'&&catchOnRay(origin,dir,front?.d||wall.d,a,emit))return;
    if(!front&&!wall.o){
       if(!weight)trace(emit,spot,a.color,.158,.065);
@@ -63,7 +69,6 @@ function fireGuard(x,y){
       return
    }
    if(!front&&wall.o?.type==='citizen'){
-     if(lead)StreetDamage.knock(wall.o,dir);
      trace(emit,spot,a.color,.095,.04);
      return
    }
@@ -133,7 +138,7 @@ function fireGuard(x,y){
      }
     }
     if(rig===3&&lead)blastAt(front.p,a.hit*.38,4.1,0xff9542,'jet',null,shot);
-    else if(lead&&(a.crowns>=3&&(k==='bolt'||k==='fan'||g.shots%5===0)||k==='storm'&&g.shots%5===0)){
+    else if(burst){
        blastAt(front.p,a.hit*(k==='storm'?.79:k==='bolt'?.29:.225),2.14+a.crowns*.68,a.color,'burst');
        if(world.crowns>=4)weaponStrain(spot,world.crowns*.423,5,shot)
     }
@@ -160,6 +165,7 @@ function fireGuard(x,y){
  };
  hitOne(v,true,0);
  if(!sent){if(!g.rushMode)g.clip++;g.shots--;return}
+ if(typeof CityLife!=='undefined')CityLife.alarmNoise?.(vehicle||player,'gun',k==='shell'||!!vehicle);
  afterShot();
  if(k==='fan'){
    for(let b=1;b<a.pellets;b++){

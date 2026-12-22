@@ -21,7 +21,7 @@ const Online=(()=>{
    const extra=arena&&Math.floor(start/1000)%2?daySeconds:0;
    return (max(0,ms-start)+extra*1000)%(daySeconds*2000)/1000
  }
- const mods=()=>inArena?[ZoneNet,FieldNet,RubbleNet,Arena]:[ZoneNet,FieldNet,MotorNet,ActivityNet,RubbleNet,TransitNet,HospitalNet,WalkNet,FleetNet,BoardNet];
+ const mods=()=>inArena?[ZoneNet,FieldNet,RubbleNet,Arena]:[ZoneNet,FieldNet,MotorNet,ActivityNet,RubbleNet,TransitNet,HospitalNet,WalkNet,FleetNet,BoardNet,parkSiege];
  const all=(fn,...args)=>{for(const m of mods())m[fn]?.(...args)};
  const money=n=>'¥'+Number(n).toLocaleString('zh-CN');
  // Only display a confirmed hit on the authoritative response. The short
@@ -97,12 +97,15 @@ const Online=(()=>{
    all('init')
  }
  function tick(dt){
+   chalk.tick();homeRest.tick();
    if(me){
      if(soloShown)showSolo(null);
      checkLink();streetChat.tick();if(CampusCS.active())return;
      position();smooth(dt);all('tick',dt);
-     if(gate==='map'&&atlasView&&performance.now()>nextMap&&!document.hidden){
-       nextMap=performance.now()+1500;atlasView.draw()
+     if(gate==='map'&&atlasView&&!document.hidden){
+       const now=performance.now();
+       if(now>=nextMap){nextMap=now+1500;atlasView.draw()}
+       else atlasView.refreshLive(now)
      }
      const hide=inArena||!!gate||!me.hp||!!race?.online||mutedUI||!!viewer;
      if(hide&&!$('streetTask').hidden)$('streetTask').hidden=true;
@@ -127,9 +130,11 @@ const Online=(()=>{
  /* @include online/play-folder.js */
  /* @include online/company-calls.js */
  /* @include online/life.js */
+ /* @include online/feedback.js */
  /* @include online/inbox.js */
  /* @include online/mail-preview.js */
  /* @include online/mail-schedule.js */
+ /* @include online/park-siege.js */
  /* @include online/mail-guide.js */
  /* @include online/lens.js */
  /* @include online/solo-work.js */
@@ -137,14 +142,18 @@ const Online=(()=>{
  /* @include online/phone-apps.js */
  /* @include online/phone-pages.js */
  /* @include online/boards-crossings.js */
+ /* @include online/chalk.js */
+ /* @include online/home-rest.js */
  /* @include online/boards.js */
+ /* @include online/ear-service.js */
+ /* @include online/basket.js */
  /* @include online/phone-grip.js */
  /* @include online/phone.js */
  return {init,tick,draw,hosted,editSoloLook,get solo(){return soloUser()},spendSolo,send,position,get cityLink(){return cityLink},get nodeHits(){return nodeHits},get rememberLogin(){return rememberHere},photoFrame,lifeSend,get life(){return life},receipts,canFire,notice,padKey,userInput(){if(me||locker)input=true},peers,esc,home,phone,close,locate,login,logout,forgetLogin,accountMenu,menu,chooser,icons:avatar,money,
   get weatherSeconds(){return roomWeatherSeconds(netNow(),inArena?(Arena.state.startedAt||null):sunriseAt,inArena)},
   get arena(){return inArena},get hour(){return roomHour(netNow(),inArena?(Arena.state.startedAt||null):sunriseAt)},get serverNow(){return netNow()},get latency(){return ping},get me(){return me},get active(){return !!me},get connected(){return connected},
-  boards:BoardNet,get writingChat(){return streetChat.writing()},
-  playerTint:streetNames.tint,get tracked(){return peers.get(tracking)},get page(){return gate==='phone'?title:''},get bySlot(){return bySlot}}
+  boards:BoardNet,ear,basket,phoneHeld,phoneFrame,phoneRepaint,get writingChat(){return streetChat.writing()},
+  chalk,homeRest,playerTint:streetNames.tint,get tracked(){return peers.get(tracking)},get page(){return gate==='phone'?title:''},get bySlot(){return bySlot}}
 })();
  /* @include online/patrol.js */
  /* @include online/world-boss.js */

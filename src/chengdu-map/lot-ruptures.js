@@ -43,7 +43,7 @@
      return span(b,x,z,rx,max(y,bottom)+.0001,min(head,t)-.0001,rz)
    }
    function roomBelow(b,x,z,r=0){
-     const p=WalkUpPlan.plan(b);
+     const p=WalkUpPlan.at(b,x,z);
      if(!p)return false;
      const u=WalkUpPlan.U(p,x,z),d=WalkUpPlan.D(p,x,z);
      return d>=r&&d<=p.depth-r&&u>=p.l+r&&u<=p.r-r&&
@@ -70,7 +70,7 @@
    // courtyard edges, rear rooms and lower floors. Keep all such candidates
    // in one nearest-hit test, using the same solids as the walk controller.
    function trace(b,o,v,limit){
-     const p=WalkUpPlan.plan(b),shop=OldShops.plan(b),s=shop?.open?shop:null;
+     const units=WalkUpPlan.units(b),shops=OldShops.units(b);
      let near=limit,n=null;
      function door(a,x,y,z){
        return a&&y>=0&&y<=(a.lintel??a.height)&&abs(WalkUpPlan.D(a,x,z))<.008&&abs(WalkUpPlan.U(a,x,z))<=a.door
@@ -78,7 +78,7 @@
      function consider(t,X,Y,Z,shell=false){
        if(!(t>.04&&t<near))return;
        const x=o.x+t*v.x,y=o.y+t*v.y,z=o.z+t*v.z;
-       if(hole(b,x,y,z)||shell&&(door(p,x,y,z)||door(s,x,y,z)))return;
+       if(hole(b,x,y,z)||shell&&(units.some(p=>door(p,x,y,z))||shops.some(s=>door(s,x,y,z))))return;
        const f=X*v.x+Y*v.y+Z*v.z>0?-1:1;
        near=t;n=V(X*f,Y*f,Z*f)
      }
@@ -99,7 +99,7 @@
          a=q
        }
      }
-     function rooms(a){
+     function rooms(a,shop=false){
        const u=WalkUpPlan.U(a,o.x,o.z),d=WalkUpPlan.D(a,o.x,o.z);
        const du=v.x*a.ux+v.z*a.uz,dd=v.z*a.ux-v.x*a.uz;
        function face(t,i){
@@ -121,17 +121,17 @@
          if(envelope)return [max(.04,lo),min(near,hi)];
          face(lo,i0);face(hi,i1)
        }
-       if(a===s){
-         const {w,ceiling:h,depth:e,door:j}=s;
+       if(shop){
+         const {w,ceiling:h,depth:e,door:j}=a;
          if(!box(-w,w,0,e,0,h,true))return;
          for(const side of [-w,w])box(side,side,0,e,0,h);
          for(const y of [0,h])box(-w,w,0,e,y,y);
          box(-w,w,e,e,0,h);
-         box(-w,-j,0,.094,0,h);box(j,w,0,.094,0,h);box(-j,j,0,.094,s.height,h);
-         for(const [l,r,f,g,t] of s.shelves)box(l,r,f,g,0,t);
+         box(-w,-j,0,.094,0,h);box(j,w,0,.094,0,h);box(-j,j,0,.094,a.height,h);
+         for(const [l,r,f,g,t] of a.shelves)box(l,r,f,g,0,t);
          return
        }
-       const clip=box(p.l,p.r,0,p.depth,0,b.h,true);
+       const p=a,clip=box(p.l,p.r,0,p.depth,0,b.h,true);
        if(!clip)return;
        const low=(o.y+clip[0]*v.y)/p.h,high=(o.y+clip[1]*v.y)/p.h;
        const first=max(0,floor(min(low,high))-1),last=min(p.count-1,floor(max(low,high))+1);
@@ -140,8 +140,8 @@
          for(const list of [level.boxes,level.plates])for(const q of list)box(q.l,q.r,q.d,q.e,q.y,q.t)
        }
      }
-     if(p)rooms(p);
-     if(s)rooms(s);
+     for(const p of units)rooms(p);
+     for(const s of shops)rooms(s,true);
      return n?{d:near,n,p:o.clone().addScaledVector(v,near),o:{type:'wall',parcel:b,solid:true,dead:false,
        draw:[],x:b.x,y:b.h*.5,z:b.z,w:b.w*2,h:b.h,d:b.d*2,color:b.c}}:null
    }

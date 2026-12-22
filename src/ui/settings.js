@@ -227,13 +227,12 @@ function pauseSettings(inPhone=false){
    hourNames.map((v,i)=>'<button data-go="sun'+i+'" aria-pressed="'+(i===skyPart())+'">'+v+'</button>').join('')+
    '<button data-go="sun4">'+(skyTime.frozen?'恢复昼夜':'固定时间')+'</button></div>');
  const sensitivityControl='<label class="sensitivity"><span>鼠标 / 触屏转向　<b id="sValue">'+sensitivity.toFixed(1)+' ×</b></span><input id="ssRange" type="range" min=".4" max="2.1" step=".1" value="'+sensitivity+'"></label>';
- const packages=window.parkPackages?.control()||'';
  const leave=Online.hosted&&guard.awaitStart||Online.active?'':'<div class="pauseGrid leaveRun">'+pauseOption('restart','重开本局')+pauseOption('quit','返回主菜单')+'</div>';
- if(!inPhone)return grid(displayOptions+sound+rain+camera+boost)+readout+sun+ParkRadio.panel()+sensitivityControl+padOptions()+packages+leave;
+ if(!inPhone)return grid(displayOptions+sound+rain+camera+boost)+readout+sun+ParkRadio.panel()+sensitivityControl+padOptions()+leave;
  const group=(name,body)=>'<section><h3>'+name+'</h3>'+body+'</section>';
  return group('画面质量',grid(displayOptions)+readout)+group('音效',grid(sound)+ParkRadio.panel())+
    group('视角与操作',grid(camera)+sensitivityControl+padOptions())+group('天气',grid(rain)+PhoneClock.markup()+sun)+
-   group('切换语言',document.querySelector('#splash [data-language]').outerHTML)+packages+
+   group('切换语言',document.querySelector('#splash [data-language]').outerHTML)+
    (boost||leave?group('本局游戏',boost+leave):'')
 }
 function bindSettings(){

@@ -8,8 +8,8 @@
      return StreetStart.picker()
    }
    const top='<header class="pauseTop"><h2 id="pauseTitle">街区在线</h2><span translate="no">'+pauseIcon('pin')+esc(me.name)+'　'+money(me.cash)+'</span></header>';
-   const play='<button type="button" class="uiAction" id="playNow" data-go="resume">'+pauseIcon('play')+(padActive||touchUI?'返回街区':'点击鼠标返回街区')+pauseKey('Esc')+'</button>';
-   const info=g.lockRetry?'尚未锁定鼠标，可重试或<button data-go="unlocked">不锁定鼠标继续</button>':'街区仍在运行，挂机 10 分钟或后台停留 2 分钟将离线。';
+   const play='<button type="button" class="uiAction" id="playNow" data-go="resume">'+pauseIcon('play')+(touchUI?'点击按钮返回世界':padActive?'返回街区':'点击鼠标返回街区')+'</button>';
+   const info=g.lockRetry&&!touchUI&&!padActive?'尚未锁定鼠标，可重试或<button data-go="unlocked">不锁定鼠标继续</button>':'街区仍在运行，挂机 10 分钟或后台停留 2 分钟将离线。';
    const phoneLabel=touchUI&&!padActive?'手机':'手机 · '+phoneHint();
    if(refresh){
      // During pointerdown keep the button nodes alive through pointerup.
@@ -40,7 +40,7 @@
  function status(s,bad=false){
    const target=$('onStatus');if(!target)return;
    target.textContent=s;target.classList.toggle('bad',bad);
-   if(bad||$('onFields'))target.scrollIntoView({block:'nearest',behavior:'instant'})
+   if(bad||$('onFields'))try{target.scrollIntoView({block:'nearest',behavior:'instant'})}catch{/* Optional on embedded browsers. */}
  }
  async function forgetLogin(){
    if(!me&&!locker)return;
@@ -85,7 +85,7 @@
    if(waiting!==q)return;
    let w;
    try{w=q.ws=window.parkOnline.socket(inArena)}
-   catch{return finish('无法建立连接，请检查网络或换个浏览器重试')}
+   catch{window.parkStep?.('connectFail');return finish('无法建立连接，请检查网络或换个浏览器重试')}
    q.heard=Date.now();
    const current=()=>waiting===q&&q.ws===w;
    w.onopen=()=>{if(current())w.send(JSON.stringify({t:'queue',key:q.key}))};
@@ -96,6 +96,7 @@
      if(m.t==='bye')return finish(m.why);
      if(m.t!=='queue')return;
      q.key=m.key;q.attempt=0;q.offer=m.ready?m:null;
+     window.parkStep?.(m.ready?'admitted':'queued');
      if(!m.ready)return queueView(q,m);
      if(q.ticket)return enter(q.ticket);
      if(q.form){status('已恢复连接');return}
@@ -106,7 +107,7 @@
    q.failed=w.onclose=()=>{
      if(!current())return;
      q.ws=q.offer=null;w.close();
-     if(++q.attempt>5)return finish('连接失败，请稍后再试');
+     if(++q.attempt>5){window.parkStep?.('connectFail');return finish('连接失败，请稍后再试')}
      status(q.key?'网络波动，正在恢复连接…':'正在重新连接街区…');
      q.retry=setTimeout(()=>lineConnect(q),min(2400,q.attempt*480))
    }
@@ -132,6 +133,7 @@
    if(id!==authId||waiting!==q)return;
    q.checking=false;
    if(saved.error){
+     window.parkStep?.('recallFail');
      // Wait for a replacement offer before retrying a failed recall. Never
      // replay a successful ticket, a form submission or a pending request.
      if(!q.offer)return;
@@ -139,15 +141,29 @@
      $('sheet').querySelector('.onNote').textContent='未能读取本机登录，请返回重试。';
      status(saved.error,true);return
    }
-   if(saved.ticket)return enter(saved.ticket);
+   if(saved.ticket){window.parkStep?.('recall');return enter(saved.ticket)}
    q.form=true;
    const current=authPage('手机号登录','<p class="onNote">请在 2 分钟内获取验证码</p>'+
      '<div id="onFields"><div><label for="onTel">中国大陆手机号</label><div class="onRow"><span class="onPrefix">+86</span><input type="tel" inputmode="numeric" id="onTel" maxlength="11" autocomplete="tel-national" placeholder="11 位手机号"></div></div>'+
-     '<div><label for="onCode">短信验证码</label><div class="onRow"><input type="text" id="onCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6 位验证码"><button id="onSend" class="onBtn">获取验证码</button></div></div></div>'+
+     '<div><label for="onCode">短信验证码</label><div class="onRow"><input type="text" id="onCode" name="one-time-code" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" aria-describedby="onStatus" maxlength="6" placeholder="6 位验证码"><button id="onSend" class="onBtn">获取验证码</button></div></div></div>'+
      '<p class="onNote">手机号只用于阿里云短信验证和匹配存档，不向其他玩家展示。</p>'+
      '<label class="onRemember"><input type="checkbox" id="onRemember" checked>在这台设备记住我，公用电脑请取消勾选</label><button id="onVerify" class="onBtn primary">验证并登录</button>');
    const tel=$('onTel'),code=$('onCode'),sms=$('onSend'),go=$('onVerify');
    let pending=false;
+   // A password manager may have supplied a stale code. Never reselect it
+   // or submit on autofill. Keep the phone, queue offer and SMS cooldown.
+   function badCode(message){
+     code.value='';code.setAttribute('aria-invalid','true');
+     status(message,true);
+     try{code.focus({preventScroll:true})}catch{/* Keep the inline error visible. */}
+   }
+   function clearCodeError(){
+     if(!code.hasAttribute('aria-invalid'))return;
+     code.removeAttribute('aria-invalid');
+     if($('onStatus')?.classList.contains('bad'))status('')
+   }
+   code.oninput=clearCodeError;
+   tel.oninput=()=>{code.value='';clearCodeError()};
    function update(){
      const left=ceil((nextCodeAt-Date.now())/1000);
      sms.disabled=pending||left>0;
@@ -159,20 +175,31 @@
      update();setTimeout(clock,500)
    }
    clock();
+   window.parkStep?.('phone');
    async function request(action){
      if(current!==authId||pending||action==='send'&&Date.now()<nextCodeAt)return;
      const phone=tel.value.trim(),num=code.value.trim();
-     if(!/^1[3-9]\d{9}$/.test(phone)){status('请填写正确的 11 位手机号',true);tel.focus();return}
-     if(action==='verify'&&!/^\d{6}$/.test(num)){status('请填写短信中的 6 位数字',true);code.focus();return}
+     if(!/^1[3-9]\d{9}$/.test(phone)){window.parkStep?.('badPhone');status('请填写正确的 11 位手机号',true);tel.focus();return}
+     if(action==='verify'&&!/^\d{6}$/.test(num)){
+       window.parkStep?.('badCode');
+       return badCode(num?'验证码有误，请重新输入短信中的 6 位数字':'请填写短信中的 6 位数字')
+     }
+     clearCodeError();
      pending=true;update();status(action==='send'?'正在发送…':'正在验证…');
      rememberHere=$('onRemember').checked;
+     window.parkStep?.(action==='send'?'sendTry':'verifyTry');
      const v=await window.parkOnline.request(action,action==='send'?{phone,line:q.key,...(inArena?{arena:1}:{})}:{phone,code:num,remember:rememberHere});
+     window.parkStep?.(action==='send'?(v.cooldown&&!v.error?'sent':'sendFail'):(v.ticket||v.proof?'verified':'verifyFail'));
      if(action==='send'&&(v.cooldown||v.retry))nextCodeAt=max(nextCodeAt,Date.now()+1000*(v.cooldown||min(120,v.retry)));
-     if(current!==authId)return;
+     if(current!==authId||waiting!==q||!code.isConnected)return;
      pending=false;update();
      if(v.error){
+       if(action==='verify'){
+         if(v.reason==='sms_wrong'||v.error==='验证码有误或已过期')return badCode('验证码有误，请重新输入');
+         if(v.reason==='sms_format')return badCode('验证码有误，请重新输入短信中的 6 位数字');
+         if(v.reason==='sms_required'||v.error==='请先获取新的短信验证码')return badCode(v.error)
+       }
        status(v.error,true);
-       if(action==='verify'){code.focus({preventScroll:true});code.select()}
        return
      }
      if(action==='send'){code.focus();status('短信已发送，请在 '+ceil((v.valid||300)/60)+' 分钟内验证');return}
@@ -185,6 +212,7 @@
    if(!touchUI)tel.focus({preventScroll:true})
  }
  function register(){
+   window.parkStep?.('createForm');
    let choice=-1;
    const id=authPage('创建你的角色','<p class="onNote">'+(inArena?'选一个头像，再给自己取个街坊都记得住的名字。':'先选社交头像和用户名，下一步定制游戏形象。')+'</p><div class="onAvatars">'+names.map((s,i)=>'<button type="button" title="'+s+'" aria-label="'+s+'" aria-pressed="false" data-avatar="'+i+'">'+avatar(i)+'</button>').join('')+'</div>'+
     '<label for="onNick">用户名</label><input id="onNick" maxlength="12" placeholder="2 至 12 个字，支持中文" autocomplete="nickname">'+
@@ -200,7 +228,9 @@
      if(choice<0)return status('请先选择一个头像',true);
      if(nick.value.trim().length<2){nick.focus();return status('请输入至少两个字的用户名',true)}
      ok.disabled=true;status('正在创建角色…');
+     window.parkStep?.('createTry');
      const v=await window.parkOnline.request('register',{proof,name:nick.value.trim(),avatar:choice,remember:rememberHere});
+     window.parkStep?.(v.ticket?'registered':'createFail');
      if(id!==authId)return;
      ok.disabled=false;if(v.error)return status(v.error,true);
      proof='';enter(v.ticket)
@@ -226,5 +256,6 @@
      '<button class="onBtn primary" id="onGo">进入街区</button>'+
      '<button class="onBtn" id="onEdit" translate="no">'+localName('调整形象','Edit look')+'</button>');
    $('onGo').onclick=goStreet;$('onEdit').onclick=editCharacter;
+   window.parkStep?.('welcome');
    $('onGo').focus({preventScroll:true})
  }

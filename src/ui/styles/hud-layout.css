@@ -77,7 +77,8 @@
  height:min(25px,var(--hintHeight));font-size:min(13px,var(--hintSize))
 }
 /* Keep the reticle, challenge, camera switch and pause actions apart. */
-#battle #camToggle{white-space:nowrap;min-width:56px}
+#battle #raidNav #camToggle{width:39px;min-width:36px;padding:0;justify-content:center}
+#battle #camToggle svg{width:23px;height:23px;flex:none;pointer-events:none}
 #hud:has(#releaseNote:not([hidden]))~#battle :is(#centerTip,#promptBar){visibility:hidden}
 #hud #releaseNote{pointer-events:none}
 /* Allow for a three-digit countdown and the longer controller prompt. */

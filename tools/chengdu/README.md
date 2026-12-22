@@ -26,7 +26,7 @@ node tools/chengdu/extract.mjs "dist/守护软件园.html" roads-from-game.json
 
 ## 地形
 
-龙泉山地形使用 [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)。道路在游戏坐标中重新采样，高度以本地地面为基准。处理脚本见 [longquan-source.py](../../tests/longquan-source.py)。
+龙泉山地形使用 [Copernicus DEM GLO-30](https://dataspace.copernicus.eu/explore-data/data-collections/copernicus-contributing-missions/collections-description/COP-DEM)。道路在游戏坐标中重新采样，高度以本地地面为基准。
 
 - produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA, all rights reserved.
 

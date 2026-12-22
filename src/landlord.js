@@ -1,11 +1,12 @@
 // 浣溪茶府 · 经典三人局。出牌、过牌与两位牌友的计时都属于当前桌，
 // 不挂常驻定时器，也不动背包、麻将金币或挑战积分。
 const Landlord=(()=>{
- const D=DouDizhu,names=['我','蓉姐','川哥'],suits=['♣','♦','♠','♥'],full=['梅花','方块','黑桃','红桃'];
- let room,s,quick=false,delay=0,round=0,selection=[],dialog='',tip='';
+ const D=DouDizhu,locals=['我','蓉姐','川哥'],suits=['♣','♦','♠','♥'],full=['梅花','方块','黑桃','红桃'];
+ let room,s,quick=false,delay=0,round=0,selection=[],dialog='',tip='',names=locals,network=null,deadline=0;
+ const L=(cn,en)=>window.parkLanguage?.en?en:cn;
  const button=(id,text,primary=false,disabled=false)=>'<button type="button" data-dd="'+id+'"'+
    (primary?' class="ddHot"':'')+(disabled?' disabled':'')+'>'+text+'</button>';
- const role=i=>s.owner<0?'':i===s.owner?'地主':'农民';
+ const role=i=>s.owner<0||s.phase==='bid'?'':i===s.owner?'地主':'农民';
  function card(id,pick=false){
    if(id===null)return '<span class="ddBack"></span>';
    const r=D.rank(id),joker=r>12,suit=joker?'王':suits[id%4],red=!!(id%2),face=D.ranks[r];
@@ -29,7 +30,8 @@ const Landlord=(()=>{
    const h=s.history[i],bid=s.marks[i];
    const act=s.phase==='bid'||s.phase==='redeal'?bid==null?'':bid?bid+' 分':'不叫':
      h?.pass?'不要':h?.name||'';
-   return '<div class="ddPlayer'+(s.turn===i&&s.phase!=='end'?' ddActive':'')+'">'+avatar(i)+
+   const p=s.players?.[i];
+   return '<div class="ddPlayer'+(s.turn===i&&s.phase!=='end'?' ddActive':'')+'">'+(p&&!p.bot?Online.icons(p.avatar):avatar(i))+
       '<div><b>'+names[i]+'</b><span>'+role(i)+'</span></div><div class="ddCount">'+s.hands[i].length+' 张</div>'+
       '<em>'+act+'</em></div>'
  }
@@ -44,13 +46,14 @@ const Landlord=(()=>{
        '<p>点牌选中，再点取消。提示会代选可出的牌。仅在本桌分胜负。</p>';
      actions=button('back','知道了',true)
    }else if(dialog==='leave'){
-     title='要离桌吗？';body='<p>这局将结束，重新入座时会再发牌。</p>';
+     title='要离桌吗？';body='<p>'+(network?L('路人会接手本局。','A local will finish the hand for you.'):'这局将结束，重新入座时会再发牌。')+'</p>';
      actions=button('leave','离桌')+button('back','接着打',true)
    }else{
      const won=(s.winner===s.owner)===(s.owner===0);
      title=(won?'你赢了':'惜败')+' · '+role(s.winner)+'胜';
      body='<p>'+names[s.winner]+'先出完手牌</p><ul>'+s.hands.map((h,i)=>
        '<li><b>'+names[i]+'</b><span>'+role(i)+'</span><strong>'+(h.length?'剩 '+h.length+' 张':'出完')+'</strong></li>').join('')+'</ul>';
+     if(!network)body+='<p>'+L('同桌继续','Next hand')+' · <span id="ddNext">10</span> s</p>';
      actions=button('leave','离桌')+button('again','再来一局',true)
    }
    return '<div class="ddShade"><section class="ddPanel" role="dialog" aria-modal="true" aria-label="'+title+'">'+
@@ -60,7 +63,8 @@ const Landlord=(()=>{
    if(tip)return tip;
    if(s.phase==='end')return role(s.winner)+'胜';
    if(s.phase==='redeal')return '都不叫，重新发牌';
-   if(s.turn)return names[s.turn]+(s.phase==='bid'?'在叫分':'在想怎么出');
+   if(s.turn)return (s.players?.[s.turn]?.name||names[s.turn])+(s.phase==='bid'?'在叫分':'在想怎么出');
+   if(network&&!network.waiting)return L('等候牌桌回应','Waiting for the table');
    if(s.phase==='bid')return s.bid?'轮到你，至少叫 '+(s.bid+1)+' 分':'轮到你叫分';
    if(selection.length){
      const v=D.read(selection);
@@ -81,13 +85,13 @@ const Landlord=(()=>{
    msg.textContent=status();room.querySelector('.ddActions').innerHTML=controls()
  }
  function paint(){
-   const v=s.last||s.previous,kitty=(s.owner===-1?[null,null,null]:s.kitty).map(id=>card(id)).join('');
+   const v=s.last||s.previous,kitty=(s.phase==='bid'||s.owner===-1?[null,null,null]:s.kitty).map(id=>card(id)).join('');
    const middle=v?'<div class="ddLead">'+(s.last?names[v.i]+'　'+v.name:'上轮牌面　·　'+names[v.i]+'先出')+'</div>'+
      '<div class="ddPlayed" style="--n:'+v.n+';opacity:'+(s.last?1:.55)+'">'+v.ids.map(id=>card(id)).join('')+'</div>':
      '<div class="ddMark">'+(s.owner===-1?'叫地主':names[s.turn]+'先出')+'</div>';
    const hand=s.hands[0],small=hand.length>10;
    room.innerHTML='<div class="ddGame"'+(dialog||s.phase==='end'?' inert':'')+'>'+
-     '<header><b>斗地主</b><span>'+(quick?'手机练习':'浣溪茶府')+'　·　第 '+round+' 局</span><nav>'+button('rules','玩法')+button('exit','离桌')+'</nav></header>'+
+     '<header><b>斗地主</b><span>'+(quick?'手机练习':'浣溪茶府')+'　·　第 '+round+' 局 '+(network?'<b id="ddClock"></b>':'')+'</span><nav>'+button('rules','玩法')+button('exit','离桌')+'</nav></header>'+
      '<div class="ddFelt"><div class="ddSeats">'+playerBox(1)+'<div class="ddKitty">'+kitty+'</div>'+playerBox(2)+'</div>'+
      '<div class="ddMiddle">'+middle+'</div>'+
      '<div class="ddStatus"><strong>我'+(role(0)?' · '+role(0):'')+'　'+hand.length+' 张</strong>'+
@@ -107,21 +111,37 @@ const Landlord=(()=>{
  }
  function submit(action){
    const call=s.phase==='bid',actor=s.turn;
+   if(network){
+     if(actor||!network.waiting||!Online.send({t:'activity.play',room:network.room,hand:network.hand,
+        serial:s.serial,op:call?'bid':'play',x:action}))return;
+     network.waiting=false;update();return
+   }
    if(!(call?D.call(s,action):D.play(s,action)))return;
    if(!actor||call)selection=[];
    tip='';delay=s.phase==='redeal'?1.61:call?1.12:.98;
    chirp(!call&&!!action.length);
-   if(s.phase==='end')tone(718,1060,.21,.06,'triangle',.07);
+   if(s.phase==='end'){delay=10;tone(718,1060,.21,.06,'triangle',.07)}
    paint()
  }
  function step(dt){
-   if(!room||gate!=='landlord'||dialog||document.hidden||s.phase==='end')return;
+   if(TableSeats.tick()||!room||gate!=='landlord'||dialog||document.hidden)return;
+   if(network){
+     const clock=$('ddClock');
+     if(clock)UI.write(clock,max(0,ceil((deadline-performance.now())/1000))+'s');
+     return
+   }
+   if(s.phase==='end'){
+     if((delay-=dt)<=0)return deal();
+     const clock=$('ddNext');if(clock)UI.write(clock,String(ceil(delay)));
+     return
+   }
    if(s.turn===0&&s.phase!=='redeal'||(delay-=dt)>0)return;
    if(s.phase==='redeal')return deal(true);
    submit(s.phase==='bid'?D.bidAdvice(s):D.hint(s,true))
  }
- function leave(){
-   room=s=null;dialog='';selection=[];
+ function leave(force=false){
+   if(network&&!force&&!Online.send({t:'activity.leave',room:network.room}))return Online.notice(L('正在重连，请稍后再试。','Reconnecting. Try again shortly.'));
+   room=s=network=null;dialog='';selection=[];names=locals;
    document.body.classList.remove('playingTiles');closeSheet(true);cool=.24;display(.001)
  }
  function command(k){
@@ -133,7 +153,7 @@ const Landlord=(()=>{
      dialog='leave';paint();return
    }
    if(k==='rules'){dialog='rules';paint();return}
-   if(k==='again'&&s.phase==='end')return deal();
+   if(k==='again'&&s.phase==='end'&&!network)return deal();
    if(s.turn)return;
    if(s.phase==='bid'&&k.startsWith('bid'))return submit(+k.slice(3));
    if(s.phase!=='play')return;
@@ -146,14 +166,18 @@ const Landlord=(()=>{
       update();chirp()
    }
  }
- function open(p,practice=false){
+ function open(p,practice=false,settled=false){
    if(!guard||gate||vehicle)return;
    if(practice){
      if(!Online.active||!Online.me?.hp||Online.me.activity||race||shootout||Subway.active())return
-   }else if(!p?.o?.cards||p.o.dead||p.o.falling)return;
+   }else if(!settled){
+     if(!p?.o?.cards||p.o.dead||p.o.falling)return;
+     if(Online.active&&!Online.arena)return ActivityNet.table(p);
+     return TableSeats.local('landlord',p,()=>open(p,false,true))
+   }
    quick=practice;
    bootSound();openSheet('landlord','<div id="ddRoom"></div>');
-   room=$('ddRoom');document.body.classList.add('playingTiles');round=0;deal();
+   room=$('ddRoom');document.body.classList.add('playingTiles');round=0;if(!network)deal();
    room.addEventListener('click',e=>{
      const btn=e.target.closest('button');
      if(!btn||btn.disabled||!room||gate!=='landlord')return;
@@ -164,7 +188,33 @@ const Landlord=(()=>{
      btn.setAttribute('aria-pressed',String(j===-1));tip='';update();chirp()
    })
  }
+ function unseat(id){
+   if(network&&(!id||network.room===id))leave(true)
+ }
+ function remote(m){
+   const next=m.s;
+   if(!network||network.room!==m.room||network.hand!==m.hand||gate!=='landlord'){
+     unseat();Online.close();if(gate)closeSheet(true);
+     network=m;open(null,false,true);
+     if(!room){network=null;return false}
+   }
+   if(s&&next.serial<s.serial)return true;
+   const changed=!s||next.serial!==s.serial;
+   // Peers only disclose counts. Advice can consider their hand lengths.
+   next.hands=next.hands.map((a,i)=>i?Array(a).fill(null):a);
+   round=m.hand;network=m;s=next;deadline=performance.now()+m.left;
+   names=next.players.map((p,i)=>i?Online.esc(p.name)+(p.bot?L(' · 路人',' · Local'):p.away?L(' · 重连',' · Away'):''):L('我','You'));
+   if(changed){selection=[];tip='';chirp(!!s.last)}
+   if(s.phase==='end'){
+     dialog='';
+     const win=(s.winner===s.owner)===(s.owner===0);
+     TableSeats.end(m,win?L('上局 · 你赢了','Last hand · You won'):L('上局 · 惜败','Last hand · You lost'),
+       names.map((n,i)=>'<div><b>'+n+'</b><span>'+role(i)+' · '+s.hands[i].length+L(' 张',' cards')+'</span></div>').join(''))
+   }
+   paint();return true
+ }
  function key(e,k){
+   if(TableSeats.key(e,k))return true;
    if(k==='Tab'||(k==='Space'||k==='Enter')&&e.target.closest?.('#ddRoom button'))return true;
    e.preventDefault();if(e.repeat)return true;
    if(k==='Escape')command('exit');
@@ -175,6 +225,6 @@ const Landlord=(()=>{
    else if(/^Digit[0-3]$/.test(k))command('bid'+k.at(-1));
    return true
  }
- return {open,step,key,state:()=>s&&({phase:s.phase,turn:s.turn,owner:s.owner,winner:s.winner,round,
+ return {open,step,key,remote,unseat,state:()=>s&&({phase:s.phase,turn:s.turn,owner:s.owner,winner:s.winner,round,
    held:s.hands.map(h=>h.length),played:s.played.length,selected:selection.length})}
 })();

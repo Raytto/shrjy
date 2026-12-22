@@ -149,7 +149,7 @@ function maltStage(){
    }
    if(s.paid){lens.position.set(0,.662,.766);lens.lookAt(0,.218,.065)}
    else{lens.position.set(0,.634,.466);lens.lookAt(0,.094,.005)}
-   renderer.setRenderTarget(null);renderer.clear();renderer.render(stage,lens)
+   presentSize();renderer.setRenderTarget(null);renderer.clear();renderer.render(stage,lens)
  }
  function dispose(){
    for(const mesh of batches){mesh.dispose();mesh.geometry.dispose()}

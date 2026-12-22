@@ -7,6 +7,7 @@ const PadMenu=(()=>{
  const root=()=>{
    if(!gate)return $('panel');
    const sheet=$('sheet');
+   if(gate==='pack')return $('gearMenu')||sheet;
    if(gate==='mahjong')return sheet.querySelector('#teaModal:not([hidden]) .teaPanel')||sheet;
    if(gate==='landlord')return sheet.querySelector('.ddPanel')||sheet;
    if(gate==='phone')return $('iosDrawer')||sheet;
@@ -21,7 +22,7 @@ const PadMenu=(()=>{
    if(el.dataset.part)return 'outfit='+el.dataset.part+':'+el.dataset.look;
    for(const key of ['akSlot','akTake','akDo'])if(el.dataset[key]!=null)return key+'='+el.dataset[key];
    if(el.dataset.mn)return 'mn='+el.dataset.mn+':'+(el.dataset.ref||'');
-   for(const k of ['tile','card','cell','ma','dd','go','cup','stage','district','st','orb','view',
+   for(const k of ['tile','card','cell','wear','ma','dd','chair','exitActivity','go','cup','stage','district','st','orb','view',
      'act','app','netrace','field','avatar','motor','garage','near','track','club','clubOpen']){
      if(el.dataset[k]!=null)return k+'='+el.dataset[k]
    }
@@ -49,7 +50,10 @@ const PadMenu=(()=>{
    const defaultNode=()=>{
      if(gate==='home')return prefer('[data-go=start]');
      if(gate==='pause'&&guard?.awaitStart&&pausePage==='main'&&$('joinOnline'))return prefer('#joinOnline');
-     if(gate==='pack')return prefer('[data-cell][aria-pressed=true]')||prefer('[data-cell]');
+     if(gate==='pack'){
+       if(nodes.includes(document.activeElement)&&document.activeElement.matches('[data-cell],[data-wear],[data-act]'))return document.activeElement;
+       return prefer('[data-cell][aria-pressed=true]')||prefer('[data-cell]')
+     }
      if(gate==='cup')return prefer('.cupGo');
      if(gate==='auth')return prefer('#arStart,#arAgain,#arHistory #arBack')||prefer('#onGo,#onTel,[data-avatar][aria-pressed=true]')||prefer('[data-avatar]');
      if(gate==='arenaKit')return prefer('[data-ak-slot].akFocus')||prefer('#akClose');
@@ -63,6 +67,7 @@ const PadMenu=(()=>{
        return primary||prefer('.raceSignup .heatCar.active,.raceSignup [data-act=remind]')||prefer('.primary[data-field="buy-pulse"]')||prefer('#onContent button')
      }
      if(gate==='angling')return prefer('#fishAgain');
+     if(table&&$('tableSeats'))return prefer('[data-chair=back]')||prefer('[data-chair=join],[data-chair=ready],[data-chair=call]')||nodes[0];
      if(gate==='mahjong')return prefer('[data-ma=go],[data-ma=back]')||cards;
      if(gate==='landlord')return prefer('[data-dd=back],[data-dd=again]')||prefer('.ddActions [data-dd^=bid]')||cards;
      if(gate==='ideas')return prefer('[data-go=page-main],#ideaBack');
@@ -136,21 +141,7 @@ const PadMenu=(()=>{
  }
  function frame(s){
    const {h,tap,r,step,dt}=s,table=gate==='mahjong'||gate==='landlord';
-   // A native modal owns focus. Leave the default (server only) intact
-   // until a deliberate direction press, never confirm on the same frame.
-   const dialog=document.querySelector('dialog[open]');
-   if(dialog){
-     if(dialog.id!=='pkgChoice')return;
-     if(tap(1)||tap(9)){
-       if(dialog.requestClose)dialog.requestClose();else dialog.close();
-       Controller.requireNeutral()
-     }else if(step&&s.fresh){
-       dialog.querySelector(step==='Right'||step==='Down'?'[data-package-allow]':'[autofocus]')?.focus()
-     }else if(!s.dir&&tap(0)&&dialog.contains(document.activeElement)&&document.activeElement.matches('button')){
-       document.activeElement.click();Controller.requireNeutral()
-     }
-     return
-   }
+   if(document.querySelector('dialog[open]'))return;
    const matchMenu=gate==='auth'&&Online.arena&&($('arLocker')||$('arHistory')||$('arScores'));
    if(matchMenu||gate==='arenaKit')PadHud.hide();else PadHud.menuHint();
    if(matchMenu){
@@ -168,7 +159,7 @@ const PadMenu=(()=>{
        const b=['joinOnline','playNow','joinArena'].includes(current?.id)&&available(current)?current:$('joinOnline')||$('playNow');
        b?.click();return
      }
-     if(gate==='ask'){act('[data-go=page-settings],[data-go=page-main]');return}
+     if(gate==='ask'){act('[data-go=page-settings],[data-go=page-main],[data-go=resume]');return}
      if(!gate){panel();return}
      if(gate==='result'||gate==='home')return;
      if(gate==='landlord'&&root()!==$('sheet')){if(root().querySelector('[data-dd=back]'))act('[data-dd=back]');else act('[data-dd=leave]');return}
@@ -222,6 +213,7 @@ const PadMenu=(()=>{
       if(tap(6)){act('[data-dd=clear],[data-ma=clear]');return}
    }
    if(gate==='pack'&&tap(2)){Pack.swapCell(current);ready(true);return}
+   if(gate==='pack'&&tap(3)){Pack.itemOptions(current);ready(true);return}
    if((step==='Left'||step==='Right')&&phoneTurn(step==='Right'?1:-1,true))return;
    if(step)move(step);
    if(tap(0)&&available(current)){

@@ -103,6 +103,7 @@
  }
  setup('kite',-644,-4500,{
    y:.033,reserve:3.65,range:47,title:['交子公园 · 放风筝','Jiaozi Park · Fly a kite'],
+   inRound:q=>q.playing,endRound:put,
    init(q){
      put(q);
      const n=host(q,-1.14,-.89,.48,80073,0xc82919);
@@ -114,11 +115,11 @@
    },
    near(q,p){
      if(!q.playing)return {e:['接线轮','Take the reel'],hint:q.title};
-     if(q.stuck)return {e:['抖一下','Tug'],f:['收手','Put down'],
+     if(q.stuck)return {space:true,e:['抖一下','Tug'],f:['收手','Put down'],
        hint:p.x<treeX-.32?(q.jolts?['再抖一下！','One more!']:['从这头抖两下','Tug twice from here']):['绕到树背面','Circle behind the tree']};
-     if(!q.flight)return {e:['轻轻一拉','Pull'],f:['放回线轮','Put down'],
+     if(!q.flight)return {space:true,e:['轻轻一拉','Pull'],f:['放回线轮','Put down'],
        hint:['草倒向西，朝东跑两步','Grass leans west. Run east']};
-     return {e:q.line<=1.55?['放回线轮','Put down']:['拉紧 · 长按收线','Tug · Hold to reel'],
+     return {space:q.line>1.55,e:q.line<=1.55?['放回线轮','Put down']:['拉紧 · 长按收线','Tug · Hold to reel'],
        f:['松线','Pay out line'],hint:q.high?['让它再飘一会儿','Let it drift a little longer']:
          ['迎风跑，放线越过树梢','Run into the wind and pay out line']}
    },

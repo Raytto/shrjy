@@ -103,6 +103,10 @@ const Interior=(()=>{
    }
    prune(camera.position);lastX=1e9
  }
- return {reset,resetSteps,draw,prime,lost,check,flush,onFall,stats,cabs,stops,resolveStop,sharedLoss,refit}
+ // Late infill keeps the addresses of every original room and lift.
+ function append(b){
+   if(b===houses.at(-1)&&!b.framePlan)design(b,houses.length-1)
+ }
+ return {reset,resetSteps,append,draw,prime,lost,check,flush,onFall,stats,cabs,stops,resolveStop,sharedLoss,refit}
 })();
 

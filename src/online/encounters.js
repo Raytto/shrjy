@@ -108,7 +108,9 @@ const FieldNet=(()=>{
    for(const k of Object.keys(bag.ammo))if(arsenal[k])g.unlocked[k]=arsenal[k].lo;
    if(!g.unlocked[g.path]&&g.path!=='pulse')select('pulse');
    if(m.orbs)OrbTeam.importData(m.orbs,g);
+   const firstGun=g.restoreBelt&&!Online.arena&&!m.arrived&&m.firstGun;
    Pack.syncKit(g,m);
+   if(firstGun&&ammo(firstGun)>0)select(firstGun,true);
    if(typeof Angling!=='undefined')Angling.syncNet?.(g,m);
    serial=max(serial,m.ack||0);
    confirm(m.ack);
@@ -173,6 +175,7 @@ const FieldNet=(()=>{
  }
  function receive(m){
    switch(m.t){
+    case 'field.clothes':return ClothesShop.receipt(m);
     case 'field.streetCrash':return StreetImpacts.receive(m);
     case 'field.eating':return Daylife.eating(m.id,m.order,m.ms);
     case 'field.mealEnd':return Daylife.cancelled(m.order,m.reason);
@@ -240,7 +243,11 @@ const FieldNet=(()=>{
       const p=Online.bySlot.get(m.slot);if(!p)return;
       const color=arsenal[m.k]?.color||0xffcf76;
       p.flash=.105;
-      trace(V(p.x,p.y+1.36,p.z),V(m.x,m.y,m.z),color,.125,.034);
+      const end=V(m.x,m.y,m.z);
+      trace(V(p.x,p.y+1.36,p.z),end,color,.125,.034);
+      if(m.stopped===1)streetShotEcho(p,end);
+      if(!Online.arena&&!p.offline&&!p.activity&&p.hp>0&&typeof CityLife!=='undefined')
+        CityLife.alarmNoise?.(p,'gun',m.k==='shell'||!!p.ride);
       return
     }
     case 'field.kill':{
@@ -373,11 +380,7 @@ const FieldNet=(()=>{
    if(typeof RiverSport!=='undefined'&&RiverSport.active())return;
    if(Online.me.activity)return;
    for(const n of units)if(n.bounty)BossView.marks(n,c);
-   const target=goal(),friend=Online.tracked;
-   if(friend&&friend.label.hidden&&distance(friend,c)>9){
-     const label=(window.parkLanguage.en?'Player · ':'本人 · ')+friend.name+'　'+round(distance(friend,c))+' m';
-     offPin(friend,c,'#74f7d1',.78,label);
-   }
+   const target=goal();
    if(target){
      const {x,z,label}=target,dist=round(distance(target,c)),p=projected(x,target.indoor?target.y+1.75:terrainDeck(x,z)+3.4,z);
      const title=label+'　'+dist+' m',tint=target.aboard?'#81f9d0':'#ffdc7a';
@@ -394,12 +397,12 @@ const FieldNet=(()=>{
    for(const o of fallen){
      if(distance(o,c)>32||o.until<=Online.serverNow)continue;
      const p=projected(o.x,o.floor+1.05+.35*(o.phase%3),o.z);
-     if(p.in)worldText(dropName(o),p.x,p.y,dropTint(o),13)
+     if(p.in&&(typeof ClassroomSeats==='undefined'||ClassroomSeats.visibleDrop(o)))worldText(dropName(o),p.x,p.y,dropTint(o),13)
    }
    for(const o of drops){
      if(distance(o,c)>42)continue;
      const p=projected(o.x,o.floor+2.08,o.z);
-     if(p.in)worldText(title(o.key)+' ×'+o.qty,p.x,p.y,ItemGrade.hud(ItemGrade.of(o.key)),13)
+     if(p.in&&(typeof ClassroomSeats==='undefined'||ClassroomSeats.visibleDrop(o)))worldText(title(o.key)+' ×'+o.qty,p.x,p.y,ItemGrade.hud(ItemGrade.of(o.key)),13)
    }
  }
  function hud(g){
@@ -412,8 +415,7 @@ const FieldNet=(()=>{
    put('record','送达 '+(bag.parcels||0)+' 单');
    const safe=clamp(ceil(((bag.shieldUntil||0)-Online.serverNow)/1000),0,15);
    put('shieldNumber',safe?'保护 '+safe+' s':'护甲 '+g.ward);put('runTime',round(Online.latency)+' ms');
-   put('levelText','LV '+(1+floor(n/10)));put('xpNumber','清剿 '+(n%10)+' / 10');
-   fillID('xpFill',(n%10)/10);fillID('waveProgress',((bag.parcels||0)%6)/6);
+   fillID('waveProgress',((bag.parcels||0)%6)/6);
    put('legendHint','');
  }
  const emergency=()=>!!(bag.ammo&&guns.pulse)&&Online.me.cash<guns.pulse[3]&&!Object.keys(bag.ammo).some(k=>ammo(k));
@@ -453,7 +455,7 @@ const FieldNet=(()=>{
       row('购买后余额',money(max(0,u.cash-amount)))+'<div class="onGrid">'+btn('tab-'+shopPage,'取消')+btn('pay','确认购买',true,u.cash<amount)+'</div>')
    }
    if(shopPage==='wear')return nav+hint(Pack.txt('首个背包自动穿戴，其他物品可在背包中使用。','Your first pack equips automatically. Open inventory to use your gear.'))+
-     Object.entries(OutfitData.catalog).filter(([,item])=>!item.bound).map(([k,item])=>card(row(wearArt(k),quote(item.price))+
+     Object.entries(OutfitData.catalog).filter(([,item])=>!item.bound&&!item.stall).map(([k,item])=>card(row(wearArt(k),quote(item.price))+
        hint(Pack.description(k))+costButton('gear-'+k,item.price))).join('');
    const soloHint=g.rushMode?'火力全开已提供全部枪械和护甲，切回常规进度后可购买。':'本局解锁，弹匣打空自动换弹。';
    if(shopPage==='guns')return nav+hint(local?soloHint:'每件武器自带一包弹药。街头拾取也能解锁，倒下后保留。'+Pack.txt('高阶首领抵抗轻武器，建议带 AK。',' Elite bosses resist light arms. Bring an AK.'))+
@@ -567,16 +569,20 @@ const FieldNet=(()=>{
    if(Online.arena)return;
    for(const n of units)dot(n.x,n.z,6,'#ff5954');
    for(const o of drops)dot(o.x,o.z,5,ItemGrade.hud(ItemGrade.of(o.key)));
-   for(const q of sites)if(!q.loose&&q.id!==bag.lastFall?.id)dot(q.x,q.z,7,'#e0e6ea');
-   if(bag.lastFall)dot(bag.lastFall.x,bag.lastFall.z,10,'#ffac55');
-   const p=goal();if(p&&!p.task)dot(p.x,p.z,9,'#ffd354');
-   for(const q of Online.peers.values())if(q.hp)dot(q.x,q.z,Online.tracked===q?12:9,Online.playerTint(q.id),true)
+   // Personal recovery and the route home belong to the compass.
+   for(const q of sites)if(!q.loose&&q.items.length&&q.until>Online.serverNow&&q.id!==bag.lastFall?.id)
+     dot(q.x,q.z,7,'#e0e6ea');
+   for(const q of Online.peers.values())if(q.hp&&!q.offline&&(!Online.me||q.id!==Online.me.id)){
+     const p=q.mapPos||q;
+     dot(p.x,p.z,Online.tracked===q?12:9,Online.playerTint(q.id),true)
+   }
  }
  // Four bits identify the weapon, seven carry pitch, and two carry the
  // melee/swim poses. Other people need no per-limb network updates.
  function pose(){
    const held=guard.slot===0&&tool===0&&!AutoEquip.held(guard)?1+poseGuns.indexOf(guard.path):0;
-   return held|(clamp(round(player.p*40+63),0,127)<<4)|(player.strike>.15||punchTime>.24?2048:0)|(player.swim?4096:0)
+   const pitch=typeof BodyFacing!=='undefined'?BodyFacing.pitch(player):player.p;
+   return held|(clamp(round(pitch*40+63),0,127)<<4)|(player.strike>.15||punchTime>.24?2048:0)|(player.swim?4096:0)
  }
  function weapon(bits){return poseGuns[(bits&15)-1]}
  function meal(id){
@@ -587,7 +593,7 @@ const FieldNet=(()=>{
    return send('mealAction',{order,cancel,finish:!cancel})
  }
  return {gunPrice:k=>guns[k]?.[4]||0,meal,finishMeal,fast:Hunt.fast,pose,weapon,peerHit,goal,reset,join,receive,assetDelta,load,ready,fire,ammo,empty,select,draw,tick,marks,hud,summary,emergency,open,radar,
-   jobs,parcelGoal,
+   jobs,parcelGoal,get order(){return bag.order},
    get streetOrder(){
      if(!Online.active&&Online.solo)return Online.solo.deliveryStep||'';
      const job=bag.job,route=idAt(job?.id);

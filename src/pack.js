@@ -38,7 +38,7 @@ const Pack=(()=>{
     };
     const add=id=>{
        if(g.packNoticed.has(id))return;
-       const k=vacancy(rows);
+       const k=vacancy(rows,!!clothing(id));
        g.packNoticed.add(id);rows[k]=id;g.packOrder++;
        if(!g.rushMode)g.packNews=true
     };
@@ -72,14 +72,14 @@ const Pack=(()=>{
     const i=g.packCells.indexOf(id);
     if(AutoEquip.held(g)===id){
        const action=heldStatus(g,id)[4];
+       if(touchUI)return txt('轻点'+action,'Tap · '+action);
        if(padActive)return 'RT '+action;
        if(i<0||i>=10)return txt((touchUI?'轻点':'左键')+action,(touchUI?'Tap':'Click')+' · '+action);
        const key=(i+1)%10;
-       return touchUI?txt('点第 '+(i+1)+' 格'+action,'Tap slot '+(i+1)+' · '+action):
-         txt('按 '+key+' '+action,'Press '+key+' · '+action)
+       return txt('按 '+key+' '+action,'Press '+key+' · '+action)
     }
     if(padActive)return i>=0&&i<10?'长按 LB '+verb:'↓ 打开背包';
-    if(touchUI)return i>=0&&i<10?'点第 '+(i+1)+' 格'+verb:'背包中'+verb;
+    if(touchUI)return i>=0&&i<5?'点快捷格'+verb:'背包中'+verb;
     return i>=0&&i<10?'按 '+((i+1)%10)+' '+verb:'按 I 打开背包'
  }
  function details(g,key){
@@ -92,6 +92,9 @@ const Pack=(()=>{
  }
  function describeItem(g,key){
     if(!key)return null;
+    if(key===skateKey)return ['skate',txt('滑板','Skateboard'),Number(hasSkate(g)),'#d4dbe4',
+       txt('在前方空地放下，走近滑板即可互动','Place on clear ground ahead. Walk up to interact.'),
+       txt('代步','Ride'),hasSkate(g)];
     const [kind,id]=key.split('-'),i=Number(id);
     if(kind==='wear'||kind==='reserve')return kitDetail(g,kind,id);
     if(key==='pact'){
@@ -110,7 +113,7 @@ const Pack=(()=>{
        const detail=qty?vehicleInfo[i-4]+(rank>1?'　·　耐久 +'+((rank-1)*15)+'%':''):'钥匙已用完，探索街区或击退怪物可补充';
        return [rideGlyph(i),rideName(i),qty,i===4?'#c8f38f':i<10?'#91ecd4':i>=15?'#87d4ff':'#ffc676',detail,'Lv.'+rank,!!qty]
     }
-    if(key==='slot-4')return ['fist','拳头','∞','#d4dbe4','近身攻击 · 固定快捷键 1','近战',true];
+    if(key==='slot-4')return ['fist','拳头','∞','#d4dbe4',touchUI?txt('近身攻击','Melee'):'近身攻击 · 固定快捷键 1','近战',true];
     if(kind==='orb')return orbDetail(id);
     if(key==='slot-5')return ['crown',plans[0][0],'∞','#ffdc8a',slotTips[5],'建造',true];
    if(key==='plan-1')return ['d4',plans[1][0],'∞','#ffc263','五层双翼与 B1 车库 · 放下时清理范围内的物件','建造',true];
@@ -125,27 +128,31 @@ const Pack=(()=>{
  function paint(g){
     refresh(g,false);flushGain(g);
     const belt=$('belt'),keys=g.packCells;if(!keys)return;
-    if(!belt.childElementCount)belt.innerHTML=Array.from({length:10},(_,i)=>'<button type="button" data-slot="'+i+'"><b>'+((i+1)%10)+'</b><i></i><em></em></button>').join('');
-    const key=[padActive,g.slot,g.orbMode,g.orbVersion,g.path,g.gear.name,g.gear.rank,g.trial,g.rushMode,g.crowns,g.firstAid,blockID,g.clip,!!vehicle,
+    if(!belt.childElementCount){
+       belt.innerHTML=Array.from({length:9},(_,i)=>'<button type="button" data-slot="'+i+'"><b>'+(i+1)+'</b><i></i><em></em></button>').join('')+
+          '<button type="button" id="packToggle" aria-controls="packSurface"><b>0</b><i>'+glyph('bag')+'</i></button>';
+       $('packToggle').onclick=e=>{e.preventDefault();bootSound();pick(9);e.currentTarget.blur()}
+    }
+    const key=[padActive,touchUI,gate==='pack',window.parkLanguage?.en,g.slot,g.orbMode,g.orbVersion,g.path,g.gear.name,g.gear.rank,g.trial,g.rushMode,g.crowns,g.firstAid,blockID,g.clip,!!vehicle,
        g.kit?.rev,player.character,g.packOrder,g.planPick,g.mahjong,g.stockPick,g.emberPact,g.fishMeals,g.packNews,...g.stock,...g.rideRanks,...baseKeys.map(k=>g.unlocked[k])].join('-');
     if(prev.get(g)===key&&belt.dataset.sig===key)return;
     prev.set(g,key);belt.dataset.sig=key;
     const active=selected(g);
     CharacterView.badge($('wearOpen').firstElementChild,People.of(player,true,g.kit?.wear));
-    const bagKey=document.querySelector('.packExtra');
-    bagKey.hidden=true;
-    bagKey.removeAttribute('id');
-    for(let i=0;i<10;i++){
-       const btn=belt.children[i],id=keys[i],bag=i===9,a=bag?slotStatus(g,9):details(g,id);
-       if(bag)btn.id='packToggle';
-       const icon=a?.[0]||'',tag=icon==='orb'?id+'-'+g.orbVersion:icon;
+    const bagKey=$('packToggle'),opened=gate==='pack';
+    bagKey.title=(opened?txt('收起背包','Close bag'):txt('展开背包','Open bag'))+(touchUI||padActive?'':' (0 / I)');
+    bagKey.setAttribute('aria-label',bagKey.title);
+    bagKey.setAttribute('aria-expanded',String(opened));
+    for(let i=0;i<9;i++){
+       const btn=belt.children[i],id=keys[i],a=details(g,id);
+       const icon=a?.[0]||'',tag=icon==='orb'?id+'-'+g.orbVersion:clothing(id)?id:icon;
        if(btn.dataset.icon!==tag){btn.children[1].innerHTML=icon?itemArt(id,icon):'';btn.dataset.icon=tag}
        btn.style.setProperty('--item',a?.[3]||'#7798ad');
-       btn.children[2].textContent=bag?txt('背包','Bag'):a?.[2]??'';
+       btn.children[2].textContent=a?.[2]??'';
        btn.dataset.item=id||'';
        if(id&&a)btn.dataset.grade=a[7];else delete btn.dataset.grade;
-       btn.className=(id===active?'active ':'')+(spent(id,a)?'empty ':'')+(bag&&g.packNews?'fresh':'');
-       btn.title=((i+1)%10)+'　'+(bag?'展开背包 · I':a?a[1]+' · '+ItemGrade.name(a[7])+(a[6]?'':' · '+a[4]):'空位 · 从背包拖入');
+       btn.className=(id===active?'active ':'')+(spent(id,a)?'empty ':'');
+       btn.title=(touchUI?'':(i+1)+'　')+(a?a[1]+' · '+ItemGrade.name(a[7])+(a[6]?'':' · '+a[4]):'空位 · 从背包拖入');
        btn.setAttribute('aria-label',btn.title);btn.setAttribute('aria-pressed',String(id===active))
     }
     bagKey.classList.toggle('fresh',!!g.packNews);
@@ -158,6 +165,11 @@ const Pack=(()=>{
     if(label)label.textContent=padActive?'LB':k>=0&&k<10?String((k+1)%10):'I'
  }
  function choose(g,id,fromBag=false,keepOpen=false){
+    if(id===skateKey){
+       if(!hasSkate(g)||!g.packCells.includes(id)||typeof SkateStreet==='undefined'||!SkateStreet.place())return false;
+       if(fromBag&&gate==='pack')closeSheet(true);
+       return true
+    }
     if(id&&AutoEquip.held(g)!==id)AutoEquip.cancel();
     if(id==='slot-4'||id?.startsWith('orb-')||id==='plan-2'){
        if(vehicle)return toast(touchUI?'请先下车，再使用工具':'请先下车，再使用工具');
@@ -222,12 +234,11 @@ const Pack=(()=>{
  function pick(i){
     const g=guard;
     if(!g||director)return;
-    // The exposed HUD belt, the first grid row and number keys share
-    // the same two fixed and eight movable cells, including live overlays.
+    // The bag button toggles the panel independently of the nine saved shortcuts.
+    if(i===9&&gate==='pack'){if(!drag)closeSheet();return}
     if(gate==='pack'&&liveOverlay()){
        if(drag||swap>=0||i<0||i>9)return;
        const id=g.packCells[i];
-       if(!id&&i===9)return closeSheet();
        hideMenu();over=i;
        if(id)choose(g,id,true,true);
        if(gate==='pack')redraw(g);
@@ -235,6 +246,7 @@ const Pack=(()=>{
     }
     if(gate||paused)return;
     if(Online.arena)return i===9?ArenaKit.toggle():ArenaKit.select(i);
+    if(i===9)return openBag();
     const id=g.packCells?.[i];
     if(!id){openBag();return}
     choose(g,id)
@@ -245,17 +257,19 @@ const Pack=(()=>{
     const keys=g.packCells,cur=keys.indexOf(selected(g)),start=cur>=0&&cur<10?cur:dir>0?-1:0;
     for(let i=1;i<=10;i++){
        const k=(start+dir*i+20)%10,id=keys[k];
-       if(!id||id.startsWith('wear-')||id==='meal-0'||id==='slot-6'||id==='pact'||id===selected(g)||vehicle&&id!=='slot-2'&&!id.startsWith('path-'))continue;
+       if(!id||id.startsWith('wear-')||id==='meal-0'||id===skateKey||id==='slot-6'||id==='pact'||id===selected(g)||vehicle&&id!=='slot-2'&&!id.startsWith('path-'))continue;
        if(!details(g,id)[6])continue;
        choose(g,id);return
     }
  }
  function showInfo(g,i){
     const target=$('packDetail');if(!target)return;
+    const bought=$('packGrid').querySelector('[data-purchase]');
+    if(bought&&+bought.dataset.cell!==i)delete bought.dataset.purchase;
     const id=g.packCells[i],a=details(g,id);over=i;
-    const label=i===9?'背包':!id?'空位':a[1],info=i===9?'固定快捷键 0 · 打开或收起背包':!id?'可将任意道具拖到这里':a[4];
+    const label=!id?'空位':a[1],info=!id?'可将任意道具拖到这里':a[4];
     target.style.setProperty('--tone',a?.[3]||'#94a8b8');
-    target.innerHTML='<i>'+(a?itemArt(id,a[0]):i===9?glyph('bag'):'＋')+'</i><div><strong>'+label+'</strong>'+(a?'<small>'+ItemGrade.name(a[7])+(a[5]?' · '+a[5]:'')+'</small>':'')+'<p>'+info+'</p></div>'
+    target.innerHTML='<i>'+(a?itemArt(id,a[0]):'＋')+'</i><div><strong>'+label+'</strong>'+(a?'<small>'+ItemGrade.name(a[7])+(a[5]?' · '+a[5]:'')+'</small>':'')+'<p>'+info+'</p></div>'
  }
  function resetDrag(){
     if(drag){
@@ -264,12 +278,14 @@ const Pack=(()=>{
        if(d.source.hasPointerCapture?.(d.pid))d.source.releasePointerCapture(d.pid)
     }
  }
+ const gridCell=i=>$('packGrid').querySelector('[data-cell="'+i+'"]');
  function cells(g){
     return g.packCells.map((id,i)=>{
-       if(i===9)return '<button type="button" data-cell="9" data-go="resume" aria-label="快捷键 0 背包 · 固定" class="pkCell quick fixed" style="--tone:#d4dbe4"><b>0</b><i>'+glyph('bag')+'</i></button>';
-       const a=details(g,id),hot=i<10,active=id===selected(g);
-       const pin=hot?'<b>'+((i+1)%10)+'</b>':'';
-       const title=(hot?'快捷键 '+((i+1)%10):'背包 '+(i+1))+'　'+(a?a[1]+' · '+ItemGrade.name(a[7])+(a[5]?' '+a[5]:''):'空位');
+       // Index 9 stays reserved in saves and on the wire. It has no inventory cell.
+       if(i===9)return '';
+       const a=details(g,id),hot=i<(touchUI?5:9),active=id===selected(g);
+       const pin=hot&&!touchUI?'<b>'+((i+1)%10)+'</b>':'';
+       const title=(touchUI?(hot?txt('快捷格','Quick slot'):txt('道具','Item')):hot?'快捷键 '+(i+1):'背包 '+i)+'　'+(a?a[1]+' · '+ItemGrade.name(a[7])+(a[5]?' '+a[5]:''):'空位');
        return '<button type="button" data-cell="'+i+'" aria-label="'+title+'" aria-pressed="'+active+'"'+
         (id?' data-grade="'+a[7]+'" data-go="bag-'+id+'"':'')+' style="--tone:'+(a?.[3]||'#647b8f')+'" class="pkCell'+(hot?' quick':'')+
         (locked(i)?' fixed':'')+(active?' current':'')+(!id?' vacant':spent(id,a)?' spent':'')+'">'+pin+
@@ -277,23 +293,23 @@ const Pack=(()=>{
     }).join('')
  }
  function exchange(g,i,j){
-    if(locked(i)||locked(j))return put('packStatus',txt('拳头和背包的位置固定','Fists and bag stay fixed'));
+    if(locked(i)||locked(j))return put('packStatus',txt('拳头的位置固定','Fists stay in place'));
     if(i===j||!g.packCells[i]||j<0||j>=g.packCells.length)return;
     const box=g.packCells;
     [box[i],box[j]]=[box[j],box[i]];g.packOrder++;
     AutoEquip.reconcile(g);saveBelt(g);
     $('packGrid').innerHTML=cells(g);
     showInfo(g,j);syncBelt(g);
-    const a=$('packGrid').children[j];
+    const a=gridCell(j);
     a.classList.add('landed');a.focus({preventScroll:true});
-    put('packStatus','已移动到'+(j<10?'快捷键 '+((j+1)%10):'第 '+(j+1)+' 格'))
+    put('packStatus',touchUI?(j<5?txt('已放入快捷栏','Added to hotbar'):txt('已收进背包','Moved to bag')):'已移动到'+(j<9?'快捷键 '+(j+1):'第 '+j+' 格'))
  }
  function bindGrid(g){
     const grid=$('packGrid'),surface=$('packSurface'),target=e=>e.target.closest('[data-cell],[data-wear]');
     function begin(e){
        if(drag||gate!=='pack'||e.button!==0||e.isPrimary===false)return;
        const source=target(e);recentDrag=false;
-       if(!source)return;
+       if(!source||source.disabled)return;
        const i=+source.dataset.cell,slot=source.dataset.wear;
        const id=slot?equipped(g,slot):g.packCells[i];
        if(slot)highlight(g,slot);else showInfo(g,i);
@@ -320,7 +336,8 @@ const Pack=(()=>{
        const hit=document.elementFromPoint(x,y)?.closest('[data-cell],[data-wear]');
        if(hit!==d.to){
           d.to?.classList.remove('arrive');
-          d.to=hit&&surface.contains(hit)&&!locked(+hit.dataset.cell)?hit:null;
+          if(hit?.disabled&&hit.dataset.wear)highlight(g,hit.dataset.wear);
+          d.to=hit&&!hit.disabled&&surface.contains(hit)&&!locked(+hit.dataset.cell)?hit:null;
           d.to?.classList.add('arrive')
        }
     }
@@ -355,7 +372,7 @@ const Pack=(()=>{
        }
        if(swap>=0){
           e.stopPropagation();const i=swap;swap=-1;
-          grid.children[i].classList.remove('arrive');exchange(g,i,+el.dataset.cell)
+          gridCell(i).classList.remove('arrive');exchange(g,i,+el.dataset.cell)
        }
     },true);
     surface.addEventListener('pointerover',e=>{
@@ -368,13 +385,16 @@ const Pack=(()=>{
        const el=target(e);if(!el)return;
        const i=+el.dataset.cell,shift={ArrowRight:1,ArrowLeft:-1,ArrowUp:-10,ArrowDown:10}[e.code];
        if(shift){
-          e.preventDefault();e.stopPropagation();grid.children[(i+shift+g.packCells.length)%g.packCells.length].focus()
+          e.preventDefault();e.stopPropagation();
+          let next=i;
+          do{next=(next+shift+g.packCells.length)%g.packCells.length}while(next===9);
+          gridCell(next).focus()
        }else if(e.code==='Space'||e.code==='Escape'&&swap>=0){
           e.preventDefault();e.stopPropagation();if(e.repeat)return;
           if(swap<0){
              if(!locked(i)&&g.packCells[i]){swap=i;el.classList.add('arrive');put('packStatus','按方向键选择位置，再按空格交换')}
           }else{
-             const a=swap;swap=-1;grid.children[a].classList.remove('arrive');
+             const a=swap;swap=-1;gridCell(a).classList.remove('arrive');
              if(e.code!=='Escape')exchange(g,a,i)
           }
        }
@@ -389,7 +409,7 @@ const Pack=(()=>{
    if(gate==='pack'&&!e.target.closest('#gearMenu'))hideMenu()
  },true);
  function open(tab=0){
-    const g=guard;if(!g||g.ended||gate&&!['pack','pause','fleet'].includes(gate))return;
+    const g=guard;if(!g||g.ended||gate&&!['pack','pause','fleet','clothes'].includes(gate))return;
     resetDrag();recentDrag=false;swap=-1;
     if(!Online.active&&!g.kit.stocked){
       g.kit.stocked=true;
@@ -400,11 +420,11 @@ const Pack=(()=>{
     }
     refresh(g);g.packNews=false;
     const bag=g.packCells;
-    const note=padActive?'A 使用　X 交换位置　B 返回':touchUI?txt('拖动装备 · 长按操作','Drag to equip · Hold for more'):txt('拖动换装 · 右键操作','Drag to equip · Right-click for options');
+    const note=padActive?txt('A 使用　X 交换　Y 操作　B 返回','A Use　X Swap　Y More　B Back'):touchUI?txt('拖动装备 · 长按操作','Drag to equip · Hold for more'):txt('拖动换装 · 右键操作','Drag to equip · Right-click for options');
     const account=Online.me||Online.solo;
     const shop=account?'<span id="packMoney">'+Online.money(account.cash)+'</span><button type="button" id="wearShop">'+txt('装备商店','Gear shop')+' ↗</button>':'';
     const footer=Online.active?shop:shop+
-      '<button data-go="bag-site-32"'+(vehicle||playing(g)?' disabled':'')+'>滨河空地 ↗</button><button data-go="boost">'+(g.rushMode?'恢复常规进度':touchUI||padActive?'火力全开':'火力全开　F2')+'</button>';
+      '<button data-go="bag-site-32"'+(vehicle||playing(g)?' disabled':'')+'>'+txt('滨河空地','Riverbank')+' ↗</button><button data-go="boost">'+(g.rushMode?'恢复常规进度':touchUI||padActive?'火力全开':'火力全开　F2')+'</button>';
     openSheet('pack','<section class="packWindow" aria-label="随身背包">'+
       '<header><div class="packMark">'+glyph('bag')+'</div><h2>'+txt('装备与背包','Inventory')+'</h2><span class="packCount" id="packCount" data-label="'+txt(Online.active?'负重':'已用',Online.active?'Load':'Used')+'">'+gauge(g)+'</span><button id="packClose" data-go="resume" aria-label="收起背包">收起'+(touchUI?'':' <kbd>I</kbd>')+' <span>⌄</span></button></header>'+
       '<div id="packSurface"><div class="wearItems"><div class="packCaption"><b>快捷栏</b><span id="packStatus" aria-live="polite">'+note+'</span></div>'+
@@ -412,8 +432,16 @@ const Pack=(()=>{
       '<div id="packDetail" aria-live="polite"></div></div><div id="wearBench">'+paper(g)+'</div></div>'+
       '<footer>'+footer+'</footer></section>');
     bindGrid(g);
-    const idx=tab===1?bag.indexOf(g.planPick===1?'plan-1':'slot-5'):tab===2?bag.indexOf('car-'+g.stockPick):bag.indexOf(selected(g));
+    const target=typeof tab==='string'&&tab.startsWith('wear-')?bag.indexOf(tab):-1;
+    const idx=target>=0?target:tab===1?bag.indexOf(g.planPick===1?'plan-1':'slot-5'):tab===2?bag.indexOf('car-'+g.stockPick):bag.indexOf(selected(g));
     showInfo(g,idx<0?0:idx);paint(g);
+    if(target>=0){
+      const cell=gridCell(target);
+      cell.dataset.purchase='';
+      cell.focus({preventScroll:true});cell.scrollIntoView({block:'nearest',behavior:'instant'});
+      if(equipped(g,slotFor(tab))!==tab)put('packStatus',padActive?txt('A 穿上　Y 操作','A Wear　Y More'):
+        touchUI?txt('轻点穿上 · 长按操作','Tap to wear · Hold for more'):txt('点击穿上 · 右键操作','Click to wear · Right-click for options'))
+    }
  }
  function action(key){
     if(!guard||gate!=='pack')return;
@@ -424,19 +452,26 @@ const Pack=(()=>{
  }
  $('wearOpen').onclick=document.querySelector('.packExtra').onclick=()=>gate==='pack'?closeSheet():openBag();
  function actionPrimary(){if(guard)choose(guard,'path-pulse')}
+ function itemOptions(el){
+    if(gate==='pack'&&guard&&swap<0&&!$('gearMenu')&&el?.matches('[data-cell],[data-wear]'))itemMenu(guard,el)
+ }
  function swapCell(el,cancel=false){
     if(gate!=='pack'||!guard)return false;
+    if($('gearMenu')){
+       if(cancel)hideMenu(true);
+       return true
+    }
     const i=el?.dataset.cell;
     if(swap>=0){
        const a=swap;swap=-1;
-       $('packGrid').children[a].classList.remove('arrive');
+       gridCell(a).classList.remove('arrive');
        if(!cancel&&i!=null)exchange(guard,a,+i);
-       put('packStatus','A 使用　X 交换位置　B 返回');return true
+       put('packStatus',txt('A 使用　X 交换　Y 操作　B 返回','A Use　X Swap　Y More　B Back'));return true
     }
     if(cancel||i==null||locked(+i)||!guard.packCells[i])return false;
     swap=+i;el.classList.add('arrive');put('packStatus','移动到目标格，X 交换　B 取消');return true
  }
- return {shopSolo,shopSelect,giftRider,canGain,roomFor,gained,placeGain,saveBelt,flushGain,syncKit,itemName,txt,description,open,action,paint,pick,wheel,shortcut,resetDrag,selected,actionPrimary,swapCell,refresh,heldStatus,useCarried}
+ return {shopSolo,shopSelect,giftRider,canGain,roomFor,gained,placeGain,saveBelt,flushGain,syncKit,itemName,txt,description,open,action,paint,pick,wheel,shortcut,resetDrag,selected,actionPrimary,swapCell,itemOptions,refresh,heldStatus,useCarried}
 })();
 function openBag(tab){if(Online.arena)return ArenaKit.toggle();Pack.open(tab)}
 function bagAction(action){Pack.action(action)}

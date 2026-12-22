@@ -84,7 +84,10 @@ function mountCharacter(host,initial,english=false){
    '<span>'+tr('拖动旋转','Drag to turn')+'</span>'+button('rotate',1,'›',null,'bRight','aria-label="'+tr('向右转','Turn right')+'"')+'</div></div>'+
    '<div class="bOptions"><div class="bBar"><nav>'+tabs.map((v,i)=>button('tab',i,v,i===0,'bTab-'+i)).join('')+'</nav></div>'+
    '<div class="bScroll"></div><div class="bMix">'+button('random',0,tr('随机搭配','Shuffle'),null,'bRandom')+button('reset',0,tr('还原','Reset'),null,'bReset')+'</div></div>';
- const root=host.querySelector('.bScroll'),canvas=host.querySelector('canvas'),ctx=canvas.getContext('2d'),live=CharacterView.fitting(ctx);
+ const root=host.querySelector('.bScroll'),canvas=host.querySelector('canvas');
+ let ctx;
+ try{ctx=canvas.getContext('2d')}catch{/* The editor can use a vector background. */}
+ const live=CharacterView.fitting(ctx,canvas);
  const lens=host.querySelector('#bZoom'),pose=host.querySelector('#bPose');
  function redraw(reset=false){
    const y=reset?0:root.scrollTop;
@@ -92,13 +95,18 @@ function mountCharacter(host,initial,english=false){
    const focus=prev&&root.contains(prev)?prev.id:'';
    const code=encode(s).join('.');
    host.dataset.form=costume(s.hat)?'animal':'human';
-   root.innerHTML=page?groups[page].filter(k=>k!=='cap'||s.hat).map(options).join(''):
+   let content=page?groups[page].filter(k=>k!=='cap'||s.hat).map(options).join(''):
      quickLooks()+options('sex')+'<div class="bCaption">'+tr('快速搭配','Starter looks')+'</div><div class="bPresets">'+looks.map(([name,values],i)=>{
        const spec=identity(values);
        const mark=code===encode({...spec,sex:s.sex}).join('.');
        const stripes=['coat','pants','shoes'].map(k=>'<i style="background:#'+fields[k].colors[spec[k]].toString(16).padStart(6,'0')+'"></i>').join('');
        return button('template',i,mini+'<b class="bSetName">'+tr(name,['Guardian','Developer','Commuter','Runner','Skater','Explorer'][i])+'<span>'+stripes+'</span></b>',mark,'bSet-'+i)
      }).join('')+'</div><p>'+tr('搭配保留当前性别。各部位都能单独调整。','Looks keep your gender. Customise every part in the tabs.')+'</p>';
+   if(!page||page===4||page===5){
+     const hint=tr('在背包里穿上衣裤。空着的栏位默认穿白短袖或短裤。','Equip clothes from your bag. Empty slots use a white tee or shorts.');
+     content+='<p>'+hint+'</p>'
+   }
+   root.innerHTML=content;
    thumbnails=Array.from(root.querySelectorAll('.bMini>i'));
    root.scrollTop=y;
    if(focus)host.querySelector('#'+focus)?.focus({preventScroll:true});
@@ -137,7 +145,8 @@ function mountCharacter(host,initial,english=false){
    // Once a look has been accepted, keep the confirmed pose. The
    // progress strip can resize the editor again just before it closes.
    // A late GPU read then stalls the first street or phone frame.
-   if(document.hidden||(!dirty&&t-last<33))return;
+   const light=canvas.dataset?.preview==='canvas'||canvas.dataset?.preview==='vector';
+   if(document.hidden||(!dirty&&t-last<(light?100:33)))return;
    if(thumbnails.length)paintMini();
    if(host.inert&&!dirty)return;
    const ratio=Math.min(2,window.devicePixelRatio||1,Math.sqrt(720000/Math.max(1,canvas.clientWidth*canvas.clientHeight)));

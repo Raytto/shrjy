@@ -1,9 +1,11 @@
 // ─── traffic.js ───
+/* @include gameplay/city-life/skaters.js */
 function walkTown(delta){
  const view=vehicle||player,range=budget.walkPhysics??budget.walkRange;
  budget.walkN=0;
  for(let n of crowd){
-  if(n.seated||n.streetDown||n.walkId&&!ZoneNet.local(n.walkId))continue;
+  if(n.seated||n.streetDown){if(n.skate)n.skate=null;continue}
+  if(n.walkId&&!ZoneNet.local(n.walkId))continue;
   let t=delta;
   const ds=(view.x-n.x)**2+(view.z-n.z)**2;
   if(ds>range*range&&!n.follow&&!n.panic&&!n.down&&!n.angry&&!n.guest&&!n.strike&&!n.rescuedDown&&abs(n.vy)+abs(n.vx)+abs(n.vz)<.1){
@@ -12,7 +14,7 @@ function walkTown(delta){
      t=min(.174,n.sleep);n.sleep=0
   }else{budget.walkN++;n.sleep=0}
   for(let k of ['panic','wave','look','wait','strike','down','angry'])n[k]=max(0,n[k]-t);
-  let target=n.walkId?WalkNet.focus(n,view):view,dist=blip(target,n),want=n.heading,pace=0;
+  let target=n.walkId?WalkNet.focus(n,view):view,dist=blip(target,n),want=n.heading,pace=0,skate=null;
   let w=currentAt(n.x,n.z),water=w.h;
   n.swim=water>1&&n.y<=water-.22;
   if(n.down>0){}
@@ -35,7 +37,9 @@ function walkTown(delta){
   }else if(n.swim){want=atan2(Math.sign(n.x||1),.86);pace=1.69}
   else if(n.roadWalk&&Junctions.pedestrian){const s=Junctions.pedestrian(n,t);want=s.heading;pace=s.pace}
   else if(n.vendor&&liveStop(n.vendor)&&blip(n,n.vendor)<1.72){want=n.vendor.a;pace=0}
-  else if(n.path){
+  else if(n.path&&typeof StreetSkaters!=='undefined'&&(skate=StreetSkaters.ride(n,t,target,dist))){
+    want=skate.heading;pace=skate.speed
+  }else if(n.path){
     const [x,z]=n.path[n.goal];
     want=atan2(x-n.x,z-n.z);pace=1.05+.092*(n.id%7);
     if(hypot(x-n.x,z-n.z)<.57){n.goal=(n.goal+1)%n.path.length;n.wait=rr(.28,1.46);
@@ -43,7 +47,7 @@ function walkTown(delta){
     }
   }else{pace=1.28;if(rnd()<t*.25)n.heading+=rr(-2.43,2.43)}
   if(n.stuck>0){n.stuck-=t;want=n.heading}
-  if((!vehicle||target!==vehicle)&&dist<(n.courtPass?.79:3.21)&&!(n.roadWalk?.walk||n.roadWalk?.approach)&&!n.follow&&n.angry<=0&&n.panic<=0&&n.look<=0&&n.down<=0){
+  if(!skate&&(!vehicle||target!==vehicle)&&dist<(n.courtPass?.79:3.21)&&!(n.roadWalk?.walk||n.roadWalk?.approach)&&!n.follow&&n.angry<=0&&n.panic<=0&&n.look<=0&&n.down<=0){
     want=atan2(target.x-n.x,target.z-n.z);pace=0;if(rnd()<t*.4)n.wave=1.61
   }
   if(vehicle&&target===vehicle&&abs(vehicle.sp)>5&&dist<7.61&&n.down<=0){
@@ -53,8 +57,10 @@ function walkTown(delta){
     const a=v.p,x=a.x-n.x,z=a.z-n.z,d=hypot(x,z,n.y-a.y);
     if(d<10){n.vx+=(x-z*.35)*t*7;n.vz+=(z+x*.35)*t*7;n.vy+=clamp((a.y-n.y)*5+20,-41,52)*t;n.down=.66}
   }
-  n.tilt=damp(n.tilt,clamp(n.down*4.13),12,t);n.a+=ang(n.a,want)*min(1,8*t);
-  n.speed=damp(n.speed,pace,9,t);
+  if(skate||n.skate)n.skate=skate&&n.down<=0&&n.panic<=0?skate:null;
+  n.tilt=damp(n.tilt,clamp(n.down*4.13),12,t);
+  n.a=skate?want:n.a+ang(n.a,want)*min(1,8*t);
+  n.speed=skate?pace:damp(n.speed,pace,9,t);
   let x=n.x,z=n.z,u=water>n.y+.25?clamp(water*.59):0;
   cross(n,(sin(n.a)*n.speed+n.vx+w.vx*u)*t,(cos(n.a)*n.speed+n.vz+w.vz*u)*t,.27,1.43);
   if(n.down<=0&&n.y<1.29&&!n.swim)for(let c of cars){

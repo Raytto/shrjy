@@ -46,6 +46,7 @@ function exclusions(){
  for(const site of lawnDates)reserve(site.x,site.z,4.6);
  if(typeof Hotpot!=='undefined')for(const p of Hotpot.sites())reserve(p.x,p.z,4.2);
  if(typeof MaltCandy!=='undefined')for(const p of MaltCandy.sites())reserve(p.x,p.z,4.2);
+ if(typeof EarCare!=='undefined')for(const p of EarCare.sites())reserve(p.x,p.z,3.1);
  for(const p of Daylife.food)if(p.o)reserve(p.o.x,p.o.z,4.6)
 }
 function roadOrWater(x,z){
@@ -78,7 +79,8 @@ function blockedSite(x,z,r){
  // Include the rider, the stall frame and the surrounding seats.
  if(typeof FlightPark!=='undefined'&&FlightPark.clearway(x,z,9,9))return true;
  if(typeof StreetPlay!=='undefined'&&StreetPlay.reserved(x,z,r))return true;
- if(ChengduStalls.blocked(x,z,r)||typeof SportsHalls!=='undefined'&&SportsHalls.near(x,z,r+1.28))return true;
+ if(ChengduStalls.blocked(x,z,r)||typeof ClothesMarket!=='undefined'&&ClothesMarket.near(x,z,r)||
+    typeof SportsHalls!=='undefined'&&SportsHalls.near(x,z,r+1.28))return true;
  if(!CDTerrain.inBounds(x,z,r+12))return true;
  if(x>west-6&&x<east+6&&z>north-6&&z<coast+6){
    if((x>-159-r&&x< -73+r&&z>143-r&&z<240+r)||abs(x-avenueX(z))<42+r||
@@ -303,7 +305,7 @@ function visit(p){
    if(o.gone)continue;
    if(o.inspect<=sim){
      o.inspect=sim+1.35+unit(o.key)*.48;
-     const closing=o.parkTea||o.parkShow?!StreetCast.openPark(o):o.streetCast&&o.site!=null?!StreetCast.exhibits(inGameTime()):(o.sun&&(!isBright()||!seatsInSun(o)))||
+     const closing=o.saying?!StreetSayings.open(stage):o.parkTea||o.parkShow?!StreetCast.openPark(o):o.streetCast&&o.site!=null?!StreetCast.exhibits(inGameTime()):(o.sun&&(!isBright()||!seatsInSun(o)))||
        ((stage==='night'&&!(o.lawn&&nightMarket()&&!o.streetCast)||stage==='rain')&&o.kind!=='late'&&o.kind!=='rain'&&o.people.length>0)||
        o.kind==='rain'&&stage!=='rain'||o.kind==='late'&&stage!=='night';
      const lost=closing||(o.marketUntil!=null?MarketMoves.clock()>=o.marketUntil:sim>=o.expiry)||currentAt(o.x,o.z).h>o.y+.13||
@@ -316,7 +318,7 @@ function visit(p){
      }
    }
  }
- const featured=StreetCast.expo(p)||StreetCast.park(p,stage)||groups.length<cap&&StreetPets.place(p,stage);
+ let featured=StreetCast.expo(p)||StreetCast.park(p,stage)||groups.length<cap&&StreetPets.place(p,stage);
  if(featured)changed=true;
  if(leap&&(!voice||voice.priority<3||!able(voice.n)))nextLine=min(nextLine,sim+1.4);
  if(leap||sim-lastPlan>.77||abs(p.x-lastX)+abs(p.z-lastZ)>8.4)plan(p);
@@ -326,7 +328,7 @@ function visit(p){
    let far=vehicle?46**2:37**2,slot=-1;
    for(let i=0;i<groups.length;i++){
      const o=groups[i],d=spotDistance(p,o);
-     if(d<far||(o.streetCast&&o.site!=null||o.parkTea||o.parkShow)&&d<65**2||busy(o)||voice?.n?.gathering===o&&sim<voice.end)continue;
+     if(d<far||(o.streetCast&&o.site!=null||o.parkTea||o.parkShow||o.sayingSpot)&&d<65**2||busy(o)||voice?.n?.gathering===o&&sim<voice.end)continue;
      const a=vehicle&&abs(vehicle.sp)>4?vehicle.a:player.a;
      const facing=((o.x-p.x)*sin(a)-(o.z-p.z)*cos(a))*(vehicle&&vehicle.sp<0?-1:1);
      if(facing>0||projected(o.x,o.y+1,o.z).in)continue;
@@ -337,6 +339,9 @@ function visit(p){
      retire(o);changed=true;cells.set(o.key,{x:o.x,z:o.z,until:sim+3.2})
    }
  }
+ // A walker arriving with a full group budget may have freed one slot
+ // above. Give the named street corner a turn before ordinary candidates.
+ if(!featured&&groups.length<cap&&StreetCast.corner(p,stage))featured=changed=true;
  // Budget the search while driving. An unsuccessful test never runs again
  // in the same frame. A turn of the head never removes a nearby scene.
  // Fill the remaining slots only after the scheduled cast has arrived.
@@ -370,6 +375,7 @@ function visit(p){
      else cells.set(c.key,{x:c.x,z:c.z,until:sim+4.6})
    }else{
      const o=StreetCast.occasional(at,stage)||sceneAt(at,stage);
+     if(!o){cells.set(c.key,{x:c.x,z:c.z,until:sim+4.5});continue}
      groups.push(o);changed=true;
      if(typeof StreetImpacts!=='undefined')StreetImpacts.mount(o,2,furnishings,disperse)
      if(!vehicle&&o.lawn&&++added>=2)break

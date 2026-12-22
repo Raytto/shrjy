@@ -1,6 +1,9 @@
 /* Court score and control hint live on the shared HUD canvas. */
 body.beachPlaying :is(#battle #rest,#impactStrip,#centerTip,#waveBadge,#promptBar,#streetAction,#cross,#armory,#streetTask,#streetVoice,#marketVoice,#speech,#belt,#boss,#warning,#camToggle,#onWalletHud,#onMobile,#releaseGuide,#clock,#modeButton,#fireTouch,#mobBoard){display:none!important}
 body.beachPlaying #battle:not(.racing) #promptBar.actionHint{display:none!important}
+.beachVacancy{position:fixed;z-index:6;transform:translate(-50%,-50%);pointer-events:auto;touch-action:manipulation;white-space:nowrap;padding:8px 13px;border-radius:17px;background:#102337ef;color:#ffda7d;border:1px solid #ffe3a5;font:700 clamp(12px,1.6vmin,15px)/1.2 system-ui;cursor:pointer}
+.beachVacancy:focus-visible,.beachVacancy:hover{background:#285272;color:white}
+body:not(.beachPlaying) .beachVacancy,body:has(#sheet:not([hidden])) .beachVacancy{display:none}
 @media(max-width:720px){body.beachPlaying #battle #streetLocation{display:none!important}}
 /* Use the available corner once, leaving the progression HUD to missions. */
 #battle.roaming:not(.racing) #waveBadge{display:none}

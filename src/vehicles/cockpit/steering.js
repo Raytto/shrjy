@@ -10,6 +10,7 @@
     piece(jointM,0,dist*.5,0,width,dist+19,width,tint)
  }
  function hold(base,k,x,y,z,twist,size=1,barMode=false,driver=null){
+    if(k>0&&!driver&&phoneInRightHand)return;
     const style=People.of(driver||player),cloth=style.top===5?style.trim:style.coat,skin=style.skin;
     const glove=race||air?0x202932:kind===6?navy:coal;
     const seam=kind===1||two?cloth:edge;

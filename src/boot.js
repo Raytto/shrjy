@@ -7,6 +7,7 @@
  const ipad=navigator.maxTouchPoints>1&&(/Macintosh/i.test(ua)||navigator.platform==='MacIntel');
  const small=ipad||/Android|iPhone|iPod|iPad|IEMobile/i.test(ua)||device?.mobile===true||device?.platform==='Android';
  tip.hidden=!small;
+ window.parkMobileDevice=small;
  // iPadOS can expose a desktop UA. WebKit can ignore the viewport zoom
  // limit, even for a game. Use manipulation on the root, then handle only
  // native zoom gestures. Never delay or replay a game button's click.
@@ -70,20 +71,31 @@
   '无法解压游戏，请使用新版浏览器重新打开。':'Unpacking failed. Try a recent browser.',
   '重新下载':'Downloading again','更新游戏文件':'Downloading update','检查游戏文件':'Checking game files',
   '启动 3D 场景':'Starting 3D scene','街区加载中断，请检查网络并重新加载。':'Download interrupted. Check your connection and reload.',
-  '当前设备的可用图形资源可能不足，请用电脑浏览器游玩，推荐 Chrome。':'Low graphics memory. Try Chrome on a computer.',
-  '当前设备无法启动 3D 场景，请在电脑上用 Chrome 打开，并启用硬件加速。':'3D graphics unavailable. Enable hardware acceleration in Chrome on a computer.'
+  '可用内存不足，请换用内存较大的设备。':'Low memory. Try a device with more memory.',
+  '无法启动 WebGL 2。请在 Edge 设置的「系统和性能」中检查图形加速，重启 Edge 后重试。':'WebGL 2 is unavailable. Check graphics acceleration in Edge Settings → System and performance, then restart Edge.',
+  '无法启动 WebGL 2。请检查浏览器的图形加速设置，重启浏览器后重试。':'WebGL 2 is unavailable. Check graphics acceleration in your browser and restart it.',
+  '图形连接已中断，请关闭占用显卡的其他页面后重新加载。':'Graphics context lost. Close other graphics-intensive tabs and reload.',
+  '街区启动中断，请重新加载。':'Startup interrupted. Please reload.'
  };
  const word=t=>{if(!english)return t;for(const key of Object.keys(words))if(t.startsWith(key))return words[key]+t.slice(key.length);return t};
  const notice=document.getElementById('updating');
  window.siegeNotice=t=>{revision=t;notice.textContent=word(t)};
+ function rotationHint(){
+   const wide=window.innerWidth>window.innerHeight;
+   document.getElementById('landscapeHint').textContent=wide?
+     (english?'Close the sidebar or widen the window to continue.':'请收起侧栏或加宽窗口，随后会自动继续。'):
+     small?(english?'Turn your device sideways to continue. If needed, turn off rotation lock.':'横放设备后自动继续。若屏幕没有旋转，请关闭方向锁定。'):
+     (english?'Rotate the device or widen the window to continue':'旋转设备或加宽窗口即可继续')
+ }
  function labels(){
    document.documentElement.lang=english?'en':'zh-CN';
-   document.title=english?'Wreck Chengdu':'守护软件园';
+   document.title=english?'Tianfu GTA':'天府GTA';
    document.querySelector('.loadMark b').textContent=document.title;
    document.querySelector('.loadMark em').hidden=english;
    track.setAttribute('aria-label',english?'Game loading progress':'游戏加载进度');
    document.getElementById('landscapeTitle').textContent=english?'Please use landscape':'请用横屏';
-   document.getElementById('landscapeHint').textContent=english?'Rotate the device or widen the window to continue':'旋转设备或加宽窗口即可继续';
+   rotationHint();
+   document.getElementById('landscapeBack').textContent=english?'Choose another mode':'返回模式选择';
    document.getElementById('loadRetry').textContent=english?'Reload':'重新加载';
    label.textContent=word(stage);track.setAttribute('aria-valuetext',document.getElementById('loadPct').textContent+' '+label.textContent);window.siegeNotice(revision||'正在升级版本')
  }
@@ -111,14 +123,44 @@
  const gate=document.getElementById('landscapeGate'),progress=document.getElementById('landscapeProgress');
  if(gate&&window.matchMedia){
    const narrow=matchMedia('(orientation: portrait), (max-width: 559px)');
+   const back=document.getElementById('landscapeBack'),mode=document.getElementById('landscapeMode');
    const pointers=new Map();
-   let blocked=false,restore=null;
-   window.parkViewport={get blocked(){return blocked}};
+   let required=false,blocked=false,restore=null,waiting=null;
+   // The cover, mode picker and its settings can be browsed at any width.
+   // Keep the actual selection until rotation. No WebGL or room admission
+   // is needed to show this prompt, or to go back and change one's mind.
+   function browse(){
+     required=false;waiting=null;update()
+   }
+   function enter(button,run){
+     required=true;
+     if(button&&narrow.matches){
+       waiting={button,run,held:true};
+       window.parkStep?.('rotateWait')
+     }
+     update();
+     if(!blocked)run?.()
+   }
+   // Only a fresh B press can cancel a pending selection. The same button
+   // must never uncover an active round or dismiss its current dialog.
+   function padBack(){
+     if(!waiting||!document.hasFocus())return;
+     let pads;
+     try{pads=navigator.getGamepads?.()}catch{return}
+     const held=pads&&Array.from(pads).some(p=>p?.connected&&p.mapping==='standard'&&p.buttons[1]?.pressed);
+     if(held&&!waiting.held)return browse();
+     waiting.held=held
+   }
+   window.parkViewport={initialPortrait:matchMedia('(orientation: portrait)').matches,get blocked(){return blocked},browse,enter,padBack};
    function update(){
-     if(blocked===narrow.matches)return;
-     blocked=narrow.matches;gate.hidden=!blocked;
+     const next=required&&narrow.matches;
+     if(next)rotationHint();
+     if(blocked===next)return;
+     blocked=next;gate.hidden=!blocked;
+     back.hidden=mode.hidden=!(blocked&&waiting);
      if(blocked){
-       restore=document.activeElement;
+       restore=waiting?.button||document.activeElement;
+       mode.textContent=waiting?restore.querySelector('span').firstChild.textContent.trim():'';
        // Cancel in-flight gestures without a tap, shot, drag drop or pinch.
        for(const [id,target] of pointers){
          target.dispatchEvent(new PointerEvent('pointercancel',{bubbles:true,pointerId:id}));
@@ -131,7 +173,13 @@
        if(restore?.isConnected&&restore.matches('button')&&!restore.disabled)restore.focus({preventScroll:true});
        restore=null
      }
-     window.dispatchEvent(new Event('park-viewport'))
+     window.dispatchEvent(new Event('park-viewport'));
+     if(!blocked&&waiting){
+       const selected=waiting;waiting=null;
+       if(!selected.button.isConnected)return browse();
+       window.parkStep?.('rotated');
+       selected.run()
+     }
    }
    function input(e){
      if(!blocked){
@@ -140,13 +188,20 @@
        return
      }
      e.stopImmediatePropagation();
+     if(waiting){
+       if(e.type==='click'&&e.target===back||e.type==='keydown'&&e.key==='Escape'){
+         e.preventDefault();browse();return
+       }
+       if(e.type==='keydown'&&e.key==='Tab'){e.preventDefault();back.focus({preventScroll:true});return}
+       if(e.target===back)return
+     }
      if(appleTouch&&window.visualViewport?.scale>1.015&&e.type.startsWith('touch'))return;
      if(e.cancelable&&!e.altKey&&!e.metaKey&&!e.ctrlKey)e.preventDefault()
    }
    for(const type of ['keydown','keyup','pointerdown','pointermove','pointerup','mousedown','mouseup','mousemove','click','dblclick',
      'contextmenu','touchstart','touchmove','touchend','wheel','submit'])addEventListener(type,input,{capture:true,passive:false});
    addEventListener('pointercancel',e=>pointers.delete(e.pointerId),true);
-   addEventListener('focusin',e=>{if(blocked&&e.target!==gate)gate.focus({preventScroll:true})},true);
+   addEventListener('focusin',e=>{if(blocked&&e.target!==gate&&e.target!==back)gate.focus({preventScroll:true})},true);
    if(narrow.addEventListener)narrow.addEventListener('change',update);
    else narrow.addListener(update);
    addEventListener('resize',update);update()
@@ -200,14 +255,30 @@
    pct=Math.floor((prior+at)*100/total);report();await window.siegePaint();
    return buf
  };
- window.siegeFail=function(t){
+ window.siegeFail=function(t,code='startup'){
    if(fail||document.getElementById('splash').hidden&&!document.body.classList.contains('inTransit'))return;
+   window.parkViewport?.browse();
    document.getElementById('splash').hidden=false;
    document.body.classList.remove('inTransit','streetLoading');document.getElementById('splash').dataset.stage='error';
-   fail=true;stage=t||'当前设备无法启动 3D 场景，请在电脑上用 Chrome 打开，并启用硬件加速。';label.textContent=word(stage);
+   window.parkStartIssue={code};
+   if(code==='webgl2')t=/Edg\//.test(ua)?
+     '无法启动 WebGL 2。请在 Edge 设置的「系统和性能」中检查图形加速，重启 Edge 后重试。':
+     '无法启动 WebGL 2。请检查浏览器的图形加速设置，重启浏览器后重试。';
+   if(code==='context-lost')t='图形连接已中断，请关闭占用显卡的其他页面后重新加载。';
+   fail=true;stage=t||'街区启动中断，请重新加载。';label.textContent=word(stage);
+   track.hidden=notice.hidden=true;document.getElementById('loadPct').textContent='';
+   progress.textContent=label.textContent;
    tip.hidden=true;const retry=document.getElementById('loadRetry');retry.hidden=false;retry.onclick=()=>location.reload()
  };
- window.addEventListener('error',e=>{if(e instanceof ErrorEvent)window.siegeFail()});
- window.addEventListener('unhandledrejection',()=>window.siegeFail());
+ // Login can stay open after the city reaches 100%. An optional callback
+ // or a browser extension failing there must not replace a working dialog.
+ // Observe only the main script, including failure to parse/execute it.
+ window.siegeWatch=function(){
+   if(!window.siegeStartup){window.siegeFail();return}
+   window.siegeStartup.catch(error=>{
+     console.error('Street startup failed',error);
+     window.siegeFail()
+   })
+ };
  window.siegeBoot(0,'准备进入天府软件园')
 })();

@@ -39,6 +39,53 @@ const CharacterView=(()=>{
      art.thigh(s,hip,q);art.shin(s,knee,q);art.shoe(s,frame(knee,0,-275,0),q)
    }
  }
+ function frameCamera(cam,width,height,s,zoom,action){
+   const ratio=width/height;
+   // Include the animated ears and tail without shrinking human portraits.
+   // A narrow fitting canvas can be limited by the spread of a waving arm.
+   const mask=s.hat>=4&&s.hat<=6&&!s.helmet&&!s.band;
+   let aim=zoom?1.445:1,distance=Math.max(zoom?1.93:4.1,(zoom?1.66:action==='wave'?3.16:2.4)/ratio);
+   if(mask){
+     const ears=s.hat===5?.18:s.hat===4?.1:0;
+     aim=(zoom?1.49:.975)+ears*.5;
+     distance=Math.max((zoom?1.98:4.35)+ears*2,(zoom?1.72:action==='wave'?3.64:2.55)/ratio)
+   }
+   cam.aspect=ratio;cam.position.set(0,aim+(zoom?.185:.36),distance);
+   cam.lookAt(0,aim,0);cam.updateProjectionMatrix()
+ }
+ // If both portrait render paths are unavailable, project the same
+ // wardrobe, pose and camera as opaque boxes. Only the visible faces
+ // are painted, far to near. No canvas readback or new GL context.
+ const sides=[[0,4,6,2],[1,3,7,5],[0,1,5,4],[2,6,7,3],[0,2,3,1],[4,5,7,6]],shade=[.86,.74,.67,1,.88,1];
+ function sketch(width,height,s,turn,zoom,t,action){
+   const cam=new T.PerspectiveCamera(30,1,.06,40);
+   frameCamera(cam,width,height,s,zoom,action);cam.updateMatrixWorld();
+   const clip=cam.projectionMatrix.clone().multiply(cam.matrixWorldInverse),part=new T.Matrix4();
+   const points=Array.from({length:8},()=>new T.Vector3()),faces=[];
+   const art=BModel.render((_,m,color)=>{
+     part.multiplyMatrices(clip,m);
+     for(let i=0;i<8;i++){
+       const v=points[i].set((i&1)-.5,((i>>1)&1)-.5,((i>>2)&1)-.5).applyMatrix4(part);
+       v.x=(1+v.x)*width*.5;v.y=(1-v.y)*height*.5
+     }
+     for(let i=0;i<6;i++){
+       const face=sides[i],a=points[face[0]],b=points[face[1]],c=points[face[2]],d=points[face[3]];
+       if((b.x-a.x)*(c.y-a.y)>=(c.x-a.x)*(b.y-a.y))continue;
+       const k=shade[i];
+       const rgb=((color>>16&255)*k<<16)|((color>>8&255)*k<<8)|((color&255)*k|0);
+       // An oblique cheek extends behind the far eye. Start from its
+       // far edge so small features on that surface stay visible.
+       faces.push({z:Math.max(a.z,b.z,c.z,d.z),fill:'#'+rgb.toString(16).padStart(6,'0'),
+         coords:[a.x,a.y,b.x,b.y,c.x,c.y,d.x,d.y]})
+     }
+   });
+   mannequin(art,s,turn,t,action);
+   return faces.sort((a,b)=>b.z-a.z)
+ }
+ function vectorImage(w,h,faces){
+   const paths=faces.map(f=>'<path fill="'+f.fill+'" d="M'+f.coords.map(x=>Math.round(x*10)/10).join(' ')+'Z"/>');
+   return 'data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'">'+paths.join('')+'</svg>')
+ }
  function make(shared){
    const renderer=shared||new T.WebGLRenderer({alpha:true,antialias:true});
    const scene=new T.Scene(),cam=new T.PerspectiveCamera(30,1,.06,40),rgb=new T.Color();
@@ -62,18 +109,7 @@ const CharacterView=(()=>{
      for(const m of meshes)if(m.count){
        m.instanceMatrix.needsUpdate=true;m.instanceColor.needsUpdate=true
      }
-     const ratio=width/height;
-     // Include the animated ears and tail without shrinking human portraits.
-     // A narrow fitting canvas can be limited by the spread of a waving arm.
-     const mask=s.hat>=4&&s.hat<=6&&!s.helmet&&!s.band;
-     let aim=zoom?1.445:1,distance=Math.max(zoom?1.93:4.1,(zoom?1.66:action==='wave'?3.16:2.4)/ratio);
-     if(mask){
-       const ears=s.hat===5?.18:s.hat===4?.1:0;
-       aim=(zoom?1.49:.975)+ears*.5;
-       distance=Math.max((zoom?1.98:4.35)+ears*2,(zoom?1.72:action==='wave'?3.64:2.55)/ratio)
-     }
-     cam.aspect=ratio;cam.position.set(0,aim+(zoom?.185:.36),distance);
-     cam.lookAt(0,aim,0);cam.updateProjectionMatrix();
+     frameCamera(cam,width,height,s,zoom,action);
      renderer.render(scene,cam);
      return canvas
    }
@@ -84,21 +120,39 @@ const CharacterView=(()=>{
    function dispose(){for(const m of meshes){m.dispose();m.geometry.dispose()}material.dispose()}
    return {draw,renderer,prepare,dispose}
  }
- function draw(...args){studio||=make();return studio.draw(...args)}
- let preview=null,readFailed=false;
+ // A failed thumbnail must not interrupt the main renderer or block
+ // character selection. Retry the shared path first; a rejected extra
+ // context must not be requested on every frame and every swatch.
+ let preview=null,readRetry=0,studioRetry=0;
+ const readBlocked=()=>Date.now()<readRetry;
+ function readFailed(){readRetry=Date.now()+8000}
+ function draw(...args){
+   if(Date.now()<studioRetry)return null;
+   try{
+     studio||=make();
+     if(!studio.renderer.getContext?.()?.isContextLost?.())return studio.draw(...args)
+   }catch{/* The editor can still render the same parts locally. */}
+   studioRetry=Date.now()+30000;
+   return null
+ }
  // Match the live editor and thumbnails to the main GL context, with an
  // independent camera and a single outstanding read per render target.
  function prepare(gl){
-   if(preview||readFailed||!gl.readRenderTargetPixelsAsync)return;
-   const target=new T.WebGLRenderTarget(116,116,{samples:min(4,gl.capabilities.maxSamples)});
-   const model=make(gl),saved=gl.getRenderTarget();
-   try{gl.setRenderTarget(target);model.prepare()}
-   finally{gl.setRenderTarget(saved)}
-   preview={model,target,gl,queue:new Map(),last:Promise.resolve()}
+   if(preview||readBlocked()||!gl.readRenderTargetPixelsAsync)return;
+   let target,model;
+   try{
+     target=new T.WebGLRenderTarget(116,116,{samples:min(4,gl.capabilities.maxSamples)});
+     model=make(gl);
+     const saved=gl.getRenderTarget();
+     try{gl.setRenderTarget(target);model.prepare()}
+     finally{gl.setRenderTarget(saved)}
+     preview={model,target,gl,queue:new Map(),last:Promise.resolve()}
+   }catch{readFailed();model?.dispose();target?.dispose()}
  }
  // Keep one small shared render target and shader for the HUD. A new
  // player can open the fitting room while city shaders are linking.
  function boot(s,owner){
+   renderer.domElement?.addEventListener?.('webglcontextrestored',()=>{readRetry=0});
    prepare(renderer);
    const warm=preview;if(!warm)return;
    warm.attached=true;
@@ -108,13 +162,13 @@ const CharacterView=(()=>{
    prefetch(s)
  }
  function release(slot){
-   if((slot.attached&&!readFailed)||slot.queue.size||preview!==slot)return;
+   if((slot.attached&&!readBlocked())||slot.queue.size||preview!==slot)return;
    slot.model.dispose();slot.target.dispose();preview=null
  }
  const signature=(s,small,angle)=>JSON.stringify(s)+small+'/'+angle;
- function remember(key,img){
-   if(cache.size>=42)cache.delete(cache.keys().next().value);
-   cache.set(key,img);return img
+ function remember(key,img,store=cache){
+   if(store.size>=42)store.delete(store.keys().next().value);
+   store.set(key,img);return img
  }
  async function read(slot,w,h,...args){
    const {model,target,gl}=slot;
@@ -145,32 +199,57 @@ const CharacterView=(()=>{
    }
    g.putImageData(pixels,0,0)
  }
- function fitting(g){
+ function fitting(g,canvas=g?.canvas){
    let active=true,busy=false,job;
    function dispose(){if(job){job.target.dispose();job.model.dispose();job=null}}
+   function mode(name){
+     if(!canvas?.dataset||canvas.dataset.preview===name)return;
+     canvas.dataset.preview=name;
+     if(canvas.style)canvas.style.backgroundImage=''
+   }
    function drawLive(w,h,...args){
      if(!active||busy)return false;
      function fallback(){
-       const image=draw(w,h,...args);g.clearRect(0,0,w,h);g.drawImage(image,0,0,w,h)
+       const image=g&&draw(w,h,...args);
+       if(image){
+         try{g.clearRect(0,0,w,h);g.drawImage(image,0,0,w,h);mode('studio');return}
+         catch{/* The 2D destination can reject a lost GL source. */}
+       }
+       const faces=sketch(w,h,...args);
+       if(g&&!g.isContextLost?.()){
+         try{
+           mode('canvas');g.clearRect(0,0,w,h);
+           for(const {fill,coords:p} of faces){
+             g.fillStyle=fill;g.beginPath();g.moveTo(p[0],p[1]);
+             g.lineTo(p[2],p[3]);g.lineTo(p[4],p[5]);g.lineTo(p[6],p[7]);g.fill()
+           }
+           return
+         }catch{/* A disabled 2D drawing surface can still show a background. */}
+       }
+       if(canvas?.style){
+         mode('vector');canvas.style.backgroundImage='url("'+vectorImage(w,h,faces)+'")'
+       }
      }
-     if(!renderer.readRenderTargetPixelsAsync||readFailed){fallback();return true}
+     if(!g||!renderer.readRenderTargetPixelsAsync||readBlocked()){fallback();return true}
      if(!job){
-       const target=new T.WebGLRenderTarget(w,h,{samples:min(4,renderer.capabilities.maxSamples)});
-       job={target,gl:renderer,model:make(renderer)}
+       try{
+         const target=new T.WebGLRenderTarget(w,h,{samples:min(4,renderer.capabilities.maxSamples)});
+         job={target,gl:renderer,model:make(renderer)}
+       }catch{readFailed();fallback();return true}
      }
      busy=true;
      read(job,w,h,...args).then(bytes=>{
-       if(active&&g.canvas.width===w&&g.canvas.height===h)blit(g,bytes,w,h,job)
+       if(active&&canvas.width===w&&canvas.height===h){blit(g,bytes,w,h,job);mode('shared')}
      }).catch(()=>{
-       readFailed=true;
-       if(active&&g.canvas.width===w&&g.canvas.height===h)fallback()
-     }).finally(()=>{busy=false;if(!active)dispose()});
+       readFailed();
+       if(active&&canvas.width===w&&canvas.height===h)fallback()
+     }).finally(()=>{busy=false;if(!active||readBlocked())dispose()});
      return true
    }
    return {draw:drawLive,stop(){active=false;if(!busy)dispose()}}
  }
  async function capture(current,s,angle,key){
-   if(readFailed||cache.has(key))return cache.get(key);
+   if(readBlocked()||cache.has(key))return cache.get(key);
    const size=116,bytes=await read(current,size,size,s,angle,true,.2,'idle');
    if(cache.has(key))return cache.get(key);
    const canvas=document.createElement('canvas');canvas.width=canvas.height=size;
@@ -186,9 +265,7 @@ const CharacterView=(()=>{
    if(queue.has(key))return queue.get(key);
    // One pixel-pack buffer at a time. Requests for the same appearance
    // share the image, including editor icons and the pending welcome.
-   const request=current.last.then(()=>capture(current,s,angle,key)).catch(()=>{
-     readFailed=true
-   }).finally(()=>{
+   const request=current.last.then(()=>capture(current,s,angle,key)).catch(readFailed).finally(()=>{
      queue.delete(key);
      release(current)
    });
@@ -213,11 +290,20 @@ const CharacterView=(()=>{
      prefetch(s).then(paint)
    }
  }
+ const sketches=new Map();
  function portrait(s,small,angle=-.23){
    const key=signature(s,small,angle);
    if(cache.has(key))return cache.get(key);
-   const img=draw(small?116:260,small?116:444,s,angle,small,.2,'idle').toDataURL('image/png');
-   return remember(key,img)
+   const w=small?116:260,h=small?116:444,args=[w,h,s,angle,small,.2,'idle'];
+   const canvas=draw(...args);
+   if(canvas){
+     try{
+       const img=canvas.toDataURL('image/png');
+       if(img&&img!=='data:,')return remember(key,img)
+     }catch{/* A blocked canvas export still permits a vector portrait. */}
+   }
+   if(!sketches.has(key))remember(key,vectorImage(w,h,sketch(...args)),sketches);
+   return sketches.get(key)
  }
  return {draw,portrait,mannequin,prepare,boot,prefetch,badge,fitting,get full(){return preview?.queue.size>=8}}
 })();

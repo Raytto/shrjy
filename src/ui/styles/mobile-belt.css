@@ -1,0 +1,64 @@
+/* The touch bar is independent of the saved keyboard slots. Leave a
+   thumb's width on the left and room for the phone and pedals on the right. */
+#battle.handheld #belt [data-slot]:nth-child(n+6),#battle.handheld :is(#belt,#akBelt) button b{display:none}
+#battle.handheld #belt,#battle.handheld #akBelt{
+ grid-template-columns:repeat(5,var(--beltSize)) calc(var(--beltSize) + 7px);gap:3px;padding:5px
+}
+#battle.handheld #belt button#packToggle,#battle.handheld #akBelt .akBagKey{width:var(--beltSize);margin-left:7px}
+#battle.handheld #belt button i{inset:4% 6% 12%}
+#battle.handheld #belt button#packToggle i{inset:6%}
+#battle.handheld #belt button em{font-size:clamp(10px,1.38vw,13px)}
+#battle #belt button#packToggle:focus-visible{outline:2px solid #b0ffef}
+#sheet #akHot{grid-template-columns:repeat(9,minmax(0,1fr))}
+@media(orientation:landscape){
+ body{--thumb-side:calc(max(var(--s),env(safe-area-inset-left)) + 130px);--thumb-up:calc(var(--s) + 76px);--thumb-size:54px}
+ body #battle.handheld{
+   --beltBase:max(9px,env(safe-area-inset-bottom));--beltSize:clamp(35px,5.95vw,54px);
+   --beltMid:clamp(44vw,calc(100vw - 183px - clamp(119px,14.9vw,168px) - 3 * var(--beltSize)),50vw)
+ }
+ #battle.handheld #raidNav #streetChat,#hud.combat.touch #mobile #aimTouch{
+   left:var(--thumb-side);bottom:var(--thumb-up);width:var(--thumb-size);height:var(--thumb-size);
+   padding:2px;flex-direction:column;gap:1px;justify-content:center;border-radius:50%;font-size:11px;line-height:1.08
+ }
+ #battle.handheld #raidNav #streetChat{left:calc(var(--thumb-side) + var(--thumb-size) + 6px);min-width:0}
+ #battle.handheld #streetChat svg{height:43%;width:43%}
+ body:has(#mobile.roadWheel) #battle.handheld #raidNav #streetChat{left:calc(max(var(--s),env(safe-area-inset-left)) + clamp(112px,23vh,140px) + 8px)}
+}
+@media(orientation:landscape) and (max-width:850px),(orientation:landscape) and (max-height:540px){
+ body{--thumb-size:48px;--thumb-up:calc(var(--s) + 65px);--thumb-side:calc(max(var(--s),env(safe-area-inset-left)) + 114px)}
+}
+@media(orientation:landscape) and (max-height:489px){
+ body{--thumb-size:45px;--thumb-up:calc(var(--s) + 58px);--thumb-side:calc(max(var(--s),env(safe-area-inset-left)) + 102px)}
+}
+@media(orientation:landscape) and (max-width:760px){
+ body #battle.handheld{--beltSize:clamp(34px,calc((100vw - 362px)/7.5),46px);--beltMid:calc(50vw - 31px)}
+ body:is(.onStreet,.soloStreet):has(#battle.handheld) #onLayer button#onMobile{
+   --ph-w:47px;--ph-x:calc(100vw - max(var(--s),env(safe-area-inset-right)) - 175px);
+   display:grid;place-items:center;border:1px solid #adc5d6;border-radius:13px;height:45px;bottom:max(9px,env(safe-area-inset-bottom));
+   background:#14273aea;box-shadow:inset 0 1px #caffff25,0 3px 7px #001a2f52;padding:0
+ }
+ body:has(#battle.handheld) #onMobile :is(.ios-grip,.ios-sys,[data-ios-time]){display:none}
+ body:has(#battle.handheld) #onMobile .ds-island{position:absolute;right:-4px;top:-4px;padding:0;min-height:0;height:auto;background:none}
+ body:has(#battle.handheld) #onMobile .ios-notch{display:contents}
+ body:has(#battle.handheld) #onMobile .ios-count{border-radius:10px;padding:3px;background:#8ce9cd;color:#102b38;font:800 10px/1 sans-serif;min-width:16px}
+ body:has(#battle.handheld) #onMobile .ios-count svg{display:none}
+ body:has(#battle.handheld) #onLayer button#onMobile:before{display:block;content:'';width:14px;height:23px;border:2px solid #c6f5f2;border-radius:5px;background:linear-gradient(#9ae9db,#9ae9db) center bottom 2px/7px 2px no-repeat}
+}
+/* A thumb can toggle the same icon again without having to find Close. */
+@media(orientation:landscape){
+ body:has(#battle.handheld) #sheet.pack[data-live]{
+   --trayGap:calc(clamp(58px,6vw + 24px,80px) + max(0px,env(safe-area-inset-bottom) - 9px));padding-bottom:var(--trayGap)
+ }
+ body:has(#battle.handheld) #sheet.pack[data-live] .packWindow{max-height:calc(100dvh - var(--trayGap) - 6px)}
+}
+@media(orientation:landscape) and (max-height:519px){
+ body:has(#battle.handheld) #sheet.pack .packWindow{--pad:5px;--pkGap:3px}
+ body:has(#battle.handheld) #sheet.pack #packGrid .pkCell{aspect-ratio:1.21}
+ body:has(#battle.handheld) #packSurface #packDetail{min-height:32px;margin-top:4px;padding:2px 5px}
+ body:has(#battle.handheld) #sheet .packWindow header{gap:6px;padding-bottom:2px}
+ body:has(#battle.handheld) #sheet .packCaption{padding:3px 0}
+ body:has(#battle.handheld) #sheet.pack #packGrid:has(> :nth-child(41)) .pkCell{aspect-ratio:1.45}
+}
+@media(orientation:landscape) and (max-height:339px){
+ body:has(#battle.handheld) #sheet.pack #packGrid .pkCell{aspect-ratio:1.33}
+}

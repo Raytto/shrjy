@@ -4,6 +4,7 @@
    const match=matchPhrase(t);
    if(match!==undefined)return match;
    let m;
+   if((m=t.match(/^结构受损 (\d+%)$/)))return 'Structural damage '+m[1];
    if((m=t.match(/^([EFRTG]) 邀请 (.+) 同行$/)))return m[1]+' Invite '+m[2]+' along';
    if((m=t.match(/^走入蓝色站口，或按 ([EFRTG]) 进站$/)))return 'Walk through the blue entrance or press '+m[1];
    if((m=t.match(/^走入站口(?:或按 ([EFRTG]))?(?:\s+(\d+) 号线 · (.+))?$/)))
@@ -93,6 +94,9 @@
    if((m=t.match(/^(.+?) · (圈外|异兽|提前离场|被击倒)$/)))return m[1]+' · '+(m[2]==='异兽'?'Beast':item(m[2]));
    if((m=t.match(/^异兽 (\d+)$/)))return 'Beasts '+m[1];
    if((m=t.match(/^护甲 (\d+)$/)))return 'Armor '+m[1];
+   if((m=t.match(/^保护 (\d+) s$/)))return 'Safe '+m[1]+' s';
+   if((m=t.match(/^清剿 (\d+) \/ (\d+)$/)))return 'Kills '+m[1]+'/'+m[2];
+   if((m=t.match(/^送达 (\d+) 单$/)))return 'Delivered '+m[1];
    if((m=t.match(/^耐久 (\d+)$/)))return 'HP '+m[1];
    if((m=t.match(/^\/ (\d+) 存活$/)))return '/ '+m[1]+' alive';
    if((m=t.match(/^第 (\d+) 圈 · (缩小中|等待收缩)$/)))return 'Zone '+m[1]+(m[2]==='缩小中'?' · Closing':' · Wait');

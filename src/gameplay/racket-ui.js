@@ -1,54 +1,35 @@
-// The lobby is a compact overlay over the existing court, never a second
-// drawing surface. Remote names are text nodes, including on the join offer.
+// Anchor the call button to the empty spot across the net.
 function markup(){
   const button=(id,txt)=>'<button type="button" id="'+id+'">'+txt+'</button>';
-  return '<section id="tennisCourt" class="tcLobby"><div class="tcScore">'+
+  const icon='<svg viewBox="0 0 32 32" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none" aria-hidden="true">'+
+    '<circle cx="13" cy="10" r="5"/><path d="M3 26v-2a10 8 0 0 1 17-6M24 18v10M19 23h10"/></svg>';
+  return '<section id="tennisCourt" class="tcWaiting"><div class="tcScore">'+
     '<div><span>'+tr('你','You')+'</span><strong id="tcScore"></strong><span id="tcName"></span></div><small id="tcGames"></small></div>'+
-    '<div class="tcTop">'+button('tcReset',tr('重开 R','Restart R'))+button('tcExit',tr('退出 Esc','Exit Esc'))+'</div>'+
-    '<div class="tcCue"><strong id="tcTip"></strong><span id="tcHelp"></span></div><div id="tcTalk" hidden></div>'+
+    '<div class="tcTop">'+button('tcReset',touchUI?tr('重开','Restart'):tr('重开 R','Restart R'))+button('tcExit',touchUI?tr('退出','Exit'):tr('退出 Esc','Exit Esc'))+'</div>'+
+    '<div class="tcCue"><strong id="tcTip" aria-live="polite"></strong><span id="tcHelp"></span></div><div id="tcTalk" hidden></div>'+
+    button('tcSolo',icon+'<span><kbd id="tcKey"></kbd><b id="tcCall"></b></span>')+
     '<div id="tcRing" hidden><i></i><span></span></div><div class="tcPad">'+button('tcL','◀ A')+button('tcR','D ▶')+
-    button('tcHit',tr('挥拍','Swing'))+'</div><aside id="tcMenu" aria-live="polite"></aside></section>'
+    button('tcHit',tr('挥拍','Swing'))+'</div></section>'
 }
-const menuButtons=()=>[...$('tcMenu').querySelectorAll('button')];
-function markButton(m){
-  const buttons=menuButtons();
-  buttons.forEach((el,i)=>el.classList.toggle('tcActive',m.selected===i));
-  if(buttons.length&&padActive)buttons[m.selected].focus({preventScroll:true})
+function waiting(m){
+  const key=padActive?'X':touchUI?'':'F';
+  if(m.legend===key&&m.busy===m.calling)return;
+  m.legend=key;m.busy=m.calling;
+  $('tcReset').hidden=true;$('tcSolo').disabled=!!m.calling;
+  $('tcKey').hidden=!key||!!m.calling;$('tcKey').textContent=key;
+  $('tcCall').textContent=m.calling?tr('正在邀请…','Calling…'):tr('召唤路人','Call a local');
+  $('tcScore').textContent='0　∶　0';
+  $('tcName').textContent=tr('空位','Open');
+  $('tcGames').textContent=m.badminton?tr('四中羽毛球 · '+m.c.number+' 号场','Badminton · Court '+m.c.number):
+    tr(m.c.title,m.c.table?'Table tennis':'Tennis');
+  $('tcTip').textContent=m.net?tr('等待玩家加入','Waiting for a player'):tr('对面空着','Open spot');
+  $('tcHelp').textContent=m.net?tr('另一位玩家可直接入场','Another player can join here'):tr('点空位就能约球','Tap the open spot to play')
 }
-function menu(m){
-  const {mode,c,n}=m,ping=c.table,open=mode==='open',join=mode==='join',wait=mode==='waiting';
-  const stamp=[mode,n,m.host,padActive,window.parkLanguage.en].join('|');
-  if(m.menuStamp===stamp)return;
-  m.menuStamp=stamp;
-  const el=$('tcMenu');
-  el.hidden=false;$('tcReset').hidden=true;$('tennisCourt').classList.add('tcLobby');
-  const title=ping?tr('乒乓球','Table tennis'):tr('单打网球','Singles tennis');
-  const units=tr(n+' 局',n+' game'+(n===1?'':'s'));
-  const who=ping?tr('和公园大爷打','Play a park regular'):tr('和路人 NPC 打','Play a local NPC');
-  const heading=open?title:wait?tr('正在等玩家加入','Waiting for another player'):join?tr('有人在等你','Player waiting'):
-     mode==='full'?tr('球场使用中','Court in use'):tr('正在连接球场…','Connecting…');
-  const note=open?(ping?tr('每局 11 分，领先两分获胜。每两分换发，10 平后每分换发。','First to 11, win by two. Switch serve every two points, then every point at 10 all.'):
-    tr('0 / 15 / 30 / 40，平分后须连得两分。发球失误可以再发一次。','0 / 15 / 30 / 40. Win by two after deuce. Two service attempts.')):
-    wait?tr('另一位玩家在这片场地按提示即可加入。','Another player can join at this court.'):
-    join?tr('对方已选好局数，加入后立即开打。','Join to start with the selected number of games.'):
-    mode==='full'?tr('当前比赛结束后，可立即在这里开局。','You can start here when this match ends.'):'';
-  const back=padActive?'B':touchUI?'×':'Esc';
-  $('tcExit').textContent=tr('退出 ','Exit ')+back;
-  el.innerHTML='<small></small><h2>'+heading+'</h2><p>'+note+'</p>'+
-    (open?'<div class="tcRounds"><span>'+tr('打满','Play')+'</span>'+[1,2,3].map(v=>
-       '<button data-count="'+v+'" aria-pressed="'+(n===v)+'">'+tr(v+' 局',String(v))+'</button>').join('')+'</div>'+
-       '<small class="tcRule">'+(n===2?tr('两局允许打平','A draw is possible after two games'):padActive?tr('X 切换局数　A 确认','X games   A confirm'):tr('打满所选局数，随时可退出','Play all selected games. Leave at any time.'))+'</small>':'')+
-    '<nav>'+(open?'<button id="tcSolo">'+who+'</button>'+(m.net?'<button id="tcWait">'+tr('等待玩家','Wait for player')+'</button>':''):
-      join?'<button id="tcJoin">'+tr('加入','Join')+'</button>':'')+'</nav>';
-  el.querySelector('small').textContent=(join?m.host+' · ':'')+c.title+(!open&&['waiting','join','full'].includes(mode)?' · '+units:'');
-  if(open){
-    el.querySelectorAll('[data-count]').forEach(btn=>btn.onclick=()=>{m.n=Number(btn.dataset.count);menu(m)});
-    $('tcSolo').onclick=()=>select(m,'solo');
-    if(m.net)$('tcWait').onclick=()=>select(m,'wait');
-    m.selected=3
-  }
-  if(join){$('tcJoin').onclick=()=>select(m,'join');m.selected=0}
-  markButton(m)
+function vacancy(m,x,y,z){
+  const pt=world(x,y,z).project(camera),el=$('tcSolo');
+  el.style.left=round(clamp((pt.x+1)*.5*innerWidth,78,innerWidth-78))+'px';
+  const top=(1-pt.y)*.5*innerHeight-(m.badminton?24:0);
+  el.style.top=round(clamp(top,94,innerHeight*.5))+'px'
 }
 const reasons={
   fault:['一发失误 · 二发','Fault · second serve'],double:['双误','Double fault'],net:['下网','Net'],let:['擦网重发','Let · replay'],
@@ -59,8 +40,7 @@ function chatter(m){
   const s=m.s;
   if(!s.cpu||!s.table)return '';
   const [a,b]=s.score;
-  const rows=s.phase==='over'?(s.result>0?['要得！你来守擂，我去续碗茶。','You take the table. I need more tea.']:
-    s.result<0?['姜还是老的辣，豆花还是嫩的香。','Experience wins this round.']:['平手！走，喝盖碗茶。','All square. Time for tea.']):
+  const rows=
     s.phase==='game'?['换你发球，我伸个懒腰。','New game. Let me stretch.']:
     s.phase==='point'?s.reason==='let'?['网子也想打，重来嘛！','The net wanted a turn. Replay!']:
     a===b&&a>=10?['这盘要赢两分，茶都要放冷咯。','Win by two. My tea is getting cold.']:
@@ -75,29 +55,30 @@ function chatter(m){
   return rows?tr(...rows):''
 }
 function ui(m){
-  const s=m.s,p=m.you,q=r.cue(s,p),ready=s.phase==='ready',over=s.phase==='over',me=p.side===s.serve;
+  const s=m.s,p=m.you,q=r.cue(s,p),ready=s.phase==='ready',me=p.side===s.serve;
   const pair=a=>[a[m.i],a[1-m.i]].join('　∶　');
-  const next=tr('第 '+s.round+' / '+s.n+' 局','Game '+s.round+' / '+s.n);
+  const next=tr('第 '+s.round+' 局','Game '+s.round);
   const deuce=!s.table&&min(...s.score)>=3;
-  const endgame=s.phase==='game'||over;
+  const endgame=s.phase==='game';
   const score=endgame&&!s.table?pair(s.games):pair(r.points(s));
   const leader=deuce?(s.score[0]===s.score[1]?tr('平分','Deuce'):tr('占先','Advantage')):'';
   const games=next+'　·　'+(endgame&&!s.table?tr('局分','Games'):leader||tr('局分 ','Games ')+pair(s.games));
-  const name=m.guest.name,win=s.result===p.side;
+  const name=m.guest.name;
   const who=s.last===p.side?tr('你','You'):name;
-  const status=over?(s.result===0?tr('双方打平','Draw'):win?tr('你赢了','You win'):tr(name+' 获胜',name+' wins')):
+  const status=
     s.phase==='game'?tr(who+' 拿下本局',who+' won the game'):s.phase==='point'?
     tr(...reasons[s.reason])+(s.last?tr(' · '+who+'得分',' · '+who+' scores'):''):ready?
-    me?(s.fault?tr('第二次发球','Second serve'):padActive?tr('按 A 发球','A to serve'):tr('点击发球','Tap to serve')):
+    me?(s.fault?tr('第二次发球','Second serve'):padActive?tr('按 A 发球','A to serve'):touchUI?tr('点击发球','Tap to serve'):tr('空格发球','Space to serve')):
     tr('对方发球','Opponent serves'):s.phase==='toss'?tr('抛球','Toss'):
     q&&q.t<(s.table?.43:.84)&&q.t>-.05?(q.reachable?(q.fore?tr('正手','Forehand'):tr('反手','Backhand'))+
       (q.close?tr(' · 挥拍！',' · Swing!'):''):q.x*p.side>p.x*p.side?tr('往右移 →','Move right →'):tr('← 往左移','← Move left')):
       tr('第 '+s.hits+' 拍','Rally '+s.hits);
-  const help=over?tr('点击再来一局','Play again'):padActive?tr('左摇杆移动 · A 挥拍','Left stick · A swing'):
+  const help=padActive?tr('左摇杆移动 · A 挥拍','Left stick · A swing'):
     touchUI?tr('左右移动 · 上划挥拍','Move · Swipe up'):s.table?tr('移鼠标走位 · 按住向上挥 · 空格挥拍','Move mouse · Swipe up or Space'):
-    tr('A / D 移动 · 点击或上划挥拍','A / D move · Click or swipe up');
+    tr('A / D 移动 · 空格或上划挥拍','A / D move · Space or swipe up');
   const say=chatter(m);
-  for(const [id,text] of [['tcScore',score],['tcGames',games],['tcTip',status],['tcHelp',help],['tcTalk',say]]){
+  const hit=ready&&me?tr('发球','Serve'):tr('挥拍','Swing');
+  for(const [id,text] of [['tcScore',score],['tcGames',games],['tcTip',status],['tcHelp',help],['tcTalk',say],['tcHit',hit]]){
     const el=$(id);if(el.textContent!==text)el.textContent=text
   }
   $('tcTalk').hidden=!say;$('tcTip').classList.toggle('strike',!!q?.close&&q.reachable)

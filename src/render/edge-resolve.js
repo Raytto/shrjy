@@ -34,7 +34,9 @@ const fineEdges=(()=>{
        vec2 x=vec2(lum(a),lum(b))-mid,y=vec2(lum(n),lum(s))-mid;
        float peak=max(min(abs(x.x),abs(x.y))*step(0.,x.x*x.y),min(abs(y.x),abs(y.y))*step(0.,y.x*y.y));
        vec3 soft=(n+s+a+b)*.25;
-       result=mix(c,soft,signal*(.10+.264*smoothstep(.036,.246,peak)));
+       // MSAA has already resolved coverage. Preserve fine lane markings
+       // and lit windows while damping isolated high-contrast subpixels.
+       result=mix(c,soft,signal*(.032+.108*smoothstep(.036,.246,peak)));
        if(stable>.001){
          vec4 p=toPrev*vec4(at*2.-1.,0.,1.);
          vec2 uv=p.xy/p.w*.5+.5;

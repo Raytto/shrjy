@@ -26,6 +26,11 @@ const PebbleGame=(()=>{
    reset();
    if(gate==='pebble'){closeSheet();cool=max(.18,cool);viewCamera(.014)}
  }
+ if(typeof MiniExit!=='undefined')MiniExit.bind('pebble',()=>{
+   const s=game;
+   return s&&{title:['退出抓石子？','Leave Pebble Catch?'],valid:()=>game===s,leave,
+     pause(){s.ui.releaseInput();s.keys.clear();s.stick=s.pad=null}}
+ });
  function restart(){
    if(!active())return;
    game.ui.releaseInput();game.keys.clear();game.stick=game.pad=null;
@@ -72,7 +77,7 @@ const PebbleGame=(()=>{
    if(!active()){reset();return}
    if(!eligible()||s.guard!==guard||s.player!==player||s.me?.id!==Online.me?.id||
       blip(s.home,player)>.85||abs(player.y-s.home.y)>.46){leave();return}
-   if(document.hidden||window.parkViewport?.blocked)return;
+   if(document.hidden||window.parkViewport?.blocked||typeof MiniExit!=='undefined'&&MiniExit.active('pebble'))return;
    s.clock+=dt;move(s,dt);P.tick(s.rules,dt);
    for(const e of s.rules.events)sound(s,e);
    s.rules.events.length=0

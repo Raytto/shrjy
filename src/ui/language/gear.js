@@ -1,5 +1,10 @@
 // English UI · gear
+// The server keeps wallet entries in Chinese. Use the exact names and
+// translations from the same catalog as the inventory and fitting panel.
+for(const [name,english] of /*@gear-labels*/[])labels.set(name,english);
 lex(`
+方向键 选格　A 使用　X 交换　Y 操作　B 返回|D-pad Select　A Use　X Swap　Y Actions　B Back
+方向键 选择　A 确认　B 返回|D-pad Select　A Confirm　B Back
 日冕散射炮|Corona
 焰潮|Flare
 扇面|Spread
@@ -421,8 +426,8 @@ lex(`
 1 / 0 或 I|1 / 0 or I
 拳头 / 背包|Fists / bag
 使用快捷格，拖动背包物品换位|Use slots. Drag items in your bag to rearrange.
-点准星使用，1 选拳头，0 开背包|Tap the reticle to use. 1 for fists, 0 for bag.
-1 选拳头，0 开背包，拖动 2 至 9 换位|1 for fists, 0 for bag. Drag slots 2–9 to move.
+点快捷格选道具，点背包图标开关背包|Tap a slot to select, or the bag icon to open and close the bag.
+点背包图标展开，拖动道具到前五格|Tap the bag icon and drag items to the first five slots.
 固定快捷键 0 · 打开或收起背包|Fixed key 0 · Open or close bag
 近身攻击 · 固定快捷键 1|Melee · Fixed key 1
 选择精灵球|Select capture orb

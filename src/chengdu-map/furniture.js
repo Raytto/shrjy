@@ -1,7 +1,8 @@
  // Reserve extra slots for the south-axis route signs. Placements survive
  // LOD changes. Roadside equipment and the road share the same draw call.
  const streetNameSlots=108,plates=new Map(),lettering=document.createElement('canvas');
- lettering.width=2048;lettering.height=2048;
+ const boardScale=globalThis.parkMemorySaver?.5:globalThis.parkMobileDevice?.75:1;
+ lettering.width=lettering.height=2048*boardScale;
  const signTexture=new T.CanvasTexture(lettering);
  function* prepareBoards(){
    const ranking=new Map();
@@ -14,7 +15,7 @@
      if(!q)ranking.set(r.name,q={r,score:/天府|二环|三环|四环|蜀都|红星|人民南|驿都|凤凰山|成温|科华|高架|天回|机场高速|剑南|锦城|双桂|一环/.test(r.name)?18000:0});
      q.score+=s.len*(s.k===0?1.5:s.k===1?1.28:1)
    }
-   const c=lettering.getContext('2d',{alpha:false});c.fillStyle='#686e6c';c.fillRect(0,0,2048,lettering.height);
+   const c=lettering.getContext('2d',{alpha:false});c.setTransform(boardScale,0,0,boardScale,0,0);c.fillStyle='#686e6c';c.fillRect(0,0,2048,2048);
    const names=[...ranking.values()].sort((a,b)=>b.score-a.score).slice(0,streetNameSlots);
    for(const [index,{r}] of names.entries()){
      if((index&15)===0)yield;

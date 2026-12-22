@@ -18,6 +18,7 @@ function lifeSend(op,extra={}){
   return true
 }
 function lifeMessage(m){
+  if(m.action==='mail')return cityMail.receive(m);
   if(m.action==='read'){
     life.read|=m.read;
     if(Number.isInteger(m.opened))cityMail.mark(m.opened,life);
@@ -30,7 +31,7 @@ function lifeMessage(m){
     if(m.action!=='init')return
   }
   if(m.action==='init'){
-    syncSales();
+    cityMail.restore(m);syncSales();
     if(gate==='phone'&&title==='我的房子')homeList(marketOpen);
     if(gate==='phone'&&title==='游戏开发')commute();
     if(gate==='deskPC')Workday.refresh();

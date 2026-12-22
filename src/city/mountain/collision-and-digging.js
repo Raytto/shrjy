@@ -52,25 +52,34 @@
   return ['rock',0x78838a]
  }
  function ray(o,v,limit=150){
-  const dx=v.x,dy=v.y,dz=v.z,ox=o.x,oy=o.y,oz=o.z;
-  if(!initial||limit<=.045||!(dx||dy||dz))return null;
+  if(!initial||limit<=.045||!(v.x||v.y||v.z))return null;
   if(!isFinite(limit))limit=2200;
+  const end=o.x+v.x*limit,lo=min(o.x,end),hi=max(o.x,end);
+  let near=null;
+  if(lo<seam&&hi>=minX)near=rayGrid(o,v,limit,minX,seam,0,mx);
+  if(lo<maxX&&hi>=west)return rayGrid(o,v,near?.d??limit,west,maxX,mx,NX)||near;
+  return near
+ }
+ // Trace each rectangle independently. A ray aimed across the gap
+ // must never walk straight from the urban edge onto a mountain cell.
+ function rayGrid(o,v,limit,left,right,first,endCol){
+  const dx=v.x,dy=v.y,dz=v.z,ox=o.x,oy=o.y,oz=o.z;
   const ymin=min(oy,oy+dy*limit);
-  if(ymin>highest+.01||ymin>-.99&&min(ox,ox+dx*limit)>=seam&&(ymin>23||min(oz,oz+dz*limit)>-2320||max(oz,oz+dz*limit)<-2680))return null;
+  if(ymin>highest+.01||ymin>-.99&&first===mx&&(ymin>23||min(oz,oz+dz*limit)>-2320||max(oz,oz+dz*limit)<-2680))return null;
   const sx=Math.sign(dx),szr=Math.sign(dz),rx=dx?1/dx:0,rz=dz?1/dz:0;
   let lo=0,hi=limit,nx=0,nz=0;
   if(dx){
-   const a=((sx>0?minX:maxX)-ox)*rx,b=((sx>0?maxX:minX)-ox)*rx;
+   const a=((sx>0?left:right)-ox)*rx,b=((sx>0?right:left)-ox)*rx;
    if(a>lo){lo=a;nx=-sx}hi=min(hi,b)
-  }else if(ox<minX||ox>=maxX)return null;
+  }else if(ox<left||ox>=right)return null;
   if(dz){
    const a=((szr>0?minZ:maxZ)-oz)*rz,b=((szr>0?maxZ:minZ)-oz)*rz;
    if(a>lo){lo=a;nx=0;nz=-szr}hi=min(hi,b)
   }else if(oz<minZ||oz>=maxZ)return null;
   if(hi<lo)return null;
-  let i=clamp(ix(ox+dx*(lo+1e-7)),0,NX-1),j=clamp(iz(oz+dz*(lo+1e-7)),0,NZ-1);
-  let tx=dx?(x0(i+(sx>0?1:0))-ox)*rx:Infinity,tz=dz?(z0(j+(szr>0?1:0))-oz)*rz:Infinity;
-  while(lo<=hi&&i>=0&&i<NX&&j>=0&&j<NZ){
+  let i=clamp(ix(ox+dx*(lo+1e-7)),first,endCol-1),j=clamp(iz(oz+dz*(lo+1e-7)),0,NZ-1);
+  let tx=dx?(x0(i)+(sx>0?unit:0)-ox)*rx:Infinity,tz=dz?(z0(j+(szr>0?1:0))-oz)*rz:Infinity;
+  while(lo<=hi&&i>=first&&i<endCol&&j>=0&&j<NZ){
    const k=i+NX*j,end=min(hi,tx,tz),y0=oy+lo*dy,y1=oy+end*dy;
    if((i>=mx||z0(j)>=CDTerrain.westJoin)&&min(y0,y1)<=(i<mx?cellHigh(k):top[k]+(ramp[k]?.66:0))+.0001&&end>lo+1e-9){
     if(i<mx)fourHeights(k,rayCell.y);
@@ -128,11 +137,11 @@
  function changed(i,j){
    const tile=chunkID(i,j);
    dirty.add(tile);special[tile]=1;
-   if(i%sz===0&&i>0){dirty.add(tile-1);special[tile-1]=1}
-   if(i%sz===sz-1&&i+1<NX){dirty.add(tile+1);special[tile+1]=1}
+   if(i%sz===0&&i>0&&i!==mx){dirty.add(tile-1);special[tile-1]=1}
+   if(i%sz===sz-1&&i+1<NX&&i+1!==mx){dirty.add(tile+1);special[tile+1]=1}
    if(j%sz===0&&j>0){dirty.add(tile-nx);special[tile-nx]=1}
    if(j%sz===sz-1&&j+1<NZ){dirty.add(tile+nx);special[tile+nx]=1}
-   const a=i%sz===0&&i>0?-1:i%sz===sz-1&&i+1<NX?1:0;
+   const a=i%sz===0&&i>0&&i!==mx?-1:i%sz===sz-1&&i+1<NX&&i+1!==mx?1:0;
    const b=j%sz===0&&j>0?-nx:j%sz===sz-1&&j+1<NZ?nx:0;
    if(a&&b)special[tile+a+b]=1
  }
@@ -145,7 +154,7 @@
  // of the flat urban bed. The address is (2 m paving cell, depth), never
  // a free-form voxel command. Restoring a job returns the original cap.
  function bedLayer(x,z,depth){
-   if(!initial||x<seam||!inWorld(x,z)||depth<0||depth>3)return;
+   if(!initial||x<west||!inWorld(x,z)||depth<0||depth>3)return;
    const i=ix(x),j=iz(z),k=i+j*NX,n=cap[k],run=cuts.get(k);
    if(ramp[k]||n!==13||abs(top[k]+1.11)>.001||run&&(run.length!==2||run[0]!==0))return;
    if(!depth){
@@ -161,7 +170,8 @@
    return [above,base]
  }
  function dig(x,y,z,r=1.3,send=null){
-   if(!initial||r<=0||!Number.isFinite(x+y+z+r)||y+r<=floorY||y-r>highest||x-r>=seam&&y-r>-1.1&&!ParkRelief.near(x,z))return 0;
+   if(!initial||r<=0||!Number.isFinite(x+y+z+r)||y+r<=floorY||y-r>highest||x-r>=seam&&
+      (x+r<west||y-r>-1.1&&!ParkRelief.near(x,z)))return 0;
    const a=max(0,ix(x-r)),b=min(NX-1,ix(x+r)),c=max(0,iz(z-r)),e=min(NZ-1,iz(z+r));
    let total=0;
    for(let j=c;j<=e;j++)for(let i=a;i<=b;i++){

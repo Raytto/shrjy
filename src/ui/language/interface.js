@@ -109,7 +109,8 @@ D 区出发|Start in Zone D
 手柄已就绪，按 A 进入街区，Menu 暂停。|Controller ready. A to play, Menu to pause.
 浏览器未锁定鼠标，点击上方按钮重试。|Mouse unlocked. Click above to retry.
 点击框外或按手柄 A 开始，Esc 暂停并释放鼠标。|Click outside or press A to start. Esc pauses and frees the cursor.
-守护软件园|Wreck Chengdu
+天府GTA|Tianfu GTA
+守护软件园|Defend Software Park
 已暂停|Paused
 不锁定鼠标继续|Play without mouse lock
 提出建议和脑洞|Share an idea
@@ -145,10 +146,10 @@ D 区出发|Start in Zone D
 伙伴|Companion
 点背包携带格，再向空地投出|Pick a companion slot. Throw into open space.
 移动与视角|Movement & camera
-默认步行，按住 Shift 跑步|Walk by default. Hold Shift to run.
-步行 / 按住 Shift 跑步，驾驶默认全速|Walk / hold Shift to run. Full throttle when driving.
-W A S D 步行  ·  按住 Shift 跑步|W A S D to walk  ·  Hold Shift to run
-按住 Shift 跑步|Hold Shift to run
+默认快跑，按住 Shift 慢走|Run by default. Hold Shift to walk.
+快跑 / 按住 Shift 慢走，驾驶默认全速|Run / hold Shift to walk. Full throttle when driving.
+W A S D 快跑  ·  按住 Shift 慢走|W A S D to run  ·  Hold Shift to walk
+按住 Shift 慢走|Hold Shift to walk
 鼠标|Mouse
 转动视角|Look around
 空格|Space
@@ -168,7 +169,7 @@ RT 加速　LT 刹车或倒车　A 手刹　停车 A + LT 瞄准　Y 下车|RT G
 快捷格 / 背包|Hotbar / bag
 震退 / 装填或旋转|Knockback / reload or rotate
 切换伙伴，左键放出|Cycle companions. Left-click to deploy.
-按提示互动或上下车，只有一项时按 E|Follow the prompts to interact or ride. For a single action, press E.
+F 上下车或抢车，E 坐出租车。其他互动从 E 起，跳过已占用的键|Press F to get in, get out or take over. Press E to ride a taxi. Other actions start at E and skip occupied keys.
 出行与竞速|Vehicles & racing
 驾驶加速，S 刹车或倒车|Accelerate. S to brake or reverse.
 城市地图 / 计时赛|City map / time trial
@@ -218,7 +219,7 @@ D 区 / 龙泉山 / 外港|Zone D / Longquan Mountain / Harbor
 关闭反馈|Close feedback
 关闭|Close
 游戏版本|Game version
-守护软件园 三维破坏沙盒|Wreck Chengdu · 3D destruction sandbox
+天府GTA 三维破坏沙盒|Tianfu GTA · 3D destruction sandbox
 切换到第三人称视角|Switch to third person
 切换到第一人称视角|Switch to first person
 传送目的地|Destinations
@@ -269,4 +270,47 @@ E 离开|E to exit
 本来是来软件园打怪的。打完回头一看，站在街对面都能看见自己的工位了。外墙能打穿，楼板会碎，柱子撑不住了，整栋楼都可能塌。|You came to 软件园 to fight monsters. Now you can see your desk from across the street. Walls break apart, floors crack, and when the columns give way, the whole building can come down.
 我们照着地图数据，把成都天府软件园、金融城和环球中心一带搬进了游戏。玩起来有点像把 GTA 和 Minecraft 放进了成都。你可以搭东西，去龙泉山赛车，或者在锦江边钓鱼。要是钓上来一张麻将桌，就地摆好，开打四川麻将。|We used map data to rebuild the area around 天府软件园, 金融城 and 环球中心. Think GTA meets Minecraft in Chengdu. Build something, race down 龙泉山 or go fishing by 锦江. If you reel in a mahjong table, set it down and play a round.
 怪兽打完了，办公室也没了。周一照常上班。|Monsters defeated. Office destroyed. See you Monday.
+`);
+
+lex(`
+建议与反馈|Feedback
+提出反馈|New feedback
+已提反馈|My feedback
+写短信|Write a message
+查看已提反馈|View my feedback
+标为已读|Mark as read
+反馈类型|Feedback type
+反馈正文|Details
+在哪里遇到了什么问题？怎样能再遇到一次？|What went wrong, where, and how can we reproduce it?
+希望在街区里玩到什么？|What would you like to do in the city?
+添加图片或视频（可选）|Add media (optional)
+最多 4 个，图片每张 8 MiB，视频每个 24 MiB，合计 32 MiB。|Up to 4 files, 8 MiB per image, 24 MiB per video, 32 MiB total.
+最多添加 4 个附件。|Add up to 4 files.
+支持 JPG、PNG、WebP、GIF、HEIC、HEIF、MP4、MOV 和 WebM。|Use JPG, PNG, WebP, GIF, HEIC, HEIF, MP4, MOV or WebM.
+附件为空，请重新选择。|This file is empty. Choose a different one.
+单个视频不能超过 24 MiB。|Each video must be 24 MiB or less.
+单张图片不能超过 8 MiB。|Each image must be 8 MiB or less.
+附件合计不能超过 32 MiB。|Files must total 32 MiB or less.
+移除附件|Remove file
+请用鼠标、触屏或键盘选择附件。|Use touch, a mouse or a keyboard to choose files.
+附件|Files
+已采纳|Accepted
+未采纳|Not accepted
+已搞定|Resolved
+未搞定|Unresolved
+提交反馈|Send feedback
+请填写 1 到 1500 字的反馈正文。|Enter 1 to 1,500 characters.
+请在安全连接中提交反馈。|Use a secure connection to send feedback.
+收到反馈了，进展可在「已提反馈」查看。|Thanks! Track progress in My feedback.
+未收到提交结果，草稿已保留。请重试。|No confirmation yet. Your draft is safe. Please retry.
+还没有提交过反馈。|No feedback submitted yet.
+正在读取…|Loading…
+加载更多|Load more
+重试|Retry
+反馈服务繁忙，请稍后重试。|Feedback is busy. Please try again later.
+暂时联系不到反馈服务，请稍后重试。|Could not reach the feedback service. Try again later.
+正在重连，草稿已保留。|Reconnecting. Your draft is safe.
+连接已恢复，可以重新提交。|Reconnected. You can try again.
+请先登录街区，再提交或查看反馈。|Sign in to Online Street to send or view feedback.
+离线版可以填写草稿，请在网页版登录街区后提交。|You can draft offline. Sign in to Online Street on the web to submit.
 `);

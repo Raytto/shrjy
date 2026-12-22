@@ -26,6 +26,11 @@ Online|Online
 验证并登录|Verify and sign in
 请填写正确的 11 位手机号|Enter a valid 11-digit mobile number.
 请填写短信中的 6 位数字|Enter the 6-digit code from the text message.
+验证码有误，请重新输入|Incorrect code. Please try again.
+验证码有误，请重新输入短信中的 6 位数字|Incorrect code. Please enter the 6 digits from the text message again.
+请先获取新的短信验证码|Request a new SMS code first.
+验证码已失效，请重新获取|This code is no longer valid. Request a new code.
+短信验证服务繁忙，请稍后再试|The SMS service is busy. Try again later.
 正在发送…|Sending…
 正在验证…|Verifying…
 创建你的角色|Create your character
@@ -145,6 +150,7 @@ Online|Online
 被击倒|Eliminated
 再来一局|Play again
 模式选择|Choose a mode
+轻量模式|Lightweight mode
 返回天台|Back to rooftop
 返回比赛|Resume match
 天台只能跑跳，离开将取消匹配。|Run and jump on the roof. Leaving cancels matchmaking.
@@ -168,11 +174,11 @@ Online|Online
 靠近后互动或拾取，搬走家具可用作武器|Use or loot nearby objects. Lift furniture to swing it.
 准星 / 弹药数|Aim / ammo
 攻击 / 换弹|Attack / reload
-点选装备，点击 0 号格展开背包|Tap gear to select. Tap 0 to open bag.
+点选装备，点背包图标展开背包|Tap gear to select. Tap the bag icon to open.
 轻点查看，拖到另一格换位，拖到丢弃区放下|Tap to inspect. Drag to swap or drop.
 小地图|Minimap
 打开地图，规划进圈路线|Open map and plan a route to safety.
-步行 / 按住跑步|Walk / hold to run
+快跑 / 按住慢走|Run / hold to walk
 左键 / 右键|LMB / RMB
 攻击 / 瞄准|Attack / aim
 1 – 9 / 滚轮|1–9 / wheel
@@ -453,6 +459,7 @@ lex(`
 奔跑中|Running
 返回街区|Back to city
 点击鼠标返回街区|Click to resume
+点击按钮返回世界|Tap to return to the world
 空格再来一局|Space to retry
 走球中|Rolling
 白球落袋|Cue ball pocketed

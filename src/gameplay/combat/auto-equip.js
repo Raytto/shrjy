@@ -14,9 +14,9 @@ const AutoEquip=(()=>{
    if(typeof guard!=='undefined'&&guard)delete guard.pendingGain;
    spent=taken=choice=null;requests.clear()
  }
- function apply(g,id){
+ function apply(g,id,shopShortcut=false){
    automatic=true;
-   try{return Pack.gained(g,id)}finally{automatic=false}
+   try{return Pack.gained(g,id,shopShortcut)}finally{automatic=false}
  }
  function available(){
    return guard&&guard.hp>0&&!guard.ended&&!paused&&!gate&&!director&&!vehicle&&!race?.cup&&
@@ -101,6 +101,7 @@ const AutoEquip=(()=>{
    const distance=requests.get(m.id);requests.delete(m.id);
    if(distance==null||m.healed||m.kind&&!['gun','ammo','gear'].includes(m.kind))return;
    const g=guard,key=m.key;
+   if(m.kind==='gear'&&OutfitData.catalog[key]?.cut)return;
    if(m.kind==='gear'||m.stored){
      const gear=m.kind==='gear',amount=gear?g.kit.items[key]:g.reserveAmmo?.[key];
      taken={key,distance,id:(gear?'wear-':'reserve-')+key,gear,before:amount||0};
@@ -116,7 +117,7 @@ const AutoEquip=(()=>{
    reconcile(g);
    if(grant&&g.packCells.includes(grant)){
      taken=null;
-     return apply(g,grant)
+     return apply(g,grant,true)
    }
    if(!taken)return;
    const pick=taken;taken=null;

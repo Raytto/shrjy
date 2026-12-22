@@ -1,6 +1,7 @@
 // Standard Gamepad layout. No system input injection or pointer lock is needed.
 // Keep device ownership separate from touch's virtual stick and keyboard state.
 let padActive=false;
+/* @include input/mini-exit.js */
 const Controller=(()=>{
  const sources=new Map();
  let entryRead=false,menuOnly=false;
@@ -58,7 +59,7 @@ const Controller=(()=>{
    return {bits,sticks:deliberate,peak,l:stick(lx,ly,dead,1.17),r:stick(rx,ry,dead,1.78),lt:trigger(6),rt:trigger(7)}
  }
  function clear(){
-   if(typeof StreetPlay!=='undefined')StreetPlay.cancel('pad');
+   if(typeof StreetPlay!=='undefined'){StreetPlay.cancel('pad');StreetPlay.cancel('pad-secondary')}
    drive.x=drive.y=drive.throttle=drive.brake=0;drive.sprint=false;rightLatch=false;
    lastDir='';repeat=0;shiftTime=-1;combo=false;parkAim=aimButton=lastFire=false;
    if(!padActive)return;
@@ -104,14 +105,16 @@ const Controller=(()=>{
    owner=-1;padActive=false;lastScene='';blocked=0;stickGate=false;
    document.body.classList.remove('padMode');
    const fallback=cause==='lost'||cause==='blur';
-   mouseMode=cause==='touch'?false:fallback?oldMouse:true;
-   touchUI=cause==='touch'?true:fallback?oldTouch:touchPinned;
+   touchUI=window.parkMobileDevice||cause==='touch'||(fallback?oldTouch:touchPinned);
+   mouseMode=!touchUI&&(!fallback||oldMouse);
    if(menuOnly||building()){
      menuOnly=false;PadMenu.reset();PadHud.hide();return
    }
    const moving=!paused&&!gate&&!director&&!Subway.active();
    if(fallback&&moving){
-     if(guard||race?.cup)pauseOnHud(false);else panel('help')
+     // Losing a device should pause, never synthesize a request to leave
+     // the activity. openMenu still handles the race-specific pause sheet.
+     if(guard||race?.cup)pauseOnHud(false,false);else panel('help')
    }else if(moving){
      freeCursor=false;armed=mouseMode;denied=mouseMode;resetMouseDelta()
    }
@@ -127,7 +130,7 @@ const Controller=(()=>{
    return p.mapping==='standard'||!p.mapping&&p.buttons.length>=16&&p.axes.length===4
  }
  function poll(dt){
-   if(globalThis.parkViewport?.blocked){afterBlur=true;return}
+   if(globalThis.parkViewport?.blocked){globalThis.parkViewport.padBack?.();afterBlur=true;return}
    if(document.hidden||!document.hasFocus()){unfocus();return}
    let pads;
    try{pads=navigator.getGamepads?.()}catch{pads=null}
@@ -195,6 +198,8 @@ const Controller=(()=>{
    const bits=s.bits&~blocked,h=i=>down(bits,i),tap=i=>down(s.press&bits,i);
    const l=stickGate?{x:0,y:0}:s.l,r=stickGate||rightLatch?{x:0,y:0}:s.r;
    if(Online.active&&(s.press||s.sticks||bits))Online.userInput();
+   if(typeof MiniExit!=='undefined'&&MiniExit.pad(tap))return;
+   if(typeof SchoolChalk!=='undefined'&&SchoolChalk.pad(tap,h,l,dt))return;
    if(CampusCS.pad(dt,h,tap,l,r))return;
    if(PebbleGame.pad(h,tap,l))return;
    if(typeof Hotpot!=='undefined'&&Hotpot.pad(h,tap,l))return;
@@ -271,7 +276,8 @@ const Controller=(()=>{
  function play(dt,s,l,r,h,tap,passenger){
    if(typeof StreetPlay!=='undefined'){
      if(!h(15))StreetPlay.up('e','pad');
-     if(!h(3))StreetPlay.up('f','pad')
+     if(!h(3))StreetPlay.up('f','pad');
+     if(!h(2)||!h(10))StreetPlay.up('f','pad-secondary')
    }
    if(Online.arena)return matchPlay(dt,l,r,h,tap);
    const air=vehicle&&(vehicle.wyrm||vehicle.rig&&vehicle.support>=2);
@@ -292,6 +298,27 @@ const Controller=(()=>{
    held('handbrake',driver&&h(0));
    held('Space',road?driver&&h(0):h(2));
    held('KeyC',(air||footAir)&&h(1));
+   if(typeof SkateStreet!=='undefined'&&player?.skate){
+     if(tap(3))SkateStreet.off();else if(tap(1)||tap(9))matchExit();
+     return
+   }
+   if(typeof SkateStreet!=='undefined'&&!h(4)&&(tap(3)||tap(15))){
+     const board=SkateStreet.near();
+     if(board){
+       // Y belongs to the target the player saw. Wait for a fresh frame
+       // after a warp or after a vehicle arrives in the same space.
+       if(SkateHud.offered(board.id)){
+         if(tap(3))SkateStreet.ride(board.id);else SkateStreet.take(board.id)
+       }
+       return
+     }
+   }
+   if(typeof RiverSport!=='undefined'&&RiverSport.active?.()){
+     if(tap(2))RiverSport.invite();
+     if(tap(0)||tap(15))RiverSport.serve();
+     if(tap(1)||tap(9))matchExit();
+     return
+   }
    if(tap(4)){shiftTime=0;combo=false;if(!race?.cup)cancelCourtCharge()}
    if(!h(2)&&!h(1)&&!h(3))Saturday.release('pad');
    if(h(4)&&tap(11)&&Saturday.leave()){combo=true;PadHud.wheelClose();return}
@@ -318,6 +345,11 @@ const Controller=(()=>{
      if(scroll&&!race?.cup){commandWheel(-1);return}
    }
    if(tap(11))command('KeyX');
+   if(typeof SceneKeys!=='undefined'){
+     if(tap(3)&&SceneKeys.boardInput?.(h(10)))return;
+     if(h(10)&&tap(2)&&SceneKeys.canBoard?.()&&StreetPlay.down('f','pad-secondary'))return;
+     if(h(10)&&tap(1)&&SceneKeys.padKick?.()!=='Y'&&StreetKick.kick('foot'))return
+   }
    if(!h(10)&&typeof StreetPlay!=='undefined'&&
      (tap(15)&&StreetPlay.down('e','pad')||tap(3)&&StreetPlay.down('f','pad')))return;
    if(tap(3)&&h(10)&&MotorNet.curb.take())return;

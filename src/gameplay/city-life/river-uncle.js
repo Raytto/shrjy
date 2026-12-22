@@ -41,7 +41,8 @@ const RiverUncle=(()=>{
    catch:[['你才来就钓到啦？来，换个座。','A catch already? Trade seats with me.'],
           ['你用的啥子饵？小声点，莫让鱼听到。','What bait did you use? Whisper it. Fish have ears.']],
    table:[['钓张麻将桌？我去喊人，莫收竿！','A mahjong table? Save me a seat!']],
-   lost:[['跑了那条，肯定是今天最大的。','The one that got away was the biggest for sure.']]
+   lost:[['跑了那条，肯定是今天最大的。','The one that got away was the biggest for sure.'],
+         ['算了嘛，它也赶到回切吃饭。','Let it go. It’s hurrying home for supper too.']]
  };
  let seat=null,lastCheck=-1,lastX=0,lastZ=0,pending=null;
  const used=new Map();
@@ -54,6 +55,70 @@ const RiverUncle=(()=>{
    pending=null
  }
  function reset(){dismiss();lastCheck=-1;used.clear()}
+ // The broad bank survey finds water up to 30 m away. A cast needs a
+ // clear span of open water ahead, including the space around the float.
+ function cast(x,y,z,s,c){
+   const wet=(u,v)=>{
+     if(!overWater(u,v))return null;
+     const h=currentAt(u,v).h;
+     return bridgeTop(u,v)>h+.08||groundAt(u,v)>h+.06?null:h
+   };
+   const h=wet(x+s*5.68,z+c*5.68);
+   if(h===null||y-h>3||h-y>.12)return null;
+   for(let d=.83;d<5.76;d+=.67){
+     const X=x+s*d,Z=z+c*d;
+     if(ranStep(X,Z)===2||CDRoads.onRoad(X,Z)||obAt(X,y+.58+d*.35,Z,.14,.56,.08))return null
+   }
+   for(const reach of [7.88,7.12,6.49]){
+     const fx=x+s*reach,fz=z+c*reach;
+     const clear=(X,Z)=>{
+       const v=wet(X,Z);
+       return v!==null&&abs(v-h)<.29&&!obAt(X,v+.085,Z,.14,.58,.06)
+     };
+     if(!clear(fx,fz)||!clear(fx+.67*c,fz-.67*s)||!clear(fx-.67*c,fz+.67*s)||
+        !clear(fx+.67*s,fz+.67*c))continue;
+     let open=true;
+     for(let d=5.68;d<reach;d+=.47)if(!clear(x+s*d,z+c*d)){open=false;break}
+     if(open)return {fx,fz}
+   }
+   return null
+ }
+ // Project the table toward the bank, keeping a dry strip in front of
+ // the pail for walkers. The left stool faces down the casting lane.
+ // Use permanent geometry first, then defer this cell if it is occupied.
+ function table(at){
+   for(const delta of [0,PI/8,-PI/8,PI/4,-PI/4]){
+     const a=at.a+delta,s=sin(a),c=cos(a);
+     let edge=0;
+     for(let d=.5;d<=30.5;d++){
+       const u=at.x+s*d,v=at.z+c*d;
+       if(overWater(u,v)){edge=d-.5;break}
+       if(ranStep(u,v)===2||CDRoads.onRoad(u,v))break
+     }
+     if(!edge)continue;
+     for(const margin of [3.38,4.04,4.64]){
+       const shift=max(0,edge-margin),x=at.x+s*shift,z=at.z+c*shift,r=2.43;
+       const y=baseAt(x,z,r,true);
+       if(y==null)continue;
+       const p={...at,x,y,z,r,a,s,c,kind:'river'};
+       if(!seatsInSun(p))continue;
+       const chair=local(p,-1,-.7),line=cast(chair.x,y,chair.z,s,c);
+       if(!line)continue;
+       // Reserve marked player casts, stone-skipping starts and the
+       // individual anglers who sit beside the atlas landing points.
+       if(AtlasPlaces.fishingBanks.some(([,,X,Z])=>(X-x)**2+(Z-z)**2<10**2))continue;
+       p.fishingLine=line;return p
+     }
+   }
+   return null
+ }
+ function occupied(o){
+   const close=(p,r)=>spotDistance(p,o)<r*r;
+   return occupiedPatch(o.x,o.z,o.r)||close(vehicle||player,o.r+1.4)||
+     groups.some(g=>close(g,max(10.4,o.r+g.r+1)))||seat&&close(seat,4.6)||
+     crowd.some(n=>!n.dead&&!n.seated&&close(n,o.r+.53))||
+     PebbleSpots.around().some(p=>close(p,o.r+1.2))
+ }
  function place(index,site){
    const [,,x,z,k]=site,X=sin(k*PI/4),Z=-cos(k*PI/4);
    for(const [side,front] of offsets[index]){
@@ -66,13 +131,13 @@ const RiverUncle=(()=>{
         crowd.some(n=>!n.dead&&!n.seated&&at(n,1.12))||
         cars.some(c=>!c.dead&&abs(c.y-y)<1.7&&at(c,3.12))||
         PebbleSpots.around().some(p=>at(p,1.42)))continue;
-     const fx=u+5.16*X,fz=v+5.16*Z;
-     if(!overWater(fx,fz)||bridgeTop(fx,fz)>currentAt(fx,fz).h+.08)continue;
+     const line=cast(u,y,v,X,Z);
+     if(!line)continue;
      const id=107000+index*13;
      const n={x:u,z:v,y,type:'citizen',name:'钓鱼大爷',folk:'uncle',id,styleId:id,variant:id%6,jobStyle:0,
        a:atan2(X,Z),palette:tints[id%tints.length],step:0,speed:0,phase:unit(id)*TAU,tilt:0,wave:0,
        down:0,look:0,pose:'angler',index:0,courtSit:true,gathering:{kind:'angler',people:[]},
-       fx,fz,site:index,side:Math.sign(side),next:sim+.32,hello:-2,asked:0,watch:0,visits:0};
+       ...line,site:index,side:Math.sign(side),next:sim+.32,hello:-2,asked:0,watch:0,visits:0};
      n.gathering.people.push(n);
      n.stop={x:u,z:v,y:y+.84,kind:'bankUncle',reach:3.65,o:n,verb:'摆龙门阵',title:'钓鱼大爷'};
      Object.assign(n.gathering,{key:index,x:u,y,z:v,a:n.a,s:X,c:Z,stop:n.stop});
@@ -158,25 +223,25 @@ const RiverUncle=(()=>{
    const hand=V(.18,.164+lift*.225,.461-.118*lift),guide=V(.056,.124+.126*lift,.384-.102*lift);
    People.art.arm(style,f,1,V(.354,.358,0),V(.397,.088+.16*lift,.158),hand,lod);
    People.art.arm(style,f,-1,V(-.354,.358,0),V(-.368,.076+.07*lift,.205),guide,lod);
-   const angle=.18+lift*.698+sway*.014,forward=cos(angle),up=sin(angle);
-   const at=(d,arc=0)=>V(hand.x-.037*d,hand.y+d*up-arc,hand.z+d*forward).applyMatrix4(f);
+   const angle=.428+lift*.394+sway*.014,forward=cos(angle),up=sin(angle);
+   const at=d=>V(hand.x-.029*d,hand.y+d*up-(.42+.14*dip)*(d/6.14)**2,hand.z+d*forward).applyMatrix4(f);
    const beam=AnglingArt.beam;
    beam(at(-.33),at(.18),.051,handle);
    beam(at(.12),at(.17),.055,copper);
    beam(at(.16),at(1.31),.037,0xa73422);
    beam(at(1.28),at(1.36),.041,copper);
-   beam(at(1.34),at(2.41,.14),.03,handle);
-   const tip=at(3.48,.36+.14*dip);
-   beam(at(2.41,.14),tip,.021,0x903b26);
-   beam(at(3.4,.35+.14*dip),tip,.024,copper);
-   if(lod>1)return 2;
-   model(f,.112,guide.y+.012,guide.z,.122,.139,.092,0xe9c887,0,0,0,HPI,wheel);
-   const h=currentAt(n.fx,n.fz).h,y=h+.076-.083*dip+.017*sin(sim*3.84+n.phase);
-   const bob=V(n.fx,y,n.fz);
-   beam(tip,bob,.011,0xdaf1d9);
-   frag.add(trs(piece,n.fx,y,n.fz,.105,.12,.105),0xff6144,7);
-   dyn.add(trs(piece,n.fx,y+.138,n.fz,.029,.193,.029),0xffc75d,7);
-   if(cycle>4.3&&cycle<5.32){
+   beam(at(1.34),at(3.18),.034,handle);
+   beam(at(3.13),at(3.23),.039,copper);
+   beam(at(3.2),at(4.83),.03,0x903b26);
+   const tip=at(6.14);
+   beam(at(4.83),tip,.023,handle);
+   beam(at(6.05),tip,.026,copper);
+   if(lod<=1)model(f,.112,guide.y+.012,guide.z,.122,.139,.092,0xe9c887,0,0,0,HPI,wheel);
+   const h=currentAt(n.fx,n.fz).h,y=h+.026-.062*dip+.012*sin(sim*3.84+n.phase);
+   beam(tip,V(n.fx,y+.225,n.fz),.017,0xfff2cf,7);
+   frag.add(trs(piece,n.fx,y,n.fz,.141,.172,.141),0xff6144,7);
+   dyn.add(trs(piece,n.fx,y+.142,n.fz,.038,.173,.038),0xffc75d,7);
+   if(lod<=1&&cycle>4.3&&cycle<5.32){
      const u=cycle-4.3;AnglingArt.ring(n.fx,h+.018,n.fz,.133+.452*u,u<.5?0xafdadf:0x719b9d,15)
    }
    return 2
@@ -211,5 +276,5 @@ const RiverUncle=(()=>{
    blob(n.x+.71*n.side*cos(n.a),n.y,n.z-.71*n.side*sin(n.a),.55,.88,-n.a)
  }
  function replace(n,held){if(seat===n){seat=held;seat.stop.o=held}}
- return {reset,update,respond,pose,near,use,draw,shadow,replace,person:()=>seat,talking:()=>!!seat&&voice?.n===seat&&sim<voice.end}
+ return {reset,update,respond,pose,table,occupied,near,use,draw,shadow,replace,person:()=>seat,talking:()=>!!seat&&voice?.n===seat&&sim<voice.end}
 })();

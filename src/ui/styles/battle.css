@@ -42,15 +42,14 @@
 #raidNews{position:absolute;top:calc(var(--s) + 81px);left:var(--s);display:grid;justify-items:start;gap:6px}
 #raidNews>*:not(:empty),#centerTip:not(:empty){border:1px solid #ffffff26;border-radius:6px;padding:7px 11px;background:#0e1c2de8;font-weight:800;font-size:12px;color:#ecf9ff}
 #raidNews #rarity{color:var(--gold)}#raidNews #surge,#raidNews #supportNews{color:var(--icy)}
-#heroTray{position:absolute;left:calc(var(--s) + clamp(110px,10.3vw,156px) + 18px);bottom:var(--s);display:flex;flex-direction:column-reverse;gap:8px;width:clamp(231px,20vw,336px)}
-#pilot,#frameHP{padding:12px 15px;display:grid;gap:6px}
-#frameHP{grid-template-columns:1fr auto;font-size:12px;font-weight:800}#frameHP .meter{grid-column:1/3}
-#lifeText,#rank{display:flex;justify-content:space-between;align-items:center;gap:10px}
-#hpNumber{font:850 15px var(--num)}#shieldNumber,#hullValue{color:var(--icy);font-size:12px;font-weight:700}
-#pilot .meter:nth-child(2){height:9px}#hpFill{background:var(--mint)}#wardFill{background:#57c7ff}
+#heroTray{position:absolute;left:calc(var(--s) + clamp(110px,10.3vw,156px) + 18px);bottom:var(--s);display:flex;flex-direction:column-reverse;gap:5px;width:clamp(164px,13vw,196px);font-size:12px}
+#pilot,#frameHP{padding:6px 8px;display:grid;gap:4px;line-height:1.25;font-variant-numeric:tabular-nums}
+#frameHP{grid-template-columns:minmax(0,1fr) auto;align-items:center;font-weight:800}#frameHP .meter{grid-column:1/3}
+#lifeText,#helmetStatus{display:flex;justify-content:space-between;align-items:center;gap:4px;white-space:nowrap}
+#hpNumber{font:850 13px/1.25 var(--num)}#shieldNumber,#hullValue{color:var(--icy);font-weight:700}
+#heroTray .meter{height:4px}#hpFill{background:var(--mint)}
 #pilot.critical #hpFill{background:#fb5655}.critical #hpNumber{color:#ff9783}
-#rank{margin-top:4px;white-space:nowrap}#rank b{font:bold 15px var(--num);color:var(--gold)}
-#rank span{font:700 11px var(--num);color:#d5e7f3}#rank.gain span{color:var(--mint)}
+#helmetStatus b{color:var(--gold)}#helmetStatus span{font-weight:700;color:#d5e7f3}
 #armory{position:absolute;right:var(--s);bottom:var(--s);display:grid;gap:6px;justify-items:end}
 #battle #equipment{width:100%;min-width:209px;display:flex;justify-content:space-between;gap:18px;position:relative;overflow:hidden;padding:10px 15px;text-align:right}
 #battle #equipment .meter{position:absolute;bottom:0;left:0;height:3px}#roundFill{background:var(--w)}

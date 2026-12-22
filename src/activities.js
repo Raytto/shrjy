@@ -10,15 +10,23 @@ function clearActivities(){
 function startActivities(g){
  if(typeof streetStart==='function')streetStart(g)
 }
+// Only the city and the Xiling pass have local fire-response routes.
+// A truck needs room on its own side of each terrain boundary.
+function fireDistrict(x,z,margin=0){
+ if(z>=coast-margin)return false;
+ if(x>=worldLeft+margin&&x<=east-margin&&z>=north+margin)return true;
+ return CDTerrain.xiling(x,z)&&x>=CDTerrain.xilingLeft+margin&&
+   x<CDTerrain.xilingFoot-margin&&z>=CDTerrain.westJoin+margin
+}
 function drySurface(x,y,z){
- if(x<worldLeft||x>east||z<north||z>=coast)return null;
+ if(!fireDistrict(x,z))return null;
  const deck=terrainDeck(x,z,y+2.21);
  if(deck<-.67||deck>y+3||currentAt(x,z).h>deck+.04||deck<.3&&overWater(x,z))return null;
  return V(x,deck+.094,z)
 }
 function makeFire(p,o=null,rad=1,hot=true){
  if(SchoolGuard.target(o,p))return null;
- if(!guard||p.z>=coast||p.x>east||p.x<worldLeft||p.z<north||p.y<-.71||p.y>109||currentAt(p.x,p.z).h>p.y+.04||p.y<.4&&overWater(p.x,p.z))return null;
+ if(!guard||!fireDistrict(p.x,p.z)||p.y<-.71||p.y>109||currentAt(p.x,p.z).h>p.y+.04||p.y<.4&&overWater(p.x,p.z))return null;
  for(let i=0;i<fires.length;i++){
    const f=fires[i];if(f.out||p.distanceToSquared(f.p)>5.4)continue;
    f.life=min(50,max(f.life,hot?24:7));f.rad=max(f.rad,rad);f.hot=f.hot||hot;return f
@@ -109,7 +117,7 @@ function fireSight(x,y,z,f){
 function engineBay(x,z,a,held=null){
  const vx=sin(a),vz=-cos(a);
  let y0=terrainDeck(x,z);
- if(y0<-.16||y0>4.31||z>=coast-4||z<north+4||x<worldLeft+4||x>east-4)return false;
+ if(y0<-.16||y0>4.31||!fireDistrict(x,z,4))return false;
  for(let k=-1;k<=1;k++){
     const xx=x+vx*k*2.26,zz=z+vz*k*2.26;
     if(overWater(xx,zz)&&y0<.4||abs(y0-terrainDeck(xx,zz,y0+1.4))>.56||obAt(xx,y0,zz,1.44,3.72,.27))return false
@@ -305,7 +313,7 @@ function emergencyMedic(c){
  c.siren=true;c.silentAt=sim+2.4;
  let n=0;
  for(const npc of crowd){
-    if(npc.seated||blip(c,npc)>12||abs(c.y-npc.y)>5||npc.vital>=npc.life&&!npc.rescuedDown&&!npc.down)continue;
+    if(npc.streetDown?.alarmed||npc.seated||blip(c,npc)>12||abs(c.y-npc.y)>5||npc.vital>=npc.life&&!npc.rescuedDown&&!npc.down)continue;
     npc.rescuedDown=0;npc.vital=npc.life;npc.down=0;npc.look=2;npc.wave=1.41;npc.panic=0;npc.vy=0;
     floatLabel(npc,'已救援','#80ffb8',1.35);n++
  }
@@ -342,21 +350,23 @@ function specialAction(x,y){
     for(let n of monsters)if(!n.dead&&blip(n,c)<9.45+n.radius&&!n.captain&&!SchoolGuard.target(n)){
        let d=max(.24,blip(c,n));n.kx=19*(n.x-c.x)/d;n.kz=19*(n.z-c.z)/d;n.frozen=.7;n.timer=max(n.timer,1)
     }
-    for(let n of crowd)if(!n.seated&&blip(c,n)<9&&n.rescuedDown<=0){n.vital=n.life;n.wave=1}
+    for(let n of crowd)if(!n.streetDown?.alarmed&&!n.seated&&blip(c,n)<9&&n.rescuedDown<=0){n.vital=n.life;n.wave=1}
     for(let b of cars)if(!b.dead&&blip(c,b)<9)repairCar(b,14);
     g.safe=max(g.safe,1.42);sfx('vortex',.83);shaking=.067;return true
  }
  if(c.style===11){
     const o=camera.position,v=V(x/W*2-1,1-y/H*2,.15).unproject(camera).sub(o).normalize();
-    const weight=5.2,{wall:ray,hits}=gameCast(o,v,194,weight,.33,false),hit=hits[0];
+    const weight=5.2,{wall:ray,hits,alarm}=gameCast(o,v,194,weight,.33,false,false,false,c),hit=hits[0];
     const p=hit?hit.p:ray.p;
     const start=V(c.x+sin(c.a)*1.92,c.y+2.08,c.z-cos(c.a)*1.92);
     const time=clamp(start.distanceTo(p)/99,.165,.694);
     const edge=SchoolGuard.intercept(start,p,hit?.n||ray.o,c);
+    if(!edge&&alarm)CityLife.alarmHit(alarm,c);
     if(edge)trace(edge.from,edge.p,0x74ecff,.135,.042);
     else if(!hit&&!ray.o)fadeCast(start,p,0x74ecff,weight,ray.d,time);
     else podShots.push({local:true,start,p:start.clone(),end:p.clone(),time,life:time,h:0,weight,span:hit?.d??ray.d,tgt:hit?.n,hit:hit?.n||ray.o,heavy:true,shot:streetShot('shell'),dmg:g.rushMode?618:182+g.level*9,r:g.rushMode?10.2:7.3,c:0x74ecff});
     glow(start,3.6,0x56faff,.27);sfx('pulse');shaking=.071;g.shots++;
+    if(typeof CityLife!=='undefined')CityLife.alarmNoise?.(c,'gun',true);
     return true
  }
  return false

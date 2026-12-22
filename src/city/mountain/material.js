@@ -51,7 +51,7 @@
       float ledge=noise(p.xz*.019+vec2(4.89,2.31));
       float shelter=noise(vec2(p.x*.046+p.z*.021,p.z*.023+p.y*.041));
       float snowH=alt+(drift-.5)*7.4+(ledge-.52)*21.+(shelter-.46)*12.;
-      float loopZone=1.-smoothstep(81.,254.,length((p.xz-vec2(-2317.,-1341.))*vec2(1.17,.91)));
+      float loopZone=1.-smoothstep(81.,254.,length((p.xz-vec2(${seam-197}.,-1341.))*vec2(1.17,.91)));
       float snow=smoothstep(101.-34.*loopZone,143.-59.*loopZone,snowH);
       float rockFace=smoothstep(.45,.945,slope)*smoothstep(69.,107.,alt);
       snow*=1.-rockFace*clamp(.198+.945*shelter-.266*drift,.13,.92);
@@ -61,7 +61,7 @@
       ice+=vec3(.035,.021,.001)*max(0.,n.z*.45+n.x*.95);
       vec3 meadow=mix(grass,stone,smoothstep(69.-12.*loopZone,112.-38.*loopZone,alt)*.882);
       meadow=mix(meadow,ice,snow);
-      float toe=max(0.,-2120.-p.x);
+      float toe=max(0.,${seam}.-p.x);
       vec3 bank=mix(soil,stone,max(smoothstep(67.-6.*loopZone,104.-29.*loopZone,alt),.75*smoothstep(.55,1.,slope)));
       bank=mix(bank,ice*vec3(.91,.964,1.),snow*(1.-.45*smoothstep(.83,.98,slope)));
       vec3 raw=mix(meadow,bank*vec3(.87,.885,.927),cliffs);
@@ -147,7 +147,7 @@
       }
       float exposed=mat==6.?mix(.86,1.,smoothstep(0.,1.,fract(p.y*.5+.151))):1.;
       raw*=1.+(.069*(grain-.5)+.071*(tile-.5))*fine;
-      float verge=p.x<=-2120.&&(mat==0.||mat==1.)?turfWeight(p,min(toe,min(p.x+2600.,p.z+2030.)),151.)*(1.-asphalt)*(1.-cliffs):0.;
+      float verge=p.x<=${seam}.&&(mat==0.||mat==1.)?turfWeight(p,min(toe,min(p.x+${-minX}.,p.z+${-CDTerrain.westJoin}.)),151.)*(1.-asphalt)*(1.-cliffs):0.;
       float shadowAmount=max(verge,1.-smoothstep(163.,218.,dist));
       float sh=shadowAmount>0.?mix(1.,shadow(p,n),shadowAmount):1.;
       float nl=max(0.,dot(sun,n))*sh;

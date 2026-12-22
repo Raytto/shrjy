@@ -144,10 +144,10 @@
    side:T.DoubleSide,uniforms:{...uniforms,...cutUniforms,cdPlates:{value:signTexture},
      cdFronts:{value:makeFrontAtlas()},cdShops:{value:shopAtlas()},cdSignal:signalClock},
    vertexShader:`attribute vec4 profile;attribute vec2 cdSub;
-    varying vec4 info;varying vec3 at;
+    varying vec4 info;varying vec3 vRelative;
     uniform vec3 cdOrigin;
     void main(){
-      info=profile;at=position;
+      info=profile;vec3 at=position;
       if(profile.w== -58.)at.xz-=profile.xy*smoothstep(18.,31.,length(position-cameraPosition));
       if(profile.w< -3.5&&profile.w> -4.5){
         float edge=max(abs(position.x-cdOrigin.x),abs(position.z-cdOrigin.y));
@@ -155,12 +155,13 @@
       }
       vec3 rel=at-cameraPosition;
       rel.xz+=cdSub*(1.+step(vec2(16384.),abs(at.xz)))/260096.;
+      vRelative=rel;
       gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*rel,1.);
       // Keep coincident pavement in front of the plain at kilometre range.
       if(at.y>0.&&at.y<.18)gl_Position.z-=min(.0013,gl_Position.w*.00000051);
     }`,
    fragmentShader:sampleShadow+glnoise+cdRiverTint+earth.shader+windowClock+`
-    varying vec4 info;varying vec3 at;uniform float clock;uniform sampler2D cdPlates;uniform float cdSignal;
+    varying vec4 info;varying vec3 vRelative;uniform float clock;uniform sampler2D cdPlates;uniform float cdSignal;
     uniform sampler2D cdMask;uniform sampler2D cdFronts;uniform sampler2D cdShops;uniform vec3 cdOrigin;
     vec3 unpackTint(float c){
       c=floor(c+.5);
@@ -189,12 +190,15 @@
       return step(.5,mod(floor(m/bit),2.))*lineAA(delta,.047,soft)*clip;
     }
     void main(){
-      vec3 eye=at-cameraPosition;
-      if(metroOpening(at))discard;
-      float d=max(length(eye),.01);vec3 dir=eye/d;
-      vec3 dx=dFdx(at),dy=dFdy(at);
+      // At a city coordinate of 14 km, adjacent fragments of a nearby
+      // shop can round to the very same millimetre. Differentiate the
+      // camera-relative varying before any fragment leaves the quad.
+      vec3 eye=vRelative,at=vRelative+cameraPosition;
+      vec3 dx=dFdx(vRelative),dy=dFdy(vRelative);
       vec3 n=normalize(cross(dx,dy));
       float aa=clamp(.52*fwidth(info.x),.005,1.2);
+      if(metroOpening(at))discard;
+      float d=max(length(eye),.01);vec3 dir=eye/d;
       float sty=floor(info.w+.5);
       vec3 tex=unpackTint(info.z),emit=vec3(0.);
       float occ=1.;
@@ -361,11 +365,9 @@
           float col=floor(7.999*room);
           vec2 q=(vec2(col,7.-sheet)+.008+.984*f)*.125;
           vec4 paper=textureGrad(cdFronts,q,ux*.123,uy*.123);
-          if(grille&&sheet==1.&&d<31.){
-            vec4 windowPaper=textureGrad(cdFronts,q+vec2(0.,.125),ux*.123,uy*.123);
-            paper=mix(windowPaper,paper,smoothstep(18.,31.,d));
-          }
-          float opacity=paper.a*detail;
+          // At walking distance, physical sills, pots and railings replace
+          // the painted details. Keep the glass, light and household seed.
+          float opacity=paper.a*detail*(old&&cell.y>=1.?smoothstep(18.,31.,d):1.);
           tex=mix(tex,paper.rgb,opacity);
           vec3 interior=sheet==3.||sheet==5.?paper.rgb*vec3(.433,.343,.235)*cycle.z:vec3(0.);
           emit=mix(emit,interior,opacity);
@@ -373,15 +375,16 @@
         // Pipes line up across storeys, even where two different households
         // chose different frames. Keep clips and highlights subpixel-safe.
         if(old&&detail>.001&&bay<.286){
+          float pipe=detail*(cell.y>=1.?smoothstep(18.,31.,d):1.);
           float tube=lineAA(f.x-.055,.015,a.x);
           float clip=lineAA(f.x-.055,.028,a.x)*lineAA(f.y-.786,.017,a.y);
           float shade=lineAA(f.x-.042,.021,a.x);
           vec3 metal=mix(vec3(.435,.433,.387),vec3(.661,.634,.583),family);
-          tex*=1.-shade*detail*.29;
-          tex=mix(tex,metal,tube*detail);
-          tex+=vec3(.117,.103,.092)*detail*lineAA(f.x-.061,.005,a.x);
-          tex=mix(tex,vec3(.318,.353,.372),clip*detail);
-          emit*=1.-max(clip,tube)*detail;
+          tex*=1.-shade*pipe*.29;
+          tex=mix(tex,metal,tube*pipe);
+          tex+=vec3(.117,.103,.092)*pipe*lineAA(f.x-.061,.005,a.x);
+          tex=mix(tex,vec3(.318,.353,.372),clip*pipe);
+          emit*=1.-max(clip,tube)*pipe;
         }
       }else if(sty== -20.||sty== -21.){
         // Match the mottling of the local bark and leaf fragments. Fade

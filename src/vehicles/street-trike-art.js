@@ -65,8 +65,11 @@ const TrikeArt=(()=>{
  }
  function occupants(c,taxi,lod,eye){
    const driver=c.motorPeople?.[0]||c.driver||(vehicle===c&&!(c.motorSeat>0)?player:null);
-   if(driver&&!Takeover.leaving(c)&&!(eye&&driver===player))
-     People.chair(driver,body,0,taxi?.929:.965,-.395,{driver:true,scale:.81,lod,legs:!lod,belt:0,wheel:c.turn||0});
+   if(driver&&!Takeover.leaving(c)&&!(eye&&driver===player)){
+     const seat={driver:true,scale:.81,lod,legs:!lod,belt:0,wheel:c.turn||0};
+     if(driver===c.driver&&typeof CityLife!=='undefined')CityLife.trikeSeat(c,driver,seat);
+     People.chair(driver,body,0,taxi?.929:.965,-.395,seat)
+   }
    if(!taxi)return;
    for(let i=1;i<=2;i++){
      const passenger=c.motorPeople?.[i]||(i===1?c.passenger:null);

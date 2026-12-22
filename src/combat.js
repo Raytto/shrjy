@@ -70,7 +70,7 @@ function hurtHero(value,x,z,kind){
 }
 function hurtPeople(x,z,r,amount){
  for(const n of crowd){
-  if(n.seated||n.rescuedDown>0||hypot(x-n.x,z-n.z)>r||SchoolGuard.target(n))continue;
+  if(n.streetDown||n.seated||n.rescuedDown>0||hypot(x-n.x,z-n.z)>r||SchoolGuard.target(n))continue;
   if(n.walkId){WalkNet.hurt(n,amount);continue}
   n.vital=max(0,n.vital-amount);
   if(n.vital===0){n.rescuedDown=13;n.down=13;n.follow=false;if(buddy===n)buddy=null}

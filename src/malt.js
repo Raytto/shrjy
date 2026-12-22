@@ -34,6 +34,10 @@ const MaltCandy=(()=>{
    reset();
    if(gate==='malt'){closeSheet();cool=max(.21,cool);viewCamera(.016)}
  }
+ if(typeof MiniExit!=='undefined')MiniExit.bind('malt',()=>{
+   const s=game;
+   return s&&{title:['退出搅搅糖？','Leave Pulled Candy?'],valid:()=>game===s,pause:stop,leave}
+ });
  function begin(flavor){
    const s=game;
    if(!s||s.paid)return;
@@ -125,6 +129,7 @@ const MaltCandy=(()=>{
    if(!stillHere(s)){leave();return}
    if(document.hidden||window.parkViewport?.blocked){stop();return}
    if(s.wait&&performance.now()>s.wait)error('timeout');
+   if(typeof MiniExit!=='undefined'&&MiniExit.active('malt'))return;
    if(s.paid){
      if(!s.hold&&q.time>=s.until)s.action='';
      const turns=q.turns,pulls=q.pulls,bite=q.bite;

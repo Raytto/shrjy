@@ -167,11 +167,13 @@ const CabView=(()=>{
 
  /* @include vehicles/cockpit/windscreen.js */
 
- function draw(c){
+ let phoneInRightHand=false;
+ function draw(c,holdingPhone=false){
     // River craft render their own seat, hands and controls in world space.
     if(!c||c.jinjiang||c!==vehicle||modeCam!==1||viewer||gate==='home'||mutedUI||director?.cinema||director?.t>3.68||c.dead)return false;
     id=c.rig?16+c.support:c.style;
     const spec=codes[id];if(!spec)return false;
+    phoneInRightHand=holdingPhone;
     if(!solid)init();
     kind=spec[0];paint=spec[1];led=spec[2];body=spec[3];edge=spec[4];
     two=kind===7;marine=kind===8;air=kind>=9;race=kind===2||id===20||id===21;
@@ -257,7 +259,7 @@ const CabView=(()=>{
     // if the car goes onto two wheels or topples onto its side.
     const tip=clamp((abs(r)-.18)*1.43);
     const seat=mix(offset,offset*cos(r)-h*sin(r),tip);
-    const y=mix(c.y+h+dy,Tyres.bodyY(c)+h*cos(r)+offset*sin(r)+front*sin(p),tip)-(c.def.rideDrop||0);
+    const y=mix(c.y+h+dy,Tyres.bodyY(c)+h*cos(r)+offset*sin(r)+front*sin(p),tip)-(c.def.rideDrop||0)+pavingLift(c);
     camera.position.set(c.x+si*front+co*seat,y,c.z-co*front+si*seat);
     camera.rotation.set(clamp(o.p+.146+grade*.274+clamp(p-grade,-.106,.111)*.207,-1.03,.83),
        -driveCam,mix(clamp(-r*.243,-.041,.041),r,tip),'YXZ');
@@ -274,5 +276,5 @@ const CabView=(()=>{
  }
  return {draw,wiper,roadEye,warm}
 })();
-function drawCab(c=vehicle){return CabView.draw(c)}
+function drawCab(c=vehicle,holdingPhone=false){return CabView.draw(c,holdingPhone)}
 // CABVIEW END

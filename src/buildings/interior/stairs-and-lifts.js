@@ -39,7 +39,9 @@
      for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
        const [x,z]=at(doc,i,j);
        if(doc.center&&hypot(x-fx*doc.w,z-fz*doc.d)>40)continue;
-       candidates.push({i,j,x,z,d:hypot(x-fx*doc.w,z-fz*doc.d)})
+       // A retained landing wins ties, never the clearance checks below.
+       const preferred=i===b.stairPreference?.i&&j===b.stairPreference.j;
+       candidates.push({i,j,x,z,d:preferred?-1:hypot(x-fx*doc.w,z-fz*doc.d)})
      }
      candidates.sort((a,b)=>a.d-b.d);
      let best,merit=0,bad=Infinity;
@@ -77,7 +79,8 @@
   const reach=min(3.39,side-.33);
   const pos=(u,r)=>s.vertical?[s.x+r,s.z-u]:[s.x+u,s.z+r];
   let best,score=Infinity;
-  for(const face of [-1,1])for(const u of [-.85,.66,-1.77,1.77]){
+  const offsets=b.stairPreference?.u===.66?[.66,-.85,-1.77,1.77]:[-.85,.66,-1.77,1.77];
+  for(const face of [-1,1])for(const u of offsets){
    const v=reach*face,[x,z]=pos(u,v),[X,Z]=worldPair(b,x,z);
    const [px,pz]=pos(u,v-face*min(1.23,(reach-1.81)*.6));
    const [WX,WZ]=worldPair(b,px,pz);

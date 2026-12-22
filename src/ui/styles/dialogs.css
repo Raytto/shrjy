@@ -1,4 +1,10 @@
 #sheet{display:grid;place-items:center;overflow:auto;pointer-events:auto;z-index:10;background:rgba(4,13,25,.69);backdrop-filter:blur(7px);padding:18px;color:#f4f8fc}
+/* Backdrops have no independent lifetime. An empty host, or one whose
+   contents have all been dismissed, cannot shade or intercept the street. */
+:is(#sheet,#panel,#districtPrep,#nearChat):empty,
+:is(#sheet,#panel,#districtPrep,#nearChat):not(:has(> :not([hidden],style,script,template))){
+ background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none!important
+}
 #sheet,#sheet *{touch-action:pan-y}
 #sheet.home{display:block;background:linear-gradient(90deg,#06121deb 0%,#061526c7 23%,#06142a00 63%),linear-gradient(0deg,#0711239c,transparent 23%,transparent 80%,#0b223047);backdrop-filter:none;--margin:clamp(30px,6.3vw,133px);overflow:hidden}
 .inHome #hud,.inHome #battle,.inHome #marks{display:none!important}

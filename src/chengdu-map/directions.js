@@ -162,7 +162,7 @@
      const key=title+'|'+chip+'|'+turn;
      if(atlas.has(key))return atlas.get(key);
      const index=base+atlas.size;
-     if(index>=lettering.height/64*8)return;
+     if(index>=2048/64*8)return;
      atlas.set(key,index);
      ctx.save();ctx.translate(index%8*256,floor(index/8)*64);
      ctx.fillStyle=chip==='慢行'?'#9d4d0b':turn?'#006a47':chip==='下穿'?'#154f68':'#075698';

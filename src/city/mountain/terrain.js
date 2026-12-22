@@ -138,7 +138,7 @@
     const l=max(0,ix(min(A.x,B.x)-radius)),r=min(mx,ix(max(A.x,B.x)+radius));
     for(let j=max(0,iz(min(A.z,B.z)-radius)),e=min(NZ,iz(max(A.z,B.z)+radius));j<=e;j++){
       for(let i=l;i<=r;i++){
-        const id=i+row*j,x=x0(i)-A.x,z=z0(j)-A.z,p=clamp((x*dx+z*dz)*inv),dist=(x-p*dx)**2+(z-p*dz)**2;
+        const id=i+row*j,x=slopeX(i)-A.x,z=z0(j)-A.z,p=clamp((x*dx+z*dz)*inv),dist=(x-p*dx)**2+(z-p*dz)**2;
         if(dist<dr[id]){
           dr[id]=dist;off[id]=(z*dx-x*dz<0?-1:1)*sqrt(dist);arc[id]=A.s+(B.s-A.s)*p
         }

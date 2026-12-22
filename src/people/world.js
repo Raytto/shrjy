@@ -72,18 +72,54 @@ const People=(()=>{
    const look={stamp,s,animal:streetAnimal(o,s,key,stamp,job,r)};
    styles.set(o,look);return look.animal?walking(o,look,covered):s
  }
+ // Apply shop pieces to the transient render style only. The saved
+ // character, including its animal hat, must survive a fitting or a swap.
+ function dressPlayer(s,wear){
+   const stock=typeof OutfitData==='undefined'?null:OutfitData.catalog;
+   if(wear.head){
+     s.hat=stock?.[wear.head]?.cut==='bucket'?2:1;
+     s.cap=OutfitTone[wear.head]??s.cap
+   }
+   const item=stock?.[wear.body],shirt=item?.cut;
+   if(!wear.body){
+     s.shirt='plain';s.top=1;s.trim=0xd9e2eb
+   }else if(item?.suit){
+     s.shirt=shirt;s.top=3;s.trim=0xffc253
+   }else if(shirt==='schoolTop'){
+     s.shirt=shirt;s.top=5;s.trim=0x2056ab
+   }else if(shirt==='stripe'||shirt==='flower'){
+     s.shirt=shirt;s.top=shirt==='stripe'?1:4;
+     const c=s.coat;
+     s.trim=(c>>16)*3+(c>>8&255)*6+(c&255)>1690?0x183d65:0xfff5dc
+   }
+   if(item?.suit){
+     s.trousers=shirt;s.pants=s.coat;s.legs=0
+   }else if(wear.legs){
+     const cut=stock?.[wear.legs]?.cut;
+     s.pants=OutfitTone[wear.legs]??s.pants;
+     if(cut==='schoolLegs'||cut==='track'||cut==='cargo'){
+       s.trousers=cut;s.legs=cut==='schoolLegs'?1:cut==='track'?2:0
+     }
+   }else{
+     s.legs=3;s.pants=WardrobeB.basics.legs
+   }
+   if(stock?.[wear.feet]?.cut==='high')s.highTops=true
+ }
  function of(o,hero=o===player,wear=hero?guard?.kit?.wear:o.outfit,arena=false){
    const human=hero||o.streetPeer||o.racket?.side===1||o.characterId!=null||o.character;
    let base;
    if(human){
       const raw=o.character?shape(o.character):o.characterId!=null?initial(o.characterId):neutral;
-      const coat=arena?o.palette:OutfitTone[wear?.body]??o.palette??WardrobeB.colour(raw,'coat');
+      // Resolve the tee before styling the hat. Cap colour 0 follows the top.
+      const street=!arena&&(wear||hero||o.streetPeer);
+      const coat=arena?o.palette:street&&!wear?.body?WardrobeB.basics.body:
+        OutfitTone[wear?.body]??o.palette??WardrobeB.colour(raw,'coat');
       const shoe=arena?undefined:OutfitTone[wear?.feet];
       const pack=arena?0:OutfitTone[wear?.bag]||(!wear&&!o.character||o.fly?1:0);
       base=BModel.style(raw,{coat,shoe,bag:pack,glove:true});
-      base.large=wear?.bag==='trail';
-      if(wear?.head&&!arena){base.hat=1;base.cap=OutfitTone[wear.head]??base.cap}
+      base.large=!arena&&wear?.bag==='trail';
       if(arena)base.hat=0;
+      else if(street)dressPlayer(base,wear||{})
    }else base=citizen(o,arena||wear?.head);
    if(o.hitFlash)base={...base,coat:0xffb19b};
    return base
@@ -102,6 +138,10 @@ const People=(()=>{
    const e=f.elements,dist=(e[12]-camera.position.x)**2+(e[13]-camera.position.y)**2+(e[14]-camera.position.z)**2;
    const lod=Math.max(options.lod||0,dist>58*58?2:dist>22*22?1:0);
    const offset=Number.isFinite(o.id)?o.id*.44:options.driver?.11:1.4;
+   if(o===player&&lod<2&&typeof HeroLook!=='undefined'&&HeroLook.phoneLift){
+     const lift=HeroLook.phoneLift(o,true);
+     if(lift)options={...options,nod:.34*lift,yaw:-.17*lift,rightArm:(chest,style,level)=>HeroLook.phoneArm(chest,style,level,lift)}
+   }
    art.seated(of(o),f,sim,{offset,...options,lod})
  }
  const measure=V();

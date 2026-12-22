@@ -13,6 +13,7 @@
    const prev=peers.get(v.id);
    if(prev&&prev.slot===v.slot){
      // Preserve the target and its interpolation history across quick reconnects.
+     prev.pins=v.pins;prev.offline=!!v.offline;prev.mapPos=prev.pin=null;
      Object.assign(prev,{hits:v.hits,hp:v.hp,ride:v.ride,activity:v.activity,quick:0,look:v.look,lookRev:v.lookRev,outfit:v.outfit??prev.outfit});return
    }
    if(prev)remove(prev.id);
@@ -29,11 +30,55 @@
  }
  function remove(id){
    const p=peers.get(id);if(!p)return;
+   if(typeof basket!=='undefined')basket.drop(id);
    streetChat.drop(id);p.label.remove();bySlot.delete(p.slot);peers.delete(id);if(tracking===id)tracking=''
  }
  const railSeat=v=>v>=8304&&v<8322;
+ // Decimetre samples serve the two maps and distant name tags only.
+ // A slot always comes from the authenticated room or the sending link.
+ function readPin(slot,d){
+   const p=bySlot.get(slot);
+   if(!me.pins||!p?.pins||p.offline||!p.hp||p.activity||p.ride?.seat>0||
+      !Array.isArray(d)||d.length!==7||!d.every(Number.isSafeInteger))return;
+   const [,n,u,v,w,r,warp]=d,prior=p.pin,base=p.frames.at(-1);
+   if(!base||warp!==p.warp||n<1||n<=(p.lastN||0)||n>(p.lastN||0)+220||n<=(prior?.n||0))return;
+   const x=u/10,y=v/10,z=w/10,a=r/100,t=performance.now(),speed=p.ride?190:42;
+   // An overview may itself carry the previous five-second checkpoint.
+   const age=clamp((netNow()-base.t)*.001+5.25,.1,11);
+   if(x< -17200||x>37800||z< -30500||z>20500||y< -250||y>5000||abs(a)>100000||
+      hypot(x-base.x,z-base.z)>12+speed*age||abs(y-base.y)>16+190*age||
+      prior&&(hypot(x-prior.x,z-prior.z)>10+speed*(t-prior.t)/1000||
+              abs(y-prior.y)>16+.19*(t-prior.t)))return;
+   setPin(p,n,x,y,z,a,warp,t)
+ }
+ function setPin(p,n,x,y,z,a,warp,t){
+   const b=p.mapPos||p,prior=p.pin;
+   p.pin={x,y,z,a,n,t,warp,fromX:b.x,fromY:b.y,fromZ:b.z,fromA:b.a,
+     span:prior?clamp(t-prior.t,70,740):0};
+   p.mapPos??={x,y,z,a}
+ }
+ function watchPins(d){
+   if(!me.pins||!Array.isArray(d)||d.length!==4)return;
+   for(const p of peers.values()){
+     const hi=Number(p.slot>=30),bit=1<<(p.slot%30);
+     const atlas=!!(d[hi]&bit);
+     if(atlas&&!p.atlas)me.pinForce=true;
+     p.atlas=atlas;p.offline=!!(d[2+hi]&bit);
+     if(p.offline)p.mapPos=p.pin=null
+   }
+ }
+ function smoothPin(p){
+   const v=p.pin,o=p.mapPos,age=performance.now()-v.t;
+   if(age>10500||p.offline||!p.hp||p.warp!==v.warp||p.activity||p.ride?.seat>0){
+     p.mapPos=p.pin=null;return
+   }
+   const k=v.span?clamp(age/v.span,0,1):1;
+   o.x=v.fromX+(v.x-v.fromX)*k;o.z=v.fromZ+(v.z-v.fromZ)*k;
+   o.y=v.fromY+(v.y-v.fromY)*k;o.a=v.fromA+angle(v.fromA,v.a)*k
+ }
  function peerData(slot,d){
    if(!me||!connected||document.hidden)return;
+   if(d[0]===7)return readPin(slot,d);
    if(nodeHits&&d[0]===6)return CampusCS.peer?.(slot,d);
    if(d[0]===0)return ZoneNet.fast(slot,d[1],d[2]);
    if(d[0]===2)return FieldNet.fast(slot,d[1],d[2]);
@@ -56,6 +101,16 @@
    pushFrame(p,x,y,z,a,t,warp)
  }
  function pushFrame(p,x,y,z,a,t,warp){
+   if(p.pin){
+     if(warp!==p.pin.warp||p.activity||!p.hp||p.ride?.seat>0)p.mapPos=p.pin=null;
+     else if(p.lastN>=p.pin.n){
+       // On entering avatar range a body can still be catching up from
+       // an old overview. Never hand the marker back to that old position.
+       const lag=hypot(x-p.x,z-p.z);
+       if(lag>2&&lag>hypot(x-p.mapPos.x,z-p.mapPos.z))setPin(p,p.lastN,x,y,z,a,warp,performance.now());
+       else p.mapPos=p.pin=null
+     }
+   }else if(p.mapPos&&!(p.ride?.seat>0))p.mapPos=null;
    const q=p.frames,prev=q.at(-1),len=prev?hypot(x-prev.x,z-prev.z):0;
    // Only an actual warp (or a discontinuous trip outside a player's
    // vicinity) justifies a cut. For link loss discard the old velocity
@@ -105,7 +160,10 @@
  }
  function smooth(dt){
    const target=netNow()-delay;
+   let passengers;
    for(const p of peers.values()){
+     if(p.pin)smoothPin(p);
+     if(p.pins&&p.ride?.seat>0)(passengers??=[]).push(p);
      const q=p.frames;if(!q.length)continue;
      while(q.length>2&&q[1].t<target)q.shift();
      const l=q[0],r=q[1]||l,span=max(1,r.t-l.t);
@@ -141,6 +199,18 @@
      p.p=(p.p||0)+(pitch-(p.p||0))*factor;
      p.skip=false
    }
+   // A passenger has no motion stream of their own. Follow the driver's
+   // map sample without touching either avatar's seat or render transform.
+   if(passengers){
+     const cars=new Map();
+     for(const p of peers.values())if(p.ride?.seat===0&&p.hp&&!p.offline)cars.set(p.ride.id,p.mapPos||p);
+     if(me.ride?.seat===0&&vehicle)cars.set(me.ride.id,vehicle);
+     for(const p of passengers){
+       const o=!p.offline&&p.hp&&cars.get(p.ride.id);
+       if(o)Object.assign(p.mapPos??={},{x:o.x,y:o.y,z:o.z,a:o.a});
+       else p.mapPos=null
+     }
+   }
    if(priorWarp&&(vehicle||me.ride||me.activity))priorWarp=null;
    if(priorWarp){
      const s=min(1-exp(-dt*16),dt*17/max(.001,hypot(priorWarp.x,priorWarp.z)));
@@ -154,17 +224,37 @@
  }
  function drawOthers(){
    const t=performance.now();
+   if(!inArena)basket.draw();
    if(!inArena)streetNames.begin(t);
    for(const p of peers.values()){
      const el=p.label,d=hypot(p.x-camera.position.x,p.z-camera.position.z);
      if(p.activity==='bumper'){el.hidden=true;continue}
      if(gate==='tennis'&&Tennis.peer?.(p.id)){el.hidden=true;continue}
-     if(inArena&&ArenaFlight.passenger(p.slot)||d>(inArena?165:1200)||ActivityNet.racing(p.id)||t-p.at>5400){el.hidden=true;continue}
+     const stale=t-(inArena?p.at:max(p.at,p.pin?.t||0))>5400;
+     if((inArena?ArenaFlight.passenger(p.slot)||d>165:p.offline)||ActivityNet.racing(p.id)||stale){el.hidden=true;continue}
      if(d<=165&&!inArena&&p.pose>8192&&JinjiangBoats.peerKind(p.pose)){
        const boat=JinjiangBoats.drawPeer(p,streetLook(p),t);
        if(boat){streetNames.add(p,el,false,boat);continue}
      }
      if(d<=165&&!p.ride&&p.hp){
+       const atHome=!inArena&&!p.activity&&d<42&&typeof homeRest!=='undefined'&&homeRest.peer(p);
+       if(atHome){
+         personMesh({...p,...streetLook(p),...atHome,courtSit:true,streetPeer:true,step:0,speed:0,tilt:0});
+         streetNames.add({...p,x:atHome.x,y:atHome.y,z:atHome.z,roof:atHome.roof},el);continue
+       }
+       const chair=!inArena&&!p.activity&&typeof ClassroomSeats!=='undefined'&&ClassroomSeats.peer(p);
+       if(chair){
+         personMesh({...p,...streetLook(p),...chair,courtSit:true,streetPeer:true,step:0,speed:0,tilt:0});
+         streetNames.add({...p,x:chair.x,y:chair.y,z:chair.z,roof:1.48},el);continue
+       }
+       const visit=!inArena&&!p.activity&&ear.peer(p);
+       if(visit){
+         const o={...p,...streetLook(p),courtSit:true,streetPeer:true,step:0,speed:0,tilt:0};
+         if(EarCare.pose(o,visit)!==false){
+           personMesh(o);
+           streetNames.add({...p,x:o.x,y:o.y,z:o.z,roof:1.48},el);continue
+         }
+       }
        if(!inArena&&!p.activity&&railSeat(p.pose)){
          const seat=CDPlaces.coaster?.peer?.(p);
          if(seat){
@@ -180,11 +270,19 @@
        const strike=max(0,.333-(t-(p.jabAt??-1000))*.001);
        const playSlide=!inArena&&!p.activity?p.playSlide:null;
        const courtSit=!inArena&&!p.activity&&p.pose===8272;
-       personMesh({...p,playSlide,courtSit,streetPeer:full,handset,heldGun:full&&!strike&&!sw&&FieldNet.weapon(p.pose),swim:sw,strike,
+       const game=!inArena&&basket.pose(p);
+       const skate=!inArena&&typeof SkateStreet!=='undefined'&&SkateStreet.peer(p);
+       personMesh({...p,skate,playSlide,courtSit,streetPeer:full,handset,handsetOwner:p,heldGun:!game&&full&&!strike&&!sw&&FieldNet.weapon(p.pose),swim:sw,strike,
+        basketLift:!game?null:!game.b?0:game.b.elapsed<.42?1-clamp(game.b.elapsed*2.38):null,
         ...streetLook(p),...(!inArena&&typeof RiverSport!=='undefined'?RiverSport.peer(p.id):null),tilt:0,a:PI-p.a,flinch,recoil:clamp((p.flash||0)*7),hitFlash:age<96,
         arenaHat:p.hat,arenaItem:p.arenaItem,arenaSwing:sim-(p.arenaSwipe??-100),arenaHelmet:p.arenaHelmet,arenaVest:p.arenaVest,arenaBag:p.arenaBag})
      }
-     if(!inArena){streetNames.add(p,el,false,p.ride&&MotorNet.carFor(p.ride.id));continue}
+     if(!inArena){
+       const c=p.ride&&MotorNet.carFor(p.ride.id);
+       // Nearby riders follow the rendered car. Outside model range use
+       // the interpolated position instead of the last full room frame.
+       streetNames.add(p,el,false,c,d<=165&&c?c:p.mapPos||c||p);continue
+     }
      const s=V(p.x,p.y+(p.ride?2.25:2.06),p.z).project(camera);
      el.hidden=!!p.ride||!p.hp||d>78||s.z<0||s.z>=1||abs(s.x)>.98||abs(s.y)>.97;
      if(!el.hidden)el.style.transform='translate('+round((s.x+1)*innerWidth/2)+'px,'+round((1-s.y)*innerHeight/2)+'px) translate(-50%,-100%)'
@@ -193,8 +291,38 @@
  }
  // Peers render motion. The room keeps recovery points and handles actions.
  const reportEvery=5000;
+ let pinSent=null,pinView=false;
+ function sendPin(t,pos,n,fast,fastHi){
+   if(pinSent&&t-pinSent.t<180&&pinSent.shift===shift)return;
+   const x=round(pos.x*10),y=round(pos.y*10),z=round(pos.z*10),a=round((pos.bodyA??pos.a)*100);
+   const same=pinSent&&pinSent.shift===shift&&pinSent.x===x&&pinSent.z===z&&pinSent.y===y&&pinSent.a===a;
+   // Send a single stop repeat for the unreliable channel, then stay
+   // quiet until a coordinate changes or a new atlas viewer arrives.
+   if(same&&!me.pinForce&&(pinSent.repeat||t-pinSent.t<800))return;
+   pinSent={t,x,y,z,a,shift,repeat:!!same&&!me.pinForce};me.pinForce=false;
+   const d=[7,n,x,y,z,a,shift];
+   let relay=false;
+   for(const p of peers.values()){
+     if(!p.pins||p.offline||!p.hp)continue;
+     const eye=p.mapPos||p,dist=(eye.x-pos.x)**2+(eye.z-pos.z)**2;
+     // Nearby avatars already move on the full-rate channel. Allow a
+     // narrow overlap at its edge, without using pins for combat range.
+     if(dist<250**2&&!p.activity&&(p.x-pos.x)**2+(p.z-pos.z)**2<270**2)continue;
+     // The map clips at 1 km and street name tags at 1.5 km. Give the
+     // latter some lead time before a fast vehicle crosses the threshold.
+     if(!p.atlas&&dist>1600**2)continue;
+     const bit=1<<(p.slot%30);
+     if((p.slot<30?fast:fastHi)&bit)continue;
+     if(mesh?.active&&mesh.send(p.slot,d)){
+       if(p.slot<30)fast|=bit;else fastHi|=bit
+     }else relay=true
+   }
+   if(relay)send({t:'map.pin',d,...(fast?{fast}:{}),...(fastHi?{fastHi}:{})})
+ }
+ let sharedPhone=false;
  let roomPoint=null,checkpointAt=0,lastRelay=0,trip=0,driverId=null,driving=false,roomSector='',lastSector=0;
  function resetReport(){
+   pinSent=null;pinView=false;
    roomPoint=null;checkpointAt=lastRelay=lastSector=0;trip=0;driverId=null;driving=false;roomSector=''
  }
  function actionPoint(type){
@@ -205,15 +333,16 @@
    if(!roomPoint)return;
    // Fresh coordinates for proximity checks, not a copy with every AI tick,
    // receipt, presence, route lookup, subscription or fragment.
-   if(!/^(?:field\.(?:shot|punch|take|cast|table|fresh|buy|scooter|home|rest|job|place|mealAction|streetCrash)|motor\.(?!frame|list|quote)|orbs\.|zone\.ask|saturday\.|beach\.join|racket\.(?:watch|join|wait|solo)|street\.chat|activity\.(?:join|create|start)|campus\.(?:join|enter)|transit\.(?:enter|lift)|rubble\.(?:strike|hit|scare)|life\.)/.test(type))return;
+   if(!/^(?:field\.(?:shot|punch|take|cast|table|fresh|buy|scooter|home|rest|job|place|mealAction|streetCrash)|motor\.(?!frame|list|quote)|orbs\.|zone\.ask|saturday\.|beach\.join|racket\.(?:watch|join|wait|solo|enter)|street\.chat|activity\.(?:join|create|start)|campus\.(?:join|enter)|transit\.(?:enter|lift)|rubble\.(?:strike|hit|scare)|life\.)/.test(type))return;
    const o=vehicle||player;
    if(roomPoint.shift!==shift||hypot(o.x-roomPoint.x,o.z-roomPoint.z)>.16||abs(o.y-roomPoint.y)>.22||
-       (type==='field.shot'||type==='field.punch')&&abs(o.a-roomPoint.a)>.01)position(true)
+       (type==='field.shot'||type==='field.punch'||type==='motor.hail'||type==='motor.board')&&abs(o.a-roomPoint.a)>.01)position(true)
  }
  function position(force=false){
+   if(me?.pins&&connected&&pinView!==(gate==='map'&&!document.hidden))presence();
    if(vehicle?.bumperRide)return;
    if(!me||!connected||typeof Subway!=='undefined'&&Subway.active())return;
-   if(phoneOpen!==(gate==='phone')||readMode!==(!!gate||paused||hudPause))presence();
+   if(phoneOpen!==phoneHeld()||readMode!==(!!gate||paused||hudPause))presence();
    if(inArena&&ArenaFlight.airborne||cityLink&&!force&&me.activity==='race'&&race?.node)return;
    const t=performance.now(),interval=document.hidden?950:70;
    if(!force&&t-lastMove<interval)return;
@@ -224,17 +353,31 @@
    const o=vehicle||player;
    const q=n=>round(n*1000)/1000;
    const pos={x:q(o.x),y:q(o.y),z:q(o.z),a:q(o.a)};
+   // Gameplay (including which door a passenger is looking at) uses the
+   // view. Other clients see the avatar's facing, even during a free orbit.
+   if(!vehicle&&!me.ride&&!me.activity&&typeof BodyFacing!=='undefined'){
+     const yaw=BodyFacing.yaw(o);
+     if(Number.isFinite(yaw)&&abs(yaw-o.a)>.0005)
+       pos.bodyA=q(Math.atan2(Math.sin(yaw),Math.cos(yaw)))
+   }
    const pose=!inArena&&vehicle?.jinjiang&&!me.ride&&!me.activity?
      JinjiangBoats.pose(vehicle):vehicle||me.activity?0:!inArena&&o.playSlide?.seat>.25?ParkSlides.marker:
      !inArena&&o.stool?.parkSeat!=null?8304+o.stool.parkSeat:
      !inArena&&(o.stool?.p?.streetScene?.tableInUse||o.stool?.p?.kind==='hotpot')?8272:FieldNet.pose();
    const roll=me.ride?.seat===0&&Number.isFinite(o.roll)?q(clamp(o.roll,-Math.PI,Math.PI)):0;
    const wheelRate=abs(roll)>=1.26&&!o.motorHold&&o.wheelRate||0;
-   const moved=(me.wheelRate||0)!==wheelRate||(me.driveRoll||0)!==roll||me.pose!==pose||me.a!==pos.a||me.x!==pos.x||me.y!==pos.y||me.z!==pos.z;
+   const moved=(me.wheelRate||0)!==wheelRate||(me.driveRoll||0)!==roll||me.pose!==pose||me.a!==pos.a||
+     me.bodyA!==pos.bodyA||me.x!==pos.x||me.y!==pos.y||me.z!==pos.z;
    const due=cityLink&&(!roomPoint||t-checkpointAt>=reportEvery||roomPoint.shift!==shift);
    const rolling=cityLink&&me.ride?.seat===0&&(abs(o.sp||0)>.6||!!wheelRate);
    const stopped=driving&&!rolling&&me.ride?.seat===0;
-   if(!force&&!due&&!moved&&!stopped&&t-me.posSent<950)return;
+   // A motionless friend should see the phone move without waiting for
+   // the next idle checkpoint. The saved weapon stance stays unchanged.
+   const showPhone=!inArena&&phoneOpen&&!me.ride&&!me.activity;
+   const phoneEdge=!me.activity&&!document.hidden&&showPhone!==sharedPhone;
+   const pinEdge=me.pins&&!me.activity&&!document.hidden&&gate!=='auth'&&(!pinSent||t-pinSent.t>=180)&&
+     (me.pinForce||pinSent&&(pinSent.x!==round(pos.x*10)||pinSent.z!==round(pos.z*10)));
+   if(!force&&!due&&!moved&&!stopped&&!phoneEdge&&!pinEdge&&t-me.posSent<950)return;
    driving=rolling;
    if(cityLink){
      const id=me.ride?.seat===0?me.ride.id:null;
@@ -243,13 +386,14 @@
      driverId=id;
      if(id!=null)pos.trip=q(trip)
    }
-   Object.assign(me,{x:pos.x,y:pos.y,z:pos.z,a:pos.a});me.driveRoll=roll;me.wheelRate=wheelRate;
+   Object.assign(me,{x:pos.x,y:pos.y,z:pos.z,a:pos.a,bodyA:pos.bodyA});me.driveRoll=roll;me.wheelRate=wheelRate;
    if(roll)pos.roll=roll;
    if(wheelRate)pos.wheelRate=wheelRate;
    if(me.pose!==pose||cityLink&&roomPoint?.pose!==pose)pos.pose=pose;
    const n=++movement;let fast=0,fastHi=0,relay=false;
    if(!force&&!me.activity&&!document.hidden){
-     const row=[1,n,pos.x,pos.y,pos.z,pos.a,shift,!inArena&&gate==='phone'&&!me.ride?8192:pose,me.ride?.id||0,vehicle?q(abs(vehicle.sp)):0];
+     sharedPhone=showPhone;
+     const row=[1,n,pos.x,pos.y,pos.z,pos.bodyA??pos.a,shift,showPhone?8192:pose,me.ride?.id||0,vehicle?q(abs(vehicle.sp)):0];
      if(roll)row.push(roll);
      if(wheelRate)row.push(wheelRate);
      for(const p of peers.values()){
@@ -262,6 +406,7 @@
      }
    }
    if(nodeHits&&(fast||fastHi))contacts.sample(n,pos,t);
+   if(me.pins&&!force&&!me.activity&&!document.hidden&&gate!=='auth')sendPin(t,pos,n,fast,fastHi);
    if(cityLink&&!force&&!due){
      // Prefetch on fast trips without changing a driver's authoritative save.
      if(me.ride?.seat===0&&!me.activity&&t-lastSector>360){
@@ -277,7 +422,7 @@
      const danger=!me.activity&&!me.ride&&t-roomPoint.t>(nodeHits?300:200)&&
        (dist>(nodeHits?3:1.25)||abs(pos.y-roomPoint.y)>1.65)&&
        FieldNet.units?.some(u=>hypot(u.tx-pos.x,u.tz-pos.z)<(u.bounty?38:24));
-     const fallback=relay&&t-lastRelay>=95&&(moved||wheelRate||dist>.05||pose!==roomPoint.pose);
+     const fallback=relay&&t-lastRelay>=95&&(moved||wheelRate||dist>.05||pose!==roomPoint.pose||pos.bodyA!==roomPoint.bodyA);
      const coast=me.ride?.seat===0&&o.motorCoast&&dist>.02&&t-roomPoint.t>=200;
      // A ride can start and finish inside one five-second save interval.
      // Retain both pose changes for a peer arriving partway through it.
@@ -345,6 +490,7 @@
      if(Number.isFinite(floor))y=max(y,floor);
    }
    Object.assign(o,{x,y,z,a:m.a,vy:0,vx:0,vz:0,speed:0});
+   if(!vehicle&&typeof BodyFacing!=='undefined')BodyFacing.reset(o);
    if(!vehicle)Object.assign(player,{fly:false,swim:false,ground:false,p:-.08});
    Object.assign(me,{x,y,z,a:m.a});driveCam=m.a;
    shadowDirty=reflectDirty=true;cancelInput();viewCamera(.03);atlasTime=-10;
@@ -354,8 +500,11 @@
  function presence(){
    if(!me||!connected)return;
    const t=Date.now();
-   phoneOpen=gate==='phone';readMode=!!gate||paused||hudPause;
-   if(send({t:'presence',hidden:!!document.hidden,input,reading:readMode,phone:gate==='phone',playing:gate!=='auth',ping:t})){input=false;lastPresence=t}
+   phoneOpen=phoneHeld();readMode=!!gate||paused||hudPause;
+   const atlas=me.pins&&gate==='map'&&!document.hidden;
+   if(send({t:'presence',hidden:!!document.hidden,input,reading:readMode,phone:phoneOpen,playing:gate!=='auth',ping:t,...(atlas?{atlas:1}:{})})){
+     pinView=!!atlas;input=false;lastPresence=t
+   }
  }
  // A Wi-Fi change can strand a socket in OPEN or CLOSING for a long
  // time. A missing room stream, not a missed RTC route, starts recovery.
@@ -363,6 +512,12 @@
  function lost(w){
    if(w!==socket)return;
    BumperPark.reset();socket=null;connected=false;wire=null;mesh?.stop();streetChat.reset();
+   if(!inArena&&me)phoneFeedback.disconnect();
+   if(typeof chalk!=='undefined')chalk.reset();
+   if(typeof homeRest!=='undefined')homeRest.reset();
+   if(typeof ClassroomSeats!=='undefined')ClassroomSeats.reset();
+   if(typeof ear!=='undefined')ear.reset();
+   if(typeof basket!=='undefined')basket.reset();
    if(typeof Tennis!=='undefined')Tennis.netReset?.();
    if(!me)return finish('连接失败，请稍后再试');
    const t=Date.now();
@@ -401,7 +556,7 @@
    w.binaryType='arraybuffer';wire=null;
    w.onopen=()=>{
      if(socket!==w){w.close();return}
-     w.send(JSON.stringify({t:'join',ver:1,zones:1,city:1,hits:1,boards:inArena?0:1,motion:1,wire:window.parkOnline.motion?.packet?1:0,mesh:mesh?.active?1:0,costumes:1,...(retry?{resume}:{ticket})}));ticket='';
+     w.send(JSON.stringify({t:'join',ver:1,zones:1,city:1,hits:1,pins:inArena?0:1,boards:inArena?0:1,motion:1,wire:window.parkOnline.motion?.packet?1:0,mesh:mesh?.active?1:0,costumes:1,...(retry?{resume}:{ticket})}));ticket='';
      if(!retry&&!inArena)StreetStart.onNetwork?.(1)
    };
    // No game state is applied until the floor, player and collision grid exist.
@@ -423,6 +578,7 @@
        },()=>finish(''),forgetLogin);return
      }
      if(m.t==='welcome'){
+       if(!me)window.parkStep?.('joined');
        if(!inArena&&!me)StreetStart.onNetwork?.(3,m.me);
        locker=false;clearFeedback();
        const fresh=!me;
@@ -431,6 +587,7 @@
        const priorShift=shift;
        movement=max(movement,m.moveN||0);
        sunriseAt=m.sunriseAt??m.now;me=m.me;connected=true;resume=m.resume;shift=m.shift;
+       if(!inArena)phoneFeedback.welcome(m.feedbackKey,fresh);
        applyCharacter();receipts.rejoin(m.receipts);
        if(!fresh&&!inArena)CampusCS.resume(me);
        history.splice(0,history.length,...(m.recent||[]));
@@ -464,6 +621,12 @@
        presence();return
      }
      if(!me||!connected)return;
+     if(!inArena&&m.t==='feedback.changed')return phoneFeedback.changed(m);
+     if(m.t==='map.watch')return watchPins(m.d);
+     if(m.t==='map.pins'){
+       if(!document.hidden&&me.pins)for(const d of m.list)readPin(d[0],d);
+       return
+     }
      if(m.t==='school.gate'){
        if(!inArena&&typeof m.open==='boolean')SchoolSafety.online(m.open);
        return
@@ -472,6 +635,8 @@
      if(!inArena&&(m.t==='character.saved'||m.t==='character.error'))return characterMessage(m);
      if(nodeHits&&m.t==='field.review')return contacts.review(m.slot,m.d,true);
      if(m.t==='frame')return frames(m);
+     if(!inArena&&m.t==='field.siege')return parkSiege.receive(m);
+     if(!inArena&&m.t==='field.init')parkSiege.rejoin();
      if(!inArena&&m.t==='field.evacuate')return transport.begin(m);
      if(!inArena&&(m.t==='field.hit'||m.t==='field.hurt'||m.t==='field.init'))streetNames.contact(m);
      if(m.ack!==undefined||m.t==='field.hit')feedback(m);
@@ -483,11 +648,17 @@
      }
      if(!inArena&&m.t==='life.state')return lifeMessage(m);
      if(!inArena&&m.t.startsWith('boards.'))return BoardNet.receive(m);
+     if(!inArena&&m.t.startsWith('chalk.'))return chalk.receive(m);
+     if(!inArena&&m.t.startsWith('homeRest.'))return homeRest.receive(m);
+     if(!inArena&&m.t.startsWith('classSeats.')&&typeof ClassroomSeats!=='undefined')return ClassroomSeats.receive(m);
      if(!inArena&&m.t==='malt.reply')return MaltCandy.receive(m);
+     if(!inArena&&m.t.startsWith('ear.'))return ear.receive(m);
+     if(!inArena&&m.t.startsWith('basket.'))return basket.receive(m);
      if(!inArena&&m.t.startsWith('orbs.'))return OrbTeam.receive(m);
      if(!inArena&&m.t.startsWith('bumper.'))return BumperPark.receive(m);
      if(!inArena&&m.t.startsWith('kick.'))return StreetKick.receive(m);
      if(!inArena&&m.t.startsWith('beach.'))return RiverSport.receive(m);
+     if(!inArena&&m.t.startsWith('skate.')&&typeof SkateStreet!=='undefined')return SkateStreet.receive(m);
      if(!inArena&&m.t.startsWith('racket.'))return Tennis.receive(m);
      if(!inArena&&m.t.startsWith('saturday.'))return Saturday.receive(m);
      if(!inArena&&m.t.startsWith('campus.'))return CampusCS.receive(m);
@@ -509,9 +680,8 @@
        history.unshift(...rows.slice().reverse());history.length=min(12,history.length);
        const [n,why]=rows[0];
        if(gate==='phone'&&title==='我的钱包')wallet();
-       const q=Leisure.current();
-       const settled=/^(游戏开发 · |电话销售 · |购置 · |打车上班 · |外卖送达 · |网约车 · |送达 · |跑腿满 |集齐 8 枚|浣溪茶府 · 退回)| · 第 \d+ 名$/.test(why);
-       if(rows.length===1&&!settled&&(q?.mode!=='food'||why!==q.p.title))
+       const settled=/^(游戏开发 · |电话销售 · |购置 · |打车上班 · |外卖送达 · |网约车 · |改终点补款 · |改终点退款 · |送达 · |跑腿满 |集齐 8 枚|浣溪茶府 · 退回)| · 第 \d+ 名$/.test(why);
+       if(rows.length===1&&!settled&&!Daylife.mealCharge(why,n))
          notice((why||'钱包')+'　'+(n>0?'+':'−')+money(abs(n)));
        else if(rows.length>1&&before!==me.cash)notice((window.parkLanguage.en?'Wallet · ':'我的钱包 · ')+(m.count||rows.length)+(window.parkLanguage.en?' transactions  ':' 笔　')+(me.cash>before?'+':'−')+money(abs(me.cash-before)));
        if($('onWallet'))$('onWallet').textContent=money(me.cash);
@@ -529,6 +699,7 @@
      if(typeof e.data==='string'&&(e.data.length<65536||e.data.startsWith('{"t":"welcome"'))){
        const m=JSON.parse(e.data);
        if(m.t==='maintenance'||m.t==='bye'){early.length=0;return receive(e)}
+       if(m.t==='welcome')window.parkStep?.('joined');
        if(m.t==='welcome'&&!inArena){
          StreetStart.onNetwork?.(2,m.me);
          if(!WardrobeB.valid(m.me.look)){
@@ -549,9 +720,16 @@
    if(admitted&&w.readyState===1)w.onopen()
  }
  function finish(why){
+   phoneFeedback.reset();
+   if(typeof chalk!=='undefined')chalk.reset();
+   if(typeof homeRest!=='undefined')homeRest.reset();
+   if(typeof ClassroomSeats!=='undefined')ClassroomSeats.reset();
+   if(typeof ear!=='undefined')ear.reset();
+   if(typeof basket!=='undefined')basket.reset();
    if(typeof SchoolSafety!=='undefined')SchoolSafety.online(null);
    if(typeof Tennis!=='undefined')Tennis.netReset?.();
    if(typeof RiverSport!=='undefined')RiverSport.reset();
+   if(typeof SkateStreet!=='undefined')SkateStreet.reset();
    StreetStart.onNetwork?.(0);
    endFitting();leaveLine();resetLife();
    const w=socket;socket=null;connected=false;resume='';w?.close();lostAt=0;

@@ -186,8 +186,10 @@ const BoardNet=(()=>{
  }
  function occupied(x,y,z){
    if(occupiedRoom({x,y,z})||obAt(x,y+.015,z,.83,1.8,.22)||MetroMap.reserved(x,z,1.8,true)||
-      ChengduStalls.blocked(x,z,1.1)||CityLife.playGroups().some(q=>(q.x-x)**2+(q.z-z)**2<(q.r+1.3)**2)||
+      ChengduStalls.blocked(x,z,1.1)||typeof ClothesMarket!=='undefined'&&ClothesMarket.near(x,z,1.1)||
+      CityLife.playGroups().some(q=>(q.x-x)**2+(q.z-z)**2<(q.r+1.3)**2)||
       typeof MaltCandy!=='undefined'&&MaltCandy.sites().some(q=>(q.x-x)**2+(q.z-z)**2<20)||
+      typeof ear!=='undefined'&&ear.reserved(x,z)||
       typeof Hotpot!=='undefined'&&Hotpot.sites().some(q=>(q.x-x)**2+(q.z-z)**2<20))return true;
    // A walkable lobby or a doorway cut into a parcel is not a public lawn.
    let interior=false;
@@ -207,7 +209,7 @@ const BoardNet=(()=>{
    const y=floorAt(x,.52,z,.22);
    let error='';
    if(!walking()||!player.ground||!Number.isFinite(y)||abs(y)>.35||abs(player.y-y)>.45||
-       CDTerrain.mountain(x,z)||overWater(x,z)||SouthLakes.near(x,z,1.4))error='ground';
+       CDTerrain.mountain(x,z)||CDTerrain.xiling(x,z)||overWater(x,z)||SouthLakes.near(x,z,1.4))error='ground';
    else if(markedCrossing(x,z)||ranStep(x,z)===2||!CDRoads.streetSpace(x,z,.78)||bridgeTop(x,z)>.32||!RoadReal.clearLane(x,z,.84))error='road';
    else if(RaceProtection.inside({x,y,z}))error='course';
    else if(occupied(x,y,z)||!stationClear({x,y:y+1.2,z}))error='ground';
@@ -355,5 +357,6 @@ const BoardNet=(()=>{
    if(!me||inArena||Subway.active()||!signs.size&&!ghost)return;
    const t=netNow();for(const b of signs.values())paint(b,t);if(ghost)paint(ghost,t)
  }
- return {key,shop,receive,tick,draw,near,read,clip,punch,reset,join:reset,place,get placing(){return !!ghost}}
+ return {key,shop,receive,tick,draw,near,read,clip,punch,reset,join:reset,place,
+   cancelPreview(){if(!pending)ghost=null},get canCancel(){return !!ghost&&!pending},get placing(){return !!ghost}}
 })();

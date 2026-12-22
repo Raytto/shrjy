@@ -36,7 +36,7 @@ const StreetRelations=(()=>{
     const hot=!!(monsters.length||hazards.length||fires.some(f=>!f.out&&square(c,f.p)<53**2)||cascades.some(a=>square(c,a.breakAt||a.b)<57**2));
     delay=hot||incidents.length?.142:.218;
     nearby.length=injured.length=localCars.length=0;
-    for(const n of crowd)if(n.rn&&!n.pooled&&!n.seated&&abs(n.y-c.y)<14&&square(n,c)<37**2&&(!n.walkId||ZoneNet.local(n.walkId)))nearby.push(n);
+    for(const n of crowd)if(n.rn&&!n.pooled&&!n.seated&&!n.streetDown&&abs(n.y-c.y)<14&&square(n,c)<37**2&&(!n.walkId||ZoneNet.local(n.walkId)))nearby.push(n);
     if(nearby.length){
        for(const car of cars)if(!car.dead&&abs(car.y-c.y)<8&&square(car,c)<45**2)localCars.push(car);
        stands=0;for(const n of nearby)if(n.rn.act&&n.rn.end>sim)stands++;

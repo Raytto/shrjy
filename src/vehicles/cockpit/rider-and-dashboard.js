@@ -61,6 +61,7 @@
        }
     }
     for(const j of sides){
+       if(j>0&&phoneInRightHand)continue;
        place(arm,deck,j*(kart?180:187),-7,39,1,0,0,j*.082);
        bar(arm,2*j,-18,67*j,-189,-6,64,61,navy);
        bar(arm,11*j,-36,25*j,-82,7,64,44,paint);

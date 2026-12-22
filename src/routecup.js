@@ -64,12 +64,15 @@ const RouteCup=(()=>{
    if(courses.length)return;
    const city=(id,name,caption,src,start,end)=>{
      const row=rallyRoutes[src];
+     // The city sprint shares the lower bends of the Xiling time trial,
+     // but its grid, signs and finish stay by the twin towers downtown.
+     const cityOffset=row.id==='descent'?xilingShift:0;
      // The single-car trial hugs the right curb. Move the five-car grid
      // and the gates inwards together, using a smoothed local tangent.
      const guide=row.guide.slice(start<0?19:row.steps[start],row.steps[end]+1);
      make(id,name,caption,guide.map(([x,z],i)=>{
        const a=guide[max(0,i-6)],b=guide[min(guide.length-1,i+6)];
-       return offset({x,y:0,z,a:atan2(b[0]-a[0],a[1]-b[1])},-1.46)
+       return offset({x:x+cityOffset,y:0,z,a:atan2(b[0]-a[0],a[1]-b[1])},-1.46)
      }));
      const q=courses.at(-1),p=q.origin,stop=offset(p,-5.18),eye=offset(q.at(0),15);
      q.pin=districts.length;

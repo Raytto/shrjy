@@ -3,7 +3,7 @@
  function shopAtlas(){
    const a=document.createElement('canvas');a.width=a.height=512;
    const g=a.getContext('2d',{alpha:false});
-   const names=['桐巷副食','蓉城百货','锦江小卖部','安逸茶铺','幺妹杂货','槐树便利','川味干杂','竹里茶行'];
+   const names=['桐巷鲜果','蓉城百货','锦江小卖部','安逸茶铺','幺妹蔬菜','槐树便利','川味干杂','竹里茶行'];
    const trim=['#963932','#256158','#2b5e80','#665444','#a14a2a','#39685d','#803830','#55633d'];
    const stock=['#b74c3c','#73995c','#e3bb5d','#8597ad','#ead9b2','#4e6944','#ba7443','#abada0'];
    const rect=(x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x,y,w,h)};

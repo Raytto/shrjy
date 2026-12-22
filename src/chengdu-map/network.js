@@ -42,11 +42,18 @@
  }
  // Segment buckets remain valid when their meshes retire. Both ends share
  // the same transformed coordinates, even at the old city boundary.
+ // A road cell usually has no water, piers or streamed lots. Allocate
+ // each mutable list on its first write and keep all query paths iterable.
+ const vacantCellList=Object.freeze([]);
+ function cellList(q,key){
+   if(q[key]===vacantCellList)q[key]=[];
+   return q[key]
+ }
  function visit(x,z,w,h,fn){
    for(let i=floor((x-w)/step),e=floor((x+w)/step);i<=e;i++)
     for(let j=floor((z-h)/step),f=floor((z+h)/step);j<=f;j++){
      const key=id(i,j);
-     let q=fine.get(key);if(!q)fine.set(key,q={ways:[],water:[],piers:[],lots:[]});
+     let q=fine.get(key);if(!q)fine.set(key,q={ways:vacantCellList,water:vacantCellList,piers:vacantCellList,lots:vacantCellList});
      fn(q)
     }
  }
@@ -127,6 +134,8 @@
  };
  const eastFit={15121:[-2314,5.7],15181:[-4285.7,5.55]};
  function fitCut(p,r){
+   if(r.seamWidth&&p[0]===west)return r.seamWidth;
+   if(r.id===63998&&p[0]===CDTerrain.xilingFoot)return 4.05;
    if(r.id>=40000&&p[0]===east&&r.name==='梓州大道')return 6.25;
    const side=p[1]===north?0:p[0]===west||p[0]===east?1:-1;
    if(side<0)return;
@@ -189,12 +198,17 @@
      const x=(a[0]+b[0])*.5,z=(a[1]+b[1])*.5;
      const prior=r.id<51000||river&&r.id<61000;
      const retire=prior&&(formerEnds.has(r.id)||inNewRange(a)||inNewRange(b));
+     // The upper Xiaojia stream originally ended at the mountain mask.
+     // Its downstream reaches have new, appended addresses in westRoads.
+     if(prior&&river&&x>=worldLeft&&x<west&&z>=CDTerrain.westJoin&&z<coast){last=null;return}
      // The two original exclusion windows never consumed a network index.
      // New streets there are appended in their own pass, after legacy roads.
      if(prior&&(x>=4336&&x<=6120&&z>=-1780&&z<=3480&&!(x<=4656&&z>=-1452&&z<=-960)||
                 x>=196&&x<east+616&&z>=1880&&z<2860)){last=null;return}
      const inside=!retire&&!CDTerrain.plain(x,z);
-     if(inside&&!a.tip&&!b.tip&&(!originalBores.has(r)||z<north)){last=null;return}
+     // The final two street stubs cross the survey edge by 35–40 metres
+     // to reach the first existing piece of pavement in the older district.
+     if(inside&&!r.cityLanding&&!a.tip&&!b.tip&&(!originalBores.has(r)||z<north)){last=null;return}
      const half=river?clamp(((a[3]??r.width)+(b[3]??r.width))*.25,1.7,73):customWidth||clamp(r.width*.5,1.55,27);
      const co=dx/len,si=dz/len;
      const s={r,k,a,b,len,x,z,inside,y:a[2],dy:b[2]-a[2],co,si,off,half,
@@ -209,6 +223,9 @@
        if(startWidth){s.x1=a[1]===north?-Math.sign(si):0;s.z1=a[1]===north?0:Math.sign(co)}
        if(endWidth){s.x2=b[1]===north?-Math.sign(si):0;s.z2=b[1]===north?0:Math.sign(co)}
      }
+     // Wenmiao Front Street. Keep the 6.6 m two-way lane clear of the
+     // old gate piers and spend the rest of its 13 m width on the walks.
+     if(!river&&(r.id===7369||r.id===7373)){s.laneWalk=true;s.walkWidth=3.2}
      if(side&&s.taper)s.butterfly=side;
      if(a.tip){s.x1=butterflySi;s.z1=-butterflyCo}
      if(b.tip){s.x2=-butterflySi;s.z2=butterflyCo}
@@ -221,7 +238,7 @@
      s.netIndex=segments.length;segments.push(s);at.lines.push(s);
      if(k>=0&&k<=3)axes.push(s);
      const m=half*1.5+5;
-     visit(x,z,abs(dx)*.5+m,abs(dz)*.5+m,v=>{if(river)v.water.push(s);else v.ways.push(s);if(inside||a.tip||b.tip)v.embedded=true});
+     visit(x,z,abs(dx)*.5+m,abs(dz)*.5+m,v=>{cellList(v,river?'water':'ways').push(s);if(inside||a.tip||b.tip)v.embedded=true});
    }
    for(let i=1;i<road.length;i++){
      const a=road[i-1],b=road[i],dx=b[0]-a[0],dz=b[1]-a[1];

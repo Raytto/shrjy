@@ -54,14 +54,27 @@ const cityMail=(()=>{
    court:'tennis',spin:'ping',hoop:'basket',sand:'beach',dragon:1670,bumper:1672,boat:1673,
    garden:1671,cheer:1647,gym:1646,screen:1680,sphere:1675,panda:[1730,1731,1732],
    uestc:[1682,1683],scu:[1684,1685,1686],shift:'parking',subway:'metro',service:'shop',trip:'race',wash:'wash',shore:'fish'};
- let account=null,last=0,until=10000,popup=null;
- const waiting=[];
- function dismiss(){if(popup)waiting.shift();hide()}
+ let account=null,owner=null,last=null,until=null,popup=null;
+ const waiting=[],receipts=new Set();
+ // Give one short-lived rally alert priority without consuming the local
+ // activity at the head of the queue. Reading or closing it is optional.
+ function nextLetter(){
+   if(siegeLetter?.alert&&connected&&!me?.activity&&!race)return siegeLetter;
+   if(waiting.length&&!siegeLetter?.fighting)return waiting[0]
+ }
+ function dismiss(){
+   if(popup?.m.id==='siege')popup.m.alert=false;
+   else if(popup)waiting.shift();
+   hide()
+ }
  function hide(){
-   if(popup){popup.el.remove();popup=null}
+   if(!popup)return;
+   popup.el.remove();popup=null;
+   const style=$('onPhoneHint')?.style;
+   style?.removeProperty('--mail-across');style?.removeProperty('--mail-up')
  }
  function reset(){
-   hide();waiting.length=0;account=null;last=0;until=10000
+   hide();waiting.length=0;receipts.clear();account=owner=last=until=null
  }
  const entries=()=>me?life:soloUser();
  function delivered(){
@@ -159,59 +172,90 @@ const cityMail=(()=>{
    return nearby&&featured?featured:choice
  }
  // Reflow on an input or vehicle change, never read client rectangles on every frame.
- const layoutMode=()=>+!!touchUI+2*(!!padActive)+4*(!!vehicle)+8*(!!window.parkLanguage.en);
- function align(){
+ const cursorCard=()=>typeof cursorPanel!=='undefined'&&cursorPanel&&!touchUI&&!padActive;
+ const layoutMode=()=>+!!touchUI+2*(!!padActive)+4*(!!vehicle)+8*(!!window.parkLanguage.en)+16*(cursorCard());
+ function align(short=false){
    if(!popup)return;
-   const el=popup.el,r=$('onMobile').getBoundingClientRect();
+   const el=popup.el,mobile=$('onMobile'),r=mobile.getBoundingClientRect(),hint=$('onPhoneHint');
    // Place against the real control edges. Both touch driving and a short
    // landscape window can put several rows above the bottom of the phone.
    popup.layout=layoutMode();
+   // A message can stay on screen while the player changes input devices.
+   // Update the reminder in place so neither action loses focus or a click.
+   const menu=cursorCard()&&$('sheet')?.firstElementChild?.getBoundingClientRect();
+   const leftEdge=menu?Math.min(innerWidth-106,Math.ceil(menu.right)+8):10;
+   const room=innerWidth-leftEdge-10;
+   el.style.maxWidth=menu?room+'px':'';
+   el.classList?.toggle('sms-short',short===true);
+   el.classList?.toggle('sms-narrow',!!menu&&room<196);
+   el.classList?.toggle('sms-icons',!!menu&&room<161);
+   el.querySelector('.sms-release').textContent=touchUI||padActive||menu&&room<278?'':popup.en?' (Esc for cursor)':'（Esc 释放鼠标）';
    const w=el.offsetWidth,h=el.offsetHeight||76,x=r.left+r.width*.5;
-   const boxes=['belt','equipment','abilityRow','onPhoneHint','fireTouch','aimTouch','mobBoard',
-     'mobTalk','roadGas','roadBrake','leap','wearOpen','streetChat','stick','swapBuild','streetTask']
+   const gap=4,head=(hint?.offsetHeight||0)+gap;
+   const boxes=['belt','equipment','abilityRow','fireTouch','aimTouch','mobBoard',
+     'mobTalk','roadGas','roadBrake','leap','wearOpen','streetChat','stick','swapBuild','streetTask','atlasQuick','onWalletHud']
      .map(id=>$(id)?.getBoundingClientRect()).filter(b=>b?.width&&b.height);
    const cx=innerWidth/2,cy=innerHeight/2;
    boxes.push({left:cx-20,right:cx+20,top:cy-20,bottom:cy+20});
-   const clampX=l=>clamp(l,10,Math.max(10,innerWidth-w-10));
+   const clampX=l=>clamp(l,leftEdge,Math.max(leftEdge,innerWidth-w-10));
    const base=clampX(x-w*.5),bottom=Math.min(innerHeight-10,r.top-16);
    const xs=new Set([base,clampX(innerWidth-w-10),clampX(x-w+30),...boxes.map(b=>clampX(b.left-w-9))]);
    let cost=Infinity,left=base,edge=bottom;
    for(const a of xs){
      let y=bottom;
      for(let i=0;i<=boxes.length;i++){
-       const hit=boxes.find(b=>a<b.right+6&&a+w>b.left-6&&y>b.top-11&&y-h<b.bottom+6);
+       const hit=boxes.find(b=>a<b.right+6&&a+w>b.left-6&&y>b.top-11&&y-h-head<b.bottom+6);
        if(!hit)break;
        y=hit.top-12
      }
-     const loss=Math.abs(a-base)+bottom-y+Math.max(0,h+8-y)*20;
+     const loss=Math.abs(a-base)+bottom-y+Math.max(0,h+head+8-y)*20;
      if(loss<cost){cost=loss;left=a;edge=y}
    }
-   el.style.left=left+'px';el.style.bottom=Math.max(8,innerHeight-Math.max(h+8,edge))+'px';
-   el.style.setProperty('--msg-tail',clamp(x-left,22,w-22)+'px')
+   // In a shallow window the menu leaves only a narrow gap between the
+   // minimap and the inventory. Keep both actions and restore the preview
+   // as soon as sufficient room returns.
+   if(edge<h+head+8&&short!==true)return align(true);
+   edge=Math.min(innerHeight-8,Math.max(h+head+8,edge));
+   el.style.left=left+'px';el.style.bottom=innerHeight-edge+'px';
+   el.style.setProperty('--msg-tail',clamp(x-left,22,w-22)+'px');
+   // The shortcut remains part of the real phone button. Keep its tap target
+   // and keyboard badge while following the message's final, clamped bounds.
+   if(hint){
+     hint.style.setProperty('--mail-across',left+w*.5-x+'px');
+     hint.style.setProperty('--mail-up',r.top+mobile.clientTop-edge+h+gap+'px')
+   }
  }
  function summary(m){
    const copy=mailPreview(m);
    const chars=Array.from(copy),cap=window.parkLanguage.en?58:26;
+   if(m===siegeLetter)return copy;
    const brief=chars.slice(0,cap).join('').replace(/[，。、,. !！?？；\s]+$/u,'');
    return brief+'…'
  }
- function notify(m){
+ function chime(){
    for(const [hz,delay] of [[987.77,0],[739.99,.155]]){
      tone(hz,hz,.61,.062,'sine',delay);tone(hz*2,hz*2,.32,.012,'sine',delay)
    }
+ }
+ function refreshInbox(){
+   const y=$('onContent').scrollTop;
+   messages();$('onContent').scrollTop=y
+ }
+ function notify(m){
+   if(!document.hidden&&!siegeLetter?.fighting)chime();
    waiting.push(m);
-   if(gate==='phone'&&title==='信息'){
-     const y=$('onContent').scrollTop;
-     messages();$('onContent').scrollTop=y
-   }
+   if(gate==='phone'&&title==='信息')refreshInbox();
    showBubble()
  }
  function showBubble(){
-   if(!waiting.length||popup||gate||document.hidden||$('onMobile').hidden)return;
-   const m=waiting[0],el=document.createElement('section');
+   const m=nextLetter();
+   if(!me||!connected||!m||popup||gate||document.hidden||$('onMobile').hidden)return;
+   if(m===siegeLetter&&m.shownAt==null){m.shownAt=performance.now();chime()}
+   const el=document.createElement('section');
    const en=window.parkLanguage.en;
+   if(m===siegeLetter)el.setAttribute('data-siege','');
    el.id='streetMessage';el.setAttribute('role','status');
-   el.innerHTML='<button type="button" class="sms-open"><span class="sms-title"><b>'+(en?'New message':'您有新短信')+'</b></span><span class="sms-text" translate="no">'+esc(summary(m))+'</span></button>'+
+   el.innerHTML='<button type="button" class="sms-open"><span class="sms-title"><b>'+(en?'New message':'您有新短信')+'</b><small class="sms-release" translate="no"></small></span><span class="sms-text" translate="no">'+esc(summary(m))+'</span></button>'+
      '<span class="sms-controls"><button type="button" class="sms-read" aria-label="'+(en?'View message':'查看短信')+'">'+
      '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12Q6 5 12 5T22 12Q18 19 12 19T2 12Z"/><circle cx="12" cy="12" r="3"/></svg></button>'+
      '<button type="button" class="sms-close" aria-label="'+(en?'Dismiss alert':'关闭提醒')+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6L18 18M18 6L6 18"/></svg></button></span>';
@@ -226,17 +270,67 @@ const cityMail=(()=>{
    popup={el,m,en};
    align()
  }
+ // A solo profile, remembered device or waiting room is not a live street
+ // login. Bind to the actual welcome object, replaced on every reconnect.
+ function playingMail(now){
+   return me&&me===owner&&me.hp>0&&!me.activity&&connected&&life.key&&!inArena&&
+     !document.hidden&&!window.parkViewport?.blocked&&player&&!gate&&!paused&&!hudPause&&
+     !guard?.awaitStart&&!guard?.ended&&!mutedUI&&!viewer&&!director&&!$('onMobile').hidden&&now-lastFrame<2000
+ }
+ function restore(m){
+   if(!me||inArena)return;
+   if(account!==life){reset();account=life}
+   // A resume restores the inbox, not a queue of alerts for old letters.
+   if(owner&&owner!==me){
+     hide();
+     for(let i=waiting.length-1;i>=0;i--)if(!receipts.has(waiting[i].id))waiting.splice(i,1)
+   }
+   owner=me;
+   until=Number.isSafeInteger(m.mailMs)&&m.mailMs>=0?m.mailMs:null;
+   const now=performance.now();
+   last=playingMail(now)?now:null
+ }
+ function receive(m){
+   if(!me||owner!==me||!connected||m.key!==life.key||!Number.isSafeInteger(m.mailMs)||m.mailMs<0)return;
+   until=m.mailMs;
+   const d=m.letter;
+   if(!d||!letters[d.i]||life.post?.some(p=>p.i===d.i))return;
+   (life.post??=[]).push(d);updateLip(true);
+   if(!m.repeat&&playingMail(performance.now()))notify(letters[d.i]);
+   else if(gate==='phone'&&title==='信息')refreshInbox()
+ }
+ // One alert per durable feedback receipt, outside the invitation
+ // catalogue, timer and read mask. History rows never call this function.
+ function receipt(m){
+   if(!me||inArena||!connected||typeof m?.id!=='string'||!m.id.startsWith('feedback:')||typeof m.preview!=='string')return false;
+   if(account!==life){reset();account=life}
+   if(receipts.has(m.id))return false;
+   receipts.add(m.id);notify(m);return true
+ }
+ function clearReceipt(id){
+   const i=waiting.findIndex(m=>m.id===id&&receipts.has(id));
+   if(i===-1)return;
+   waiting.splice(i,1);if(popup?.m.id===id)hide()
+ }
  function tick(){
    const v=entries(),now=performance.now();
-   if(v!==account){reset();account=v;last=now}
-   const span=Math.max(0,now-last);last=now;
+   if(v!==account){reset();account=v}
+   const live=playingMail(now),span=last==null?0:now-last;
+   last=live?now:null;
+   if(siegeLetter?.alert&&now-siegeLetter.shownAt>=9500)siegeLetter.alert=false;
    if(popup){
-     if(gate||$('onMobile').hidden||document.hidden||popup.en!==window.parkLanguage.en)hide();
-     else if(popup.layout!==layoutMode())align()
+     if(!connected||popup.m!==nextLetter()||gate||$('onMobile').hidden||document.hidden||popup.en!==window.parkLanguage.en)hide();
+     // Pointer-down dismisses the Esc card. Hold the button in place
+     // until the matching click can open or close the message.
+     else if(popup.layout!==layoutMode()&&!popup.el.matches?.(':active'))align()
+     else if(popup.m===siegeLetter&&now>=(popup.refresh||0)){
+       popup.refresh=now+500;
+       const node=popup.el.querySelector('.sms-text'),value=summary(siegeLetter);
+       if(node.textContent!==value){node.textContent=value;align()}
+     }
    }
    showBubble()
-   if(!v||inArena||document.hidden||!player||me&&(!connected||!life.key))return;
-   if(gate!=='phone'&&$('onMobile').hidden)return;
+   if(!live||until==null||span<=0||span>2000)return;
    until-=span;
    if(until>0)return;
    // Do not catch up missed broadcasts in a burst after a hidden tab or a
@@ -244,18 +338,16 @@ const cityMail=(()=>{
    until=4500;
    const d=choose(v);if(!d)return;
    d.minute=Math.floor(inGameTime()*60+1e-9)%1440;
-   if(me&&!send({t:'life.inbox',key:life.key,...d}))return;
-   (v.post??=[]).push(d);
-   until=([60,60,180][v.post.length-1]??300)*1000;
-   updateLip(true);
-   notify(letters[d.i])
+   // A successful WebSocket send is not a delivery. Only an accepted
+   // room reply adds the row, badge or chime.
+   send({t:'life.inbox',key:life.key,ack:1,...d})
  }
- function pause(){last=performance.now();hide()}
+ function pause(){last=null;hide()}
  function map(m,d){
    AtlasPlaces.sync();
    const p=place(m,d?.pin);
    if(p&&openMarkedSite(p,true))return;
    phoneToast(window.parkLanguage.en?'This venue is unavailable.':'这个地点暂时去不了。')
  }
- return {reset,tick,delivered,seen,mark,count,dismiss,hide,pause,align,map}
+ return {reset,tick,restore,receive,receipt,clearReceipt,delivered,seen,mark,count,dismiss,hide,pause,align,map}
 })();

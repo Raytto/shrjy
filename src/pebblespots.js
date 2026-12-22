@@ -42,6 +42,7 @@ const PebbleSpots=(()=>{
  }
  function grass(x,z){
    if(x<west||x>=east||z<north||z>=coast)return true;
+   if(!lawnBits)return false;
    const j=floor((x-west)*.5)+roadTexture.width*floor((z-north)*.5);
    return !!(lawnBits[j>>3]&1<<(j&7))
  }
@@ -53,6 +54,7 @@ const PebbleSpots=(()=>{
      // curated entrances, courtyards, streets, water, gardens and buildings.
      const f=CityLife.curbFloor(x,z,1.13);
      if(f==null||!grass(x,z))continue;
+     if(z>=1880&&z<2212&&x>=-2046&&x<=-1590&&CDRoads.wheelSurface(x,z,0)==='stone')continue;
      const y=f-.018;
      if(!flat(x,z,y,.41)||abs(groundAt(x,z,.31)-y)>.024)continue;
      const count=5+floor(noise(k+2)*4),rocks=[];
@@ -179,5 +181,5 @@ const PebbleSpots=(()=>{
      }
    }
  }
- return {draw,near,open,reset,react,around,bake,terrain}
+ return {draw,near,open,reset,react,around,bake,terrain,grass}
 })();

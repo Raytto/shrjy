@@ -20,4 +20,4 @@
 
 ## 场景检查
 
-运行 `node tests/map-areas.mjs <previewHost.exe>` 检查城区范围。地标入口见[成都地标](CHENGDU_LANDMARKS.md)，道路、地形和水系见[地图数据](tools/chengdu/README.md)。
+地标入口见[成都地标](CHENGDU_LANDMARKS.md)，道路、地形和水系见[地图数据](tools/chengdu/README.md)。

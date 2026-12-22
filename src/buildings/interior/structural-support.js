@@ -156,6 +156,7 @@
      buckle(mode,p);mode.duration=3.2;
      cascades.push(mode);
      if(list.length>3&&camera.position.distanceTo(p)<95){
+        if(typeof CityLife!=='undefined')CityLife.alarmNoise?.(p,'collapse');
         if(sim-doc.lastHit>.51){
           sfx('crash',.54);doc.lastHit=sim;shaking=max(shaking,.077);
           if(guard)floatLabel({x:p.x,y:p.y+2.35,z:p.z},'承重柱断裂  ·  楼板塌落','#ffd393',1.12,true)

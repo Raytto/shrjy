@@ -50,7 +50,7 @@ const Members=(()=>{
    if(o.draw[0].film)subdivide(o);
    const first=o.draw[0];
    if(o.draw.length===1&&!first.B.prism&&!first.film&&!o.member){
-     const m=first.m.elements;
+     const m=originalElements(first);
      if(o.ow||abs(m[1])+abs(m[4])+abs(m[6])+abs(m[9])<.001&&min(abs(m[0]),abs(m[2]))<.001)return;
      o.oriented=true
    }
@@ -58,7 +58,7 @@ const Members=(()=>{
    let u=x0,v=x1,a=z0,b=z1;
    o.multi=true;
    for(const r of o.draw){
-     const e=r.m.elements,tri=r.B.prism;
+     const e=originalElements(r),tri=r.B.prism;
      const x=e[12]+(tri?(e[0]+e[4])*.5:0),z=e[14]+(tri?(e[2]+e[6])*.5:0);
      const w=(abs(e[0])+abs(e[4])+abs(e[8]))*.5,d=(abs(e[2])+abs(e[6])+abs(e[10]))*.5;
      u=min(u,floor((x-w)/4));v=max(v,floor((x+w)/4));a=min(a,floor((z-d)/4));b=max(b,floor((z+d)/4));

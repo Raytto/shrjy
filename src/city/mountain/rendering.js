@@ -119,7 +119,10 @@
  function remoteLayer(){
    if(remote){scene.remove(remote);remote.geometry.dispose();vertexBytes-=remote.geometry.peakSize;remote=null}
    const g=new TileData();
-   if(stock===removed)g.flat(minX,minZ,maxX-minX,maxZ-minZ,floorY,FLOOR);
+   if(stock===removed){
+     g.flat(minX,CDTerrain.westJoin,seam-minX,maxZ-CDTerrain.westJoin,floorY,FLOOR);
+     g.flat(west,minZ,maxX-west,maxZ-minZ,floorY,FLOOR)
+   }
    else for(let key=0;key<span;key++)if(mask[key]===2)roughTile(g,key,true);
    if(g.ids.length)remote=mount(g.sphere(),'远处变形')
  }
@@ -151,7 +154,7 @@
    for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
      const key=i+j*nx;
      if(!special[key]&&!shores[key]&&!detail[key])continue;
-     const d=(x-(minX+(i+.5)*sector))**2+(z-(minZ+(j+.5)*sector))**2;
+     const d=(x-x0(i*sz)-sector*.5)**2+(z-(minZ+(j+.5)*sector))**2;
      if(stock===removed){next[key]=2;continue}
      const radius=(detail[key]?near+91:shores[key]&&!special[key]?80:near)+(mask[key]===1?17:0)+(special[key]?28:0);
      if(d>radius*radius||y>285){

@@ -20,7 +20,7 @@
        for(const source of row.sources)decode(source,accept,archive);
        return
      }
-     const [i,j,,,count,data]=row;
+     const [i,j,,,count,data,halls]=row;
      if(!count)return;
      const codes=row.codes||footprintCodes;
      const bytes=atob(data);
@@ -83,9 +83,12 @@
        // Map, collision and streaming share these exclusions. Old network
        // records keep their addresses and never migrate to a new campus.
        if(!archive&&typeof CDPlaces!=='undefined'&&CDPlaces.schools?.replaced?.(key))continue;
+       if(!archive&&typeof EnglandQuarter!=='undefined'&&EnglandQuarter.replaced(key))continue;
        const lot={x,z,w,d,h,a,co:Math.cos(a),si:Math.sin(a),key,c:swatches[variant][seed%5],
          survey:true,source,model,origin,levels,style,variant,seed,office:variant===4||variant===5,
          rings,tris,perimeter,area:perimeter*h,wallCount,outline,distance,look:-22-variant};
+       if(halls?.[index])lot.hall=halls[index];
+       if(row.postSurvey)lot.postSurvey=true;
        if(!archive&&typeof eastReplaced==='function'&&eastReplaced(lot))continue;
        accept(lot)
      }
@@ -165,13 +168,13 @@
         lanes.has(floor(s.x*8)*1048576+floor(s.z*8)))s.laneWalk=true
    }
    for(const [i,j,data] of footprintShade)tile((i+.5)*tileSpan,(j+.5)*tileSpan).shade=data;
-   if(typeof reclaimedShade!=='undefined')for(const [i,j,data] of reclaimedShade){
+   for(const shade of [reclaimedShade,westBuildingShade])for(const [i,j,data] of shade){
      // Each tree uses three bytes. The two base64 streams meet on a byte
      // triplet boundary, preserving the seed order of existing street trees.
      const t=tile((i+.5)*tileSpan,(j+.5)*tileSpan);
      t.shade=(t.shade||'')+data
    }
-   const rows=typeof mergeReclaimed==='function'?mergeReclaimed(footprintTiles):footprintTiles;
+   const rows=citySurveyRows(footprintTiles);
    for(const row of rows){
      const [i,j,mask,near,n]=row,k=id(i,j);
      if(n)surveyedCells.set(k,row);
@@ -244,14 +247,19 @@
  // Evaluate the actual outward-facing edge rather than the parcel's long
  // axis. A terrace can have shops on the road side and laundry on the back.
  const faceStreet=s=>s.k>=1&&s.k<=5&&!s.r.link&&abs(s.y)+abs(s.dy)<.35;
- function streetSides(loop){
+ // The facade decides both an old shop's saved unit ID and which other
+ // sides may hold the stairwell. Keep the pre-extension street geometry
+ // for existing walk-ups, even when a new lane is closer to the building.
+ const originalFaceStreet=s=>!s.r.postSurvey&&faceStreet(s);
+ function streetSides(loop,house){
+   const accept=house?.survey&&!house.postSurvey?originalFaceStreet:faceStreet;
    const faces=[];
    for(let i=0;i<loop.length;i++){
      const a=loop[i],b=loop[(i+1)%loop.length],dx=b[0]-a[0],dz=b[1]-a[1];
      const length=hypot(dx,dz);
      if(length<4.1)continue;
      const ux=dx/length,uz=dz/length,mx=(a[0]+b[0])/2,mz=(a[1]+b[1])/2;
-     const street=nearest(mx+uz*1.45,mz-ux*1.45,0,36,faceStreet);
+     const street=nearest(mx+uz*1.45,mz-ux*1.45,0,36,accept);
      if(!street)continue;
      const s=street.s,d=(street.x-mx)*uz-(street.z-mz)*ux;
      if(d<=s.half+.3||d<.59*street.d||d>16&&abs(ux*s.co+uz*s.si)<.57)continue;
@@ -275,13 +283,38 @@
    const tint=b.variant<3?[0xbfb59f,0xb1aa9b,0xc5bba9][b.seed%3]:0xbec0bb;
    g.quad(point(0,0),point(length,0),point(length-.11,w),point(.11,w),tint,-10,length*3.2,w*3.2)
  }
+ // Keep the walkable roof plane and wall indices intact. The eaves sit
+ // below the roof edge so the height used by a landing never changes.
+ function marketEaves(g,b,loop,lod){
+   const wood=b.hall===2?0x68352b:0x634f40,trim=b.hall===2?0xba9054:0x9c8b6c;
+   for(let i=0;i<loop.length;i++){
+     const a=loop[i],c=loop[(i+1)%loop.length],dx=c[0]-a[0],dz=c[1]-a[1],width=hypot(dx,dz);
+     if(width<.48)continue;
+     const u=dx/width,v=dz/width;
+     const P=(l,y,d)=>[a[0]+l*u+d*v,y,a[1]+l*v-d*u];
+     const band=(left,right,y,z,d,tone)=>g.quad(P(right,y,d),P(left,y,d),P(left,z,d),P(right,z,d),tone);
+     const h=b.h;
+     g.quad(P(width,h-.28,.17),P(0,h-.28,.17),P(0,h,0),P(width,h,0),0x414846);
+     band(0,width,h-.41,h-.28,.17,0x2d3436);
+     band(0,width,h-.62,h-.39,.031,wood);
+     if(lod<3||width<2.5||h<3.45)continue;
+     band(0,width,h-.56,h-.506,.039,trim);
+     const count=min(32,max(1,round(width/3.3)));
+     for(let j=0;j<=count;j++){
+       const x=.08+(width-.16)*j/count;
+       band(x-.074,x+.074,2.57,h-.55,.057,wood);
+       band(x-.08,x+.08,h-.77,h-.65,.064,trim)
+     }
+   }
+ }
  function measuredBlock(g,b,lod){
    const loops=b.outline(),{h,levels,variant,seed}=b;
-   const home=OldHomes.select(b),paint=home?OldHomes.tint(home):b.c;
-   const roof=variant===7?0x8a9fa9:variant===0&&levels<=3?0x986c58:
+   const home=OldHomes.select(b),paint=b.hall===2?0xc9aa83:home?OldHomes.tint(home):b.c;
+   const market=b.hall===2||b.hall===3;
+   const roof=market?0x4a5253:variant===7?0x8a9fa9:variant===0&&levels<=3?0x986c58:
      variant<3?0x8e8981:variant===8?0x827f77:0xa6aaa6;
    const top=p=>[p[0],h,p[1]],ground=p=>[p[0],0,p[1]];
-   const fronts=lod===3?streetSides(loops[0]):[];
+   const fronts=lod===3?streetSides(loops[0],home?b:null):[];
    OldCourts.pave(g,b,loops,lod);
    for(const f of fronts)frontage(g,f,b);
    b.begin=g.xyz.length;
@@ -301,10 +334,14 @@
      const q=loops[0];
      g.quad(top(q[3]),top(q[2]),top(q[1]),top(q[0]),roof,-31,b.w*2,b.d*2)
    }else Survey.roof(b,(p,q,r)=>g.triangle(top(p),top(q),top(r),roof,-31));
-   if(home&&lod===3){
-     OldHomes.draw(g,b,home,loops[0],fronts,'shell');
-     const shop=OldShops.plan(b,home,fronts);
+   if((home||b.hall||variant<=2&&levels>=2)&&lod===3){
+     if(home)OldHomes.draw(g,b,home,loops[0],fronts,'shell');
+     const shop=OldShops.frontage(b,home,fronts);
      if(shop?.open)OldShops.room(g,b,shop,wallIndex)
+   }
+   if(market){
+     if(lod>1&&h>3.2)marketEaves(g,b,loops[0],lod);
+     return
    }
    if(!fronts.length||h<3.65||variant===8)return;
    // Profile returns cast real shadows. Keep details within the surveyed

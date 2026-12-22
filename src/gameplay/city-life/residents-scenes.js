@@ -31,11 +31,12 @@ const StreetCast=(()=>{
    [-1705,-12888,-78,-586]].map(([x,z,i,j],index)=>({
      x,z,a:index===3?.52:0,r:2.22,park:true,parkTea:index!==3,parkShow:index===3,key:sector(i,j)
    }));
- const booked=new Set([...pitches,...terraces].map(q=>q.key));
+ const booked=new Set([...pitches,...terraces,...StreetSayings.sites].map(q=>q.key));
  function openPark(q,h=inGameTime()){
    return q.parkTea?h>=6&&h<21:(h>=5.6&&h<10.3||h>=17.3&&h<20.3)&&season!=='rain'
  }
  function reserved(x,z,r){
+   if(StreetSayings.reserved(x,z,r))return true;
    if(x> -1720&&x< -1601&&z> -12906&&z< -12781){
      for(const q of terraces)if((q.x-x)**2+(q.z-z)**2<(r+q.r+1.16)**2)return true
    }
@@ -44,6 +45,7 @@ const StreetCast=(()=>{
    return false
  }
  function label(o){
+   if(o.saying)return StreetSayings.label(o);
    const n=english()?1:0,s=titles[o.kind];
    o.stop.title=s[n];o.stop.verb=s[n+2]
  }
@@ -64,12 +66,24 @@ const StreetCast=(()=>{
    const spot=local(o,0,.91);
    o.stop={kind:'streetAct',streetScene:o,...spot,y:y+1.14,py:y,px:spot.x+o.s*1.12,pz:spot.z+o.c*1.12,
      openAir:true,a,reach:cast.length===4?3.47:2.76,o:{...spot,y:y+.268,h:.526,dead:false}};
+   if(o.saying)StreetSayings.prepare(o);
    label(o);return o
+ }
+ function corner(p,stage){
+   const site=StreetSayings.place(p,stage);
+   if(!site)return;
+   const o=assemble(site,'grocery');
+   o.expiry=Infinity;
+   groups.push(o);cells.set(o.key,{x:o.x,z:o.z,until:Infinity});
+   if(typeof StreetImpacts!=='undefined')StreetImpacts.mount(o,2,furnishings,disperse);
+   return true
  }
  function occasional(at,stage){
    if(at.solo||stage==='night'||stage==='rain'||at.r<2.3)return null;
    const h=inGameTime(),{key,x,z}=at;
    if(h<5.6||h>20.4)return null;
+   const saying=StreetSayings.choose(at);
+   if(saying)return assemble({...at,saying},'grocery');
    const park=at.park||at.bank||at.lawn,early=h<10.25,late=h>17.3;
    const lanes=(x+1420)**2+(z+12700)**2<4450**2||(x+1440)**2+(z+9470)**2<1210**2;
    const p=unit(key+19191);
@@ -131,7 +145,7 @@ const StreetCast=(()=>{
        (!vehicle||abs(vehicle.sp)<7.5)&&abs(facing)<cross+.22&&abs(along)<cross;
      const push=move?(along<0?-1:1)*clamp(cross-abs(along),0,.59):0;
      n.evade=damp(n.evade,push,move?11:3.4,dt);
-     const pose=o.poseUntil>sim;
+     const pose=o.saying||o.poseUntil>sim;
      const sway=pose?.016:.087;
      const u=n.u+side*(1-ready)*.38+side*away*.33+sway*sin(time*.97)+n.evade;
      const v=n.v+away*1.21+(1-ready)*.47+sway*.8*sin(time*1.21);
@@ -140,7 +154,7 @@ const StreetCast=(()=>{
      n.step+=n.speed*dt*4.2;
      n.x=next.x;n.z=next.z;
      const back=cos(n.rest)*(p.z-n.z)+sin(n.rest)*(p.x-n.x);
-     const target=near&&(pose||back>0)&&!leaving?atan2(p.x-n.x,p.z-n.z):
+     const target=!o.saying&&near&&(pose||back>0)&&!leaving?atan2(p.x-n.x,p.z-n.z):
        n.rest+(pose?0:.11*sin(time*.93))+away*side*.59;
      n.a+=ang(n.a,target)*min(1,dt*6.1);
      n.tilt=(n.folk==='uncle'?.046:n.folk==='aunt'?.029:0)+.024*min(n.speed,1)
@@ -231,7 +245,7 @@ const lines={
 };
 const recent=new Map();
 let turns=0;
-function reset(){recent.clear();turns=0}
+function reset(){recent.clear();turns=0;StreetSayings.reset()}
 // Posing for a photo and joining a workout are repeatable interactions.
 // Street greetings, including the two people in a pair, have individual ends.
 function casual(o){return o.kind==='outing'||o.kind==='grocery'}
@@ -245,10 +259,12 @@ function ready(o){
 }
 function invites(n){
  const o=n.gathering;
+ if(o.saying)return StreetSayings.invites(o);
  return able(n)&&ready(o)&&(!casual(o)||DistrictTalk.available(n))
 }
 function chat(n,manual=false){
  const o=n?.gathering;
+ if(o?.saying)return manual&&StreetSayings.join(o);
  if(!o?.streetCast||!able(n)||o.gone||n.streetDown||!ready(o)||
     !manual&&(StreetTalk.primary()||voice&&sim<voice.end))return false;
  const greet=manual&&casual(o);
@@ -287,5 +303,5 @@ function chat(n,manual=false){
  return true
 }
 
- return {expo,park,booked,openPark,occasional,walk,reserved,label,chat,reset,exhibits,invites}
+ return {expo,park,booked,openPark,occasional,walk,reserved,label,chat,reset,exhibits,invites,corner}
 })();

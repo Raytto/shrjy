@@ -209,7 +209,8 @@
     if(roadAnchor.get(parts[0])===roadGeneration&&abs(roadX-c.x)<12&&abs(roadZ-c.z)<12&&abs(roadY-c.y)<1.4)return;
     roadX=c.x;roadZ=c.z;roadY=c.y;if(parts[0])roadAnchor.set(parts[0],++roadGeneration);flora.length=skyline.length=0;
     mirrorStreets(c);
-    if(c.x<worldLeft-334||c.x>east+334||c.z<north-334||c.z>coast+334)return;
+    if(c.x>east+334||c.z<north-334||c.z>coast+334)return;
+    if(c.x<worldLeft-334&&(c.x<CDTerrain.xilingLeft-334||c.x>CDTerrain.xilingFoot+334||c.z<CDTerrain.westJoin-334))return;
     const x=floor(c.x/4),z=floor(c.z/4);
     for(let i=x-26;i<=x+26;i++)for(let j=z-26;j<=z+26;j++){
        const ar=grid.get(cellID(i,j));if(!ar)continue;

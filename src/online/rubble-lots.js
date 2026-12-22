@@ -432,6 +432,7 @@ const Lots=(()=>{
      v.down=true;v.started=clock;v.finished=!!m.initial||!b||!visible(x,z,290);
      if(!v.finished){
        settling.add(j);
+       if(typeof CityLife!=='undefined')CityLife.alarmNoise?.(b,'collapse');
        const p=V(x,1,z),gain=clamp(53/(camera.position.distanceTo(p)+15),.12,.95);
        sfx('fall',gain,p);shaking=max(shaking,.21*gain);stats.toppled++
      }

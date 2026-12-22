@@ -132,9 +132,10 @@ function onCourt(c,x,z,extra=0){
 }
 function activeCourt(extra=0){
  if(!guard||vehicle||player.fly||player.swim||player.stool||player.y>2.443||player.y<-.75||race||guard.ended)return null;
+ if(Online.active&&!Online.arena&&(!Online.connected||!Online.me?.hp||Online.me.activity))return null;
  for(const c of courts){
    if(!onCourt(c,player.x,player.z,extra)||!c.hoops.some(liveHoop))continue;
-   if(c.courtY!=null&&Online.active&&(!Online.connected||!Online.me.hp||Online.me.activity||Online.arena))continue;
+   if(c.courtY!=null&&Online.active&&Online.arena)continue;
    return c
  }
  return null
@@ -170,7 +171,21 @@ function courtKey(mobile=false,source='KeyE'){
  if(Tennis.open())return true;
  if(typeof RiverSport!=='undefined'&&RiverSport.serve())return true;
  if(typeof nearPitchBall==='function'&&nearPitchBall())return shootFootball();
- const c=activeCourt(.47);if(!c)return false;
+ return startBasket(activeCourt(.47),mobile,source)
+}
+function basketVerb(){return window.parkLanguage.en?'Shoot hoops':'开始投篮'}
+function basketTouch(){
+ const c=activeCourt(.47);
+ if(!c||blip(player,c)>2.85||shootout)return;
+ const ground=c.courtY??groundAt(c.x,c.z,.48);
+ return {id:c,kind:'basket',points:[{x:c.x,y:ground+.158,z:c.z,r:.144,ringY:ground,ringR:.96}],
+   act(){if(startBasket(c,true)){syncUI();return true}return false}}
+}
+// The ball at centre court is an invitation for each visitor. No shared
+// seat, owner, claim or entry fee is attached to the court or the ball.
+function startBasket(c,mobile=false,source='KeyE'){
+ if(!c||shootout||gate||paused||hudPause||viewer||director||!guard||guard.awaitStart||
+    guard.hp<=0||player.down||activeCourt(.47)!==c)return false;
  shootout={c,clock:0,age:0,tries:0,hits:0,score:0,chain:0,report:'',msg:0,b:null,hold:''};
  hoopFace(c);sfx('chime',.49);handFire=false;fireKey=false;
  if(!mobile&&!padActive)chargeBall(source);
@@ -190,7 +205,8 @@ function releaseBall(source){
  const b=courtLaunch(q),time=q.clock;
  cancelCourtCharge();
  if(time<.105||q.b||gate||paused||hudPause||!guard||freeCursor||director||activeCourt(1.36)!==q.c)return;
- q.b=b;q.tries++;q.msg=0;cool=.25;sfx('swing',.381)
+ q.b=b;q.tries++;q.msg=0;cool=.25;sfx('swing',.381);
+ if(Online.active&&!Online.arena)Online.basket?.launch(q.c,b)
 }
 function drawCourtArc(q){
  if(!q||q.b||director||viewer||mutedUI)return;
@@ -226,6 +242,44 @@ function judgeThrow(q,b,ok){
    sfx('chime',.78);award(102*pts,'球场 · 进球')
  }else{q.report='差一点';q.chain=0}
 }
+// The owner and spectators integrate separate balls against the same rim.
+// Only the local five-shot session can score, play sounds or award a bonus.
+function stepBasket(c,b,t,q=null){
+ function resolve(hit){
+   if(q)judgeThrow(q,b,hit);
+   else{b.resolved=true;b.hit=hit}
+ }
+ b.elapsed+=t;
+ const h=b.h,radius=h.radius??hoopRadius,live=liveHoop(h);
+ if(!live&&!b.resolved)resolve(false);
+ const count=max(1,ceil(t/.00751)),step=t/count;
+ for(let k=0;k<count;k++){
+   const old=b.y;
+   b.x+=b.vx*step;b.z+=b.vz*step;b.y+=b.vy*step-b.g*step*step*.5;b.vy-=b.g*step;
+   const dx=b.x-h.x,dz=b.z-h.z,d=hypot(dx,dz);
+   if(!b.resolved&&old>=h.y&&b.y<h.y&&d<radius-.074)resolve(true);
+   if(!b.hit&&live){
+     // Reflect only the velocity normal to the board, at any court angle.
+     const speed=b.vx*c.axisX+b.vz*c.axisZ;
+     if(abs(b.x*c.axisX+b.z*c.axisZ-h.back)<.176&&speed*h.s>0&&
+        abs(dx*c.axisZ-dz*c.axisX)<1&&b.y>2.974&&b.y<4.182){
+       b.vx-=1.586*speed*c.axisX;b.vz-=1.586*speed*c.axisZ;b.vy*=.887;b.board++;if(q)sfx('bonk',.27)
+     }
+     const edge=d-radius,dy=b.y-h.y,r=hypot(edge,dy);
+     if(r<.128&&d>.01&&(!b.rim||b.elapsed-b.rim>.179)){
+       const nx=dx/d*edge/max(.01,r),ny=dy/max(.01,r),nz=dz/d*edge/max(.01,r),dp=nx*b.vx+ny*b.vy+nz*b.vz;
+       if(dp<0){b.vx-=1.535*dp*nx;b.vy-=1.535*dp*ny;b.vz-=1.535*dp*nz;b.rim=b.elapsed;if(q)sfx('bonk',.302)}
+     }
+   }
+   const gy=(c.courtY!=null&&onCourt(c,b.x,b.z)?c.courtY:max(-.39,groundAt(b.x,b.z,b.y+.41)))+.135;
+   if(b.y<gy&&b.vy<0){
+     if(!b.resolved)resolve(false);
+     b.y=gy;b.vy*=-.578;b.vx*=.748;b.vz*=.748;
+     if(q&&abs(b.vy)>.73)sfx('bonk',.175)
+   }
+ }
+ if(!b.resolved&&b.elapsed>b.target+.82)resolve(false);
+}
 function courtTick(t){
  if(typeof RiverSport!=='undefined')RiverSport.tick(t);
  if(typeof stepPitchBall==='function')stepPitchBall(t);
@@ -238,36 +292,7 @@ function courtTick(t){
  }
  const b=q.b;
  if(!b){if(q.hold)q.clock+=t;return}
- b.elapsed+=t;
- const h=b.h,c=q.c,radius=h.radius??hoopRadius,live=liveHoop(h);
- if(!live&&!b.resolved)judgeThrow(q,b,false);
- const count=max(1,ceil(t/.00751)),step=t/count;
- for(let k=0;k<count;k++){
-   const old=b.y;
-   b.x+=b.vx*step;b.z+=b.vz*step;b.y+=b.vy*step-b.g*step*step*.5;b.vy-=b.g*step;
-   const dx=b.x-h.x,dz=b.z-h.z,d=hypot(dx,dz);
-   if(!b.resolved&&old>=h.y&&b.y<h.y&&d<radius-.074)judgeThrow(q,b,true);
-   if(!b.hit&&live){
-     // Reflect only the velocity normal to the board, at any court angle.
-     const speed=b.vx*c.axisX+b.vz*c.axisZ;
-     if(abs(b.x*c.axisX+b.z*c.axisZ-h.back)<.176&&speed*h.s>0&&
-        abs(dx*c.axisZ-dz*c.axisX)<1&&b.y>2.974&&b.y<4.182){
-       b.vx-=1.586*speed*c.axisX;b.vz-=1.586*speed*c.axisZ;b.vy*=.887;b.board++;sfx('bonk',.27)
-     }
-     const edge=d-radius,dy=b.y-h.y,r=hypot(edge,dy);
-     if(r<.128&&d>.01&&(!b.rim||b.elapsed-b.rim>.179)){
-       const nx=dx/d*edge/max(.01,r),ny=dy/max(.01,r),nz=dz/d*edge/max(.01,r),dp=nx*b.vx+ny*b.vy+nz*b.vz;
-       if(dp<0){b.vx-=1.535*dp*nx;b.vy-=1.535*dp*ny;b.vz-=1.535*dp*nz;b.rim=b.elapsed;sfx('bonk',.302)}
-     }
-   }
-   const gy=(c.courtY!=null&&onCourt(c,b.x,b.z)?c.courtY:max(-.39,groundAt(b.x,b.z,b.y+.41)))+.135;
-   if(b.y<gy&&b.vy<0){
-     if(!b.resolved)judgeThrow(q,b,false);
-     b.y=gy;b.vy*=-.578;b.vx*=.748;b.vz*=.748;
-     if(abs(b.vy)>.73)sfx('bonk',.175)
-   }
- }
- if(!b.resolved&&b.elapsed>b.target+.82)judgeThrow(q,b,false);
+ stepBasket(q.c,b,t,q);
  if(b.elapsed>b.target+1.03){
     q.b=null;q.clock=0;q.msg=0;
     if(q.tries>=5){
@@ -304,9 +329,17 @@ function courtHint(){
  const key=typeof SceneKeys==='undefined'?'E':SceneKeys.label('main','E');
  if(Tennis.near())return window.parkLanguage.en?(touchUI?'Tap Tennis':key+'  Play tennis'):(touchUI?'点网球':'按 '+key+' 打网球');
  if(typeof RiverSport!=='undefined'&&RiverSport.near())return RiverSport.hint();
- if(typeof nearPitchBall==='function'&&nearPitchBall())return touchUI?'瞄准球门　点射门':'瞄准球门　'+key+' 射门，抬头挑射';
+ if(typeof nearPitchBall==='function'&&nearPitchBall()){
+   if(!touchUI)return '瞄准球门　'+key+' 射门，抬头挑射';
+   if(padActive)return '瞄准球门　点射门';
+   if(typeof BallTouch!=='undefined'&&BallTouch.aiming())return '';
+   return window.parkLanguage.en?'Tap ball · Drag to aim':'轻点踢球 · 拖动定向'
+ }
  if(shootout)return touchUI?'拖动瞄准 · 长按投篮后松手':'移动鼠标瞄准 · 换工具或离场结束';
- return activeCourt(.47)?(touchUI?'点开球':'按 '+key+' 开球')+'　五球挑战':''
+ const c=activeCourt(.47);
+ if(!c||!key||guard.awaitStart||player.down)return '';
+ const en=window.parkLanguage.en;
+ return (padActive?'→ ':touchUI?(en?'Tap ':'点击'):(en?'Press ':'按 ')+key+' ')+basketVerb()+(en?' · Five shots':'　五球挑战')
 }
 function courtHud(){
  if(typeof RiverSport!=='undefined')RiverSport.hud();
@@ -314,8 +347,9 @@ function courtHud(){
  if(!q){
    if(vehicle||race||player.fly||!guard||guard.ended)return;
    let n=0;
-   const here=activeCourt();
+   const here=activeCourt(.47);
    for(const c of courts)if((c.courtY==null||!here||c===here)&&blip(player,c)<38&&c.hoops.some(liveHoop)&&abs(c.z-player.z)<25){
+     if(here===c&&typeof StreetHud!=='undefined'&&StreetHud.showsBasket?.(c))continue;
      const p=projected(c.x,1.08,c.z);
      if(p.in&&(!n||blip(player,c)<11)){worldText('五球挑战',p.x,p.y,'#ffcd6b',13);n++}
    }

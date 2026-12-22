@@ -187,12 +187,17 @@ const FlipArt=(()=>{
    const {x,y,z,a,pitch}=pose;
    const skinTone=style.skin,dark=BModel.tone(skinTone,.85),cuff=style.coat;
    const A=trs(root,q.x,q.base,q.z,1,1,1,q.rot);
-   const grip=trs(mount,x,y,z,1,1,1,0,pitch,-a);
+   const grip=trs(mount,x,y,z*q.hand,1,1,1,0,pitch*q.hand,-a);
    const delta=FlipPhysics.types[s.kind].r-.064;
-   const wrist=V(-.103-delta,.094,.024).applyMatrix4(grip);
+   const wrist=V(-.103-delta,.094,.024*q.hand).applyMatrix4(grip);
    // Keep the forearm behind the wrist in the throwing plane, instead
    // of letting the cuff pass in front of the bottle in the oblique view.
-   const elbow=V(wrist.x-.415,max(-.23,wrist.y-.408),wrist.z+.172);
+   const elbow=V(wrist.x-.29,max(.08,wrist.y-.31),wrist.z+.116*q.hand);
+   // Fold the upper arm back below the frame. Anchoring it to the
+   // camera itself stretched the sleeve every time the view moved back.
+   const ang=q.rot-q.view.rot,sp=sin(ang),cp=cos(ang);
+   const shoulder=V(elbow.x-sp*.94-cp*.09*q.hand,.12,elbow.z+cp*.94-sp*.09*q.hand);
+   People.art.put(People.art.segment(A,shoulder,elbow,.25))(0,-125,0,147,262,152,cuff,2);
    // Every finger and the cuff follow the same wrist frame until release.
    const arm=People.art.segment(A,elbow,wrist,.25);
    const sleeve=People.art.put(arm);

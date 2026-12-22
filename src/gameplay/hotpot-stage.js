@@ -323,7 +323,7 @@ function potStage(p){
    useWrist=false;
    elbow.set(.418+.257*sleeve.x,clamp(sleeve.y-.053,.22,.46),.879+.173*(1-settled));
    const reach=sleeve.distanceTo(elbow);
-   fabric(.018/reach,1,.115,.098,player.palette||0x205754);
+   fabric(.018/reach,1,.115,.098,sleeveColor(0x205754));
    fabric(-.005/reach,.028/reach,.116,.10,silk);
    fabric(.061/reach,.071/reach,.117,.10,brass)
  }
@@ -372,7 +372,7 @@ function potStage(p){
      q.phase==='eat'&&q.sauce?1-smooth(q.t/Scald.bite):0;
    lens.position.set(.007*sin(t*1.9)+.05*lean-.026*bowl,.826+.004*sin(t*1.43)+.253*lean,.887+.173*lean);
    lens.lookAt(-.058*bowl,.134-.012*bowl,.019+.052*bowl);
-   renderer.setRenderTarget(null);renderer.clear();renderer.render(room,lens)
+   presentSize();renderer.setRenderTarget(null);renderer.clear();renderer.render(room,lens)
  }
  function dispose(){
    for(const mesh of batches){mesh.dispose();mesh.geometry.dispose()}

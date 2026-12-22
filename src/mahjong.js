@@ -1,9 +1,10 @@
+/* @include gameplay/table-seats.js */
 // An in-world placed table owns the session. Wallet and score are per run,
 // separate from challenge points. Leaving early completes the same round once.
 const Mahjong=(()=>{
  const B=BloodBattle,localNames=['我','阿程','老唐','小苏'];
  let autoDiscard='';
- let names=localNames,network=null,deadline=0,dealAt=0;
+ let names=localNames,network=null,deadline=0,dealAt=0,shownCash;
  const money=g=>g?.teaChips??200000,fmt=n=>n.toLocaleString('zh-CN');
  const sign=n=>(n>0?'+':'')+fmt(n);
  const button=(k,label,cl='',attr='')=>'<button type="button" data-ma="'+k+'" class="'+cl+'" '+attr+'>'+label+'</button>';
@@ -38,7 +39,7 @@ const Mahjong=(()=>{
      (network?receipt():practice()?'<p>'+balance()+'</p>':'<p>底分 '+unit+'　　本局 '+sign(gain)+'　　'+balance()+'</p>')+
      '<ul>'+game.ps.map(line).join('')+'</ul>'+
      (checks.length?'<p>流局清算　'+checks.join(' · ')+'</p>':'')+
-     (teammates()?'<p>再约同桌，沿用规则。大家重新准备后才开局。</p>':'')+
+     (practice()?'<p>同桌继续 · <span id="teaNext">10</span> s</p>':teammates()?'<p>再约同桌，沿用规则。大家重新准备后才开局。</p>':'')+
      '<footer>'+button('leave','离桌')+button('again',teammates()?'再来一局 · 同桌':'再来一局','teaHot')+'</footer>')
  }
  function popup(){
@@ -62,6 +63,7 @@ const Mahjong=(()=>{
    return ''
  }
  function ui(){
+   if(network)shownCash=Online.me.cash;
    const s=game,modal=popup();
    let msg='',controls='',ribbon='',notice='';
    if(s&&s.phase!=='end'){
@@ -134,7 +136,7 @@ const Mahjong=(()=>{
  }
  function move(op,x){
    if(network){
-     if(!network.waiting||!Online.send({t:'activity.play',room:network.room,serial:game.serial,op,x}))return false;
+     if(!network.waiting||!Online.send({t:'activity.play',room:network.room,hand:network.hand,serial:game.serial,op,x}))return false;
      network.waiting=false;chosen=[];view.hover(-1);ui();return true
    }
    if(!B.act(game,op,x))return false;
@@ -241,10 +243,15 @@ const Mahjong=(()=>{
    else if(k.startsWith('kong')&&game.turn===0)move('kong',+k.slice(4));
    else if(['pass','pong','kong','hu'].includes(k))move(k)
  }
- function street(p){
+ function street(p,ready=false){
    const o=p?.streetScene;
    if(!o?.tiles||o.full||o.gone||o.entry||o.tableInUse||p.o.dead||o.people.length!==3||
       !guard||gate||vehicle||player.stool||Online.active&&(Online.arena||Online.me?.activity))return;
+   if(!ready){
+     if(Online.active)ActivityNet.table(p);
+     else TableSeats.local('mahjong',p,()=>street(p,true));
+     return true
+   }
    sitDown(p);o.tableInUse=true;
    open({streetPractice:true,seat:p,o:{x:o.x,z:o.z,y:o.y+.42,mahjong:true,houseTable:true,streetScene:o}});
    return true
@@ -253,13 +260,14 @@ const Mahjong=(()=>{
    if(!practice()||table.seat.streetScene!==o)return;
    game=null;finish()
  }
- function open(p,online=false){
+ function open(p,online=false,stake=0){
    if(!online&&!p?.streetPractice&&typeof Online!=='undefined'&&Online.active)return ActivityNet.table(p);
    if(!guard||gate||vehicle||!p?.o?.mahjong||p.o.dead)return;
-   table=p;dialog='';chosen=[];game=null;view=null;elapsed=0;unit=1;bootSound();
+   if(!online&&!p.streetPractice&&!stake)return TableSeats.local('mahjong',p,v=>open(p,false,v));
+   table=p;dialog='';chosen=[];game=null;view=null;elapsed=0;unit=stake||1;bootSound();
    document.body.classList.add('playingTiles');
    openSheet('mahjong','<div id="teaRoom"><div id="teaTop"></div><div id="teaSeats"></div><div id="teaNotice"></div><div id="teaBottom"></div><div id="teaModal"></div></div>');
-   room=$('teaRoom');if(!online&&!practice()){ui();display(.001)}
+   room=$('teaRoom');
    room.addEventListener('click',e=>{
      const tile=e.target.closest('[data-tile]');
      if(tile){if(!tile.disabled&&game)pick(+tile.dataset.tile);return}
@@ -272,7 +280,7 @@ const Mahjong=(()=>{
      if(!view||dialog)return;
      const id=view.hit(e.clientX,e.clientY);view.hover(id);room.style.cursor=id===null?'':'pointer'
    });
-   if(practice())start()
+   if(practice()||stake)start()
  }
  function ruleTime(){
    const status=$('teaUrgent');if(!status||!network)return;
@@ -281,7 +289,12 @@ const Mahjong=(()=>{
    if(status.textContent!==line)UI.write(status,line)
  }
  function step(t){
+   if(TableSeats.tick())return;
    if(!game||!view||gate!=='mahjong')return;
+   if(network&&Online.me&&shownCash!==Online.me.cash){
+     shownCash=Online.me.cash;
+     for(const el of room.querySelectorAll('.teaBank'))el.textContent='¥ '+fmt(shownCash)
+   }
    // Resolve two simultaneous presses deterministically after the peer
    // pose arrives, without creating a second paid room or a seat lease.
    if(practice()&&Online.active&&CityLife.occupiedTiles(table.seat.streetScene,true)){
@@ -296,6 +309,10 @@ const Mahjong=(()=>{
    if(prev<1.65&&elapsed>=1.65)ui();
    const dt=t*(fast?1.86:1);
    delay-=dt;
+   if(practice()&&game.phase==='end'){
+     if(delay<=-10)return start();
+     const left=$('teaNext');if(left)left.textContent=ceil(10+min(0,delay))
+   }
    if(network){
      const clock=$('teaClock');
      if(clock){
@@ -308,6 +325,7 @@ const Mahjong=(()=>{
    }
  }
  function key(e,k){
+   if(TableSeats.key(e,k))return true;
    if(k==='Tab')return true;
    if((k==='Enter'||k==='Space')&&e.target.closest?.('[data-ma],[data-tile]'))return true;
    e.preventDefault();if(e.repeat)return true;
@@ -325,6 +343,6 @@ const Mahjong=(()=>{
    return true
  }
  /* @include online/activity-table.js */
- return {open,street,interrupted,step,key,money,balance,remote,unseat,eye(){view?.gameCamera()},playing:o=>!!game&&table?.o===o,
+ return {open,street,interrupted,step,key,money,balance,remote,unseat,eye(){view?.gameCamera()},playing:o=>!!game&&(table?.o===o||!!o.visitTable&&network?.table===o.visitTable),
     state:()=>serializable(),locations:()=>view?.points,info:()=>view?.info()}
 })();

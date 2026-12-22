@@ -10,7 +10,9 @@ const letters=[
 ]
 
 const visibleLetter=m=>!!m;
-const unreadCount=()=>cityMail.count();
+// A live street thread has no catalogue index or permanent read bit.
+let siegeLetter=null,feedbackUnread=0;
+const unreadCount=()=>cityMail.count()+(siegeLetter?.unread?1:0)+feedbackUnread;
 function mailIcon(m){
  if(m.art)return face(m.art);
  return '<span class="ios-avatar" style="background:linear-gradient(140deg,'+m.tone+')">'+m.symbol+'</span>'
@@ -23,17 +25,22 @@ function messages(events=false){
  const picks=(events?letters.map((_,i)=>({i})):post).filter(d=>letters[d.i]&&visibleLetter(letters[d.i]));
  const el=phone(events?'同城活动':'信息','<div class="ios-inbox">'+
   '<div class="ios-inboxhead"><b>'+(events?'周末有空吗？':'收件箱')+'</b><span>'+(events?'地图速达':unreadCount()+' 条未读')+'</span></div>'+
+  (siegeLetter?.row()||'')+(events?'':'<div id="feedbackMail"></div>')+
   (events?'<button type="button" class="ios-thread" data-saturday><span class="ios-avatar" style="background:#bc4935">六</span><span>'+
    (globalThis.parkLanguage?.en?'<strong>Take Saturday Back</strong><time>City</time><small>Truck chase · Twin Towers · Street games</small>':
    '<strong>把星期六抢回来</strong><time>同城</time><small>追调休车 · 双塔开奖 · 街头偶遇</small>')+'</span></button>':'')+
-  (picks.length?'':'<p class="sms-empty">还没有新短信。<br>附近有活动时会收到消息。</p>')+
+  (picks.length||siegeLetter?'':'<p class="sms-empty">还没有新短信。<br>附近有活动时会收到消息。</p>')+
   picks.map(d=>{
     const m=letters[d.i];
     return '<button class="ios-thread" type="button" data-thread="'+m.id+'">'+
      '<i class="ios-new"'+(events||cityMail.seen(d.i)?' hidden':'')+'></i>'+mailIcon(m)+
      '<span><strong>'+m.sender+'</strong><time>'+mailStamp(d)+'</time><small>'+esc(mailPreview(m))+'</small></span></button>'
-  }).join('')+(events?'':'<button type="button" class="sms-catalog">浏览全部活动</button>')+'</div>',events&&title==='信息'?()=>messages():null);
+  }).join('')+(events?'':'<button type="button" class="sms-catalog">浏览全部活动</button>'+
+   '<button type="button" id="smsCompose" class="onBtn primary">写短信</button>')+'</div>',events&&title==='信息'?()=>messages():null);
+ if(!events&&typeof phoneFeedback!=='undefined')phoneFeedback.inbox();
  el.onclick=e=>{
+   if(e.target.closest('#smsCompose'))return phoneFeedback.open(()=>messages());
+   if(e.target.closest('#feedbackOlder'))return phoneFeedback.inbox(true);
    if(e.target.closest('[data-saturday]'))return Saturday.open(()=>messages(true));
    if(e.target.closest('.sms-catalog'))return messages(true);
    const id=e.target.closest('[data-thread]')?.dataset.thread;
@@ -41,6 +48,8 @@ function messages(events=false){
  }
 }
 function thread(id,events){
+ if(id==='siege')return siegeLetter?.open(events);
+ if(id.startsWith('feedback:'))return phoneFeedback.thread(id);
  const i=letters.findIndex(m=>m.id===id),m=letters[i];if(!m||!visibleLetter(m))return;
  const d=cityMail.delivered().find(s=>s.i===i);
  if(d&&!cityMail.seen(i)){

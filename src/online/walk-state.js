@@ -56,6 +56,8 @@
     const dx=sin(r[4])*r[6]+r[8],dz=cos(r[4])*r[6]+r[10],x=n.x,z=n.z;
     n.x+=clamp(r[1]+dx*lead-n.x,-5,5)*fade;
     n.y+=(r[2]+(r[9]>0?max(0,r[9]*lead-9.5*lead*lead):0)-n.y)*fade;
+    const prev=n.a;
     n.z+=clamp(r[3]+dz*lead-n.z,-5,5)*fade;n.a+=ang(n.a,r[4])*fade;
+    if(typeof StreetSkaters!=='undefined')StreetSkaters.mirror(n,t,prev);
     Footwork.advance(n,x,z,t)
  }

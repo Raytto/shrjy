@@ -8,7 +8,7 @@
    ["钟水饺，红油一淋，香惨咯！","现包的水饺，走拢来吃嘛！","只包水饺，不包上线。","红油微辣，周报莫加码。"],
    ["冰粉冰粉，红糖舀满起！","手搓冰粉，吃一碗凉快哈！","冰粉能降火，群消息你自己关。","红糖给你加，工时就莫加了。"]
  ];
- const dishAt=p=>p.laneSite?p.dish:market[p.mealId][3];
+ const dishAt=p=>p.laneSite||p.heji?p.dish:market[p.mealId][3];
  function pitch(p,reply=false){
    const key=reply?'replyIndex':'callIndex',i=p[key]??(p.mealId%2);
    p[key]=1-i;
@@ -44,9 +44,10 @@
  }
  function meal(p){
    if(Online.arena||!guard||guard.ended||player.stool)return;
-   if(!p.laneSite&&guard.hp>=guard.maxHP&&(Online.active||p.menu!=null)){
+   if(!p.heji&&!p.laneSite&&guard.hp>=guard.maxHP&&(Online.active||p.menu!=null)){
      welcomeFood(p);return toast('体力已满')
    }
+   if(p.heji)return heji.order(p);
    if(Online.active){
      if(Online.me.cash<p.price){welcomeFood(p);return toast('余额不足')}
      return FieldNet.meal(p.mealId)
@@ -54,8 +55,9 @@
    if(Mahjong.money(guard)<p.price){welcomeFood(p);return toast('金币不足')}
    eating(p.mealId,null,2400)
  }
+ const mealSite=id=>heji.find(id)||food.find(q=>q.mealId===id)||ChengduStalls.find(id);
  function eating(id,order,ms){
-   const p=food.find(q=>q.mealId===id)||ChengduStalls.find(id);
+   const p=mealSite(id);
    const ready=p&&guard&&liveStop(p)&&blip(player,p)<=3.35&&!player.stool&&(order==null||Online.active);
    if(ready)Leisure.begin(p);
    if(!ready||player.stool?.p!==p){
@@ -64,7 +66,7 @@
    }
    const q=player.stool;
    q.duration=ms/1000;q.order=order;q.since=performance.now();q.dish=dishAt(p);
-   q.line=welcomeFood(p);
+   if(p.heji)heji.begin(q);else q.line=welcomeFood(p);
    q.mouth=0
  }
  function interrupt(q){
@@ -82,7 +84,8 @@
      if(!Online.active||!Online.connected||elapsed>10)return false;
      q.age=max(q.age,elapsed);
    }
-   const bite=min(3,floor(q.age*3/q.duration+.35));
+   if(q.p.heji)heji.update(q);
+   const bite=min(3,floor((q.p.heji?q.bites:q.age/q.duration)*3+.35));
    if(bite>q.mouth){q.mouth=bite;tone(317,170,.097,.026,'triangle')}
    if(q.age<q.duration)return true;
    if(q.order!=null){
@@ -93,17 +96,27 @@
      return true
    }
    const p=q.p,g=q.owner;
-   if(Mahjong.money(g)<p.price||!p.laneSite&&p.menu!=null&&g.hp>=g.maxHP)return false;
-   const amount=plusLife(g,p.hp,p.title),extra=p.menu==null?localBonus(p):'';
+   if(Mahjong.money(g)<p.price||!p.heji&&!p.laneSite&&p.menu!=null&&g.hp>=g.maxHP)return false;
+   const amount=plusLife(g,p.hp,p.title),extra=!p.heji&&p.menu==null?localBonus(p):'';
    if(!amount&&!extra&&!p.energy)return false;
    g.teaChips=Mahjong.money(g)-p.price;
    served(p.mealId,amount,null,extra);
    return false
  }
+ // A balance row can arrive before field.meal, or in an asset update after
+ // the diner has stood up. In either order, show the complete meal receipt
+ // once. Compare the original ledger title even on an English-language cart.
+ const receiptTitle=p=>p.laneSite?ChengduStalls.receiptTitle(p):p.title;
+ function mealCharge(title,delta){
+   const q=Leisure.current(),paid=guard?.lastMealReceipt;
+   if(q?.mode==='food'&&delta===-q.p.price&&title===receiptTitle(q.p))return true;
+   return !!paid&&title===paid.title&&delta===-paid.price&&performance.now()<paid.until
+ }
  function served(id,amount,order,extra='',energy=0){
-   const p=food.find(q=>q.mealId===id)||ChengduStalls.find(id),q=Leisure.current();
+   const p=mealSite(id),q=Leisure.current();
    if(!p||!guard)return;
    // A receipt is applied once, to the dish that actually reached checkout.
+   if(p.heji&&!heji.reward(p,q,order,energy))return;
    if(p.laneSite&&!ChengduStalls.mark(guard,p,order,energy))return;
    if(q?.mode==='food'&&q.p===p&&q.order===order){
      q.resolved=true;
@@ -112,14 +125,16 @@
    p.cooldown=guard.time+12;
    const online=order!=null;
    if(online){
+     guard.lastMealReceipt={title:receiptTitle(p),price:p.price,until:performance.now()+5000};
      for(const cart of food)cart.cooldown=p.cooldown;
+     heji.cooling(p.cooldown);
      ChengduStalls.cooling(p.cooldown);
      if(amount)floatLabel({x:p.x,y:1.71,z:p.z},'+'+amount+' 生命','#84ffd1',1.262)
    }
    const cost=online?'−¥'+p.price:'−'+p.price+' 金币';
-   if(p.laneSite&&window.parkLanguage.en){
+   if((p.laneSite||p.heji)&&window.parkLanguage.en){
      const price=online?'−¥'+p.price:'−'+p.price+' coins';
-     toast(p.title+'  '+price+(amount?'  HP +'+amount:'')+'  Energy +'+p.energy+' ('+guard.energy+')',2.75)
+     toast((p.english||p.title)+'  '+price+(amount?'  HP +'+amount:'')+'  Energy +'+p.energy+' ('+guard.energy+')',2.75)
    }else toast(p.title+'　'+cost+(amount?'　生命 +'+amount:'')+(extra?'　'+extra:'')+'　精力 +'+(p.energy||1)+(p.laneSite?'（'+guard.energy+'）':''),2.75);
    sfx('chime')
  }

@@ -41,46 +41,48 @@
    }
  }
  function liftPhone(el,out=false){
-   if(!el?.animate||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+   if(!el?.animate||el.classList.contains('raceSignup')||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+   // Reverse a partially raised phone from its current transform without
+   // using its scaled size as a new layout viewport.
+   const opening=out&&el.getAnimations().find(a=>a.effect.getTiming().duration===390);
+   const full={transform:opening?getComputedStyle(el).transform:'none'};
+   if(opening)opening.cancel();
    const r=el.getBoundingClientRect();
+   if(!r.width||!r.height)return;
    const pos=parked&&parked.viewport===innerWidth&&parked.rect.width?parked.rect:null;
    const scale=pos?min(1,pos.width/r.width):.75;
    const dx=pos?pos.left+pos.width/2-r.left-r.width/2:0;
    const dy=innerHeight-r.top-(pos?min(50,pos.height-5):38);
-   const small={transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'},full={transform:'none'};
-   let item=el;
-   if(out){
-     item=el.cloneNode(true);item.classList.add('onExitShell');item.inert=true;
-     item.setAttribute('aria-hidden','true');
-     for(const n of item.querySelectorAll('[id],[name]')){n.removeAttribute('id');n.removeAttribute('name')}
-     Object.assign(item.style,{position:'fixed',left:r.left+'px',top:r.top+'px',width:r.width+'px',height:r.height+'px'});
-     document.body.append(item)
-   }
+   const small={transform:'translate('+dx+'px,'+dy+'px) scale('+scale+')'};
+   const item=out?exitPhone(el,r):el;
+   if(!item)return;
    item.style.transformOrigin='50% 0';
    const frames=out?[full,small]:[small,full];
    const timing={duration:out?320:390,easing:out?'cubic-bezier(.55,.05,.57,1)':'cubic-bezier(.16,.86,.28,1)'};
    const anim=item.animate(frames,timing);
-   liftGrip(el,out,r,frames,timing);
-   if(out)anim.onfinish=anim.oncancel=()=>item.remove()
+   if(out)anim.onfinish=anim.oncancel=()=>settlePhone(item)
+ }
+ function phoneMarkup(title,main,body){
+   return '<section class="onPhone'+(main?' ds-desktop':'')+'" role="dialog" aria-label="'+esc(title)+'">'+
+    (main?'<div class="ds-wallpaper" aria-hidden="true">'+wallpaper+'</div>':'')+deviceBar()+
+    '<header'+(main?' hidden':'')+'><button type="button" id="onHome" aria-label="返回">'+pauseIcon('back')+'</button><strong>'+esc(title)+'</strong><button type="button" id="onHang" aria-label="关闭手机">×</button></header><div id="onContent">'+body+'</div>'+
+    '<footer'+(main?' hidden':'')+'><span>成都</span><span><span id="onPing">'+(me?round(ping)+' ms':window.parkLanguage.en?'Solo':'单人')+'</span>　<span id="onCloseHint">'+closeHint()+'</span></span></footer>'+
+    '<button class="ios-homebar" type="button" aria-label="'+(main?'收起手机':'手机桌面')+'"></button><div id="onAlert" role="status" hidden></div></section>'+
+    '<div class="ios-dismiss">'+(padActive?'按 Menu 或点击手机外收起':touchUI?'轻点手机外任意区域收起':'点击手机外任意区域收起　·　P')+'</div>'
  }
  function phone(page,body,back=null){
    if(!me&&!soloUser())return;
    cityMail.hide();
    const opening=gate!=='phone';
    if(opening)parked={viewport:innerWidth,rect:$('onMobile').getBoundingClientRect()};
-   document.querySelector('.onExitShell')?.remove();
-   document.querySelector('.ds-grip-out')?.remove();
+   clearLoweringPhone();
+   phoneRepaintUntil=performance.now()+450;
    if(gate==='phone')phoneLeaving();
    title=page;backHome=back;drawer='';
    const main=title==='天府通';
    for(const el of [...$('onToasts').children])if(el.dataset.kind==='guide')el.remove();
    previousTip=$('onToasts').lastElementChild;
-   openSheet('phone','<section class="onPhone'+(main?' ds-desktop':'')+'" role="dialog" aria-label="'+esc(title)+'">'+
-    (main?wallpaper:'')+deviceBar()+
-    '<header'+(main?' hidden':'')+'><button type="button" id="onHome" aria-label="返回">'+pauseIcon('back')+'</button><strong>'+esc(title)+'</strong><button type="button" id="onHang" aria-label="关闭手机">×</button></header><div id="onContent">'+body+'</div>'+
-    '<footer'+(main?' hidden':'')+'><span>成都</span><span><span id="onPing">'+(me?round(ping)+' ms':window.parkLanguage.en?'Solo':'单人')+'</span>　<span id="onCloseHint">'+closeHint()+'</span></span></footer>'+
-    '<button class="ios-homebar" type="button" aria-label="'+(main?'收起手机':'手机桌面')+'"></button><div id="onAlert" role="status" hidden></div></section>'+
-    '<div class="ios-dismiss">'+(padActive?'按 Menu 或点击手机外收起':touchUI?'轻点手机外任意区域收起':'点击手机外任意区域收起　·　P')+'</div>'+phoneGrip());
+   openSheet('phone',phoneMarkup(title,main,body));
    const panel=$('onContent').parentElement;
    $('onHome').onclick=()=>backHome?backHome():home();$('onHang').onclick=close;
    panel.querySelector('.ios-homebar').onclick=main?close:home;
@@ -124,14 +126,33 @@
    phoneLeaving();liftPhone($('onContent')?.parentElement,true);
    title=drawer='';backHome=null;pauseParent='';hudPause=false;resumeGame();presence()
  }
+ function homeMarkup(u){
+   return '<div class="ios-home">'+
+    '<div class="ios-feed"><button class="ios-card" type="button" data-app="wallet" data-quick="wallet">'+avatar(u.avatar)+'<span><b translate="no">'+esc(u.name)+'</b><small>天府通 · 我的钱包</small></span><strong id="onWallet">'+money(u.cash)+'</strong></button>'+
+    pageLayout(phoneShelf().grid)+'<div class="ios-extra">'+(me?FieldNet.summary().replaceAll('data-app=','data-quick='):'')+'</div></div>'+
+    '<div class="ios-pages"></div><div class="ds-dock">'+phoneShelf().dock.map(k=>tile(k,true)).join('')+'</div></div>'
+ }
+ // Let the compositor rasterise the actual first desktop, wallpaper and
+ // icon styles before controls are handed over. No input, live IDs, mail
+ // reads or controller focus can escape this temporary shadow root.
+ function previewPhone(){
+   if(!me?.hp||me.activity||me.ride||!document.body.attachShadow)return;
+   phoneExitStyle??=Array.from(document.querySelectorAll('style')).find(n=>n.textContent.includes('.onExitShell'));
+   if(!phoneExitStyle)return;
+   const item=document.createElement('div'),panel=document.createElement('div');
+   item.inert=true;item.setAttribute('aria-hidden','true');
+   item.style.cssText='position:fixed;inset:0;z-index:135;pointer-events:none';
+   panel.id='sheet';panel.className='phone';
+   panel.innerHTML=phoneMarkup('天府通',true,homeMarkup(me));
+   item.attachShadow({mode:'closed'}).append(phoneExitStyle.cloneNode(true),panel);
+   document.body.appendChild(item);
+   return item
+ }
  function home(){
    const u=me||soloUser();
    if(!u?.hp||gate==='mahjong'||race||!me&&(director||viewer||Subway.active()||RiverSport.active()||Takeover.active()))return;
    if(gate!=='phone')homePage=0;
-   const content=phone('天府通','<div class="ios-home">'+
-    '<div class="ios-feed"><button class="ios-card" type="button" data-app="wallet" data-quick="wallet">'+avatar(u.avatar)+'<span><b translate="no">'+esc(u.name)+'</b><small>天府通 · 我的钱包</small></span><strong id="onWallet">'+money(u.cash)+'</strong></button>'+
-    pageLayout(phoneShelf().grid)+'<div class="ios-extra">'+(me?FieldNet.summary().replaceAll('data-app=','data-quick='):'')+'</div></div>'+
-    '<div class="ios-pages"></div><div class="ds-dock">'+phoneShelf().dock.map(k=>tile(k,true)).join('')+'</div></div>');
+   const content=phone('天府通',homeMarkup(u));
    pageControls(content);
    const balance=document.createElement('button');
    balance.id='onQuickCash';balance.type='button';balance.textContent=money(u.cash);balance.onclick=me?wallet:localWallet;
@@ -283,8 +304,13 @@
    return used
  }
  function captureKey(e){
+   if(typeof repeatUnlockEscape==='function'&&repeatUnlockEscape(e)){
+     e.preventDefault();e.stopImmediatePropagation();return
+   }
    if(streetChat.key(e)||e.isComposing||e.keyCode===229)return;
    const k=e.code,stop=()=>{e.preventDefault();e.stopImmediatePropagation()};
+   // The editor owns printable keys, including the phone shortcut P.
+   if(gate==='phone'&&e.target?.id==='feedbackBody'&&k!=='Escape')return;
    // Login is shared. A key left to normal movement or furniture interaction
    // by the match must never be captured a second time by the street phone.
    if(inArena){if(Arena.key(e)){stop();return}if(gate!=='auth')return}

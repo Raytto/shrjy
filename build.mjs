@@ -11,7 +11,7 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const source = path => read('src/' + path);
 const hash = text => createHash('sha256').update(text).digest('hex');
 
-// Both build paths enforce the same major version.
+// Keep the game version compatible with 3.x.
 // Routine releases only edit the minor and patch in VERSION.
 const approvedMajor = '3';
 export function validateGameVersion(v) {
@@ -91,8 +91,8 @@ const stream=new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'
 const source=new TextDecoder().decode(await window.siegeInflate(stream,${Buffer.byteLength(game)},'解压离线包',80,1));
 const code=document.createElement('script');
 code.textContent='\n'.repeat(${lines})+source;
-document.body.appendChild(code);code.remove()
-})().catch(e=>{window.siegeFail('无法解压游戏，请使用新版浏览器重新打开。');throw e});`;
+document.body.appendChild(code);code.remove();window.siegeWatch?.()
+})().catch(e=>{window.siegeFail('无法解压游戏，请使用新版浏览器重新打开。','unpack');throw e});`;
     new Script(loader, {filename:'offline-loader.js'});
     return loader;
   });

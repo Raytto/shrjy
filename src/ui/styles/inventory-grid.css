@@ -1,4 +1,5 @@
-/* The expanded inventory shares a ten-column lattice with the HUD. */
+/* The reserved action index is skipped. Start storage on a fresh row. */
+#packGrid .pkCell[data-cell="10"]{grid-column:1}
 #sheet.pack{background:radial-gradient(ellipse at 50% 71%,#12334955,#071321b0);padding:4px}
 #sheet.pack .packWindow{--pkGap:clamp(3px,.7vw,8px);--pad:clamp(10px,2.2vw,24px);width:min(94vw,900px,139dvh);max-height:98dvh;overflow:auto;padding:var(--pad);border:1px solid #7992a36e;border-radius:18px;background:linear-gradient(138deg,#182c42fa,#0b1726fc 72%);box-shadow:0 26px 76px #0310238f,inset 0 1px #fff1;scrollbar-width:thin;color:#f7fafb;user-select:none}
 #sheet .packWindow header,#sheet .packWindow footer,.packCaption,#packDetail{display:flex;align-items:center;gap:12px}

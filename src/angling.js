@@ -25,7 +25,7 @@ const Angling=(()=>{
   if(game)CityLife.endCheers('angling');
   if(game?.stone)Skipping.clear();
   Skipping.offer(null);
-  ponds.length=tables.length=0;game=memo=null;
+  ponds.length=tables.length=visiting.length=0;game=memo=null;
   document.body.classList.remove('casting')
  }
  // Separate ornamental ponds from the river mask. The pool surface, float
@@ -105,10 +105,22 @@ const Angling=(()=>{
   }
   return memo.target
  }
+ // A placed table lives in its owner's inventory. Other clients only
+ // project an active meeting spot, never a second inventory object.
+ const visiting=[];
+ function syncTables(rooms=[]){
+   visiting.length=0;
+   for(const r of rooms){
+     const p=r.site;
+     if(r.kind!=='mahjong'||!p?.placed||r.table.startsWith('p:'+Online.me?.id+':'))continue;
+     visiting.push({visitTable:r.table,x:p.x,y:p.y+.42,z:p.z,face:p.a,mahjong:true})
+   }
+ }
  function near(extend=0){
   if(!guard||vehicle||player.fly||player.swim||player.stool)return null;
   let best=null,high=-Infinity;
-  for(const o of tables){
+  for(let i=0;i<tables.length+visiting.length;i++){
+   const o=i<tables.length?tables[i]:visiting[i-tables.length];
    if(o.dead||o.falling||abs(player.y-o.y)>.91)continue;
    const dx=o.x-player.x,dz=o.z-player.z;
    if(abs(dx)>3.48+extend||abs(dz)>3.48+extend)continue;
@@ -119,7 +131,7 @@ const Angling=(()=>{
    const score=dot*2.3-d;
    if(score<=high)continue;
    const t={kind:o.cards?'cards':'table',o,x:o.x,y:o.y+.386,z:o.z,
-     title:o.cards?'斗地主':o.houseTable?'四川麻将 · 血战到底':'麻将桌',reach:3.48};
+     title:o.cards?'斗地主':o.visitTable?'加入麻将桌':o.houseTable?'四川麻将 · 血战到底':'麻将桌',reach:3.48};
    if(stationClear(t)){best=t;high=score}
   }
   if(best)return best;
@@ -317,6 +329,13 @@ const Angling=(()=>{
   if(game?.stone)return Skipping.cancel(game.stone);
   if(game){game.held=false;game.pointer=null}
  }
+ if(typeof MiniExit!=='undefined')MiniExit.bind('angling',()=>{
+  const s=game;
+  if(!s||s.book!=null||s.stone?.farewell)return;
+  return {title:s.stone?['退出打水漂？','Leave stone skipping?']:['收竿离开？','Stop fishing?'],
+    detail:s.req?['联机垂钓仍在计时。','The online fishing clock keeps running.']:null,
+    valid:()=>game===s,pause:release,leave:()=>s.stone?Skipping.finishRound(s.stone):exit()}
+ });
  function complete(s,win){
   s.phase=win?'reeling':'lost';s.time=0;
   $('fishHold').hidden=$('fishBand').hidden=true;$('fishHow').textContent='';
@@ -378,6 +397,7 @@ const Angling=(()=>{
  }
  function step(t){
   if(!game)return;
+  if(!game.req&&typeof MiniExit!=='undefined'&&MiniExit.active('angling'))return;
   sim+=t;
   if(game.stone)return Skipping.step(game.stone,t);
   if(game.req)roomStep(game,t);
@@ -394,6 +414,9 @@ const Angling=(()=>{
   if(game?.stone&&gate!=='angling'){
     Skipping.clear();game=memo=null;document.body.classList.remove('casting')
   }
+  for(const o of visiting)if(!Mahjong.playing(o)&&hypot(camera.position.x-o.x,camera.position.z-o.z,camera.position.y-o.y)<107){
+    AnglingArt.table(o.x,o.y-.42,o.z,o.face,1,false,false,0,0,null,false)
+  }
   for(let i=tables.length-1;i>=0;i--){
    const o=tables[i];
    if(o.dead||o.falling){tables.splice(i,1);continue}
@@ -409,6 +432,6 @@ const Angling=(()=>{
    const t=shore();if(t)AnglingArt.ring(t.x,t.y+.085,t.z,1.02+.093*sin(sim*3.86),0xffdc74,27,true)
   }
  }
- return {response,syncNet,reset,pond,pondY,pondLevel,near,click,start,step,draw,eye,release,key,up,retrieve,placement,place,install,tables,
+ return {response,syncNet,reset,pond,pondY,pondLevel,near,click,start,step,draw,eye,release,key,up,retrieve,placement,place,install,tables,syncTables,
   stones:Skipping,ghost(a){AnglingArt.table(a.x,a.y+.008,a.z,a.theta,1,true,a.err)}}
 })();

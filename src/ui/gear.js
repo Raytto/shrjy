@@ -3,13 +3,17 @@
 const {catalog,base}=OutfitData;
 const txt=(cn,en)=>window.parkLanguage.en?en:cn;
 const itemName=k=>txt(catalog[k].name,catalog[k].en);
+const clothing=id=>id?.startsWith('wear-')&&catalog[id.slice(5)]?.cut;
+const coveredSlot=(g,slot)=>slot==='legs'&&!!catalog[g.kit.wear.body]?.suit;
+const uncoverPants=()=>txt('先脱下套装，再换裤子','Take off the suit to change pants.');
 const part=slot=>({
-  head:txt('头部','Head'),body:txt('上衣','Jacket'),feet:txt('鞋子','Shoes'),
-  gun:txt('武器','Weapon'),bag:txt('背包','Pack'),aid:txt('补给','Aid')
+  head:txt('头部','Head'),body:txt('上衣','Top'),legs:txt('裤子','Pants'),feet:txt('鞋子','Shoes'),
+  gun:txt('武器','Weapon'),bag:txt('背包','Pack'),aid:txt('补给','Aid'),suit:txt('套装','Suit')
 })[slot];
 Object.assign(badges,{
  wearhead:'<path d="M9 32V25A27 19 0 0 1 63 25V33ZM9 35H76L72 40H9Z"/><path class="cut" d="M39 20l6-6 6 6-6 6Z"/>',
  wearbody:'<path d="M17 9 31 4 41 14 51 4 65 9 77 31 65 37 58 24 60 48H22L24 24 17 37 5 31Z"/><path class="cut" d="M40 15h3v31h-3zM46 20h8v4h-8zM28 32h8v4h-8z"/>',
+ wearlegs:'<path d="M22 4H60L67 48H46L41 24L36 48H15Z"/><path class="cut" d="M22 12H60M32 13L24 21M50 13L58 21"/>',
  wearfeet:'<path d="M9 36V17L22 21 32 10 50 24 72 30 74 36ZM9 39H74V44H9Z"/><path class="cut" d="M25 28 36 18 40 20 29 30ZM36 30 45 23 49 25 40 32Z"/>',
  wearbag:'<path d="M31 11V4H51V11H59L64 18V46H18V18L23 11ZM11 23H16V40H11ZM66 23H71V40H66Z"/><path class="cut" d="M35 8H47V11H35ZM26 27H56V30H26ZM26 34H56V37H26ZM36 14H46V23H36Z"/>',
  wearaid:'<path d="M16 13H31V6H51V13H66L70 18V42L66 46H16L12 42V18ZM35 9V13H47V9Z"/><path class="cut" d="M36 19H46V25H52V34H46V40H36V34H30V25H36Z"/>',
@@ -19,19 +23,25 @@ Object.assign(badges,{
 function description(k){
  const a=catalog[k];
  if(a.bound)return txt('首单赠送，可自由换穿，不可出售或丢弃','First order gift. Change outfits any time. Cannot sell or drop.');
+ if(a.suit)return txt('套装占用裤子栏，脱下后恢复原裤子','Locks the pants slot. Take off to restore your pants.');
+ if(a.cut)return txt('穿上后，换下的衣物会放回背包','Wear to return your previous item to the bag.');
  return a.size?txt('负重上限 '+packSize(k)+' 件，首个背包自动穿戴','Carry '+packSize(k)+' items. First pack auto-equips.'):
   a.hp?txt('恢复 '+a.hp+' 生命，冷却 15 秒','Restore '+a.hp+' HP. Cooldown 15s.'):
   txt('改变角色外观，属性不变','Cosmetic only')
 }
 // All solo transactions stay on this run's guard and wallet. The browser
-// only supplies the product id. Recheck price, capacity and ownership here.
-function shopSolo(kind,k){
+// only supplies the product and stall IDs. Resolve the counter again on payment.
+function shopSolo(kind,k,site){
  const g=guard;
  if(!Online.solo?.hp||!g?.kit||Online.active||Online.arena)return '';
  const {wear,items}=g.kit;
  let price,name,id,apply;
- if(kind==='gear'&&Object.hasOwn(catalog,k)&&!catalog[k].bound){
+ if((kind==='gear'||kind==='clothes')&&typeof k==='string'&&Object.hasOwn(catalog,k)&&!catalog[k].bound){
    const item=catalog[k],first=item.slot==='bag'&&!wear.bag;
+   if(kind==='clothes'){
+     if(!item.cut||item.school&&site!==0)return '';
+     if(!Number.isSafeInteger(site)||site<0||ClothesMarket.closest()?.id!==site)return '请先走到摊位前'
+   }else if(item.stall)return '';
    price=item.price;name=itemName(k);
    if(!first)id='wear-'+k;
    apply=()=>{
@@ -58,7 +68,7 @@ function shopSolo(kind,k){
  }
  if(!(price>0&&Online.spendSolo(price,name)))return '余额不足';
  apply();
- if(id)gained(g,id);
+ if(id)gained(g,id,kind==='gear');
  syncUI();
  return '购入 '+name
 }
@@ -96,8 +106,11 @@ function syncKit(g,m){
  const wanted=new Set(['slot-4',...Object.keys(m.ammo).map(k=>'path-'+k),
    ...Object.keys(g.kit.items).map(k=>'wear-'+k),...Object.keys(g.reserveAmmo).map(k=>'reserve-'+k)]);
  g.mahjong=m.mahjong||0;g.fishMeals=m.fishMeals||0;g.fishRev=m.fishRev||0;
+ // Restore ownership before filtering the first belt, including a board
+ // the player moved to a shortcut in an earlier visit.
+ if(Number.isInteger(m.skateboard))g.skateboard=m.skateboard;
  special(g,id=>wanted.add(id));
- let changed=before!==g.kit.rev;
+ let changed=before!==g.kit.rev,skateLayout=false;
  if(g.restoreBelt){
    delete g.restoreBelt;
    if(Array.isArray(m.belt)){
@@ -109,15 +122,20 @@ function syncKit(g,m){
  const arranged=g.packCells;
  for(let i=0;i<arranged.length;i++){
    if(!arranged[i])continue;
-   if(!wanted.delete(arranged[i])){arranged[i]=null;changed=true}
+   if(!wanted.delete(arranged[i])){
+     if(arranged[i]===skateKey)skateLayout=true;
+     arranged[i]=null;changed=true
+   }
  }
  for(const id of wanted){
    const i=vacancy(arranged,!id.startsWith('path-'));
+   if(id===skateKey)skateLayout=true;
    if(i>=0){arranged[i]=id;g.packNews=changed=true}
  }
  g.packNoticed=new Set(arranged.filter(Boolean));delete g.specialStamp;
  if(changed){
    placeReturn(g);g.packOrder++;
+   if(skateLayout)saveBelt(g);
    if(gate==='pack')redraw(g)
  }
 }
@@ -128,7 +146,7 @@ function kitDetail(g,kind,k){
     txt('获得对应武器后自动装入','Automatically loaded after picking up the weapon.'),txt('备用','Spare'),false]
  }
  const a=catalog[k];
- return ['wear'+a.slot,itemName(k),g.kit.items[k]||1,a.color,description(k),part(a.slot),true]
+ return ['wear'+a.slot,itemName(k),g.kit.items[k]||1,a.color,coveredSlot(g,a.slot)?uncoverPants():description(k),part(a.suit?'suit':a.slot),true]
 }
 function shortCount(g){
  return g.packCells.filter(id=>id&&!id.startsWith('wear-')&&(id!=='pact'||Firefriend.ready(g))).length+

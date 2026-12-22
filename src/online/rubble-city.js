@@ -106,6 +106,9 @@ function collapse(a,at,late=false){
  if(!a.list.length)return;
  const j=place({b,x:at.x,z:at.z});
  if(!j)return;
+ // A late owner may receive a district's worth of missing piles at once.
+ // Hide fallen members now and budget the shared mass calculations separately.
+ if(late&&j.shared&&!a.local&&a.list.length>=24)j.queuedInputs??=[];
  Heap.loseDeck(j,a,late);
  if(!a.local&&a.list.length>=24)j.mass=true;
  const stairways=new Set();
@@ -260,6 +263,7 @@ function fall(j,f,p,late){
      for(const o of a.list){hidden(j,o,p,true,true);o.init=o.bay=null}
    }else{
      b.fall=a;cascades.push(a);
+     if(typeof CityLife!=='undefined')CityLife.alarmNoise?.(b,'collapse');
      sfx('fall',clamp(51/(camera.position.distanceTo(pivot)+11),.09,.85),pivot)
    }
  }

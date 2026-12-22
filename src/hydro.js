@@ -14,10 +14,10 @@ function currentAt(x,z){
  return BankFlow.at(x,z)||silentFlow
 }
 const oceanVS=`
-attribute vec3 wave;varying vec3 v,info;
+attribute vec3 wave;varying vec3 toWater,info;
 uniform float clock;
 void main(){
- v=position;info=wave;
+ vec3 v=position;info=wave;
  // Only cut-bank patches encode their speed below -10. Neighbouring vertices
  // use the same world-space wave phase even across two different chunks.
  if(wave.z < -10.){
@@ -26,7 +26,8 @@ void main(){
    float t=sin(dot(v.xz,vec2(-.51,.88))+clock*1.47);
    v.y+=(.012+.021*info.y)*(s+.53*t);
  }
- gl_Position=projectionMatrix*viewMatrix*vec4(v,1.);
+ toWater=v-cameraPosition;
+ gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*toWater,1.);
 }
 `;
 // Share the city channel colour with the last part of the detailed
@@ -41,8 +42,12 @@ void riverTint(vec3 at,vec3 dir,float clock,out vec3 tex,out vec3 emit){
 `;
 const oceanFS=sampleShadow+glnoise+cdRiverTint+`
 ${reflectionGLSL}
-varying vec3 v,info;uniform sampler2D channelMask;uniform float clock;
+varying vec3 toWater,info;uniform sampler2D channelMask;uniform float clock;
 void main(){
+ // Take derivatives before the shoreline discards. Keep the noise,
+ // cut-bank mask, shadow and reflection lookups anchored in the world.
+ vec3 dx=dFdx(toWater),dy=dFdy(toWater);
+ vec3 v=toWater+cameraPosition;
  bool jet=info.y<-.5;
  // Do not let the wave overscan reach beneath the quay.
  if(info.x>2.99&&info.x<3.01&&v.z<18880.)discard;
@@ -53,10 +58,9 @@ void main(){
     if(all(greaterThanEqual(uv,vec2(0.)))&&all(lessThan(uv,vec2(1.)))&&texture2D(channelMask,uv).r<=.501)discard;
  }
  if(!jet&&info.x<.022)discard;
- vec3 toView=normalize(cameraPosition-v);
+ vec3 toView=normalize(-toWater);
  vec2 p=jet?vec2(v.x*1.31,(v.z-v.y*.49)*.273-clock*3.12):v.xz*vec2(.85,.55)-clock*vec2(.083,.63);
  // Average waves smaller than a pixel before they disturb the reflection.
- vec3 dx=dFdx(v),dy=dFdy(v);
  float width=max(length(dx),length(dy));
  float detail=jet?1.:1.-smoothstep(.043,.54,width);
  float ripple=jet?1.:1.-smoothstep(.084,1.26,width);
@@ -69,7 +73,7 @@ void main(){
    float cosine=max(.0,-dot(n,toView));
    vec3 deep=mix(vec3(.05,.38,.443),vec3(.151,.367,.321),immersion.z);
    vec3 sky=mix(vec3(.204,.373,.415),vec3(.86,.976,.922),cycle.x);
-   float d=length(cameraPosition-v);
+   float d=length(toWater);
    float win=smoothstep(.549,.773,cosine+.156*(q-.51));
    vec3 sunD=normalize(vec3(sun.x*.654,.69+sun.y*.39,sun.z*.654)+vec3(q-.51,0.,r-.5)*.22);
    float h=max(.0,dot(-toView,sunD));
@@ -90,7 +94,7 @@ void main(){
  float shade=shadow(v,n);
  vec3 base=mix(vec3(.025,.396,.55),vec3(.11,.715,.766),q*.71+speed*.38);
  if(jet)base=mix(vec3(.046,.436,.61),vec3(.41,.831,.90),q);
- vec3 sight=normalize(v-cameraPosition);
+ vec3 sight=-toView;
  vec3 reflected=hazeColor(reflectDir);
  base*=ambientColor();
  if(!jet&&v.y<6.){
@@ -101,7 +105,7 @@ void main(){
  c=mix(c,vec3(.903,.988,1.)*(.38+.62*ambientColor()),foam*(jet?.83:.84));
  c*=.75+.25*shade;c+=mix(vec3(.562,.732,.994),vec3(1.,.935,.75),cycle.x)*spec*.91*shade+cityLight(v)*.425;
  // Broken specular columns on the river, strongest at a grazing angle.
- float distH=length(cameraPosition-v);
+ float distH=length(toWater);
  if(shower.x>.02&&!jet&&distH<36.){
    float mark=rainCircles(v.xz,clock)*(1.-smoothstep(12.,36.,distH))*shower.x;
    c+=vec3(.169,.244,.264)*mark;
@@ -119,7 +123,7 @@ void main(){
  float fog=cityAir(distH);
  c=mix(c,hazeColor(sight),fog);
  float alpha=mix(.54,.961,smoothstep(.02,.26,info.x));
- if(info.x>1.94&&!jet){float clear=(1.-smoothstep(3.,26.,length(cameraPosition-v)))*clamp(dot(n,toView),.0,1.);alpha-=.527*clear;}
+ if(info.x>1.94&&!jet){float clear=(1.-smoothstep(3.,26.,distH))*clamp(dot(n,toView),.0,1.);alpha-=.527*clear;}
  if(info.z>10.&&v.z< -4750.){
    vec3 tint,emit;riverTint(v,sight,clock,tint,emit);
    vec3 lit=tint*(ambientColor()*.745+sunColor()*max(0.,sun.y)*mix(shade,1.,smoothstep(164.,388.,distH)))+emit;

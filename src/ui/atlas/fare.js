@@ -71,7 +71,7 @@ function atlasFare(chart,en){
      status('near',en?"It's close enough to walk":msg);
      return
    }
-   status('retry',(msg||(en?'Quote expired':'报价已失效'))+(en?' · Retry':' · 重试'),false)
+   status('retry',(msg?UI.text(msg):en?'Quote expired':'报价已失效')+(en?' · Retry':' · 重试'),false)
  }
  function select(p){
    if(pending)return;
@@ -80,20 +80,26 @@ function atlasFare(chart,en){
    point=p;
    const ticket=serial;
    status('waiting',en?'Checking fare…':'计价中…');
-   cancel=MotorNet.mapFare(BossAtlas.taxi(p.d),q=>{
+   cancel=MotorNet.mapFare(BossAtlas.taxi(p.d),q=>present(ticket,q))
+ }
+ function present(ticket,q,updated=false){
      if(ticket!==serial||!button.isConnected||gate!=='map'||pending)return;
      if(!q||q.error||!Number.isFinite(q.price)||q.price<0||!Number.isInteger(q.token))return fail(q?.error);
      quote=q;button.dataset.state='ready';button.disabled=false;
-     const price=q.free?(en?'Free · Solo':'单机免费'):ItemPrice.tag(q.price,(Online.me||Online.solo)?.cash,cash);
-     button.dataset.ride=q.valet?'valet':q.street?'street':'taxi';
-     const action=q.valet?(en?'Driver to pin':'代驾去这里'):(en?'Taxi here':'打车去这里');
+     const tag=price=>ItemPrice.tag(price,(Online.me||Online.solo)?.cash,cash);
+     const price=q.free?(en?'Free · Solo':'单机免费'):!q.change?tag(q.price):
+       q.delta>0?(en?'Pay ':'补付 ')+tag(q.delta):q.delta<0?(en?'Refund ':'退回 ')+cash(-q.delta):(en?'No change':'车费不变');
+     button.dataset.ride=q.change?'change':q.valet?'valet':q.street?'street':'taxi';
+     const action=q.change?(en?'Change stop':'改到这里'):q.valet?(en?'Driver to pin':'代驾去这里'):(en?'Taxi here':'打车去这里');
      const info=[];
+     if(updated)info.push(en?'Route updated · Confirm again':'线路已更新，请再次确认');
+     if(q.change&&!q.free)info.push((en?'Paid ':'已付 ')+cash(q.paid)+(en?' → Total ':' → 新车费 ')+cash(q.price));
      if(q.reason)info.push(q.reason==='range'?(en?'Low range · Switch cars':'续航不足，停车换乘'):(en?'Park and switch cars':'车辆不可用，停车换乘'));
      if(q.adjusted)info.push((q.walk>=1000?(en?'Nearest road · ':'最近可达路段 · 距目标 '):
        (en?'Drop-off nearby · ':'附近落客 · 距目标 '))+StreetNav.metres(q.walk));
      const distance=Number.isFinite(q.distance)?StreetNav.metres(q.distance)+' · ':'';
-     if(!q.free&&Number.isFinite(q.skip))info.push(distance+(en?'Skip +':'跳过另付 ')+cash(q.skip));
-     button.innerHTML=q.street?(en?'Go here':'去这里')+'<br><small>'+price+'</small>':
+     if(!q.free&&!q.change&&Number.isFinite(q.skip))info.push(distance+(en?'Skip +':'跳过另付 ')+cash(q.skip));
+     button.innerHTML=q.street&&!q.change?(en?'Go here':'去这里')+'<br><small>'+price+'</small>':
        action+(en?' (':'（')+price+(en?')':'）');
      if(info.length){
        const sub=document.createElement('small');
@@ -101,7 +107,6 @@ function atlasFare(chart,en){
        sub.textContent=info.join('\n');button.append(sub)
      }
      redraw()
-   })
  }
  button.onclick=e=>{
    e.preventDefault();e.stopPropagation();
@@ -109,11 +114,12 @@ function atlasFare(chart,en){
      chart.querySelector('#roadSearch:not([hidden]),.cdCredit[open]'))return;
    if(!quote)return select(point);
    const ticket=serial;
-   pending=true;status('booking',quote.street?(en?'Leaving…':'出发中…'):
+   pending=true;status('booking',quote.change?(en?'Updating route…':'更新线路中…'):quote.street?(en?'Leaving…':'出发中…'):
      quote.valet?(en?'Calling driver…':'呼叫代驾中…'):(en?'Booking…':'叫车中…'));
    MotorNet.bookMap(quote,result=>{
      pending=false;
      if(ticket!==serial||!button.isConnected||gate!=='map'||result?.ok)return;
+     if(result?.review)return present(ticket,result.review,true);
      fail(result?.error)
    })
  };

@@ -22,7 +22,7 @@ function candyHands(skin,stick,cloth,bead){
    const sleeve=pt(.266,-.145,.304);
    flex.copy(wrist).lerp(start,.24);cuff.copy(wrist).lerp(sleeve,.015);
    skin.line(start,wrist,.062,warm);
-   cloth.line(wrist,sleeve,.105,player.palette||0x164955);
+   cloth.line(wrist,sleeve,.105,sleeveColor(0x164955));
    cloth.line(flex,cuff,.099,0xffe8b9);
    const center=pt(.031,-.013,.022);
    bead(center.x,center.y,center.z,.084,.078,.073,palm,.24*side,.12,side*(roll-.21));

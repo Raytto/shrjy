@@ -237,7 +237,7 @@
    const problem=text=>ticket?ticket.cb({error:text}):note(text);
    const street=ticket?.street;
    const valet=ticket?.valet,onMap=ticket?.ref!=null;
-   if(street&&!valet&&Curb.waiting()!==street)return problem('行程已结束，请重新选点');
+   if(street&&!valet&&(ticket.change?!sameTaxi(ticket.change):Curb.waiting()!==street))return problem('行程已结束，请重新选点');
    if((!ready||!Online.active)&&!(!Online.active&&(street||onMap&&Online.solo)))return problem('车辆服务正在连接');
    if(!d||d.blocked&&!(onMap&&d.custom))return problem('无法到达，请在附近道路选点');
    if(!street&&blocked()&&!ticket?.park){problem('请先结束活动并下车');return}
@@ -300,10 +300,10 @@
      wait('valetPlan',{route,id:street.motorId??mine()?.data.id,site:onMap?null:valet.id,name,...target});
      if(!onMap)return
    }else if(!Online.active&&(street||onMap))return Curb.quote(ticket,route,name);
-   else wait('plan',{route,name,...target,...(street?{street:street.motorId}:{}),...(ticket?.park?{park:ticket.park.motorId}:{})});
+   else wait('plan',{route,name,...target,...(ticket?.change?{change:ticket.change.id}:street?{street:street.motorId}:{}),...(ticket?.park?{park:ticket.park.motorId}:{})});
    if(pending?.cmd===(valet?'valetPlan':'plan')){
      if(ticket)pending.mapTicket=ticket;else pending.quote=name;
-     requestedStop={d,name,walk:blip(d.bounty||goal,pts[pts.length-1])}
+     if(!ticket?.change)requestedStop={d,name,walk:blip(d.bounty||goal,pts[pts.length-1])}
    }else if(ticket)problem('请稍后再试')
 }
  function vacant(){

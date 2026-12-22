@@ -2,11 +2,12 @@
 // input path probes the live world again before committing any interaction.
 const SceneKeys=(()=>{
  /* @include input/scene-list.js */
- function enabled(){
-   return !!guard&&!touchUI&&!padActive&&!gate&&!paused&&!hudPause&&!director&&!viewer&&
+ function available(){
+   return !!guard&&!gate&&!paused&&!hudPause&&!director&&!viewer&&
      !guard.awaitStart&&!guard.ended&&!Online.arena&&!race&&!Subway.active()&&!CampusCS.active()&&
      (!Online.active||Online.connected&&Online.me?.hp>0)
  }
+ function enabled(){return !touchUI&&!padActive&&available()}
  function stationId(p){
    if(p.kind==='fish')return 'bank';
    if(p.streetScene?.petSpeaker)return p.streetScene.petSpeaker;
@@ -17,7 +18,13 @@ const SceneKeys=(()=>{
  }
  function primary(add,ctx){
    const {stop:p,car}=ctx,focus=StreetPlay.nativeAction();
-   if(StreetPlay.active('e'))return;
+   if(StreetPlay.active('e')){
+     // An idle prop on the court can use the next key. Leave already
+     // occupied hands to the activity that owns the current gesture.
+     const court=!StreetPlay.hands?.()&&activeCourt(.47);
+     if(court&&!player.down)basketball(add,court);
+     return
+   }
    if(focus){
      const target=StreetPlay.nativeStop();
      if(target&&(target===p||CityLife.near()===target)){
@@ -36,7 +43,8 @@ const SceneKeys=(()=>{
    const pitch=nearPitchBall();
    if(pitch)return main('射门',pitch,()=>shootFootball());
    const court=activeCourt(.47);
-   if(court)return basketball(add,court);
+   if(court&&!player.down)return basketball(add,court);
+   if(p?.kind==='classSeat')return;
    if(p){
      if(p.kind==='food'&&stationCD(p)>0)return;
      return main(Leisure.verb(p),stationId(p),()=>p.kind==='board'?Online.boards.read(p):useStation(p))
@@ -57,10 +65,10 @@ const SceneKeys=(()=>{
  }
  function basketball(add,court){
    const source={};
-   add('main',5,()=>courtKey(false,source),court,e=>{
+   add('main',5,()=>shootout?courtKey(false,source):startBasket(court,false,source),court,e=>{
      if(shootout?.hold!==source)return;
      if(e)releaseBall(source);else cancelCourtCharge()
-   },shootout?'投篮':'开球')
+   },shootout?'投篮':basketVerb())
  }
  let built=-1;
  function provide(add){
@@ -68,15 +76,28 @@ const SceneKeys=(()=>{
    if(Online.boards?.placing){add('main',0,()=>Online.boards.place(),'board',null,'插牌');return}
    if(Takeover.active()){add('ride',0,()=>Takeover.cancel(true),'cancel',null,'取消接管');return}
    if(shootout){basketball(add,shootout.c);return}
-   if(RiverSport.active()){add('main',0,()=>RiverSport.serve(),RiverSport.near(),null,RiverSport.label());return}
+   if(RiverSport.active()){
+     const court=RiverSport.near();
+     add('main',0,()=>RiverSport.serve(),court,null,RiverSport.label());
+     // Online dispatches scene keys in capture phase, before keyboard.js.
+     // Keep the empty seat available to both physical and virtual F presses.
+     if(RiverSport.match?.()?.phase==='waiting')
+       add('sand-invite',1,()=>RiverSport.invite(),court,null,'叫路人','F');
+     return
+   }
    if(player.stool){
      const chair=player.stool;
+     if(chair.p?.kind==='flatSeat'){
+       add('main',5,()=>standUp(),chair,null,stationLabel());
+       WalkupLife.sceneKeys(add,chair);return
+     }
      StreetPlay.sceneKeys(add,{vehicle,guard,car:null,verb:'',stop:null});
      const native=StreetPlay.nativeAction();
      if(!StreetPlay.active('e'))
        add('main',native?9:25,()=>{if(chair.mode!=='food'||chair.age>=.38)standUp()},chair,null,native||stationLabel());
      return
    }
+   if(typeof SkateStreet!=='undefined'&&SkateStreet.sceneKeys(add))return;
    if(vehicle?.bumperRide){add('ride',0,()=>BumperPark.leave(),vehicle,null,'下车');return}
    const car=vehicle?null:boardingTarget(),verb=boardingVerb(car),stop=vehicle?null:nearestStop();
    const ctx={vehicle,guard,car,verb,stop};
@@ -96,6 +117,8 @@ const SceneKeys=(()=>{
    MotorNet.sceneKeys(add,ctx);
    if(!vehicle){
      primary(add,ctx);
+     if(typeof ClassroomSeats!=='undefined')ClassroomSeats.sceneKeys(add);
+     if(typeof SchoolChalk!=='undefined')SchoolChalk.sceneKeys(add,ctx);
      Angling.stones.sceneKeys(add,ctx);
      BottleFlip.sceneKeys(add,ctx);
      const kick=StreetKick.near();
@@ -104,15 +127,43 @@ const SceneKeys=(()=>{
    }
    if(vehicle||verb){
      const title=vehicle?(vehicle.wyrm?'落地':vehicle.support>=2&&vehicle.rig?'降落':vehicle.jinjiang?'下船':'下车'):verb;
-     add('ride',60,()=>rideKey(true,car),vehicle||car,null,title);
+     const passenger=!vehicle&&verb==='坐车'&&MotorNet.curb?.taxiSeat?.(car);
+     add('ride',60,()=>rideKey(true,car),vehicle||car,null,title,passenger?'E':'F');
      if(vehicle&&typeof RideEvents!=='undefined')RideEvents.sceneKeys(add)
    }
  }
  const keys=sceneList(provide,enabled,()=>bootSound());
+ // A touch or controller press can also arrive after the nearest driver
+ // changed. Keep the painted car and door verb until the next draw.
+ let shownBoard=null;
+ function boardOffer(){
+   if(!(touchUI||padActive)||!available()||vehicle||player.stool||Takeover.active()||
+      Online.boards?.placing||shootout||RiverSport.active())return null;
+   if(typeof SkateStreet!=='undefined'&&(player.skate||SkateStreet.near()))return null;
+   const car=boardingTarget(),verb=boardingVerb(car);
+   return verb?{car,verb}:null
+ }
+ function canBoard(){return !!boardOffer()}
+ function padSecondary(){return canBoard()?'L3 + X':'Y'}
+ function padKick(){return canBoard()||StreetPlay.active('f')?'L3 + B':'Y'}
+ function boardInput(rob=false){
+   if(!(touchUI||padActive))return false;
+   if(!available())return !!shownBoard;
+   closestActors();
+   const live=boardOffer();
+   if(!live&&!shownBoard)return false;
+   if(!live||!shownBoard||live.car!==shownBoard.car||live.verb!==shownBoard.verb)return true;
+   if(rob&&MotorNet.curb?.take(live.car))return true;
+   rideKey(true,live.car);return true
+ }
  // Most actions already have an anchored prompt. A second stop or ride can
  // be outside that one slot. Keep it clickable without duplicating its key.
  let strip=null,last='';
  function paint(){
+   if(touchUI||padActive||shownBoard){
+     shownBoard=boardOffer();
+     if(typeof document!=='undefined')document.body?.classList?.toggle('hasBoarding',!!shownBoard)
+   }
    if(built!==frame)keys.invalidate();
    const rows=keys.painted();
    if(Online.active)ActivityNet.hintKeys?.(rows);
@@ -180,6 +231,7 @@ const SceneKeys=(()=>{
  }
  function label(id,fallback){
    if(built!==frame)keys.invalidate();
+   if(padActive&&id==='play-f')return padSecondary();
    return keys.label(id,fallback)
  }
  function projects(kind,target){
@@ -190,5 +242,5 @@ const SceneKeys=(()=>{
    const item=keys.current().find(a=>a.id==='main');
    return !!item&&item.identity===(kind==='metro'?'metro:'+target.i+'/'+target.j:kind==='stop'?stationId(target):target)
  }
- return {...keys,paint,key,label,projects}
+ return {...keys,paint,key,label,projects,canBoard,boardInput,padSecondary,padKick}
 })();

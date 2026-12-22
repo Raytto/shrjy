@@ -180,6 +180,8 @@
      if(v<d){spot=m;d=v}
    }
    if(spot&&d<106&&!inTube(x,y,z))return spot.short;
+   const bank=huayangRiver.label(x,z,y);
+   if(bank)return bank;
    if(water(x,z)&&y<.15&&!inTube(x,y,z))return SouthLakes.at(x,z)?.name||'成都 · 滨水绿道';
    const p=nearest(x,z,y>46?null:y,124,s=>!!s.r.name);
    if(!p)return x>12400?'龙泉驿 · 城东':z< -20000?'城北 · 成都平原':'成都 · 城区';

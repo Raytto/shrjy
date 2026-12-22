@@ -70,6 +70,8 @@
  }
  setup('stack',-1768.62,-2757.52,{
    y:.053,r:2.37,reserve:2.45,title:['锦城湖 · 垒石头','Jincheng Lake · Stone tower'],
+   inRound:q=>!!q.held||q.stack.length>1,
+   endRound(q){q.held=null;q.grab=false;q.roundAt=0},
    init(q){
      const n=host(q,seatX,seatZ,.546,72036,0x657363);
      n.folk='uncle';n.courtSit=true;n.playPitch=.285;
@@ -79,7 +81,7 @@
    },
    near(q,p){
      if(!q.held&&typeof Angling!=='undefined'&&Angling.near()&&p.p>-.18)return;
-     if(q.held)return {e:['按住轻放','Hold to lower'],f:['转个面','Turn stone'],
+     if(q.held)return {space:true,e:['按住轻放','Hold to lower'],f:['转个面','Turn stone'],
        hint:held(q,'e')>.69?['松开手试试','Gently let go']:q.flat?['扁面朝下，瞄准石塔','Flat side down · aim at the tower']:
          ['这面有点翘','This side rocks']};
      return {e:top(q).round?['推一下','Nudge tower']:['捡扁石','Pick up stone'],

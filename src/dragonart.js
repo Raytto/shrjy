@@ -6,11 +6,11 @@ const DragonArt=(()=>{
  const vertex=`
  attribute vec4 plume;
  varying vec4 ink;
- varying vec3 wp,localP;
+ varying vec3 toSkin,localP;
  void main(){
    ink=plume;localP=position;
-   wp=(instanceMatrix*vec4(position,1.)).xyz;
-   gl_Position=projectionMatrix*(viewMatrix*vec4(wp,1.));
+   toSkin=(instanceMatrix[3].xyz-cameraPosition)+mat3(instanceMatrix)*position;
+   gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*toSkin,1.);
  }`;
  /* @include creatures/dragon/shading.js */
  /* @include creatures/dragon/geometry-and-pose.js */

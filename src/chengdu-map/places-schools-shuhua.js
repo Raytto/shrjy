@@ -26,13 +26,13 @@
    section(shuEntrance);yield;
    // A covered five-storey arcade along the courtyard, as seen from the tree.
    const tile={gallery:2.43,rail:0xf5f0e9,tiles:0xa14d40,posts:0xf4f0ea,cap:0xb75643,mullion:ivory,openRail:true,shutters:true};
-   section(()=>{
-     wing(-53.3,-22.53,68.88,11.86,5,.045,tile);
+   shuTeaching(2,-53.3,-22.53,68.88,11.86,5,.045,tile,5,5.22,()=>{
      fine(shuFlowers);
      wing(-93.84,-20.83,18.75,10.84,5,-.446,{...tile,crest:.58});
      wing(-94.87,-3.58,21.64,7.24,5,-2.01,{...tile,gallery:1.81})
    });yield;
-   section(()=>wing(-54.63,16.14,38.02,12.81,6,PI+.043,{...tile,tiles:0xb96252,cap:0x8f4c41}));
+   shuTeaching(3,-54.63,16.14,38.02,12.81,6,PI+.043,{...tile,tiles:0xb96252,cap:0x8f4c41},3,0);
+   yield;
    section(()=>{
      wing(-16.62,32.73,25.72,9.95,6,-1.599,tile);
      wing(-3.71,41.21,15.43,9.13,6,PI-.034,{...tile,gallery:1.91,crest:.57})
@@ -477,11 +477,70 @@
      fine(()=>ring(x,z,.097,.098,.146,0xffedbf,0,6))
    }
  }
+ // Reserve the original exterior UV addresses for saved damage. The
+ // reference vertices have neither draw indices nor a collision volume.
+ // New classroom walls follow *all* the old faces, including the annex.
+ function shuTeaching(part,x,z,w,d,levels,a,tile,count,setback,annex){
+   section(()=>{
+     const start=target.i.length,g=tile.gallery;
+     box(x+sin(a)*g/2,z-cos(a)*g/2,w,d-g,0,levels*3.65,tile.tiles,0,a);
+     target.i.length=start;
+     const outer=model.capture,interior=model.capture=[];
+     wing(x,z,w,d,levels,a,{...tile,classes:{count,setback,tiles:tile.tiles}});
+     model.capture=outer;
+     annex?.();outer.push(...interior)
+   });
+   plots.get('a680'+part).lots[0].limit=part===2?23:20
+ }
+ // The older school has a straight white railing, no projecting bays
+ // or assembly posts. Its stair flights have the same rise as Wenmiao.
+ function shuGallery(x,z,w,d,levels,a,depth,rise,opt){
+   const f=d/2,ca=cos(a),sa=sin(a),edge=opt.rail,porcelain=ivory;
+   const pos=(u,v)=>[x+ca*u-sa*v,z+sa*u+ca*v];
+   const p=(u,v,h)=>[x+ca*u-sa*v,h,z+sa*u+ca*v];
+   const slab=(u,v,W,D,h,H,c,m=0)=>block(...pos(u,v),W,D,h,H,c,m,a);
+   const band=(u,v,W,D,h,H,c,m=0)=>box(...pos(u,v),W,D,h,H,c,m,a);
+   function post(u,v,H){
+     slab(u,v,.38,.4,.05,H,opt.posts);
+     fine(()=>band(u,v,.49,.49,.08,.62,grey))
+   }
+   function rail(u,v,U,V,h,high=false){
+     const l=hypot(U-u,V-v),t=atan2(V-v,U-u),top=h+(high?1.19:1.08);
+     const [x,z]=pos((u+U)/2,(v+V)/2);
+     hit(x,z,l,.17,h-.04,top,a+t);
+     box(x,z,l,.204,top-.11,top,edge,0,a+t);
+     box(x,z,l,.15,h,h+.18,edge,0,a+t);
+     fine(()=>{
+       const n=ceil(l/.183);
+       for(let j=0;j<n;j++){
+         const r=(j+.5)/n;
+         box(...pos(u+(U-u)*r,v+(V-v)*r),.033,.053,h+.18,top-.11,ivory,0,a+t)
+       }
+     })
+   }
+   const n=ceil(w/3.85);
+   for(let i=0;i<=n;i++){
+     const u=i===0?-w/2+.22:i===n?w/2-.22:w*(i/n-.5);
+     if(u<=5.98||u>=8.24)post(u,f-.36,levels*rise)
+   }
+   for(let k=0;k<levels;k++){
+     const h=.14+k*rise;
+     slab(0,f-depth/2,w,depth,k?h-.253:0,h,0xcbc5b6,paver);
+     if(!k)continue;
+     rail(-w/2,f,5.98,f,h);rail(8.24,f,w/2,f,h);
+     for(const side of [-1,1])rail(side*w/2,f-depth,side*w/2,f,h);
+     fine(()=>{
+       for(let i=1;i<n;i+=2)band(w*(i/n-.5),f-depth/2,1.25,.224,h-.321,h-.251,0xffedcb,whiteLight)
+     })
+   }
+   schoolFlights({pos,p,slab,band,post,rail,f,levels,rise,a,edge,porcelain})
+ }
  function shuFlowers(){
    // Fastened outside the rail, in the same near mesh & removal interval.
    const a=.045,c=cos(a),s=sin(a);
    for(let j=0;j<9;j++)for(let i=1;i<=4;i++){
      const u=68.88*((2*j+1.5)/18-.5),x=-53.3+u*c-6.11*s,z=-22.53+u*s+6.11*c,y=i*3.65+.67;
+     if(u>5.17&&u<15.92)continue;
      for(const b of [-1,1])box(x+b*.41*c,z+b*.41*s,.056,.42,y-.044,y+.42,iron,0,a);
      box(x,z,1.37,.394,y,y+.227,0x955840,0,a);
      box(x,z,1.288,.326,y+.227,y+.334,0x49733b,0,a);

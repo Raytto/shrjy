@@ -170,6 +170,7 @@ function toggleRampage(automatic=false){
    if(!reserve)return;
    for(let a of [cars,parkedRigs])for(let j=a.length-1;j>=0;j--)if(a[j].invOrigin==='cheat')a.splice(j,1);
    const q=reserve;guard=q.g;tool=q.tool;race=q.run;
+   if(guard.skateboard!==g.skateboard){guard.skateboard=g.skateboard||0;Pack.refresh(guard)}
    for(let i=0;i<pool.length;i++){pool[i].length=0;pool[i].push(...q.scene[i])}
    Object.assign(player,q.pos,{vx:0,vy:0,vz:0,fly:false});
    if(obAt(player.x,player.y+.09,player.z)){const [x,z]=clearSpot(player.x,player.z);player.x=x;player.z=z;player.y=terrainDeck(x,z)}

@@ -77,6 +77,7 @@
 }
 #sheet .onAuth input::placeholder{color:#b2c9d5ad;font-size:14px;font-weight:400}
 #sheet .onAuth input:focus{border-color:#79ebc8;box-shadow:0 0 0 3px #78efcf1a}
+#sheet .onAuth input[aria-invalid=true]{border-color:#ff9d85;box-shadow:0 0 0 3px #ff92751f}
 .onPrefix{padding:0 14px;font-size:16px;font-weight:bold;border:1px solid #bfddef3d;line-height:45px;border-radius:9px;background:#18344b}
 #sheet .onAuth .primary{margin-top:16px;font-weight:850;min-height:49px;font-size:17px}
 #sheet .onAuth #onSend{min-width:110px;width:auto;min-height:47px;font-size:14px;color:var(--onmint);flex-shrink:0}
@@ -137,10 +138,9 @@
 #onNames>.streetName{position:absolute;left:0;top:0;padding:0;border:0;background:none;max-width:45vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;line-height:1.45;font-weight:750;color:#79cbff;text-align:center;text-shadow:0 1px 3px #000,0 1px 6px #000b;-webkit-text-stroke:2.5px #071525ef;paint-order:stroke fill;pointer-events:none;user-select:none}
 #onNames>.streetName[data-side=self]{color:#77fa97}
 #onNames>.streetName[data-side=hostile]{color:#ff6965}
+#onNames>.streetName[data-distance]::before{display:block;content:attr(data-distance);font-size:max(10px,.76em);font-weight:650;line-height:1.2;color:#e0f3ff;font-variant-numeric:tabular-nums;-webkit-text-stroke:2px #071525ef}
 #onNames>.streetName[data-hp]{min-width:56px;padding-bottom:9px}
-#onNames>.streetName[data-hp]::before,#onNames>.streetName[data-hp]::after{content:"";position:absolute;left:calc(50% - 26px);bottom:2px;width:52px;height:5px;border-radius:2px}
-#onNames>.streetName[data-hp]::before{background:linear-gradient(to right,#ffded1 var(--chip),#211f29e8 var(--chip));box-shadow:0 0 0 1.5px #081121e8}
-#onNames>.streetName[data-hp]::after{background:var(--ink);transform-origin:left;transform:scaleX(var(--life))}
+#onNames>.streetName[data-hp]::after{content:"";position:absolute;left:calc(50% - 26px);bottom:2px;width:52px;height:5px;border-radius:2px;box-shadow:0 0 0 1.5px #081121e8;background:linear-gradient(var(--ink),var(--ink)) left / calc(100% * var(--life)) 100% no-repeat,linear-gradient(to right,#ffded1 var(--chip),#211f29e8 var(--chip))}
 body.arMode #onNames>.streetName{display:none!important}
 @media(max-width:649px),(max-height:479px){#onNames>.streetName{font-size:12px}}
 #onToasts{position:absolute;left:50%;top:var(--tip-y,40%);width:min(570px,91vw);transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;z-index:100}
@@ -252,6 +252,7 @@ body:has(#sheet.auth:not([hidden])) :is(#hud,#battle,#marks),body:has(#sheet.pho
  display:block;font:600 clamp(11px,1.6dvh,12px)/1.2 sans-serif;letter-spacing:0;margin-top:3px;opacity:.82;
  white-space:normal;text-wrap:balance;line-break:strict;overflow-wrap:anywhere
 }
+#sheet #playNow.modeEntry em{white-space:nowrap}
 #onNames .streetName[data-focus="1"]{color:#74f7d1}
 
 /* Keep prices distinct from the grade, the selection and wallet totals. */

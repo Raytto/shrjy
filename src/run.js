@@ -1,3 +1,6 @@
+/* @include render/lawn-surface.js */
+/* @include render/lawn-grass.js */
+
 // Compile the linear-output shader seen by the reflection camera and the
 // main world pass. Prepare only nearby families on supporting hardware.
 // Avoid a synchronous link on browsers without parallel shader compilation.
@@ -20,7 +23,7 @@ let nextLink=0;
 function primeProgram(){
  if(performance.now()<nextLink||!renderer.extensions.has('KHR_parallel_shader_compile'))return;
  nextLink=performance.now()+7;
- if(navigator.scheduling?.isInputPending?.())return;
+ if(StreetStart.inputPending())return;
  for(const p of renderer.info.programs||[]){
    if(completedLinks.has(p)||!p.program||!p.isReady?.())continue;
    p.getUniforms?.();p.getAttributes?.();completedLinks.add(p);
@@ -29,6 +32,7 @@ function primeProgram(){
 }
 /* @include ui/world-stream.js */
 /* @include ui/world-warm.js */
+/* @include ui/street-arrival.js */
 Online.init();difficulty=1;
 addEventListener('park-viewport',()=>{
  prev=performance.now();pauseFrameDirty=true;
@@ -81,14 +85,16 @@ StreetStart.checkpoint(0,window.parkLanguage?.en?'Facades':'楼宇立面');
 await StreetStart.slice(districtTextures());
 StreetStart.checkpoint(1);
 window.siegeBoot(82,'解压地图 0%');await window.siegePaint();
+window.parkStep?.('mapStart');
 await CDData.load((stream,size,prior,total)=>window.siegeInflate(stream,size,'解压地图',82,5,prior,total));
+window.parkStep?.('mapReady');
 StreetStart.checkpoint(2);window.siegeBoot(87,'定位城市地标');
 await StreetStart.yieldToUI();
 // Flight equips a pack. Treat it as a distinct thumbnail to avoid
 // creating a new renderer on the first frame after leaving the car.
 CharacterView.prefetch(People.of({...initialAppearance,fly:true},true,{}));
 await StreetStart.yieldToUI();
-if(typeof CDPlaces!=='undefined'){await StreetStart.slice(CDPlaces.initSteps());await StreetStart.yieldToUI();CDPlaces.warm()}
+if(typeof CDPlaces!=='undefined'){await StreetStart.slice(CDPlaces.initSteps(true));await StreetStart.yieldToUI();CDPlaces.warm()}
 StreetStart.checkpoint(3);window.siegeBoot(88,'铺设道路和河流');
 await StreetStart.yieldToUI();await CDRoads.initAsync();
 StreetStart.checkpoint(4);window.siegeBoot(89,'生成地形');
@@ -113,14 +119,17 @@ function simulate(t,elapsed=t){
  cool=max(0,cool-t);if(!director&&!gate)tickInput(t);
  const s=slow?t*.26:t;
  sim+=s;
- ChengduHomes.tick(s);Workday.tick();
+ ChengduHomes.tick(s);WalkupLife.tick();Workday.tick();
+ if(typeof SkateStreet!=='undefined')SkateStreet.update();
  PlazaFlocks.tick();flyEffects(s);updateVortex(s);Interior.flush();updateFalls(s);simulateFlow(s);if(!Online.arena){carMotion(s);if(typeof VehicleAssist!=='undefined')VehicleAssist.tick(s);walkTown(s)}if(!Online.arena||!ArenaFlight.airborne){controlHero(s);tickDiving(s)}circuit(t);if(guard)battleTick(s,elapsed);else if(!director){if(vehicle?.rig||libre.ready.some(x=>x>0))fleetTick(s);if(vehicle?.rig)smokeDamage(vehicle,s)}
  if(typeof GarageWear!=='undefined')GarageWear.step(s);if(typeof Streetscape!=='undefined')Streetscape.tick(s);
  Secrets.tick(s);
  if(typeof courtTick==='function')courtTick(s);
  Leisure.stepBottles(s);
+ if(guard&&!guard.awaitStart&&!guard.ended&&!Online.arena&&!director&&!viewer)ClothesMarket.tick(vehicle||player);
  CityLife.tick(s);BottleFlip.tick(s);CakeCart.tick(t);
  if(typeof StreetPlay!=='undefined')StreetPlay.tick(s);
+ EarCare.tick(s);
  Saturday.tick(s);
  if(typeof RideEvents!=='undefined')RideEvents.tick(s);
  runDebris(s);burn(s);runEffects(s);shaking*=exp(-s*4.63);kick*=exp(-s*8.3);lifting*=exp(-t*9);
@@ -138,7 +147,7 @@ function populateView(t,managed=false){
  Longquan.prepare?.(target.x,target.z);Peak.prepare?.(target.x,target.z);
  viewCamera(t);if(Online.arena)ArenaFlight.camera(t);clearCanopy();daylight();
  CDRoads.update(camera.position.x,camera.position.z,camera.position.y,managed);
- if(typeof CDPlaces!=='undefined')CDPlaces.update(camera.position.x,camera.position.z,camera.position.y);
+ if(typeof CDPlaces!=='undefined')CDPlaces.update(camera.position.x,camera.position.z,camera.position.y,managed&&!capturing);
  for(const b of moving)b.mesh.count=0;
  if(typeof CDPlaces!=='undefined')CDPlaces.schools?.doorman?.();
  drawGarden();if(typeof drawBalls==='function')drawBalls();renderTown();shadowsUnder();drawEffects();if(typeof GarageWear!=='undefined')GarageWear.draw();if(!race?.circuit&&!Circuits.practice())drawInvaders();drawFires();drawServices();if(typeof RideEvents!=='undefined')RideEvents.draw();drawFlow();StreetNav.draw();guideBlock();birds();PlazaFlocks.draw();flyBanners();drawPulses();raceView();diveView();lampHalos();Daylife.draw();Junctions.draw();if(typeof LaneArt!=='undefined')LaneArt.draw();if(typeof Streetscape!=='undefined')Streetscape.draw();Secrets.draw();if(typeof FlightPark!=='undefined')FlightPark.draw();
@@ -147,22 +156,29 @@ function populateView(t,managed=false){
  if(typeof fountainsDraw==="function")fountainsDraw();
  if(typeof northGateDraw==="function")northGateDraw();
  Interior.draw();Angling.draw();OrbTeam.draw();InteractFX.draw();Online.draw();RaceProtection.draw();
- CityLife.draw();MatchCorner.draw();BottleFlip.draw();CakeCart.draw();PebbleSpots.draw();
+ ClothesMarket.draw();CityLife.draw();MatchCorner.draw();BottleFlip.draw();CakeCart.draw();PebbleSpots.draw();
  if(typeof StreetPlay!=='undefined')StreetPlay.draw();
+ if(typeof SchoolChalk!=='undefined')SchoolChalk.draw();
+ EarCare.draw();
  if(typeof Hotpot!=='undefined')Hotpot.draw();
  if(typeof MaltCandy!=='undefined')MaltCandy.draw();
  if(typeof CityGym!=='undefined')CityGym.draw();
  if(typeof CDPlaces!=='undefined')CDPlaces.coaster?.draw(model);
  Saturday.draw();CampusCS.draw();BumperPark.draw(t);
  if(!Online.active&&!HospitalNet.sites.length)HospitalNet.draw();
+ if(typeof SkateStreet!=='undefined')SkateStreet.draw();
+ if(typeof SkateArt!=='undefined')SkateArt.shadows();
 }
 function drawInterface(){
  if(typeof StreetPlay!=='undefined')StreetPlay.paint();
  if(gate==='pebble'){if(typeof SceneKeys!=='undefined')SceneKeys.paint();return PebbleGame.paint()}
  if(gate==='phone')Online.photoFrame();if(gate!=='angling'&&gate!=='mahjong'&&gate!=='bottle'&&gate!=='cake'){if(!Online.arena||Arena.live)drawHand();drawHUD()}
- CityLife.paint();StreetKick.paint();if(frame%6===1)updateSound();updateSites()
+ CityLife.paint();StreetKick.paint();
+ if(typeof BallTouch!=='undefined')BallTouch.paint();
+ if(frame%6===1)updateSound();updateSites()
  Saturday.paint();CampusCS.paint();BumperPark.paint();
  if(typeof SceneKeys!=='undefined')SceneKeys.paint();
+ if(typeof SkateHud!=='undefined')SkateHud.paint();
  if(Subway.active())Subway.paint()
 }
 function stepGame(t,paint=true,elapsed=t,managed=false){
@@ -187,22 +203,26 @@ function loop(stamp){
  SchoolSafety.tick();
  if(!capturing)Online.tick(t);
  if(!capturing)Controller.poll(t);
+ if(!capturing)guardStreetCurtains();
  if(!capturing)reconcileCapture();
  if(gate||paused||!vehicle)WorldStream.pause();
  if(gate!=='pebble')PebbleGame.reset();
  if(gate!=='hotpot'&&typeof Hotpot!=='undefined')Hotpot.reset();
  if(gate!=='malt'&&typeof MaltCandy!=='undefined')MaltCandy.reset();
+ if(gate==='clothes'&&!capturing)ClothesShop.update();
  if(!capturing&&CampusCS.active()){CampusCS.frame(t);return}
  // Do not advance a solo run while the player cannot see it. Network
  // matches, admission, the loader and server clocks keep running normally.
  if(window.parkViewport?.blocked&&!Online.active)return;
  if(gate==='workshop'&&!capturing){MotorNet.workshop.step();return}
  if(!capturing&&WorldStream.waiting(start))return;
+ if(!capturing&&StreetArrival.tick())return;
  // Paint a new backdrop after the loading screen is removed, on resize,
  // and when returning to a paused tab. Never tick the simulation to do it.
  if(!capturing&&paused&&gate==='pause'&&pauseFrameDirty&&!document.hidden){
    pauseFrameDirty=false;display(.001)
  }
+ if(!capturing&&paused&&gate==='phone'&&!liveOverlay()&&!viewer&&!document.hidden&&Online.phoneRepaint())display(0);
  if(gate==='pebble'&&!capturing){PebbleGame.step(t);display(t);return}
  if(gate==='hotpot'&&!capturing){Hotpot.step(t);return}
  if(gate==='malt'&&!capturing){MaltCandy.step(t);return}
@@ -217,7 +237,13 @@ function loop(stamp){
  }
  // Keep streaming outside all physics and render passes. Never let a
  // delayed mesh draw consume gameplay RNG or take over a busy frame.
- if(!capturing){WorldStream.mark(2);WorldStream.spare(start,raw);WorldStream.sample(start,performance.now()-start)}
+ if(!capturing){
+   WorldStream.mark(2);WorldStream.spare(start,raw);
+   const cpu=performance.now()-start;
+   WorldStream.sample(start,cpu);
+   if(Online.connected&&!gate&&!paused&&!viewer&&!hudPause&&!document.hidden&&!window.parkViewport?.blocked)
+     ZoneNet.sampleFrame(raw,cpu)
+ }
  budgetTick(raw,performance.now()-start);
 }
 StreetStart.checkpoint(5);window.siegeBoot(90,'生成建筑和街区');await window.siegePaint();
@@ -260,6 +286,7 @@ async function primeArrival(){
    await StreetStart.yieldToUI()
  }
  while(Horizon.needed?.(x,z)){Horizon.pump(performance.now()+6,x,z);await StreetStart.yieldToUI()}
+ while(CDPlaces.arrival(x,z,performance.now()+5))await StreetStart.yieldToUI();
  CDRoads.update(x,z,y+1.73,true);CDPlaces.update(x,z,y+1.73)
  if(GaragePlus.prepareBodies)await StreetStart.slice(GaragePlus.prepareBodies(x,y+1.73,z))
 }
@@ -323,6 +350,7 @@ if(!document.hidden){
 }
 window.siegeBoot(100,'街区就绪');await window.siegePaint();
 StreetStart.builtCity();
+window.parkStep?.('cityReady');
 if(!Online.hosted){StreetStart.game();entryMenu()}
 else if(StreetStart.mode==='resume')startSoloStreet();
 function startSoloStreet(){
@@ -338,7 +366,7 @@ async function rebuildLobby(){
  if(capturing||!Online.hosted||!StreetStart.ready){
    beginGame(false,0,true);closeSheet(false);leaveLook(false);return
  }
- WorldStream.reset();primedAt=null;StreetStart.rebuild();
+ StreetArrival.clear();WorldStream.reset();primedAt=null;StreetStart.rebuild();
  const status=window.siegeBoot;
  const steps=eraseRun(false,(p,title,detail)=>{
    StreetStart.cityPass(p,detail);

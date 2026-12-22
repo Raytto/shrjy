@@ -20,6 +20,7 @@ const AtlasMarks=(()=>{
    gym:'M1 12H3M3 9V15M6 6V18M6 12H18M18 6V18M21 9V15M21 12H23',
    dance:'M11 3A9.8 9.8 0 1 0 21.5 12M10 15V8L18 5V13M10 15A2.3 2 0 1 1 5.4 15A2.3 2 0 1 1 10 15M18 13A2.3 2 0 1 1 13.4 13A2.3 2 0 1 1 18 13M15.8 1V3M20 3L22 1',
    food:'M3 12H21Q20 20 12 20Q4 20 3 12ZM8 21H16M6 9L18 2M9 10L21 5M11 7V11M14 5V11',
+   clothes:'M8 3Q12 9 16 3L22 6L20 12L17 10V21H7V10L4 12L2 6ZM13 11H15',
    pool:'M21 12A9 9 0 1 1 3 12A9 9 0 0 1 21 12ZM14.6 9.6A2.6 2.4 0 1 1 9.4 9.6A2.6 2.4 0 1 1 14.6 9.6ZM15 14.5A3 2.5 0 1 1 9 14.5A3 2.5 0 1 1 15 14.5Z',
    tiles:'M5 3H19V21H5ZM9 9H15V15H9ZM12 6V18',
    tennis:'M12 5A6 7 37 1 1 9 14Q10 10 12 5ZM6 14L7 17L10 18M7 17L3 21M15 19A3 3 0 1 1 21 19A3 3 0 1 1 15 19',
@@ -68,15 +69,24 @@ const AtlasMarks=(()=>{
    g.restore()
  }
  const boost=new Set([0,2,7,11,15,17,20,22,26]);
+ // While looking up a school gate or its stall, keep the other target
+ // independently tappable even when the two share a few map pixels.
+ const gateNeighbour=new Map([[1647,1967],[1967,1647],[1770,1968],[1968,1770]]);
  // Work in screen pixels. The most important real point is the cluster
  // anchor. It never drifts to the centre of a lake or across a road.
  function layout(pool,project,r,mini,selected,playerAt,allowed,viewport){
-   const list=[],gap=mini?r*2.62:r*3.24;
+   const list=[],gap=mini?r*2.62:r*3.24,paired=mini?null:gateNeighbour.get(selected);
    for(const p of pool){
      if(!AtlasPlaces.live(p))continue;
      const id=p.d.id,pos=project(p.x,p.z);
      if(!pos)continue;
      let rank=AtlasPlaces.types[p.kind][3]+(p.d.venue?16:boost.has(id)?7:0);
+     // Wenmiao is a single destination even at city scale. Keep its name
+     // and hit target separate from nearby landmarks on the full map.
+     const school=!mini&&id===1647,neighbour=paired===id;
+     const direct=school||neighbour||paired!=null&&id===selected||!mini&&!!p.d.bounty;
+     if(school)rank+=300;
+     else if(neighbour)rank+=100;
      // Keep every camp separately selectable even in the mixed city view.
      if(!mini&&p.d.bounty)rank+=400+(p.d.bounty.count?50:0)+(p.d.bounty.mode===3?0:100);
      if(id===selected&&(mini||!p.d.bounty))rank+=1000;
@@ -84,23 +94,23 @@ const AtlasMarks=(()=>{
      const near=playerAt?hypot(playerAt.x-pos.x,playerAt.y-pos.y):1e4;
      if(near<r*5)rank+=8;
      const size=!mini&&p.d.bounty?huntSize(r):r;
-     list.push({x:pos.x,y:pos.y,ax:pos.x,ay:pos.y,p,rank,near,size,selected:id===selected||mini&&id===pin,count:1})
+     list.push({x:pos.x,y:pos.y,ax:pos.x,ay:pos.y,p,rank,near,size,school,direct,selected:id===selected||mini&&id===pin,count:1})
    }
    list.sort((a,b)=>b.rank-a.rank||(mini?a.near-b.near:0)||a.p.d.id-b.p.d.id);
    const groups=[],placed=[];
    for(const m of list){
-     const near=(mini||!m.p.d.bounty)&&groups.find(t=>m.p.kind===t.p.kind&&hypot(m.x-t.ax,m.y-t.ay)<gap);
+     const near=!m.direct&&groups.find(t=>!t.direct&&m.p.kind===t.p.kind&&hypot(m.x-t.ax,m.y-t.ay)<gap);
      if(near){
        (near.members||=[near.p]).push(m.p);near.count++;
      }else groups.push(m)
    }
    for(const m of groups){
-     const {ax,ay}=m,spread=!mini&&!!m.p.d.bounty;
+     const {ax,ay}=m,spread=m.direct;
      const fits=(x,y)=>{
        if(!allowed(x,y,m))return false;
        if(playerAt&&hypot(x-playerAt.x,y-playerAt.y)<m.size+(mini?23:spread?22:16))return false;
        return placed.every(t=>{
-         if(!mini&&(spread||t.p.d.bounty)){
+         if(spread||t.direct){
            const gap=m.size+t.size+(m.count>1||t.count>1?7:3);
            return abs(x-t.x)>=gap||abs(y-t.y)>=gap
          }
@@ -121,7 +131,7 @@ const AtlasMarks=(()=>{
          if(ok)break
        }
        // Corners and small landscape screens can exhaust the short offsets.
-       // Only a displaced bounty needs this nearest free screen position.
+       // Keep individual destinations selectable there as well.
        if(!ok&&spread&&viewport){
          let best=Infinity;
          for(let y=r+6;y<viewport.h-r-6;y+=r)
@@ -133,6 +143,7 @@ const AtlasMarks=(()=>{
        if(!ok)continue
      }
      placed.push(m);
+     if(m.school)viewport?.reserve?.(m,placed);
      if(mini&&placed.length>=6)break
    }
    return placed

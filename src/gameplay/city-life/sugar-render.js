@@ -211,7 +211,7 @@ const SugarArt=(()=>{
       if(sim>s.give-.08){
          const catchUp=fade(s.give-.08,s.take);
          grip.multiplyMatrices(slab,trs(offset,(1-catchUp)*.32,(1-catchUp)*-.18,(1-catchUp)*.33,1,1,1));
-         glove(stamp(grip),player.palette??0xf7b442);
+         glove(stamp(grip),sleeveColor(0xf7b442));
          rod(grip,V(.017,-.447,.063),V(.215,-.639,.492),.125,0x25364a)
       }
       ladle(f,s)

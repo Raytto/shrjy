@@ -1,63 +1,42 @@
-// A pending invite owns no match. Only a server-issued key enables input.
-// Cursor direction is screen-relative and reversed exactly once for side 2.
+// A visit distinguishes two quick entries on the same court before the
+// room's first reply. Once assigned, the match key also guards all inputs.
 function request(m,kind,data={}){
-  if(!Online.send({t:'racket.'+kind,c:m.c.id,key:m.key,...data})){
+  if(!Online.send({t:'racket.'+kind,c:m.c.id,key:m.key,visit:m.visit,...data})){
     leave(false);toast(tr('球场连接已中断','Court connection lost'));return false
   }
   return true
 }
-function lobby(m){
-  releasePad();m.key=undefined;m.s=null;m.peer=null;m.final=false;m.mode=m.net?'watch':'open';
-  m.n=m.n||1;m.next=0;m.selected=0;m.menuStamp='';m.guest=m.localGuest;
-  menu(m);if(m.net)poll(m)
-}
-function poll(m){
-  const now=performance.now();
-  if(m.mode==='pending'){
-    if(now-m.since>8000){leave();toast(tr('未收到球场回复','No reply from court'))}
-    return
-  }
-  if(m.mode==='waiting'||now<m.next)return;
-  m.next=now+1400;request(m,'watch')
-}
-function select(m,kind){
-  if(m!==game)return;
-  if(m.badminton)return badminton.start(m);
-  if(kind==='again'){if(m.net)lobby(m);else begin(m,r.create(m.c.table,m.n));return}
-  if(m.mode==='join'?kind!=='join':m.mode!=='open'||!['solo','wait'].includes(kind))return;
-  if(!m.net)return begin(m,r.create(m.c.table,m.n));
-  m.mode='pending';m.since=performance.now();menu(m);request(m,kind,{n:m.n})
+function callLocal(m){
+  if(m!==game||m.mode!=='waiting'||m.calling)return;
+  if(!m.net)return begin(m,fresh(m,true));
+  m.calling=true;m.since=performance.now();waiting(m);
+  if(m.key)request(m,'call')
 }
 function receive(e){
   const m=game;
-  if(!m?.net||m.c.id!==e.c||m.final)return;
-  if(e.t==='racket.exit'){
-    if(e.key!=null&&e.key!==m.key)return;
-    leave(false);
-    toast(e.why==='near'?tr('请回到球场后再试','Return to the court first'):e.why==='lost'?
-      tr('球友掉线，对局结束','Opponent disconnected'):tr('球友离开，对局结束','Opponent left'));return
-  }
+  if(!m?.net||m.c.id!==e.c)return;
   if(e.t==='racket.sync'){
     if(m.mode!=='play'||m.key!==e.key)return;
-    m.s=e.s;m.final=e.s.phase==='over';
-    if(m.final){settle(m);ui(m)}
-    return
+    m.s=e.s;settle(m);return
   }
-  if(m.mode==='play')return;
+  if(e.visit!==m.visit||m.key!=null&&e.key!==m.key)return;
+  if(e.t==='racket.exit'){
+    leave(false);
+    toast(e.why==='full'?tr('球场使用中，请换个空场','Court in use. Try another court.'):
+      e.why==='near'?tr('请回到球场后再试','Return to the court first'):e.why==='lost'?
+      tr('球友掉线，对局结束','Opponent disconnected'):tr('球友离开，对局结束','Opponent left'));return
+  }
+  if(m.mode!=='waiting'||!e.key)return;
   if(e.t==='racket.play'){
-    m.key=e.key;begin(m,e.s,e.i,e.roster[1-e.i]);return
+    m.key=e.key;m.c=facing(m.origin,e.flip);
+    begin(m,e.s,e.i,e.roster[1-e.i]);return
   }
-  if(e.t==='racket.waiting'){
-    m.mode='waiting';m.key=e.key;m.n=e.n;menu(m);return
-  }
-  if(e.t==='racket.info'&&m.mode!=='waiting'){
-    if(m.mode!==e.mode)m.selected=0;
-    m.mode=e.mode;m.key=e.key;m.host=e.name;
-    if(e.n)m.n=e.n;
-    menu(m)
+  if(e.t==='racket.waiting'&&!m.key){
+    m.key=e.key;m.c=facing(m.origin,e.flip);
+    if(m.calling)request(m,'call')
   }
 }
-function netReset(){if(game?.net||game?.badminton&&game.online)leave(false)}
+function netReset(){if(game?.net)leave(false)}
 function transmit(m,dir){
   const now=performance.now();
   if(now<m.next&&abs(dir-m.lastDir)<.13||now-m.sent<34)return;
@@ -65,15 +44,15 @@ function transmit(m,dir){
   request(m,'move',{x:dir});m.lastDir=dir;m.next=now+121;m.sent=now
 }
 function stroke(x=0,y=1){
-  const m=game;if(!m?.s||m.final)return;
-  if(m.badminton)return badminton.swing(m,x,y);
-  const p=m.you,dir=direction(m)*p.side;
-  r.input(p,dir);
-  if(!r.swing(m.s,p,x,y))return;
+  const m=game;if(m?.mode!=='play')return;
+  const p=m.you,input=direction(m),dir=input*p.side,rules=m.badminton?shuttle:r;
+  if(m.badminton&&!x)x=input;
+  rules.input(p,dir);
+  if(!rules.swing(m.s,p,x,y))return;
   if(m.net){
-    transmit(m,dir);request(m,'swing',{x,y})
+    transmit(m,dir);if(game!==m||!request(m,'swing',{x,y}))return
   }
-  ui(m)
+  if(m.badminton)badminton.ui(m);else ui(m)
 }
 function direction(m){
   if(padActive)return clamp(Controller.drive.x||0,-1,1);
@@ -84,22 +63,16 @@ function direction(m){
 }
 function releasePad(){held.clear();mouse=null;swipe=null}
 function key(e,k){
+  if(e.isComposing||e.keyCode===229||e.ctrlKey||e.metaKey||e.altKey)return true;
   e.preventDefault();e.stopPropagation();
   const m=game;if(!m||e.repeat)return true;
   if(k==='Escape'){leave();return true}
   const hit=k==='Space'||k==='Enter';
-  if(m.mode!=='play'){
-    const buttons=menuButtons();
-    if(buttons.length&&(left.has(k)||right.has(k)||k==='ArrowUp'||k==='ArrowDown')){
-      m.selected=(m.selected+buttons.length+(left.has(k)||k==='ArrowUp'?-1:1))%buttons.length;
-      markButton(m)
-    }else if(hit)buttons[m.selected]?.click();
-    else if(m.mode==='open'&&(k==='KeyR'||/^Digit[1-3]$/.test(k))){
-      m.n=k==='KeyR'?m.n%3+1:Number(k.at(-1));menu(m)
-    }
+  if(m.mode==='waiting'){
+    if(k==='KeyF'||padActive&&k==='KeyR')callLocal(m);
     return true
   }
-  if(k==='KeyR'&&(!m.net||m.final)||hit&&m.paid)select(m,'again');
+  if(k==='KeyR'&&!m.net)begin(m,fresh(m,true));
   else if(hit)stroke();
   else if(left.has(k)||right.has(k)){held.add(k);mouse=null}
   return true
@@ -108,7 +81,8 @@ addEventListener('keyup',e=>held.delete(e.code));addEventListener('blur',release
 function install(){
   const panel=$('tennisCourt'),m=game;
   $('tcExit').onclick=()=>leave();
-  $('tcReset').onclick=()=>select(m,'again');
+  $('tcSolo').onclick=()=>callLocal(m);
+  $('tcReset').onclick=()=>{if(game===m&&!m.net&&m.mode==='play')begin(m,fresh(m,true))};
   for(const [id,code] of [['tcL','KeyA'],['tcR','KeyD']]){
     const node=$(id);
     node.onpointerdown=e=>{e.preventDefault();if(e.isTrusted)node.setPointerCapture(e.pointerId);mouse=null;held.add(code)};
@@ -119,13 +93,13 @@ function install(){
   panel.onpointerdown=e=>{
     if(m.mode!=='play'||e.button!==0||e.target.closest('button')||swipe)return;
     e.preventDefault();
-    if(m.s.phase==='ready'||m.paid){if(m.paid)select(m,'again');else stroke();return}
+    if(m.s.phase==='ready'){stroke();return}
     if(m.s.phase!=='live')return;
     if(e.isTrusted)panel.setPointerCapture(e.pointerId);
     swipe={id:e.pointerId,x:e.clientX,y:e.clientY,at:performance.now(),from:m.you.side*m.you.x}
   };
   function drag(e,up=false){
-    if(m.mode!=='play'||m.final)return;
+    if(m.mode!=='play')return;
     const w=innerWidth,h=innerHeight;
     if(!swipe){
       if(!up&&m.c.table&&e.pointerType==='mouse'&&!e.buttons&&!e.target.closest('button'))

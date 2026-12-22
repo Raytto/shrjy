@@ -126,12 +126,14 @@ const ArenaKit=(()=>{
    const extra=o?.id==='bag'||o?.hp!=null;
    return '<button type="button" data-ak-slot="'+i+'" class="akCell'+(o?'':' akVacant')+(kit.selected===i?' akCurrent':'')+
     '" style="--q:'+itemColor(o)+'" aria-label="'+esc(slotCaption(i)+'　'+hint(o))+'" aria-pressed="'+(kit.selected===i)+'" title="'+esc(hint(o))+'">'+
-    (hot?'<b>'+(i+1)+'</b>':'')+(o?icon(o.id)+'<em>'+(extra?'Lv.'+o.tier:badge(o))+'</em>':'')+'</button>'
+    (hot&&!touchUI?'<b>'+(i+1)+'</b>':'')+(o?icon(o.id)+'<em>'+(extra?'Lv.'+o.tier:badge(o))+'</em>':'')+'</button>'
  }
- function bagKey(close){
-   return '<button type="button" id="'+(close?'akCloseKey':'akBagKey')+'" class="akCell akBagKey" data-ak-do="toggle" title="'+(close?'收起':'展开')+'背包" aria-label="'+(close?'收起':'展开')+'背包 0" style="--q:'+color(kit.gear.bag?.tier)+'"><b>0</b>'+icon('bag')+'</button>'
+ function bagKey(){
+   return '<button type="button" id="akBagKey" class="akCell akBagKey" data-ak-do="toggle" title="展开背包" aria-label="展开背包" style="--q:'+color(kit.gear.bag?.tier)+'">'+(touchUI?'':'<b>0</b>')+icon('bag')+'</button>'
  }
- function hotbar(close){return kit.slots.slice(0,9).map((o,i)=>cell(o,i,true)).join('')+bagKey(close)}
+ function hotbar(opened){
+   return kit.slots.slice(0,opened||!touchUI?9:5).map((o,i)=>cell(o,i,true)).join('')+(opened?'':bagKey())
+ }
  function paint(){
    if(!kit||!$('akBelt'))return;
    $('akBelt').innerHTML=hotbar(false);
@@ -395,7 +397,7 @@ const ArenaKit=(()=>{
    openIndex=Math.max(0,kit.selected);prevList='';dropMute=0;progress=-1;
    openSheet('arenaKit','<section id="akWindow" role="dialog" aria-label="随身装备">'+
     '<header class="akHeader"><span class="akSign">'+icon('bag')+'</span><h2>随身装备</h2><small>本局物资</small><b id="akState"></b>'+
-    '<button type="button" id="akClose" data-ak-do="toggle">收起 <kbd>0</kbd>　×</button></header>'+
+    '<button type="button" id="akClose" data-ak-do="toggle">收起'+(touchUI?'':' <kbd>0</kbd>')+'　×</button></header>'+
     '<div class="akInner"><aside class="akPilot"><div id="akAvatar"></div><div id="akWorn"></div></aside>'+
     '<main class="akMain"><div class="akTitle">快捷栏 <small>优先收纳</small></div><div id="akHot" class="akGrid"></div>'+
     '<div class="akTitle">背包 <small id="akSpace"></small></div><div id="akStow" class="akGrid"></div>'+

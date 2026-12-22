@@ -1,5 +1,5 @@
 const sites=[],starts=[],byId=new Map(),matrix=M();
-let current=null;
+let current=null,engaged=null;
 function register(q){
  if(byId.has(q.id))throw Error('Duplicate street activity '+q.id);
  byId.set(q.id,q);sites.push(q);if(q.reserve&&!q.indoor)reserves.push(q);return q
@@ -21,7 +21,9 @@ function rod(q,[x,y,z],[X,Y,Z],width,color){
 function npc(q,x,z,angle,styleId=0,coat=0x6b9470,job=4){
  const id=styleId||70311+(sites.length*1747+(q._cast?.length||0)*23)%67531;
  const n={...local(q,x,0,z),type:'citizen',id,styleId:id,palette:coat,jobStyle:job,variant:id%6,
-   a:(q.a||0)+angle,step:0,speed:0,tilt:0,down:0,wave:0,look:0,phase:id%91*.13,playExtra:true};
+   a:(q.a||0)+angle,step:0,speed:0,tilt:0,down:0,wave:0,look:0,phase:id%91*.13,playExtra:true,
+   playBusy:()=>q.indoor||q.playing||q.ride||q.held||pressedKey?.q===q||q.motion>0||q.borrow>0||
+     q.roundAt>0||q.move>0||q.wipe>0||q.swipe>0};
  (q._cast??=[]).push(n);return n
 }
 function say(q,n,pair){return CityLife.encounter?.(n,pair)}
@@ -56,7 +58,7 @@ function reserved(x,z,r){
  return false
 }
 function reset(){
- cancel();current=framed=framing=null;
+ cancel();current=engaged=framed=framing=null;
  if(started){
    for(const q of sites){q.reset?.(q);q._note=null;q._until=-1}
    for(const q of sites.splice(baseCount)){byId.delete(q.id);const i=reserves.indexOf(q);if(i>=0)reserves.splice(i,1)}
@@ -69,17 +71,19 @@ function roaming(){
 }
 function free(){
  return roaming()&&!vehicle&&!player.swim&&!player.fly&&!cursorPanel&&
+   !(typeof shootout!=='undefined'&&shootout)&&
    (!Online.active||Online.connected)&&!OrbTeam.held()&&!CampusCS.active?.()&&
    !(typeof RiverSport!=='undefined'&&RiverSport.active())
 }
 function playable(q){
- return (!player.stool||player.stool===q.ride)&&abs((q.y||0)-player.y)<(q.height||2.05)&&
+ return (!player.stool||player.stool===q.ride)&&!q._cast?.some(n=>n.streetDown?.alarmed)&&abs((q.y||0)-player.y)<(q.height||2.05)&&
    (q.x-player.x)**2+(q.z-player.z)**2<=(q.r||2.7)**2
 }
 function tick(dt){
+ if(typeof MiniExit!=='undefined'&&MiniExit.active(''))return;
  nearby.length=0;current=null;
  if(!guard||guard.awaitStart||guard.ended||!player||Online.arena||viewer||director||race||Subway.active()){
-   cancel();return
+   engaged=null;cancel();return
  }
  if(!started){started=true;baseCount=sites.length;for(const fn of starts)fn()}
  const drops=ParkBits.rain();
@@ -104,6 +108,7 @@ function tick(dt){
    if(!offer||!offer.e&&!offer.f&&!offer.hint)continue;
    score=rank;current={q,offer}
  }
+ if(engaged&&(!playable(engaged)||current&&current.q!==engaged||vehicle||player.fly||player.swim))engaged=null;
  if(pressedKey&&current?.q!==pressedKey.q)cancel();
  if(framed)align(dt)
 }
@@ -125,7 +130,7 @@ function down(k,source='keys'){
  if(pressedKey)return true;
  const q=current.q;
  if(q.enabled&&!q.enabled(q))return false;
- pressedKey={q,key:k,source,age:0};
+ engaged=q;pressedKey={q,key:k,source,age:0};
  q.act(q,k,player);
  return true
 }
@@ -147,6 +152,24 @@ function tap(k){
 function cancel(source){
  if(source===undefined)framing=null;
  if(pressedKey&&(source===undefined||pressedKey.source===source))finish(false)
+}
+// Street activities have no sheet of their own. Merely walking past
+// their prompt must still leave Escape available to the street.
+function exitMini(){
+ const q=engaged;
+ if(typeof MiniExit==='undefined'||!q||q!==current?.q||!active()||!q.inRound?.(q))return false;
+ const owner=guard,actor=player,target=sceneTarget(q);
+   const capture=mouseMode&&!touchUI&&!padActive&&armed&&!freeCursor;
+ const restore=()=>{if(capture&&!gate&&!paused&&!document.hidden)playMouse(true)};
+ return MiniExit.ask({
+   title:['退出当前小游戏？','Leave this activity?'],detail:q.title,
+   valid:()=>owner===guard&&actor===player&&q===engaged&&target===sceneTarget(q)&&
+       !vehicle&&!guard.ended&&!player.down&&(!Online.active||Online.connected)&&
+       playable(q)&&(!q.enabled||q.enabled(q))&&q.inRound(q),
+   pause(){cancelInput();if(capture)leaveLook()},
+   resume:restore,
+   leave(){q.endRound(q);engaged=null;q._until=-1;restore()}
+ })
 }
 function nativeAction(){
  return current?.offer.nativeE&&!current.offer.e&&active()?lang(current.offer.nativeE):''
@@ -177,7 +200,24 @@ function sceneKeys(add,ctx){
      e=>e?up(k,source):cancel(source),lang(offer[k]))
  }
 }
+// Only a selected, playable prop can borrow Jump. The activity still sees
+// an ordinary E hold, with a distinct owner for release and cancellation.
+function spaceAction(){
+ return !!current?.offer.space&&current.q===engaged&&active('e')&&
+   (!engaged.enabled||engaged.enabled(engaged))&&
+   !(typeof shootout!=='undefined'&&shootout)&&!Online.boards?.placing
+}
 function key(e){
+ if(e.code==='Space'){
+   if(e.scenePad||e.isComposing||e.keyCode===229||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||
+      e.target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)||!spaceAction())return false;
+   e.preventDefault();
+   if(!e.repeat&&!pressedKey){
+     const {q,offer}=current,live=q.near(q,player);
+     if(live?.space&&lang(live.e)===lang(offer.e))down('e','space')
+   }
+   return true
+ }
  if(mapped())return false;
  const k=e.code==='KeyE'?'e':e.code==='KeyF'?'f':null;
  if(!k||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey||e.target?.isContentEditable||
@@ -192,7 +232,13 @@ function controls(){
  const row=el.lastElementChild,actions=[];
  for(const k of ['e','f']){
    const b=document.createElement('button');
-   b.type='button';b.dataset.action=k;b.innerHTML='<b></b><span></span>';
+   b.type='button';b.dataset.action=k;
+   b.appendChild(document.createElement('b'));
+   if(k==='e'){
+     const alt=document.createElement('span');
+     alt.hidden=true;alt.innerHTML='/ <b></b>';b.appendChild(alt)
+   }
+   b.appendChild(document.createElement('span'));
    b.onpointerdown=e=>{
      e.preventDefault();e.stopPropagation();
      if(mapped()&&(e.ctrlKey||e.altKey||e.metaKey))return;
@@ -240,6 +286,11 @@ function paint(){
    const id=!i&&!offer.e&&offer.nativeE?'main':'play-'+k;
    const old=padActive?(i?'Y':'→'):k.toUpperCase();
    const letter=typeof SceneKeys==='undefined'?old:SceneKeys.label(id,old);
+   if(!i){
+     const alt=b.children[1],show=!!letter&&!padActive&&!touchUI&&spaceAction();
+     if(alt.hidden===show)alt.hidden=!show;
+     if(show){const space=lang(['空格','Space']);write(alt.lastElementChild,space);stamp+=space}
+   }
    bits|=1<<i;stamp+=letter+label;
    if(b.hidden)b.hidden=false;
    b.classList.toggle('held',held(q,k)>=0);

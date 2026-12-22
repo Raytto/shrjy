@@ -25,17 +25,18 @@ const deepSea=(()=>{
    let x=j*N+i;idx.push(x,x+N,x+1,x+1,x+N,x+N+1)
  }
  geo.setIndex(idx);
- const mat=new T.ShaderMaterial({uniforms,side:T.DoubleSide,vertexShader:`varying vec3 q;void main(){
-   q=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);
- }`,fragmentShader:sampleShadow+glnoise+`varying vec3 q;uniform float clock;
+ const mat=new T.ShaderMaterial({uniforms,side:T.DoubleSide,vertexShader:`varying vec3 toBed;void main(){
+   toBed=position-cameraPosition;gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*toBed,1.);
+ }`,fragmentShader:sampleShadow+glnoise+`varying vec3 toBed;uniform float clock;
  void main(){
+  vec3 norm=normalize(cross(dFdx(toBed),dFdy(toBed)));if(norm.y<0.)norm=-norm;
+  vec3 q=toBed+cameraPosition;
   if(q.z<287.95)discard;
-  vec3 e=q-cameraPosition;float d=length(e);vec3 rd=e/max(d,.01);
+  float d=length(toBed);vec3 rd=toBed/max(d,.01);
   vec2 pt=q.xz;float grain=hash(floor(pt*13.72));
   float swell=noise(pt*.54)+noise(pt*2.41)*.53;
   vec3 sand=mix(vec3(.418,.342,.243),vec3(.937,.877,.737),grain*.3+.34*swell);
   float seam=sin(13.*(pt.y-.518*pt.x)+swell*2.9);
-  vec3 norm=normalize(cross(dFdx(q),dFdy(q)));if(norm.y<0.)norm=-norm;
   sand*=ambientColor()*.79+sunColor()*max(0.,dot(sun,norm))*(.42+.197*seam);
   gl_FragColor=vec4(underwater(sand,q,rd,d,clock),1.);
  }`});

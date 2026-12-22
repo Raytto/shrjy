@@ -48,7 +48,7 @@ const Tyres=(()=>{
  [1850,.532,.365,.515,1.162,8.69,248,7030,8,'patrol',.04,32],
  [3190,.572,1,.905,.987,4.02,165,4200,6,'van',0,24],
  [12900,.437,0,1.19,1.04,3.8,113,2730,5,'fire',0,21],
- [93,.44,0,.83,.912,2.32,38,130,1,'pedal',0,33],
+ [93,.44,0,.83,.912,2.86,46,130,1,'pedal',0,33],
  [184,.45,0,.634,.963,3.58,62,5900,1,'moped',0,31],
  null,null,null,
  [269,.51,0,.583,1.29,14.73,298,13900,6,'sportbike',.21,38],
@@ -94,7 +94,7 @@ const Tyres=(()=>{
    [176,0.76],[93,0.56],[281,0.892],[157,0.63],[173,0.51],
    [412,0.883],[574,0.917],[378,0.858],[185,0.57],[112,0.45],
    [167,0.6],[294,0.53],[304,0.59],[116,0.65],[273,0.52],
-   [0.63,0.57],[4.28,0.59],null,null,null,
+   [0.96,0.57],[4.28,0.59],null,null,null,
    [126,0.846],[64,0.805],[618,0.837],[19.8,0.85],[273,0.57],
    [377,0.554],[731,0.57],[190,0.559],[493,0.656],[451,0.876],
    [358,0.531],[341,0.479],[18.4,0.788],[10.3,0.83],null,[62,.8],
@@ -299,12 +299,12 @@ const Tyres=(()=>{
   const lap=typeof Circuits!=='undefined'&&Circuits.surface(x,y,z,w);
   const mountain=x<west||x>=east;
   const flooded=(depth>.18||!deck&&overWater(x,z))&&!CDRoads.inTube(x,c.y,z);
-  const snow=mountain&&y>52&&x<west&&!deck;
+  const snow=y>52&&x<west&&!deck&&CDTerrain.xiling(x,z);
   const looseSnow=snow&&!lap&&!CDRoads.onRoad(x,z,y)&&!Peak.roadAt(x,z);
   // Probe each patch, including the two different surfaces under a car
   // straddling a kerb. Longquan and the west pass use Peak's road cut.
   let material=flooded?'water':lap||(snow?'snow':null);
-  w.treadLift=.037;
+  w.treadLift=lap?.066:.037;
   if(!material){
      material=CDRoads.wheelSurface?CDRoads.wheelSurface(x,z,y):CDRoads.onRoad(x,z,y)?'asphalt':null;
      // CDRoads.pavement is drawn 56 mm above its support plane. Keep

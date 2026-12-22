@@ -11,10 +11,17 @@ const CDTrip=(()=>{
  // aprons (outside the timed race) makes the foot a true city junction.
  const passCells=new Map(),passKey=(i,j)=>i*1024+j;
  function passSurvey(){
-   if(typeof Longquan==='undefined'||!Longquan.route)return [];
-   const points=Longquan.route(true),rows=[];
-   if(!points?.length||hypot(points[0].x-CDTerrain.foot,points[0].z-CDTerrain.passZ)>.12)return [];
-   const r={id:51999,name:'沪聂线 · 龙泉山',kind:'trunk',oneway:false,width:10,lanes:2};
+   const rows=[];
+   if(typeof Longquan!=='undefined'&&Longquan.route){
+     const points=Longquan.route(true);
+     if(points?.length&&hypot(points[0].x-CDTerrain.foot,points[0].z-CDTerrain.passZ)<=.12)
+       addPass(rows,points,{id:51999,name:'沪聂线 · 龙泉山',kind:'trunk',oneway:false,width:10,lanes:2})
+   }
+   if(typeof Peak!=='undefined'&&Peak.road?.length)
+     addPass(rows,Peak.road.map(([x,z,y])=>({x,z,y})),{id:63997,name:'西岭盘山路',kind:'tertiary',oneway:false,width:8.1,lanes:2});
+   return rows
+ }
+ function addPass(rows,points,r){
    for(let i=1;i<points.length;i++){
      const p=points[i-1],q=points[i],dx=q.x-p.x,dz=q.z-p.z,len=hypot(dx,dz);
      if(len<.01)continue;
@@ -27,10 +34,9 @@ const CDTrip=(()=>{
          passCells.get(key).push(s)
        }
    }
-   return rows
  }
  function passAt(x,z,y){
-   if(!passCells.size||!CDTerrain.mountain(x,z))return null;
+   if(!passCells.size||!CDTerrain.mountain(x,z)&&!CDTerrain.xiling(x,z))return null;
    const i=floor(x/64),j=floor(z/64);
    let best=175*175,hit=null;
    for(let u=i-2;u<=i+2;u++)for(let v=j-2;v<=j+2;v++){
@@ -51,7 +57,7 @@ const CDTrip=(()=>{
  function campusPaths(){
    if(typeof CDPlaces==='undefined')return paths;
    let id=53000;
-   for(const area of CDPlaces.extras||[])for(const points of area.walkLinks?.()||[]){
+   for(const area of [...(CDPlaces.extras||[]),CDPlaces.park])for(const points of area?.walkLinks?.()||[]){
      const r={id:id++,name:points.name||'校园步道',width:3.2,kind:'pedestrian'};
      for(let i=1;i<points.length;i++){
        const a=points[i-1],b=points[i],dx=b[0]-a[0],dz=b[1]-a[1],len=hypot(dx,dz);
@@ -110,9 +116,11 @@ const CDTrip=(()=>{
      if(s.a[1]===north||s.a[0]===east||s.a[0]===west||s.a[1]===coast)borders.push(a);
      if(s.b[1]===north||s.b[0]===east||s.b[0]===west||s.b[1]===coast)borders.push(b)
    }
-   for(const [a,b,r] of CDRoads.slipJoins){
+   for(const [a,b,r,directed] of CDRoads.slipJoins){
      const u=vertex(...a),v=vertex(...b),cost=hypot(a[0]-b[0],a[1]-b[1])+.12;
-     if(u!==v){arc(u,v,cost,r,0);arc(v,u,cost,r,0)}
+     // The tree grows backwards. A mid-block junction on a one-way
+     // carriageway is still walkable in both directions.
+     if(u!==v){arc(u,v,cost,r,directed?1:0);arc(v,u,cost,r,0)}
    }
    // Ground-level approaches between the Wenweng footbridge stairs and
    // the adjoining pavements. Never create a drivable edge, lane or deck.
@@ -169,6 +177,20 @@ const CDTrip=(()=>{
      const p=options[i];
      if(walkable(p,target,p.d))return {...p,access:true}
    }
+   // A courtyard entrance may need a turn around the building from
+   // every street. In that case prefer staying on the same bank. Leave
+   // access unset so the HUD never draws a straight line through a wall.
+   for(let i=0;i<min(options.length,384);i++){
+     const p=options[i],n=max(1,ceil(p.d/2));
+     let dry=true;
+     for(let j=0;j<=n;j++){
+       const a=mix(p.x,x,j/n),b=mix(p.z,z,j/n);
+       if(overWater(a,b)&&CDRoads.ground(a,b,.28)<.05){
+         dry=false;break
+       }
+     }
+     if(dry)return p
+   }
    return options[0]||null
  }
  function walkable(p,target,dist){
@@ -188,7 +210,8 @@ const CDTrip=(()=>{
    const side=CDTerrain.plain(x,z)||CDRoads.inTube(x,y,z)||CDRoads.embeddedStreet(x,z,y);
    const directed=side&&driving&&playerRef&&playerRef===vehicle&&CDRoads.drivingSnap(x,z,y,playerRef.a);
    const level=side&&arrival&&(arrival.layer||arrival.drivable)&&Number.isFinite(arrival.yaw)&&CDRoads.drivingSnap(x,z,y,arrival.yaw);
-   const snap=directed||level||passAt(x,z,y)||(!driving&&campusAt(x,z,y))||(arrival&&streetAccess(arrival))||CDRoads.surveyedRoad(x,z,y)||
+   const teaStop=driving&&arrival&&abs(y)<1.2&&typeof CDPlaces!=='undefined'&&CDPlaces.park?.teaDropOff?.(x,z);
+   const snap=directed||level||teaStop||passAt(x,z,y)||(!driving&&campusAt(x,z,y))||(arrival&&streetAccess(arrival))||CDRoads.surveyedRoad(x,z,y)||
      (side?CDRoads.nearest(x,z,y,227,s=>!driving||s.r.kind!=='pedestrian'):null);
    if(snap){
      const {s}=snap,i=routeSegs.get(s);
@@ -360,6 +383,7 @@ const CDTrip=(()=>{
    if(!dx&&!dz){dx=target.a-p.x;dz=target.b-p.z}
    if(veh&&abs(ang(p.a,atan2(dx,-dz)))>2.37)turn='前方掉头';
    if(dist>4.6*direct+(different?13500:940)&&start.r?.id!==51999&&goal.r?.id!==51999&&
+      start.r?.id!==63997&&goal.r?.id!==63997&&
       !(veh&&start.one&&goal.one&&acrossMedian(p,target)))return null;
    if(veh&&!turn&&goal.gap>12&&dist-goal.gap<105)turn='靠边停车 · 步行 '+StreetNav.metres(goal.gap);
    if(!turn&&goal.r.id===51999&&dist>40)turn='沿沪聂线盘山公路行进 '+StreetNav.metres(dist);

@@ -198,7 +198,7 @@ function hearPeople(t){
  if(player.stool?.mode==='food'||l.talk>0&&!(l.news>0&&sim-l.lead>8)||now<talkEnd+1.2||viewer||director||mutedUI||race||g.ended||g.alarmTime>0||player.fly||player.swim||abs(c.sp||0)>8.8)return;
  let a=null,md=l.news>0?21:13;
  for(let n of crowd){
-    if(n.seated||n.down||n.angry||n.follow||n.guest||n.streetTask||n.stayQuiet>sim||abs(n.x-c.x)>md||abs(n.z-c.z)>md||abs(n.y-c.y)>2.78)continue;
+    if(n.seated||n.streetDown||n.down||n.angry||n.follow||n.guest||n.streetTask||n.stayQuiet>sim||abs(n.x-c.x)>md||abs(n.z-c.z)>md||abs(n.y-c.y)>2.78)continue;
     if(!l.news&&!n.panic&&typeof CityLife!=='undefined'&&CityLife.finishedChat?.(n))continue;
     const d=blip(c,n);if(d<1.82||d>md)continue;
     const p=projected(n.x,n.y+2.47,n.z);

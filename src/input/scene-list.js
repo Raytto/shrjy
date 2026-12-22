@@ -5,13 +5,23 @@ function sceneList(provide,available,audio){
  let cached=null,shown=null;
  function scan(){
    const rows=[],seen=new Set();
-   function add(id,priority,invoke,identity,release,title){
+   function add(id,priority,invoke,identity,release,title,key=''){
      if(seen.has(id))return;
-     seen.add(id);rows.push({id,priority,invoke,identity,release,title,key:''})
+     seen.add(id);rows.push({id,priority,invoke,identity,release,title,key})
    }
    provide(add);
    rows.sort((a,b)=>a.priority-b.priority);
-   for(let i=0;i<rows.length;i++)rows[i].key=letters[i]||'';
+   // Keep the driver's control on F, even when a nearby action ranks
+   // higher. A passenger and a driver choice on the same car form E/F.
+   const ride=rows.find(a=>a.id==='ride'),driver=rows.find(a=>a.id==='rob'||a.id==='wheel');
+   if(driver)driver.key='F';
+   if(ride)ride.key=driver?'E':ride.key||'F';
+   const reserved=new Set(rows.map(a=>a.key));
+   let i=0;
+   for(const a of rows)if(!a.key){
+     while(i<letters.length&&reserved.has(letters[i]))i++;
+     a.key=letters[i++]||''
+   }
    return rows
  }
  function current(){return available()?cached??=scan():[]}
@@ -42,8 +52,8 @@ function sceneList(provide,available,audio){
    // previously assigned key. In particular a ride cannot become a theft.
    if(was&&!same(was,next)||shown&&!was&&next)return true;
    if(next)return dispatch(next,e);
-   // Do not let an unassigned F fall through to legacy boarding while E
-   // is the only choice. R/T/G keep their usual shortcuts when unclaimed.
+   // E and F also have legacy boarding handlers. Never let either bypass
+   // a displayed choice. Unclaimed R/T/G retain their usual shortcuts.
    return fresh.length>0&&(key==='F'||key==='E')
  }
  function invoke(id){

@@ -97,11 +97,11 @@ function fieldTarget(n,c){
  const g=guard;
  if(lastHunters(g)||g.engaged&&!n.roamer&&blip(n,c)>31){n.quarry=null;n.chaseUntil=0;return c}
  if(n.captain||n.kind==='king'||n.focus===1||g.phase==='infinite'&&n.id%5!==1||blip(n,c)<2.93||n.provoke>g.time||n.id%3===0&&g.engaged)return c;
- if(n.chaseUntil>g.time&&n.quarry&&!n.quarry.dead&&!n.quarry.wall?.dead&&!n.quarry.wall?.falling&&!n.quarry.seated&&!n.quarry.rescuedDown)return n.quarry;
+ if(n.chaseUntil>g.time&&n.quarry&&!n.quarry.dead&&!n.quarry.wall?.dead&&!n.quarry.wall?.falling&&!n.quarry.seated&&!n.quarry.rescuedDown&&!n.quarry.streetDown)return n.quarry;
  n.chaseUntil=g.time+rr(1.83,4.14);
  let best=null,bd=clamp(blip(n,c)*1.44,8,24);
  const consider=(x,scale=1)=>{let d=hypot(x.x-n.x,x.z-n.z)*scale;if(d<bd){bd=d;best=x}};
- for(const p of crowd)if(!p.seated&&!p.rescuedDown&&abs(p.x-n.x)<21&&abs(p.z-n.z)<21)consider(p,1.12);
+ for(const p of crowd)if(!p.seated&&!p.rescuedDown&&!p.streetDown&&abs(p.x-n.x)<21&&abs(p.z-n.z)<21)consider(p,1.12);
  for(const v of cars)if(!v.dead&&v!==vehicle&&abs(v.x-n.x)<24&&abs(v.z-n.z)<24)consider(v,.79);
  if(!best||n.id%4===0)region(n.x,n.z,15,o=>{
    if(!o.b||o.y>3.85||o.y+o.h*.5<.78||o.type!=='wall'&&o.type!=='core')return;

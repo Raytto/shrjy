@@ -4,10 +4,10 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
  if(director||guard?.ended||gate&&!['pause','map','home'].includes(gate)&&!(gate==='phone'&&(Online.active||Online.solo)))return;
  if(gate==='home'){beginGame(false,0,true);fromAtlas=true;home=true}
  closeCityView();
- $('hud').hidden=true;if(guard){$('battle').hidden=$('marks').hidden=true}
+ $('hud').hidden=!touchUI;if(guard){$('battle').hidden=$('marks').hidden=true}
  const c=vehicle||player,P=AtlasPlaces,en=window.parkLanguage.en;
  const net=typeof Online!=='undefined'&&Online.active;
- const curb=!!MotorNet.curb.waiting();
+ const curb=!!(MotorNet.curb.waiting()||!net&&MotorNet.curb.changing());
  const phoneVenue=net&&gate==='phone'&&index!=null;
  P.sync();
  P.refreshFood();
@@ -24,7 +24,7 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
    ['地标','Sights',p=>p.kind==='landmark'],
    ['成都新景','City tours',p=>p.d.cityLandmark&&!p.d.roadStop],
    ['立交隧道','Bridges',p=>p.kind==='highway'],
-   [net?'功能点':'载具',net?'Services':'Cars',p=>[0,2,4,18,27,30,31].includes(p.d.id)||p.kind==='race'||net&&['dealer','shop','fuel','charge','wash','hospital'].includes(p.kind)],
+   [net?'功能点':'载具',net?'Services':'Cars',p=>[0,2,4,18,27,30,31].includes(p.d.id)||p.kind==='race'||net&&['dealer','shop','fuel','charge','wash','hospital','clothes'].includes(p.kind)],
    ['玩法','Play',p=>[0,2,4,7,11,17,18,21,27,29,30,31,32,34,35].includes(p.d.id)||p.d.sportsSpot||p.d.activity||p.kind==='gym'||p.kind==='dance'||p.d.local&&!p.d.hospital&&!p.d.cityLandmark],
    ['地铁','Metro',p=>p.kind==='metro'],
    ['未到访','New',p=>!p.d.local&&!atlasLog.has(p.d.id)]
@@ -38,7 +38,7 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
  if(net)kinds.unshift('monster','hospital','shop','dealer','fuel','charge','wash');
  else kinds.unshift('hospital','fuel','charge');
  let hunt=0;
- kinds.unshift('avenue','food');
+ kinds.unshift('avenue','food','clothes');
  const fine=k=>k==='food'?AtlasFood.matches:k==='avenue'?along:k==='monster'?p=>p.kind==='monster'&&(!hunt||(hunt===1?!!p.d.bounty.count:!p.d.bounty.count)):k==='other'?p=>quickStops.some(([i])=>i===p.d.id)||p.d.id===18:p=>p.kind===k;
  const filters='<div id="atlasTabs" role="group" aria-label="'+(en?'Filters':'筛选地点')+'">'+tabs.map(([title,word,fn],idx)=>
    '<button data-filter="'+idx+'" aria-pressed="'+(idx===0)+'"'+(rows.some(fn)?'':' disabled')+'>'+(en?word:title)+'</button>').join('')+'</div>'+
@@ -163,6 +163,7 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
    put('placeDist',run?(run.pts.length?'沿路 ':'直线 ')+StreetNav.metres(run.dist):'');
    put('pinBtn',pin===i?'清除标记':'路线指引');$('pinBtn').disabled=!!d.blocked;
    const cd=net||curb?0:travelDelay();
+   $('siteHint').classList.toggle('counterHint',p.kind==='clothes'||p.kind==='food'||d.id===1770);
    put('siteHint',cd?(en?'Resume to continue the countdown':'返回游戏后继续计算冷却时间'):d.hint);
    const working=net&&!!MotorNet.driver.job;
    if(!net&&!curb){
@@ -183,7 +184,8 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
    launch.hidden=!(calm&&(d.roadStop||d.drivable)&&guard.rides[0]&&!vehicle?.rig);
    launch.disabled=!!(cd||d.blocked||guard?.ready[0]>0);
    launch.title=launch.disabled?(en?'Vehicle not ready':'载具还在冷却中'):(en?'Start here in a 4×4 and pause auto challenges':'在选中道路驾驶越野车，暂停自动挑战');
-   $('mapFine').textContent=working?(en?'Stop within 12 m for pickup and drop-off':'进入接送点 12 米内停稳 · J 查看订单'):net?(en?'Tap a place to view it on the map':'点选地点，在地图上查看位置'):inFight?(en?'Paused · 8 s travel cooldown':'战斗已暂停 · 传送后冷却 8 秒'):
+   $('mapFine').textContent=working?(en?'Stop within 12 m for pickup and drop-off':'进入接送点 12 米内停稳 · J 查看订单'):net&&!Online.arena?(en?'Blue players · Red rivals · Minimap range 1 km':'蓝点玩家 · 红点对手 · 小地图显示 1 公里内的玩家'):
+     net?(en?'Tap a place to view it on the map':'点选地点，在地图上查看位置'):inFight?(en?'Paused · 8 s travel cooldown':'战斗已暂停 · 传送后冷却 8 秒'):
      padActive?(en?'LT / RT  Zoom':'LT / RT 缩放 · 方向键切换地点'):
      touchUI?(en?'Pinch to zoom · Tap to select':'双指缩放 · 点图标或空地选择'):
      (en?'Scroll to zoom · Drag to pan · M to close':'滚轮缩放 · 拖动平移 · 点空地选点 · M 返回');
@@ -266,7 +268,15 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
  atlasView.fare=fare;
  atlasView.quoteTarget=id=>choose(id??atlasChoice,true);
  atlasView.refreshTarget=id=>{if(!fare?.busy)fare?.reset();select(id??rows[0].d.id)};
- StreetFinder.connect(c,rows,choose);
+ StreetFinder.connect(c,rows,(id,focus)=>{
+   // A search covers all categories. A previous filter must not hide a
+   // result from another category after we center the map on its address.
+   const p=P.get(id);
+   if(p&&!p.d.custom&&!shown.includes(p)&&!fare?.busy){
+     group=null;kind='';filter=0;apply(false)
+   }
+   choose(id,focus)
+ });
  if(initialKind==='food'){
    kind='food';apply(false);
    // Preview the nearest real counter. Only a deliberate tap on a row or

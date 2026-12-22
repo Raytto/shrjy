@@ -59,6 +59,7 @@
  function street(props){
    register({
      x:0,y:0,z:0,a:0,range:16,r:2.66,refresh:0,follow:findHost,pose:()=>hands,reset:releaseTable,
+     inRound:q=>q.active&&!q.stay,endRound:releaseTable,
      enabled:q=>!!q.object&&ready(q.object),
      near(q,p){
        if(CityLife.playBusy()||player.stool&&!q.seated)return;
@@ -66,7 +67,7 @@
        if(!q.allowed(x,z,q))return;
        if(q.ride&&q.seated)return {e:['起身','Stand up'],f:['挪盖 · 按住喝茶','Tilt lid · hold to sip'],
          hint:q.title,hands:q.sipping>0};
-       if(q.active)return {hands:!q.stay,...q.offer(q,p)};
+       if(q.active)return {hands:!q.stay,space:!q.stay,...q.offer(q,p)};
        return {f:q.begin,hint:q.title}
      },
      act(q,k,p){
@@ -187,7 +188,7 @@
  }
  function riceOffer(q){
    const time=held(q,'e');
-   if(q.throw?.warm||q.balls<2)return {e:['看师傅打两下','Watch two strikes'],f:['放下','Leave'],hint:q.title};
+   if(q.throw?.warm||q.balls<2)return {space:false,e:['看师傅打两下','Watch two strikes'],f:['放下','Leave'],hint:q.title};
    if(q.spoon)return {e:['补一响','Ring the cymbal'],f:['放下','Leave'],hint:['师傅把勺子递给你了','The cook hands over his spoon']};
    return {e:['摔糍粑','Throw rice cake'],f:['调角度','Aim'],hint:time>.095&&q.palm?
      (time>.46?['松手，往前送！','Let go and send it forward!']:['蓄力中…','Building up…']):

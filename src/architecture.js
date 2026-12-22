@@ -20,7 +20,7 @@ const localSigns=[
   ['四川广播电视台','SCTV','#28334e','#e5efff']
 ];
 function* extraTextures(){
- const tiles=22,rows=23,n=isTouch?92:184,h=isTouch?89:178,C=document.createElement('canvas');C.width=n*tiles;C.height=h*rows;
+ const tiles=22,rows=23,n=lightScene?56:isTouch?92:184,h=lightScene?54:isTouch?89:178,C=document.createElement('canvas');C.width=n*tiles;C.height=h*rows;
  const g=C.getContext('2d');g.textAlign='center';g.textBaseline='middle';
  for(let i=0;i<tiles*rows;i++){
    g.save();g.translate(i%tiles*n,floor(i/tiles)*h);g.scale(n/512,h/512);g.beginPath();g.rect(0,0,512,512);g.clip();
@@ -80,8 +80,8 @@ function boardAt(b,l,x,y,z,width,h,id,rot=0,boxColor=0x243945){
    band(b,t,x+sin(rot)*.206,y+h*.54,z+cos(rot)*.206,width+.28,.068,.30,0xffdb95,7,rot);
    t.fracture='metal';placards.push([t,id]);return t
  }
- band(b,t,x+sin(rot)*.166,y,z+cos(rot)*.166,width,h,.086,0xffffff,id,rot);
- band(b,t,x+sin(rot)*.186,y+h*.54,z+cos(rot)*.186,width+.28,.048,.13,0xffdb95,7,rot);
+ band(b,t,x+sin(rot)*.198,y,z+cos(rot)*.198,width,h,.126,0xffffff,id,rot);
+ band(b,t,x+sin(rot)*.218,y+h*.54,z+cos(rot)*.218,width+.28,.048,.13,0xffdb95,7,rot);
  placards.push([t,id]);return t
 }
 function sideBoard(b,side,y,w,h,id,ext=.33){

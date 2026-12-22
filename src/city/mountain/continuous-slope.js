@@ -69,14 +69,17 @@
     const a=(crest[i?k-1:k]-crest[i<mx?k+1:k])/(i&&i<mx?4:2);
     const b=(crest[j?k-rowWidth:k]-crest[j<NZ?k+rowWidth:k])/(j&&j<NZ?4:2);
     const q=1/sqrt(1+a*a+b*b);
-    g.vertex(x0(i),crest[k],z0(j),a*q,q,b*q,material,0,d,s)
+    g.vertex(slopeX(i),crest[k],z0(j),a*q,q,b*q,material,0,d,s)
  }
  function intactTile(g,i,j){
-    const start=g.p.length/3,w=sz/pitch+1;
-    for(let v=0;v<=sz;v+=pitch)for(let u=0;u<=sz;u+=pitch){
-       terrainVertex(g,i+u,j+v,0);
+    // Streaming also uses this lattice for the short southern row before
+    // its detailed mesh arrives. End the last interval at the real border.
+    const start=g.p.length/3,dx=min(sz,mx-i),dz=min(sz,NZ-j);
+    const w=ceil(dx/pitch)+1,h=ceil(dz/pitch)+1;
+    for(let v=0;v<h;v++)for(let u=0;u<w;u++){
+       terrainVertex(g,i+min(dx,u*pitch),j+min(dz,v*pitch),0);
        if(!u||!v)continue;
-       const c=start+(u+v*w)/pitch;
+       const c=start+u+v*w;
        g.ids.push(c-w-1,c-1,c,c-w-1,c,c-w)
     }
  }

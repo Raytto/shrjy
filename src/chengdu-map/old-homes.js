@@ -46,16 +46,28 @@
        ux:(q[0]-p[0])/length,uz:(q[1]-p[1])/length,gap:0}
    }
 
-   // The permanent tile gets the balcony stacks. The near batch asks for
-   // only the grilles, retaining these exact sill plants and clothes lines.
-   function draw(g,b,s,loop,fronts,part='all',extra=null){
+   // The permanent tile and the near fittings reserve the same loggias.
+   function layout(s,loop,fronts){
      const f=face(loop,fronts);
      if(!f)return;
+     const count=max(1,round(f.length/3.35));
+     const slot=(s>>>3)%count,guard=(slot+1+(s>>>9)%max(1,count-1))%count;
+     let second=-1;
+     if(count>=7&&f.gap){
+       second=(slot+floor(count/2))%count;
+       if(second===guard)second=(second+1)%count
+     }
+     return {f,slot:count>=2?slot:-1,second,guard,count}
+   }
+   function draw(g,b,s,loop,fronts,part='all',extra=null){
+     const profile=layout(s,loop,fronts);
+     if(!profile)return;
+     const {f,slot,second,guard,count}=profile;
      const {length,mx,mz,ux,uz,gap}=f,n=levelsOf(b),h=b.h/n;
      // A few measured heights disagree with their tagged floor count.
      // Repaint these homes but do not hang fittings over a doorway.
      if(h<2.4)return;
-     const count=max(1,round(length/3.35)),bay=length/count;
+     const bay=length/count;
      const P=(u,y,d)=>[mx+u*ux+d*uz,y,mz+u*uz-d*ux];
      const front=(l,r,y,t,d,c)=>g.quad(P(r,y,d),P(l,y,d),P(l,t,d),P(r,t,d),c);
      const slab=(l,r,y,d,c)=>g.quad(P(l,y,.006),P(r,y,.006),P(r,y,d),P(l,y,d),c);
@@ -64,12 +76,6 @@
      const metal=s&8?0x929b9a:0x787e80,frame=s&4?0xe5e1d8:0xb6c0c2;
      const bottom=b.survey?2.96:4.23;
      const depth=gap?clamp(gap-.31,.3,.87):.39;
-     const slot=(s>>>3)%count,guard=(slot+1+(s>>>9)%max(1,count-1))%count;
-     let second=-1;
-     if(count>=7&&gap){
-       second=(slot+floor(count/2))%count;
-       if(second===guard)second=(second+1)%count
-     }
 
      // Second/third floor cages: bars return to the wall, leaving the
      // shaded glass (including its changing evening lights) visible.
@@ -158,7 +164,7 @@
      }
      stack(slot);
      if(second!==-1)stack(second);
-     if(n>=4&&(s&64)){
+     if(part!=='shell'&&n>=4&&(s&64)){
        const u=bayX(guard),y=(n-2+.026)*h,d=min(depth,.331),l=u-.43,r=u+.43;
        front(l,r,y,y+.54,d,0xd8d5c8);slab(l,r,y+.54,d,0xdeddd0);slab(l,r,y,d,0x858783);
        for(const x of [l,r])cheek(x,y,y+.54,d,0x9b9c96);
@@ -166,5 +172,5 @@
        for(let j=1;j<=4;j++)front(l+.076,u+.113,y+.058+j*.08,y+.08+j*.08,d+.017,0xaeb3b0)
      }
    }
-   return {select,levelsOf,tint,seedWalls,draw}
+   return {select,levelsOf,tint,seedWalls,draw,layout}
  })();

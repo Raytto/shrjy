@@ -453,7 +453,7 @@ const JinjiangShapes=(()=>{
      pole.addScaledVector(path,-pole.dot(path)/max(.0001,d2)).normalize();
      const elbow=shoulder.clone().addScaledVector(path,.507);
      elbow.addScaledVector(pole,sqrt(max(.0023,(slim?.281:.296)**2-.257*d2)));
-     art.arm(s,seat,q,shoulder,elbow,palm,0)
+     if(!(first&&q<0&&Online.phoneFrame()))art.arm(s,seat,q,shoulder,elbow,palm,0)
    }
  }
  // A wake belongs to the water, not the yawing boat. Bound its lifetime
@@ -540,7 +540,7 @@ const JinjiangShapes=(()=>{
        const out=!x||q*x<0;
        const palm=out?V(q*.412,.152+.101*dip,.297+.213*sweep):V(q*.19,.032,.252);
        const shoulder=V(q*.316,.355,.03),elbow=V(q*.402,.133,palm.z*.46-.103);
-       art.arm(s,seat,q,shoulder,elbow,palm,0);
+       if(!(self&&first&&q<0&&Online.phoneFrame()))art.arm(s,seat,q,shoulder,elbow,palm,0);
        if(!out)continue;
        // Each occupant in a pair controls the outside oar. A solo rower
        // spans the bench and controls both. The palm follows the handle.

@@ -38,7 +38,8 @@ const AtlasFood=(()=>{
      const {a,b,feet}=spot;
      const d=extra(id,'food',title,short,p.x,p.z,a,b,hint,live,feet-.046);
      d.feet=feet;d.yaw=atan2(p.x-a,b-p.z);d.pitch=-.26;
-     Object.defineProperty(d,'counter',{value:p})
+     Object.defineProperty(d,'counter',{value:p});
+     return d
    }
    for(const p of Daylife.food){
      const i=p.mealId;
@@ -46,6 +47,16 @@ const AtlasFood=(()=>{
      const location=i<10?text('锦江河畔 ','Riverside ')+(i+1):i===13?'D4':text('皇庭小集','Huangting Market');
      const meal=UI.text(p.title);
      counter(p,1941+i,meal+' · '+location,meal,price(p)+text(' · 到摊前点一份',' · Order at the counter'))
+   }
+   const shop=Daylife.heji?.shop;
+   if(shop)counter(shop,1961,text('贺记蛋烘糕','Heji Egg Cake'),text('贺记蛋烘糕','Heji'),
+     price(shop)+text(' · 文庙西街 1 号 · 店主现烘',' · 1 Wenmiao West St · Baked to order'));
+   const swufe=Daylife.heji?.swufe;
+   if(swufe){
+     const d=counter(swufe,1968,text(swufe.title,swufe.english),text('东门蛋烘糕','East Gate Cake'),
+       price(swufe)+text(' · 西南财经大学柳林校区东门 · 现点现烘',' · SWUFE Liulin East Gate · Baked to order'));
+     if(d)d.aliases=['西财东门蛋烘糕','西财蛋烘糕','财大东门蛋烘糕','东门蛋烘糕','西南财经大学东门蛋烘糕',
+       '西南财经大学柳林校区东门蛋烘糕','SWUFE Egg Cake','SWUFE East Gate Egg Cake']
    }
    for(const p of parkStops){
      if(p.kind!=='snack'&&p.kind!=='coffee')continue;

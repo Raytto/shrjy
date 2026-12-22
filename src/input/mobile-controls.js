@@ -1,20 +1,62 @@
+// Close through each owner's normal exit so camera, map, inventory drag,
+// phone previews, work seats and receipts are released exactly once.
+function walkFromPanel(){
+ if(!touchUI||padActive||director||guard?.awaitStart||guard?.ended||window.parkViewport?.blocked)return;
+ if(Online.writingChat)Online.padKey('Escape');
+ if(cursorPanel){usingHud=false;hideCursorPanel();leaveLook(false)}
+ if(!gate){if(paused&&!$('panel').hidden)panel();return}
+ if(!$('sheet').hasAttribute('data-walk')||!walkAwaySheets.has(gate))return;
+ switch(gate){
+   case 'phone':Online.close();break;
+   case 'map':exitAtlas(true);break;
+   case 'receipt':$('receiptDone')?.click();break;
+   case 'bottle':$('flipBack')?.click();break;
+   case 'chalk':$('chalkClose')?.click();break;
+   case 'deskPC':Workday.leave();break;
+   case 'workshop':MotorNet.workshop.leave();break;
+   case 'arenaKit':ArenaKit.toggle();break;
+   case 'ideas':$('ideaBack')?.click();break;
+   default:resumeGame()
+ }
+ if(gate==='pause'&&!guard.awaitStart)resumeGame()
+}
+let stickStart=null;
 function stickAim(e){
  if(stickID!==e.pointerId)return;
  if(RoadTouch.wheel){RoadTouch.steer(e);return}
- const b=stick.getBoundingClientRect(),x=e.clientX-b.left-b.width*.5,y=e.clientY-b.top-b.height*.5,l=max(hypot(x,y),b.width*.384);
+ const b=stickStart||stick.getBoundingClientRect(),x=e.clientX-b.left-b.width*.5,y=e.clientY-b.top-b.height*.5,l=max(hypot(x,y),b.width*.384);
  pad.x=x/l;pad.y=y/l;
  const rush=pad.y<=-.95||y<-b.width*.614&&pad.y<-.592;
  if(rush)pressed.add('turbo');else pressed.delete('turbo');stick.classList.toggle('sprinting',rush);
  stick.firstElementChild.style.transform='translate('+round(pad.x*b.width*.29)+'px,'+round(pad.y*b.width*.29)+'px)';
 }
 stick.onpointerdown=e=>{
- e.preventDefault();bootSound();RoadTouch.sync();
- if(stickID!==null||RoadTouch.locked())return;
- stickID=e.pointerId;try{stick.setPointerCapture(e.pointerId)}catch{}
+ e.preventDefault();bootSound();
+ // Re-touching the pad must work even when WebKit never delivered the
+ // previous up. The road wheel deliberately keeps its first steering finger.
+ if(stickID!==null){
+   if(RoadTouch.wheel)return;
+   RoadTouch.center()
+ }
+ // Closing a compact panel can move the stick. Keep the touch's original
+ // centre for this gesture and capture only after closeSheet cancels input.
+ const start=gate||paused||cursorPanel||Online.writingChat?stick.getBoundingClientRect():null;
+ if(start)walkFromPanel();
+ RoadTouch.sync();
+ if(RoadTouch.locked()||Online.writingChat)return;
+ stickStart=start;stickID=e.pointerId;try{stick.setPointerCapture(e.pointerId)}catch{}
  if(RoadTouch.wheel)RoadTouch.start(e);else stickAim(e)
 };
 stick.onpointermove=stickAim;
-stick.onpointerup=stick.onpointercancel=stick.onlostpointercapture=e=>{if(stickID===e.pointerId)RoadTouch.center()};
+function releaseStick(e){
+ if(stickID!==e.pointerId)return;
+ if(e.type==='lostpointercapture'&&stick.hasPointerCapture?.(e.pointerId))return;
+ stickStart=null;RoadTouch.center()
+}
+// Releasing outside the circle must also work when capture was unavailable.
+stick.onlostpointercapture=releaseStick;
+for(const type of ['pointerup','pointercancel'])addEventListener(type,releaseStick,true);
+addEventListener('pagehide',()=>RoadTouch.reset());
 function hold(id,down,up){
  const b=$(id);
  b.onpointerdown=e=>{e.preventDefault();bootSound();try{b.setPointerCapture(e.pointerId)}catch{}down()};
@@ -70,7 +112,10 @@ function bind(id,fn){
    bootSound();fn();$(id).blur();syncUI()
  }
 }
-for(let id of ['mobBoard','interact'])bind(id,()=>guard?rideKey():board());
+for(let id of ['mobBoard','interact'])bind(id,()=>{
+ if(guard&&typeof SceneKeys!=='undefined'&&SceneKeys.boardInput?.())return;
+ if(guard)rideKey();else board()
+});
 for(let id of ['talk','mobTalk'])bind(id,()=>{
   if(id==='mobTalk'&&Circuits.practice())return;
   if(guard)streetKey(true);else greet()
@@ -85,6 +130,7 @@ bind('perspective',()=>{cycleCamera();panel('options')});
 bind('toggleAudio',()=>{audioToggle();panel('options')});
 bind('toggleSlow',()=>{timeMode();panel('options')});
 bind('toggleFly',()=>{if(vehicle){panel();toast('下车后可切换飞行')}else{toggleFlight();panel('options')}});
+$('toggleTouch').parentElement.hidden=window.parkMobileDevice;
 bind('toggleTouch',()=>{touchPinned=touchUI=!touchUI;mouseMode=!touchUI;syncUI();panel('options')});
 $('sense').oninput=e=>sensitivity=+e.target.value;
 document.querySelectorAll('[data-tool]').forEach(b=>b.onclick=()=>{if(Online.arena)return;bootSound();choose(+b.dataset.tool);b.blur()});

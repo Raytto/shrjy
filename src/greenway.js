@@ -58,6 +58,7 @@ function hedgerow(ref,x,z,X,Z,r=1,seed=3,spacing=8.28,style=0,avoid=null){
    const k=i+seed,j=k*2.373;
    let px=mix(ax,bx,i/n)+sin(j)*.233,pz=mix(az,bz,i/n)+cos(j*2)*.236;
    if(avoid&&avoid(...refPixel(ref,px,pz)))continue;
+   if(EnglandQuarter.homePlot(px,pz))continue;
    if(ranStep(px,pz)||obAt(px,.05,pz,.63,2.4))continue;
    const a=r*(.936+.144*sin(k*1.653));
    if(style===2||style&&k%9===0)avenueSapling(ref,...refPixel(ref,px,pz),r*.925,k,style===2?2:0);
@@ -71,6 +72,7 @@ function grove(ref,x,z,X,Z,n,seed=5,r=1,avoid=null){
    const k=i+seed,p=frac(sin(k*11.97)*5159.783),t=frac(sin(k*6.1)*12453.327);
    const px=mix(A[0],B[0],p),pz=mix(A[1],B[1],t);
    if(avoid&&avoid(mix(x,X,p),mix(z,Z,t)))continue;
+   if(EnglandQuarter.homePlot(px,pz))continue;
    if(ranStep(px,pz)||obAt(px,.04,pz,1.433,2.22))continue;
    compactTree(px,pz,r*(.624+.738*frac(p*7.77+t*13)),k)
  }

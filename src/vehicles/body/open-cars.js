@@ -219,7 +219,7 @@ const RaceBodies=(()=>{
    const level=hero||d<(quality===0?28:48)**2?0:d<(quality===0?88:136)**2?1:2;
    const occupied=!!(hero||c.cupBot||c.studio||c.motorPeople?.[0]||c.driver?.seated||c.bot);
    const shape=build(c.style,level,inside,occupied),hp=clamp(c.hull/c.hullMax),paint=c.color??f.color;
-   trs(O,c.x,Tyres.bodyY(c)+(c.heave||0),c.z,1,1,1,-c.a,c.pitch,c.roll);
+   trs(O,c.x,Tyres.bodyY(c)+(c.heave||0)+pavingLift(c),c.z,1,1,1,-c.a,c.pitch,c.roll);
    put(shape,O,paint,hp+(strike(c)?.mask||0),brakeMode(c),lightPack(c),-clamp(c.door||0,0,1.44));
    if(level===2)return;
    stamps(c,d,hp);

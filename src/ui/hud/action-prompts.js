@@ -24,7 +24,7 @@ function fitActionPrompt(){
  // instruction alongside a control even if the centred position is blocked.
  const panels=[],rows=[base];
  if(!touchUI&&innerWidth<740&&!short)rows.push(innerHeight*.5-h-20);
- for(const id of ['heroTray','wearOpen','onMobile','armory','stick','aimTouch','roadBrake','roadGas','fireTouch','leap','descend','mobBoard','mobTalk','centerTip','packToggle']){
+ for(const id of ['heroTray','wearOpen','onMobile','armory','stick','aimTouch','streetChat','roadBrake','roadGas','fireTouch','leap','descend','mobBoard','mobTalk','centerTip','packToggle']){
     const el=$(id);if(!el||el.hidden||id==='packToggle'&&!el.classList.contains('packExtra'))continue;
     const r=el.getBoundingClientRect();
     if(!r.width||!r.height||r.top>=base+h+4)continue;

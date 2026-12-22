@@ -1,7 +1,10 @@
 function cancelInput(){
+ if(typeof SkateHud!=='undefined')SkateHud.reset();
+ if(typeof BallTouch!=='undefined')BallTouch.cancel();
  if(typeof SceneKeys!=='undefined')SceneKeys.cancel();
  if(gate==='workshop')MotorNet.workshop.throttle(false);
  if(typeof StreetPlay!=='undefined')StreetPlay.cancel();
+ if(typeof Saturday!=='undefined')Saturday.cancel();
  Leisure.release();
  Controller.clear();
  cancelCourtCharge();
@@ -11,15 +14,17 @@ function cancelInput(){
 function suspendInput(){
  Angling.release();
  cancelInput();
- if(mouseMode&&armed&&!paused&&!director)pauseOnHud();
+ if(mouseMode&&armed&&!paused&&!director)pauseOnHud(true,false);
 }
 addEventListener('blur',suspendInput);
 addEventListener('keyup',e=>{
  if(typeof SceneKeys!=='undefined'&&SceneKeys.up(e))return;
  if(e.code==='KeyW'&&gate==='workshop')MotorNet.workshop.throttle(false);
+ if(e.code==='Space'&&typeof StreetPlay!=='undefined')StreetPlay.up('e','space');
  if(typeof StreetPlay!=='undefined'&&(e.code==='KeyE'||e.code==='KeyF'))StreetPlay.up(e.code==='KeyE'?'e':'f')
 });
 addEventListener('keydown',e=>{
+ if(typeof repeatUnlockEscape==='function'&&repeatUnlockEscape(e)){e.preventDefault();return}
  if(gate==='auth'||gate==='phone'||gate==='arenaKit')return;
  if(gate==='workshop'){
    if(e.code==='KeyW'&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.isComposing){
@@ -32,6 +37,9 @@ addEventListener('keydown',e=>{
    e.preventDefault();reconcileCapture();return
  }
  if(e.isComposing||e.target?.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)&&!gate)return;
+ if(e.code==='Escape'&&!gate&&!e.repeat&&!e.altKey&&!e.metaKey&&!e.ctrlKey&&
+    typeof matchExit==='function'&&matchExit()){e.preventDefault();return}
+ if(typeof RiverSport!=='undefined'&&(e.code!=='KeyF'||typeof SceneKeys==='undefined'||!SceneKeys.enabled())&&RiverSport.key?.(e))return;
  if(typeof SceneKeys!=='undefined'&&SceneKeys.key(e)){e.preventDefault();return}
  if(BottleFlip.key(e))return;
  if(CakeCart.key(e))return;

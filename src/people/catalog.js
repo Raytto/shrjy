@@ -3,6 +3,8 @@ const WardrobeB=(()=>{
  const fields=/*@character-fields*/{};
  const keys=Object.keys(fields);
  const base={sex:0,face:0,skin:0,glasses:0,hair:0,dye:0,hat:1,cap:0,top:0,coat:0,legs:0,pants:0,shoes:0};
+ // Street defaults are render colours, never inventory items or saved B1 IDs.
+ const basics={body:0xf7fafc,legs:0x34465e};
  const identity=(part={})=>Object.assign({},base,part);
  const encode=s=>[1,...keys.map(k=>s[k])];
  function valid(v){return Array.isArray(v)&&v.length===keys.length+1&&v[0]===1&&keys.every((k,i)=>Number.isInteger(v[i+1])&&v[i+1]>=0&&v[i+1]<fields[k].values.length)}
@@ -42,5 +44,5 @@ const WardrobeB=(()=>{
   return s
  }
  const colour=(s,k)=>fields[k].colors[s[k]];
- return {fields,keys,identity,looks,costumes,encode,decode,valid,generate,jobs,colour,seed}
+ return {fields,keys,identity,looks,costumes,encode,decode,valid,generate,jobs,colour,seed,basics}
 })();

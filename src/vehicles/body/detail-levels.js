@@ -80,7 +80,7 @@ function bonnetPass(c,p){
     for(const k in src.attributes)if(k!=='detail')shape.front.g.setAttribute(k,src.attributes[k])
  }
  const hp=clamp(c.hull/c.hullMax);
- trs(O,c.x,Tyres.bodyY(c)+(c.heave||0)-(c.def.rideDrop||0),c.z,1,1,1,-(c.a||0),c.pitch||0,c.roll||0);
+ trs(O,c.x,Tyres.bodyY(c)+(c.heave||0)+pavingLift(c)-(c.def.rideDrop||0),c.z,1,1,1,-(c.a||0),c.pitch||0,c.roll||0);
  const paint=c.color??c.def.color??0x327ea9,condition=StreetDamage.pack(c,hp+(strike(c)?.mask||0)),swing=roofPack(c,5);
  put(shape.front,O,paint,condition,brakeMode(c),lightPack(c),swing);
  if(c.mods?.stripe)fittedTrim(c,O,p,0,hp,paint,condition,swing,true);
@@ -108,7 +108,7 @@ function draw(c,base){
  if(level===2&&d2<139*139&&!cache[p.id*3+1])queueShape(p,1);
  if(level===1&&d2<75*75&&!cache[p.id*3])queueShape(p,0);
  const hp=StreetDamage.mask(c)?1:c.hullMax?clamp(c.hull/c.hullMax):1,col=c.color??c.def?.color??0x327ea9;
- trs(O,c.x,Tyres.bodyY(c)+(c.heave||0)-(c.def.rideDrop||0),c.z,1,1,1,-(c.a||0),c.pitch||0,c.roll||0);
+ trs(O,c.x,Tyres.bodyY(c)+(c.heave||0)+pavingLift(c)-(c.def.rideDrop||0),c.z,1,1,1,-(c.a||0),c.pitch||0,c.roll||0);
  const condition=StreetDamage.pack(c,hp+(strike(c)?.mask||0));
  if(level===2){
     if(!put(distant(p),O,col,condition,c.brake>0?1:0,c.hull<c.hullMax||c.sidePark?lightPack(c):c.siren?1:0,roofPack(c,0)))return base(c);

@@ -207,7 +207,7 @@
    };
    const lane=(l,r)=>roadFaces(point(0,l),point(0,r),point(s.len,r),point(s.len,l),false);
    if(walk)return lane(-w,w);
-   const edge=w+(s.k<2?.92:s.k===5?1.74:1.92);
+   const edge=w+(s.walkWidth??(s.k<2?.92:s.k===5?1.74:1.92));
    return lane(-edge,-w).concat(lane(w,edge))
  }
  function groundWalk(g,s){

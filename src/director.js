@@ -99,12 +99,18 @@ const chaseRig={
 };
 // The camera, held model and world pose share one damped shoulder movement.
 let aimBlend=0;
+let skateboardView=0;
 function viewCamera(t){
  syncSight();
- aimBlend=gate||director||viewer||raceDriving()?0:damp(aimBlend,aiming?1:0,aiming?15:19,t);
+ aimBlend=gate||player?.skate||director||viewer||raceDriving()?0:damp(aimBlend,aiming?1:0,aiming?15:19,t);
  if(aimBlend<.0001)aimBlend=0;
  const onFoot=!gate&&!viewer&&!vehicle&&!director&&!player.fly&&!player.swim&&!player.stool;
  if(!onFoot)walkingView.reset();
+ // Frame both feet above the controls. Preserve the existing wall sweep and
+ // the heading the player chose when looking back over their shoulder.
+ const ridingBoard=!!(modeCam&&player?.skate&&!vehicle&&!director&&!viewer);
+ skateboardView=!modeCam||vehicle||director||viewer||gate==='home'?0:damp(skateboardView,ridingBoard?1:0,11,t);
+ if(skateboardView<.001)skateboardView=0;
  if(!vehicle||vehicle.rig||director||viewer||modeCam)chaseRig.car=null;
  if(gate==='bottle'&&BottleFlip.eye(t))return;
  if(gate==='cake'&&CakeCart.eye(t))return;
@@ -164,7 +170,7 @@ function viewCamera(t){
    const bob=swim?(1-(o.swimDip||0))*(.011+.019*effort)*cos(phase*2-.8):0;
    const eye=swim?o.y+mix(1.727,1.015+bob,o.swimPose??1):onFoot?walkingView.follow(o,t)-.712*(o.swimExit||0):o.y+(o.stool?1.336:1.727)+.011*sin(sim*1.52);
    const seat=o.playSlide?.seat||0;
-   const target=V(o.x,eye-.558*seat,o.z);
+   const target=V(o.x,eye-.558*seat-.39*skateboardView,o.z);
    const roll=swim&&!aiming?.012*effort*sin(phase-1.1):0;
    const station=typeof Subway!=='undefined'&&Subway.active(),pitch=o.p+(station?Subway.area().slope:0);
    camera.position.copy(target);camera.rotation.set(pitch+kick*.014,-o.a,roll,'YXZ');
@@ -174,13 +180,13 @@ function viewCamera(t){
      // Track the chute centre while sitting so a post at the top does
      // not sweep across the player or force the lens behind the roof.
      const span=swim?.69:Online.arena?1.16*clamp((camera.aspect-.36)*1.27,.09,1):1.16-.83*seat;
-     const shoulder=V(span*cos(o.a),swim?.61:.74,span*sin(o.a));
+     const shoulder=V((span-.50*skateboardView)*cos(o.a),swim?.61:.74-.33*skateboardView,(span-.50*skateboardView)*sin(o.a));
      // Dolly along the existing sightline, then tuck in above the right
      // shoulder. Move the look point with the camera so the aim direction
      // stays stable. The shortened boom still stops at walls.
      const push=1.58*aimBlend;
      const tuck=V(-.27*cos(o.a),-.294,-.27*sin(o.a)).multiplyScalar(aimBlend);
-     const boom=backward.clone().multiplyScalar((swim?3.65:4.27-.78*seat)-push).addScaledVector(shoulder,1-.43*push/8.45).add(tuck);
+     const boom=backward.clone().multiplyScalar((swim?3.65:4.27-.78*seat+.58*skateboardView)-push).addScaledVector(shoulder,1-.43*push/8.45).add(tuck);
      if(swim){
        // Stay on the same side of the waterline as the swimmer. A high
        // chase lens otherwise stares down at an opaque roof during a dive.

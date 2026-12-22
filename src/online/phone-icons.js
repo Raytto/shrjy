@@ -1,5 +1,6 @@
 const apps={
  settings:['设置','#b8cadc','#56667b','settings'],
+ feedback:['建议与反馈','#927cff','#4c37ba','feedback'],
  food:['饿了爸','#ff8645','#ea3239','noodles'],
  tower:['叠到天外','#56d4ff','#4639af','tower'],
  boards:['留言木牌','#f4c05e','#ac5720','boards'],
@@ -9,6 +10,7 @@ const apps={
  boss:['世界 Boss','#b14632','#3c1743','monster'],race:['赛车','#383d53','#091c2e','flag'],map:['城市地图','#fff','#d8f5fc','map'],peers:['街坊','#67e58e','#049455','peers'],rescue:['道路救援','#ff8d36','#f74f36','rescue'],tiles:['麻将约局','#34cdbf','#06715e','tile'],
  wallet:['钱包','#3d424e','#20212c','wallet'],messages:['信息','#63eb82','#11af42','message'],}
 const fullIcons={
+ feedback:'<path fill="#fff" d="M10 27q0-11 11-11h32q11 0 11 11v19q0 11-11 11H34L19 68V57q-9-1-9-11Z"/><path d="M21 30h20M21 41h10" stroke="#6d54d9" stroke-linecap="round" stroke-width="5"/><g transform="rotate(38 54 38)"><path d="M46 15q0-5 5-5h6q5 0 5 5v35l-8 14-8-14Z" fill="#ffce5c" stroke="#543ab7" stroke-width="3"/><path d="M48 21h12" stroke="#fff" stroke-width="4"/><path fill="#543ab7" d="M49 53h10l-5 9Z"/></g>',
  noodles:'<path d="M29 22 66 8M31 26l39-10" stroke="#692f36" stroke-width="4.7" stroke-linecap="round"/><path d="M31 41c-1-10 4-11 4-18s5-7 5-1-6 10-4 19m7 0c-2-9 3-14 3-22s6-7 6-1-5 12-3 22" fill="none" stroke="#ffe876" stroke-width="4" stroke-linecap="round"/><path d="M29 42Q14 42 13 28q16-2 16 14" fill="#89e465"/><circle cx="56" cy="36" r="10" fill="#fff7d9"/><circle cx="56" cy="36" r="5.8" fill="#ffb20d"/><path d="M8 38h64Q69 61 49 65l3 5H28l3-5Q11 61 8 38" fill="#fff"/><g fill="none" stroke="#a1272a" stroke-width="4.6" stroke-linecap="round"><path d="M25 49v2m30-2v2M34 51q6 9 12 0"/></g>',
  tower:'<path d="M18 9l2.6 6.4L27 18l-6.4 2.6L18 27l-2.6-6.4L9 18l6.4-2.6z" fill="#fff"/><path d="M48 0v12L34 24m14-12 14 12" stroke="#ffce4b" stroke-width="3.5" fill="none"/><g stroke="#433282" stroke-width="2" stroke-linejoin="round"><path d="M31 23h34v15H31z" fill="#fff5cf"/><path d="M23 45h34v14H23z" fill="#ffcc54"/><path d="M15 59h34v15H15z" fill="#fff5cf"/></g><path d="M44 27h8v8h-8zm-6 21h8v8h-8zm-11 15h8v8h-8z" fill="#3665ac"/><circle cx="67" cy="56" r="3" fill="#c4f9ff"/>',
  settings:'<circle cx="40" cy="40" r="32" fill="#324253" stroke="#eaf4ff" stroke-width="2"/><g fill="#f3f8fc">'+Array.from({length:8},(_,i)=>'<rect x="35" y="12" width="10" height="14" rx="2.5" transform="rotate('+i*45+' 40 40)"/>').join('')+'<path fill-rule="evenodd" d="M40 18a22 22 0 1 0 0 44 22 22 0 1 0 0-44M40 29a11 11 0 1 0 0 22 11 11 0 1 0 0-22"/></g><circle cx="40" cy="40" r="7.5" fill="#7f96a9"/>',

@@ -4,16 +4,21 @@
  function* wenmiao(){
    place(69,'成都石室中学 · 文庙校区',-1644,-12325,312,268,.603,27,355,1780);
    model.school={
-     border:[[-67.6,97.5],[111.8,98],[128.4,77.6],[107.1,-91.7],[95,-97.7],[-38,-105.6],
+     border:[[-67.6,97.5],[111.8,98],[128.4,77.6],[112.8,-46.49],
+       [144.27,-51.11],[145.18,-44.88],[159.43,-46.97],[154.46,-80.81],[140.21,-78.72],
+       [141.54,-69.71],[137.58,-69.13],[139.16,-58.35],[143.12,-58.93],[143.74,-54.68],
+       [112.32,-50.07],[107.1,-91.7],[95,-97.7],[-38,-105.6],
        [-38,-127.3],[-98.6,-131.8],[-153.6,-131.4],[-154.4,-70.4],[-107.8,-65.3],
-       [-110.4,-41.8],[-69.8,-41.2],[-71.1,-30.6],[-53.3,-29],[-61,35],[-61,51]],
+       [-110.4,-41.8],[-71.85,-41.2],[-72.7,-29.22],[-53.3,-29],[-61,35],[-61,51]],
      track:[72.5,13.7,24.56,36.24,0,6,1.055,0xa5453d]
    };
    mark(47,model.name,'石室中学（四中）','文庙前街93号 · 双阁后进中庭，11:30 至 14:00 吼楼，沿外梯上教室',
       6,41.3,98.28,[147,150,94,21,6,7,55],.17,0,41.3,79);
    // Enter on foot. Avoid the two pre-existing shop doors at (-41.9,89.9)
    // and (-145.6,-123.9) and the full-width western service lane.
-   approach([[41.3,99.1],[41.3,79.2],[32.7,78.8]],5.06,0xc8bfb2,.061);
+   // Run the entrance paving below both the street and the stone apron.
+   // The top of the apron must still meet the foot of the red incline.
+   approach([[41.3,99.1],[41.3,79.2],[32.7,78.8]],5.06,0xc8bfb2,.044);
    walk(21,33,145,126);walk(8,-62,115,64);walk(-59,-76,74,68);
    walk(-118,-87,69,35);walk(74,-74,68,42);
    walk(82,44,47,96);walk(79,-14,43,48);walk(112,59,19,49);
@@ -25,9 +30,14 @@
      [[-21.1,-61.3],[-23.7,-36.2],[-24.5,-20.1]],[[-23.7,-36.2],[39.4,-33.5]],
      [[-43.8,-61.2],[-45.3,-44.2],[-53.9,52.8]],[[37,7.2],[3,4.6],[-5,10.7],[-11,2.8],[-2.7,-3.3],[3,4.6]],
      [[-11,2.8],[-28,.9]],[[-2.7,-3.3],[-.9,-17.5]]
-   ])ribbonWalk(row,3.63,0xa9a69c,.069,0xd9d4c9,.21);
+   ]){
+     // The centre of either path covers the pale edging at a junction.
+     // An unbroken bed also avoids a gap along the mitred bends.
+     ribbonWalk(row,3.63+2*.21,0xd9d4c9,.056,0,0);
+     ribbonWalk(row,3.63,0xa9a69c,.069,0,0)
+   }
    fence([[-67,92],[-62,48],[-60,28],[-56,-25],[-52,-29]]);
-   fence([[-67,95.2],[-49,95.2]]);
+   fence([[-67,92],[-67,95.2],[-49,95.2]]);
    fence([[-35,95.2],[30.6,95.2],[32.1,92.3]],3.09,ivory,jade,i=>{
      if(i!==2)return;
      vermilionReturn(-1);
@@ -40,6 +50,18 @@
      if(!i)vermilionReturn(1)
    });
    fence([[107.2,-73],[104.7,-91.7],[94.6,-96],[-34,-103.6]]);
+   // The white returns meet the piers on Xiawangjiaguai Street. The
+   // narrower opening on the west leads to the surveyed service lane.
+   // Append these runs after the east wall to preserve existing plot IDs.
+   fence([[-130.45,-130.19],[-153.5,-130.19],[-154.06,-70.86],[-107.53,-65.77],
+     [-103.48,-41.59],[-71.4,-40.96],[-72.2,-29.64],[-52,-29]],2.53,0xf4f2ea,0x454c4b,i=>{
+     if(i)return;
+     block(-130.61,-130.19,.71,.73,0,4.21,ivory);
+     block(-127.89,-130.19,5.54,.67,3.93,4.21,ivory);
+     block(-127.89,-130.19,5.95,.89,4.21,4.39,jade,shingle)
+   });
+   fence([[-109.55,-130.19],[-98.6,-130.19],[-38.33,-126.98],[-38.23,-119.04]],2.53,0xf4f2ea,0x454c4b);
+   fence([[-38.23,-113.64],[-34,-103.6]],2.53,0xf4f2ea,0x454c4b);
    // The long east wall runs parallel to Wenweng Road. Keep a continuous
    // shaded pavement between the wall and the westbound kerb, with a gap at
    // the service gate, instead of ending the street at a strip of empty turf.
@@ -145,7 +167,8 @@
    for(let i=0;i<5;i++)lampPost(-5.46+i*8.82,80.95,3.69);
    // Register the infield nets after all existing school fixtures.
    for(const b of [-1,1])for(const x of [61.88,68.96,76.04,83.12])badminton(x,13.7+b*46.48);
-   gateTree(47.41,1)
+   gateTree(47.41,1);yield;
+   yield* wenmiaoLink()
  }
  // Rounded clipped evergreen shrubs flank the stair landings. Their
  // lower leaves start near the ground, unlike the taller street trees.

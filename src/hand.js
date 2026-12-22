@@ -10,6 +10,11 @@ function handBatch(geo,light=false,capacity=115){
 }
 const hard=handBatch(cube),bright=handBatch(cube,true),jewel=handBatch(orb,true),ringHand=handBatch(new T.TorusGeometry(.5,.013,6,36),true);
 let palm=M(),finger=M(),lifting=0,handRest=0,handTime=-1;
+function handPart(frm,X,Y,Z,w,h,d,c,B=hard,a=0,p=0,r=0){
+ B.setMatrixAt(B.count,m1.multiplyMatrices(frm,trs(partFrame,X,Y,Z,w,h,d,a,p,r)));
+ B.setColorAt(B.count++,col.setHex(c))
+}
+/* @include ui/phone-hand.js */
 // Keep the same glove, coat and lighting as combat. In a crawl the
 // recovering arm passes outside the view, leaving the centre unobstructed.
 let swimToolUntil=-1;
@@ -45,6 +50,15 @@ function swimmingHands(piece,coat){
 }
 function drawHand(){
  if(typeof handBall==='function')basketModel.held.visible=false;
+ const phone=Online.phoneFrame();
+ if(phone&&!mutedUI&&!viewer&&!director){
+   if(vehicle?modeCam===1:modeCam===0){
+     if(vehicle&&!vehicle.wyrm&&typeof drawCab==='function')drawCab(vehicle,true);
+     drawPhoneHand(phone)
+   }
+   return
+ }
+ if(player?.skate)return;
  if(typeof StreetPlay!=='undefined'&&StreetPlay.hands())return;
  if(Takeover.active()||Leisure.current()||CityLife.sugar.focused())return;
  const survivalHands=typeof ArenaLoot!=='undefined'&&ArenaLoot.customHand();
@@ -59,7 +73,7 @@ function drawHand(){
  hcam.aspect=W/H;hcam.updateProjectionMatrix();
  const bob=clamp(player.speed*.125);
  const punch=sin(clamp(punchTime/.333)*PI);
- const aa=toolColors[tool],color=OutfitTone[guard?.kit?.wear?.body]??player.palette??0xef8e16,black=0x1a2330,rubber=0x253643,ivory=0xe9dcc6;
+ const aa=toolColors[tool],color=sleeveColor(),black=0x1a2330,rubber=0x253643,ivory=0xe9dcc6;
  const fist=tool===3||punch>.05,raised=player.wave>0;
  const s=clamp(hcam.aspect/1.68,.47,.766)*(guard?.slot===2?.9:1);
  const x=clamp(hcam.aspect*.183,.12,.355)+sin(player.step)*.005*bob+sin(sim*1.7)*.0029-.159*punch;
@@ -76,10 +90,7 @@ function drawHand(){
  const grip=guard&&tool===0?.086+.753*top:.204;
  trs(palm,mix(x,.017*s,focus),mix(y,-.029-grip*s+.023*kick,focus),z+.049*focus,s,s,s,
    mix(.29-.13*punch,.052,focus),mix(.14+(raised?.78:0),.045,focus)+kick*.24,mix(-.21+(raised?.37*sin(sim*11):0),.056,focus));
- const piece=(frm,X,Y,Z,w,h,d,c,B=hard,a=0,p=0,r=0)=>{
-  B.setMatrixAt(B.count,m1.multiplyMatrices(frm,trs(partFrame,X,Y,Z,w,h,d,a,p,r)));
-  B.setColorAt(B.count++,col.setHex(c));
- };
+ const piece=handPart;
  if(CityLife.sugar.first(piece,color)){
    glowHand.intensity=0;
    for(const b of handMeshes){b.instanceMatrix.needsUpdate=true;if(b.instanceColor)b.instanceColor.needsUpdate=true}
@@ -155,8 +166,13 @@ function drawHand(){
 }
 const contact=new T.InstancedMesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
  transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetUnits:-3,side:T.DoubleSide,
- vertexShader:`varying vec2 st;void main(){st=2.*uv-1.;gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}`,
- fragmentShader:`varying vec2 st;void main(){float a=1.-smoothstep(.35,1.04,length(st));gl_FragColor=vec4(.05,.07,.085,.52*a);}`
+ vertexShader:worldInstanceClip+`
+   varying vec3 footprint;
+   // The unit quad has z=0. Its unused normal column points up for
+   // normal stamps. Cars encode their distance opacity there.
+   void main(){footprint=vec3(2.*uv-1.,instanceMatrix[2].y);gl_Position=groundInstanceClip(instanceMatrix,position);}`,
+ fragmentShader:`varying vec3 footprint;
+   void main(){float a=1.-smoothstep(.35,1.04,length(footprint.xy));gl_FragColor=vec4(.05,.07,.085,.46*footprint.z*a);}`
 }),1400);
 contact.frustumCulled=false;contact.renderOrder=1;scene.add(contact);fxLayers.push(contact);
 function shadowsUnder(){
@@ -164,14 +180,29 @@ function shadowsUnder(){
  function blob(x,y,z,w,d,a=0){
    if(contact.count>=1400)return;
    const h=groundAt(x,z);if(y-h>1.69)return;
-   contact.setMatrixAt(contact.count++,trs(m1,x,h+.031,z,w,d,1,a,-HPI));
+   contact.setMatrixAt(contact.count++,trs(m1,x,groundPrint(x,z,h,.031),z,w,d,1,a,-HPI));
+ }
+ function chassis(c){
+   if(c.dead||!c.def||contact.count>=1400)return;
+   const f=c.def,x=c.x,z=c.z,d2=(x-camera.position.x)**2+(z-camera.position.z)**2;
+   if(c!==vehicle&&d2>=64**2)return;
+   const h=contactY(x,z,c.y);
+   const fade=(c===vehicle?1:clamp((64-sqrt(d2))/22))*clamp((1.69-abs(c.y-h))/1.56);
+   if(fade<=0)return;
+   const dx=cos(c.a),dz=sin(c.a),grade=Math.tan(clamp(c.roadAngle||0,-.379,.379));
+   const cross=clamp(c.crossFall||0,-.135,.135);
+   const w=f.w*(f.bike?1.73:1.49),d=f.d*(f.kart?1.56:1.36);
+   const tilt=c.dynamics?.tilt||0,side=-.45*f.h*sin(tilt);
+   const base=groundPrint(x,z,h,.031,true);
+   m1.set(dx*w,dz*d,0,x+dx*side,cross*w,grade*d,fade,base+cross*side,dz*w,-dx*d,0,z+dz*side,0,0,0,1);
+   contact.setMatrixAt(contact.count++,m1)
  }
  if(typeof fieldPlay!=='undefined')for(let p of fieldPlay){const b=p.b;if(blip(camera.position,b)<104)blob(b.x,b.y,b.z,.42,.41)}
  for(const c of parkedRigs)if(c.wyrm&&!c.dead)blob(c.x,c.y,c.z,6.12,8.3,-c.a);
  if(vehicle?.wyrm)blob(vehicle.x,vehicle.y,vehicle.z,6.12,8.3,-vehicle.a);
  monsterShadows(blob);for(let n of crowd)if(!n.seated&&!n.streetDown)blob(n.x,n.y,n.z,1,.71);
  CityLife.shadows(blob);
- for(let c of cars)if(!c.dead)blob(c.x,c.y,c.z,3.46,6.27,-c.a);
+ for(let c of cars)chassis(c);
  if(!vehicle)blob(player.x,player.y,player.z,.89,.68);
  for(let b of rubble)if(b.size>.39&&b.rest)blob(b.x,b.y,b.z,b.w*1.74,b.d*1.74,b.a);
  contact.instanceMatrix.needsUpdate=true;

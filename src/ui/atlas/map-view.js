@@ -178,7 +178,7 @@ function cityViewport(c,choose,fare=null){
      g.beginPath();g.arc(X(n.x),Z(n.z),n.kind==='king'?7:3,0,TAU);g.fill()
    }
  }
- function playerArrow(px,py){
+ function playerArrow(g,px,py){
    g.save();g.translate(px,py);g.rotate(vehicle?driveCam:player.a);
    g.fillStyle='#ffcd4136';g.beginPath();g.arc(0,0,34,-2.18,-.96);g.lineTo(0,0);g.fill();
    g.beginPath();g.moveTo(0,-13);g.lineTo(9,10);g.lineTo(0,6);g.lineTo(-9,10);g.closePath();
@@ -199,31 +199,38 @@ function cityViewport(c,choose,fare=null){
    }
    g.restore()
  }
- function labelsFor(r,px,py,controls){
-   const occupied=[...controls,[px-16,py-16,32,32]];
-   for(const m of visible){
-     const pad=m.count>1?r+5:m.size+2;
-     occupied.push([m.x-pad,m.y-pad,pad*2,pad*2])
+ const labelFont=()=>g.font='700 '+(w<400?11:12.5)+'px "Microsoft YaHei UI",sans-serif';
+ const badgeBox=m=>{
+   const pad=m.count>1?m.size+5:m.size+2;
+   return [m.x-pad,m.y-pad,pad*2,pad*2]
+ };
+ function labelFor(m,occupied){
+   const name=m.p.d.bounty?.name||(m.count>1&&!m.selected?pins.label(m.p.kind)+' × '+m.count:m.p.d.short);
+   const hh=w<400?19:21,width=ceil(g.measureText(name).width+14),gap=m.size+(m.count>1?10:6);
+   const positions=[[m.x-width/2,m.y+gap],[m.x+gap,m.y-hh/2],[m.x-width-gap,m.y-hh/2],[m.x-width/2,m.y-gap-hh]];
+   if(m.school)for(const dx of [10,width-10]){
+     const u=clamp(m.x-dx,6,w-width-6);
+     positions.push([u,m.y+gap],[u,m.y-gap-hh])
    }
-   labels=[];
-   const hh=w<400?19:21;
+   for(const [x0,y0] of positions){
+     const u=round(x0),v=round(y0);
+     if(u<6||u+width>w-6||v<5||v+hh>h-6||occupied.some(([x,y,a,b])=>u<x+a+2&&u+width+2>x&&v<y+b+2&&v+hh+2>y))continue;
+     return {u,v,width,hh,m,name}
+   }
+ }
+ function labelsFor(px,py,controls,reserved){
+   const occupied=[...controls,[px-16,py-16,32,32],...visible.map(badgeBox)];
+   labels=[];labelFont();
    for(const m of visible){
-     const hunt=m.p.d.bounty;
-     const name=hunt?hunt.name:m.count>1&&!m.selected?pins.label(m.p.kind)+' × '+m.count:m.p.d.short;
-     g.font='700 '+(w<400?11:12.5)+'px "Microsoft YaHei UI",sans-serif';
-     const width=ceil(g.measureText(name).width+14),gap=m.size+(m.count>1?10:6);
-     for(const [x0,y0] of [[m.x-width/2,m.y+gap],[m.x+gap,m.y-hh/2],[m.x-width-gap,m.y-hh/2],[m.x-width/2,m.y-gap-hh]]){
-       const u=round(x0),v=round(y0);
-       if(u<6||u+width>w-6||v<5||v+hh>h-6||occupied.some(([x,y,a,b])=>u<x+a+2&&u+width+2>x&&v<y+b+2&&v+hh+2>y))continue;
-       occupied.push([u,v,width,hh]);
-       labels.push({u,v,width,hh,m});
-       g.beginPath();g.roundRect(u+.5,v+.5,width,hh,5);
-       g.fillStyle=m.selected?'#ffce55':'#071728ed';g.fill();
-       g.strokeStyle=m.selected?'#ffe7ad':'#90bbd64d';g.lineWidth=1;g.stroke();
-       g.fillStyle=m.selected?'#16222b':hunt&&hunt.mode!==3?'#ffd682':'#f5fbff';
-       g.textAlign='center';g.textBaseline='middle';g.fillText(name,u+width/2,v+hh*.5+.6);
-       break
-     }
+     const b=m===reserved?.m?reserved:labelFor(m,occupied);
+     if(!b)continue;
+     const {u,v,width,hh,name}=b,hunt=m.p.d.bounty;
+     occupied.push([u,v,width,hh]);labels.push(b);
+     g.beginPath();g.roundRect(u+.5,v+.5,width,hh,5);
+     g.fillStyle=m.selected?'#ffce55':'#071728ed';g.fill();
+     g.strokeStyle=m.selected?'#ffe7ad':'#90bbd64d';g.lineWidth=1;g.stroke();
+     g.fillStyle=m.selected?'#16222b':hunt&&hunt.mode!==3?'#ffd682':'#f5fbff';
+     g.textAlign='center';g.textBaseline='middle';g.fillText(name,u+width/2,v+hh*.5+.6)
    }
  }
  function draw(){
@@ -243,63 +250,131 @@ function cityViewport(c,choose,fare=null){
      if(u<0||u>w||v<0||v>h)return;
      return {x:u,y:v}
    };
-   const fits=(u,v,{size})=>u>=size+4&&u<w-size-4&&v>=size+4&&v<h-size-4&&
-     !controls.some(([l,t,a,b])=>u+size+4>l&&v+size+4>t&&u-size-4<l+a&&v-size-4<t+b);
-   visible=AtlasMarks.layout(pool,project,r,false,choice?.d.id,{x:px,y:py},fits,{w,h});
-   const net=typeof Online!=='undefined'&&Online.active;
-   AtlasMarks.paint(g,visible,r);if(!net)playerArrow(px,py);
-   const bubble=fare?.place({x,z,w,h,s});
+   // Price cards, players and current objectives must stay clickable.
+   // Reserve the school name before the remaining landmarks crowd it out.
+   const net=typeof Online!=='undefined'&&Online.active,bubble=fare?.place({x,z,w,h,s});
+   const street=net&&!Online.arena,live=[];
+   let schoolLabel;
+   if(street)for(const p of [FieldNet.lastFall,FieldNet.goal()]){
+     if(p)live.push([X(p.x)-12,Z(p.z)-12,24,24])
+   }
    if(bubble)controls.push(bubble);
-   labelsFor(r,px,py,controls);
-   livePoints.length=0;
-   if(net){
-     if(!Online.arena){
-       const reserved=visible.filter(m=>m.p.d.bounty).map(m=>[m.x-m.size,m.y-m.size,2*m.size,2*m.size]);
-       for(const b of labels)if(b.m.p.d.bounty)reserved.push([b.u,b.v,b.width,b.hh]);
-       liveLocations([...controls,...reserved],px,py)
+   const fits=(u,v,{size,school})=>{
+     const covers=([l,t,a,b])=>u+size+4>l&&v+size+4>t&&u-size-4<l+a&&v-size-4<t+b;
+     return u>=size+4&&u<w-size-4&&v>=size+4&&v<h-size-4&&!controls.some(covers)&&(!school||!live.some(covers))
+   };
+   function reserve(m,placed){
+     labelFont();
+     schoolLabel=labelFor(m,[...controls,...live,[px-16,py-16,32,32],...placed.map(badgeBox)]);
+     if(schoolLabel){
+       const {u,v,width,hh}=schoolLabel;
+       controls.push([u,v,width,hh])
      }
-     playerArrow(px,py)
+   }
+   visible=AtlasMarks.layout(pool,project,r,false,choice?.d.id,{x:px,y:py},fits,{w,h,reserve});
+   AtlasMarks.paint(g,visible,r);if(!net)playerArrow(g,px,py);
+   labelsFor(px,py,controls,schoolLabel);
+   if(street){
+     liveBoxes=controls.concat(visible.filter(m=>m.direct).map(badgeBox));
+     for(const b of labels)if(b.m.direct)liveBoxes.push([b.u,b.v,b.width,b.hh]);
+     refreshLive(performance.now(),true)
+   }else{
+     clearLive();
+     if(net)playerArrow(g,px,py)
    }
    g.restore();
    $('mapPlus').disabled=s>=17.999;$('mapMinus').disabled=s<=fit+.00001;
    $('mapOverview').setAttribute('aria-pressed',String(whole));
    panel.setAttribute('aria-label',(window.parkLanguage.en?'City map · ':'城市地图 · ')+visible.length+(window.parkLanguage.en?' markers':' 个标记'))
  }
+ // Keep streets and permanent markers cached between city redraws.
+ // The light layer shares the canvas projection, resolution and hit list.
  const livePoints=[];
- function liveLocations(controls,px,py){
+ let ink=null,liveBoxes=null,nextLive=0;
+ function clearLive(){
+   ink?.canvas.remove();ink=null;liveBoxes=null;livePoints.length=0;nextLive=0
+ }
+ function refreshLive(now,force=false){
+   if(!liveBoxes)return;
+   if(gate!=='map'||!panel.isConnected||!Online.active||Online.arena){clearLive();return}
+   if(!force&&(now<nextLive||fingers.size||frameId))return;
+   nextLive=now+33;
+   if(!ink){
+     const layer=document.createElement('canvas');
+     layer.id='atlasPlayers';layer.setAttribute('aria-hidden','true');
+     panel.after(layer);ink=layer.getContext('2d')
+   }
+   if(ink.canvas.width!==panel.width)ink.canvas.width=panel.width;
+   if(ink.canvas.height!==panel.height)ink.canvas.height=panel.height;
+   ink.setTransform(1,0,0,1,0,0);ink.clearRect(0,0,panel.width,panel.height);
+   ink.setTransform(pixel,0,0,pixel,0,0);livePoints.length=0;
+   const me=vehicle||player,px=X(me.x),py=Z(me.z);
+   liveLocations(ink,liveBoxes,px,py);playerArrow(ink,px,py)
+ }
+ function liveLocations(g,controls,px,py){
    g.save();g.font='bold 12px system-ui';g.lineJoin='round';g.textBaseline='middle';g.textAlign='left';
-   const occupied=[];
-   const dot=(p,c,special,label,live=false)=>{
-     if(!p||!p.task&&choice?.d.custom&&(choice.d.name===label||p.name&&choice.d.name==='约定地点 · '+p.name)&&hypot(p.x-choice.x,p.z-choice.z)*s<18)return;
-     const u=X(p.x),v=Z(p.z);
-     if(u<2||v<2||u>w-2||v>h-2)return;
-     if(controls.some(([x,y,w,h])=>u>=x&&v>=y&&u<=x+w&&v<=y+h))return;
-     if(live)livePoints.push({u,v,p,label});
+   const occupied=[[px-14,py-15,28,28]],names=[];
+   const dot=(p,c,special,label,live=false,peer=false)=>{
+     if(!p)return;
+     const pos=p.mapPos||p;
+     if(!peer&&!p.task&&choice?.d.custom&&choice.d.name===label&&hypot(pos.x-choice.x,pos.z-choice.z)*s<18)return;
+     const ax=X(pos.x),ay=Z(pos.z);
+     if(!(ax>=0&&ax<=w&&ay>=0&&ay<=h))return;
+     let u=ax,v=ay;
+     const free=(a,b,pad)=>a>=pad&&a<=w-pad&&b>=pad&&b<=h-pad&&
+       !controls.some(([x,y,d,h])=>a+pad>=x&&b+pad>=y&&a-pad<=x+d&&b-pad<=y+h);
+     if(peer){
+       // Show people beside protected buttons and camp badges instead of
+       // dropping them. A displaced dot still selects the true location.
+       const pad=special?11:7;
+       const open=(a,b)=>free(a,b,pad)&&hypot(a-px,b-py)>pad+12&&
+         !livePoints.some(t=>(t.u-a)**2+(t.v-b)**2<(pad+6)**2);
+       if(!open(u,v)){
+         let found=false;
+         for(let d=15;d<=90&&!found;d+=15)for(let i=0;i<8;i++){
+           const a=ax+cos(i*PI/4)*d,b=ay+sin(i*PI/4)*d;
+           if(open(a,b)){u=a;v=b;found=true;break}
+         }
+         if(found){
+           g.beginPath();g.moveTo(ax,ay);g.lineTo(u,v);g.strokeStyle=c;g.lineWidth=1.4;g.stroke()
+         }
+       }
+     }else if(!free(u,v,2))return;
+     if(live)livePoints.push({u,v,p,label,peer,x:pos.x,z:pos.z});
      g.fillStyle=c;g.strokeStyle='#08192b';g.lineWidth=2;
      g.beginPath();g.arc(u,v,special?6:4.6,0,TAU);g.fill();g.stroke();
      if(special){g.beginPath();g.arc(u,v,9,0,TAU);g.strokeStyle=c;g.lineWidth=1.6;g.stroke()}
      if(live&&!special){g.strokeStyle='#fff';g.lineWidth=1.2;g.stroke()}
      if(p.task)StreetHud.icon(g,u,v,p,.63);
-     if(!label||!live&&!special&&s<.6)return;
-     const width=g.measureText(label).width+12;
-     const left=clamp(u-width/2,5,w-width-5),top=v<44?v+16:v-36;
-     if(occupied.some(([x,y,d])=>top+20>y&&top<y+20&&left+width>x&&left<x+d)||
-        controls.some(([x,y,w,h])=>top+20>y&&top<y+h&&left+width>x&&left<x+w))return;
-     if(!special&&!live&&labels.some(b=>top+20>b.v&&top<b.v+b.hh&&left+width>b.u&&left<b.u+b.width))return;
-     occupied.push([left,top,width]);
-     g.fillStyle='#071d31ec';g.fillRect(left,top,width,20);
-     g.fillStyle=c;g.fillText(label,left+6,top+10)
+     const r=special?11:7;
+     occupied.push([u-r,v-r,r*2,r*2]);
+     if(label&&(live||special||s>=.6))names.push({u,v,c,label,special})
    };
    const goal=FieldNet.goal(),friend=Online.tracked;
    dot(FieldNet.lastFall,'#ffac55',true,window.parkLanguage.en?'✝ Last fall':'✝ 上次倒下',true);
    dot(goal,goal?.aboard?'#80f1ce':'#ffda75',true,goal?.label,!!goal?.task);
-   if(friend)dot(friend,Online.playerTint(friend.id),true,friend.name,true);
-   for(const p of Online.peers.values())if(p!==friend&&p.hp)dot(p,Online.playerTint(p.id),false,p.name,true);
+   const show=p=>p&&!p.offline&&p.id!==Online.me?.id;
+   if(show(friend))dot(friend,Online.playerTint(friend.id),true,friend.name,true,true);
+   for(const p of Online.peers.values())if(p!==friend&&p.hp&&show(p))dot(p,Online.playerTint(p.id),false,p.name,true,true);
+   // Resolve names after every dot. A moving crowd cannot obscure a
+   // teammate just because another player's label happened to paint last.
+   for(const {u,v,c,label,special} of names){
+     const width=g.measureText(label).width+12,left=clamp(u-width/2,5,w-width-5);
+     if(width>w-10)continue;
+     for(const top of [v-36,v+16]){
+       const overlaps=([x,y,d,h])=>top+20>y&&top<y+h&&left+width>x&&left<x+d;
+       if(top<5||top+20>h-5||occupied.some(overlaps)||controls.some(overlaps))continue;
+       if(!special&&labels.some(b=>top+20>b.v&&top<b.v+b.hh&&left+width>b.u&&left<b.u+b.width))continue;
+       occupied.push([left,top,width,20]);
+       g.fillStyle='#071d31ec';g.fillRect(left,top,width,20);
+       g.fillStyle=c;g.fillText(label,left+6,top+10);break
+     }
+   }
    g.restore()
  }
  function hit(u,v){
    const box=labels.find(b=>u>=b.u&&u<b.u+b.width&&v>=b.v&&v<b.v+b.hh);
-   if(box?.m.p.d.bounty)return box.m;
+   if(box?.m.direct)return box.m;
    const boss=visible.find(m=>m.p.d.bounty&&abs(u-m.x)<=m.size&&abs(v-m.y)<=m.size);
    if(boss)return boss;
    let pin=null,near=touchUI?17:10;
@@ -332,7 +407,9 @@ function cityViewport(c,choose,fare=null){
    if(fare?.busy)return;
    const m=!pointMode&&hit(q.x,q.y);
    if(m?.live){
-     const {p,label}=m.live,spot=MapLanding.mark(p.x,p.z);
+     const {p,label,x,z,peer}=m.live;
+     if(peer&&(p.offline||Online.peers.get(p.id)!==p))return;
+     const spot=MapLanding.mark(x,z);
      if(spot){
        spot.d.name=spot.d.short=p.name?(window.parkLanguage.en?'Meeting point · ':'约定地点 · ')+p.name:label;
        choose(spot.d.id,false)
@@ -425,6 +502,6 @@ function cityViewport(c,choose,fare=null){
    const dx=X(p.x)-clamp(X(p.x),left,right),dz=Z(p.z)-clamp(Z(p.z),top,bottom);
    if(!whole&&(dx||dz)){x+=dx/s;z+=dz/s;bounds();draw()}
  }
- function dispose(){fare?.reset();resize.disconnect();cancelAnimationFrame(frameId);CDRoads.trimInk(192);fingers.clear()}
- return {set,zoom,draw,dispose,center,fitAll,reveal,get marks(){return visible},get view(){return {x,z,w,h,s,fit}}}
+ function dispose(){clearLive();fare?.reset();resize.disconnect();cancelAnimationFrame(frameId);CDRoads.trimInk(192);fingers.clear()}
+ return {set,zoom,draw,refreshLive,dispose,center,fitAll,reveal,get marks(){return visible},get view(){return {x,z,w,h,s,fit}}}
 }

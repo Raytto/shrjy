@@ -22,6 +22,15 @@
    let h=.854,z=0,bend=0,head=0,grip;
    if(q.p.gym){
      ({h,z,bend,head}=CityGym.pose(q))
+   }else if(q.p.kind==='ear'){
+     ({h,z,bend,head}=EarArt.body(q))
+   }else if(q.p.kind==='flatSeat'&&q.p.fixture==='bed'){
+     h=.862+.007*sin(q.age*2.24);bend=-1.526;head=.07
+   }else if(q.p.kind==='classSeat'){
+     // The thigh is 259 mm deep. Rest its underside on the cushion, with
+     // the torso between the chair back and the near lip of the desk.
+     h=q.p.o.seatY-q.base+.224;z=-.005;
+     bend=.068+.012*sin(q.age*2.2);head=-bend-.026
    }else if(k==='bench'&&(!q.p.parkTrain||q.parkSeat!=null)){
      const slope=q.p.recline?.405:q.p.sofa?.155:.061;
      h=.642-.017*rest;z=.071-.041*rest;
@@ -40,7 +49,7 @@
    }else if(k==='curl'){
      bend=.048*sin(q.stroke*TAU);head=.113*depth
    }else if(k==='food'){
-     const progress=clamp(q.age/q.duration);
+     const progress=q.bites??clamp(q.age/q.duration);
      const raise=sin(PI*progress*3)**2;
      grip={raise,x:0,y:1.107+.276*raise,z:.407-.088*raise};
      bend=.045+.04*raise;head=.235-.1*raise+.026*sin(progress*TAU*9)
@@ -59,6 +68,18 @@
    let foot=V(s*.153,.101,0),hand=V(s*.356,.695,.089),knee,elbow,tilt=0;
    if(q.p.gym){
      ({knee,elbow,tilt}=CityGym.limbs(q,s,poseFrame,hip,shoulder,foot,hand))
+   }else if(q.p.kind==='ear'){
+     const r=smooth(q.age/.83);
+     foot.set(s*.164,mix(.13,.298,r),mix(.559,.797,r));tilt=-r*.765;
+     knee=V(s*.151,.569,.436);
+     hand.set(s*.394,.732,.286);
+     elbow=V(s*.373,.746,-.028)
+   }else if(q.p.kind==='flatSeat'&&q.p.fixture==='bed'){
+     foot.set(s*.151,.784,.804);knee=V(s*.172,.895,.476);tilt=-1.47;
+     elbow=V(s*.371,.814,-.134);hand.set(s*.252,.971,.055)
+   }else if(q.p.kind==='classSeat'){
+     foot.set(s*.152,.101,.262);knee=V(s*.151,.588,.248);
+     hand.set(s*.275,.882,.394);elbow=V(s*.328,.915,.072)
    }else if(k==='tread'){
      const swing=s*cos(f),lift=max(0,-s*sin(f)),rate=clamp(q.speed/16);
      foot.z=(.21+.127*rate)*swing;foot.y+=lift*lift*(.103+.142*rate);tilt=lift*.29;
@@ -114,7 +135,7 @@
      const shrink=1-q.mouth*.12;
      hand.set(s*half,grip.y-.026,grip.z+.014);
      elbow=V(s*.371,.969+.205*grip.raise,.177+.092*grip.raise);
-     if(s===-1){
+     if(s===-1&&!q.cooking){
        const {y,z}=grip,w=half*2*shrink;
        if(lane)ChengduStalls.serving(poseFrame,q,grip);
        else if(bun){
@@ -140,9 +161,12 @@
    elbow||=hinge(shoulder,hand,.31,-1);
    const shoe=BModel.frame(poseFrame,foot.x*1000,foot.y*1000+20,foot.z*1000,tilt);
    People.art.leg(style,poseFrame,s,hip,knee,foot,shoe);
+   if(P.phoneLift&&s===-1){
+     HeroLook.phoneArm(P.matrix,style,0,P.phoneLift,P,elbow,hand);return
+   }
    // A seated player bypasses the standing arm pass. Only a regular
    // bench can lend one hand to a prop, never a meal, ride or hotpot.
-   if(k==='bench'&&q.p.kind==='bench'&&o.stool===q&&typeof StreetPlay!=='undefined'&&
+   if(!P.phoneLift&&k==='bench'&&q.p.kind==='bench'&&o.stool===q&&typeof StreetPlay!=='undefined'&&
      StreetPlay.pose()?.(s,P.matrix,People.art,style,0))return;
    People.art.arm(style,poseFrame,s,shoulder,elbow,hand);
  }

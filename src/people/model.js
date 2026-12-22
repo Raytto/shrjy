@@ -155,7 +155,11 @@ const BModel=(()=>{
      const long=cut===4||cut===5;
      h(0,long?-42:25,-149,w+15,long?408:238,163,hair);
      if(cut===6||cut===7||cut===8)h(0,39,-231,133,cut===7?170:301,143,hair);
-     if(cap){h(0,248,6,493,163,521,s.cap);if(cap!==3)h(0,182,238,501,45,272,navy)}
+     if(cap){
+       h(0,248,6,493,163,521,s.cap);
+       if(cap===2)h(0,161,0,586,47,603,s.cap);
+       else if(cap!==3)h(0,182,238,501,45,272,navy)
+     }
      if(glasses===3)h(0,9,218,378,78,24,navy);
      else for(const q of sides)h(q*99,0,213,56,58,15,ink,0);
      return
@@ -294,6 +298,67 @@ const BModel=(()=>{
      tip(121,4,-197,94,129,98,cream,lod?1:2,-.51,.53)
    }
   }
+  function hibiscus(b,x,y,k,side,petal){
+   // The petals fan out from the chest, clear of the zip and bag straps.
+   for(let j=0;j<5;j++){
+     const a=j*PI*.4;
+     b(x+sin(a)*k*34,y+cos(a)*k*34,side*176,k*42,k*59,12,petal,2,-a)
+   }
+   b(x,y,side*184,34*k,34*k,13,0xffaf24,2,.785)
+  }
+  function shirtDetails(s,b,wide,lod){
+   const {shirt,coat,trim}=s;
+   if(shirt==='plain'){
+     if(!lod)b(0,412,151,201,42,67,trim);
+     return
+   }
+   if(shirt==='coverall'){
+     b(0,244,0,wide+8,48,351,trim);
+     b(0,185,174,28,426,22,navy);
+     if(lod>1)return;
+     b(0,-35,0,wide+4,61,355,steel);
+     b(0,-35,186,89,47,18,trim);
+     for(const q of sides){
+       b(q*86,396,175,101,140,39,tone(coat,.73),1,-q*.68);
+       if(!lod){
+         b(q*108,141,176,122,109,18,tone(coat,1.17));
+         b(q*108,191,188,128,32,13,tone(coat,.79))
+       }
+     }
+     return
+   }
+   if(shirt==='stripe'){
+     for(let j=0;j<4;j+=lod>1?2:1)b(0,57+j*98,0,wide+9,lod>1?72:45,351,trim);
+     if(!lod)b(0,413,150,195,49,67,trim);
+     return
+   }
+   if(shirt==='schoolTop'){
+     // Match the blue yoke and hem of the Wenmiao balcony students.
+     b(0,339,0,wide+9,116,351,trim);
+     b(0,-5,0,wide+9,115,361,trim);
+     if(lod<2)b(0,211,176,64,413,16,coat);
+     if(!lod){
+       b(0,435,24,255,88,284,trim);
+       b(0,192,185,12,444,10,0x7493b4);
+       b(0,367,194,23,44,12,0xdce4eb);
+       b(100,337,177,61,61,14,coat,2,.785);
+       b(100,337,186,29,29,8,trim,1,.785)
+     }
+     return
+   }
+   b(0,185,173,31,409,20,tone(coat,.78));
+   if(lod>1)return;
+   for(const q of sides)b(q*73,396,174,88,138,38,trim,1,-q*.73);
+   if(lod){
+     b(90,242,176,85,85,14,trim,2,.785);
+     if(!s.bag)b(0,189,-176,153,153,14,trim,2,.785);
+     return
+   }
+   for(let j=0;j<5;j++)b(0,329-j*71,188,17,17,12,trim);
+   hibiscus(b,90,242,1,1,trim);
+   hibiscus(b,-93,83,.94,1,trim);
+   if(!s.bag)hibiscus(b,0,189,1.76,-1,trim)
+  }
   function torso(s,f,pelvis=f,lod=0,tucked=false,t=0){
    const b=put(f),hip=put(pelvis),{coat,top,pants,trim}=s;
    const cut=lod?1:2,wide=s.sex?514:535;
@@ -307,6 +372,7 @@ const BModel=(()=>{
      if(!lod)b(0,368,193,73,75,24,s.hat===5?p.lining:gold,2,.785);
      if(!tucked&&lod<2)tail(s,pelvis,lod,t,p)
    }
+   if(s.shirt)return shirtDetails(s,b,wide,lod);
    if(lod>1){if(top!==1)b(0,191,172,32,401,21,trim);return}
    if(top!==1&&top!==3&&top!==5){
     b(0,-39,180,106,57,20,steel);b(0,-39,193,63,29,11,white)
@@ -374,12 +440,24 @@ const BModel=(()=>{
    const a=put(f),base=s.top===5?s.trim:s.coat;
    a(0,-113,0,s.sex?182:191,319,245,base,lod?1:2);
    if(lod>1)return;
+   if(s.shirt==='stripe'){
+     a(0,-105,0,199,45,253,s.trim);
+     a(0,-203,0,199,45,253,s.trim);
+     return
+   }
+   if(s.shirt==='schoolTop'||s.shirt==='plain')return;
+   if(s.shirt==='coverall'){a(0,-113,0,198,47,253,s.trim);return}
    const band=s.top===5?s.coat:s.top===4?tone(s.coat,.75):navy;
    if(s.top!==3)a(0,-235,0,195,52,252,band);
    if(!lod&&s.top!==3&&s.top!==4)a(0,-198,0,192,21,251,s.top===5?navy:s.trim)
   }
   function lower(s,f,lod=0){
    const a=put(f),long=s.top===3||s.top===5;
+   if(s.shirt==='schoolTop'){
+     a(0,-100,0,173,229,201,s.coat);
+     if(lod<2)a(0,-185,0,179,53,208,s.trim);
+     return
+   }
    a(0,-100,0,long?173:153,229,long?201:184,long?(s.top===5?s.trim:s.coat):s.skin,1);
    if(lod>1)return;
    if(s.top===4)a(0,-33,0,173,69,192,tone(s.coat,.9));
@@ -407,10 +485,19 @@ const BModel=(()=>{
    const a=put(f),{pants,legs}=s;
    a(0,-140,0,legs===1?207:214,343,259,pants,1);
    if(lod>1)return;
-   if(legs===0){
+   if(s.trousers==='schoolLegs')a(q*104,-143,0,14,333,88,0xf4f8f5);
+   else if(s.trousers==='track'){
+    for(const j of sides)a(q*106,-150,j*32,14,317,26,white)
+   }else if(legs===0){
     a(q*99,-161,0,45,162,175,tone(pants,1.27));
     a(q*114,-114,0,34,54,187,tone(pants,.72));
-    if(!lod)a(q*133,-116,0,9,22,65,white)
+    if(!lod){
+     a(q*133,-116,0,9,22,65,white);
+     if(s.trousers==='cargo'){
+       a(q*8,-188,129,130,110,23,tone(pants,1.12));
+       a(q*8,-140,142,136,37,18,tone(pants,.78))
+     }
+    }
    }else if(legs===2)a(q*104,-158,0,14,293,37,white);
    else if(legs===3)a(0,-267,0,226,49,264,tone(pants,.71));
    else if(legs===4)a(q*103,-105,0,14,196,25,tone(pants,.75))
@@ -420,7 +507,11 @@ const BModel=(()=>{
    a(0,-133,0,legs===3?151:legs===2?173:195,315,legs===3?179:223,legs===3?s.skin:pants,1);
    if(lod>1)return;
    if(legs===3)a(0,-235,0,165,98,201,white);
-   if(legs===2)a(q*88,-137,0,14,246,37,white);
+   if(s.trousers==='coverall')a(0,-161,0,204,53,231,s.trim);
+   else if(s.trousers==='schoolLegs')a(q*98,-134,0,14,301,88,0xf4f8f5);
+   else if(s.trousers==='track'){
+    for(const j of sides)a(q*87,-108,j*32,14,229,26,white)
+   }else if(legs===2)a(q*88,-137,0,14,246,37,white);
    if(legs!==1&&legs!==3)a(0,-249,0,legs===2?187:207,legs===4?84:54,232,tone(pants,legs===4?1.53:legs===0?1.21:.71))
   }
   function shoe(s,f,q,lod=0){
@@ -428,6 +519,20 @@ const BModel=(()=>{
    a(0,-21,48,224,166,350,s.shoe,lod?1:2);
    a(0,-95,54,228,53,366,0xe6e1cc);
    if(lod>1)return;
+   if(s.highTops){
+    // A higher collar and rubber toe leave the original planted sole intact.
+    const canvas=0xfff1d8;
+    a(0,73,-8,217,150,247,s.shoe,lod?1:2);
+    a(0,133,-8,221,29,251,tone(s.shoe,.76));
+    a(0,-25,190,225,107,79,canvas,2);
+    if(!lod){
+     a(q*109,67,-31,12,74,74,canvas,2);
+     a(q*116,67,-31,9,35,35,s.shoe,1,0,.785);
+     for(let j=0;j<3;j++)a(0,55+j*32,120,113,13,14,canvas,1,j%2?.1:-.1);
+     a(0,37,-131,46,155,12,canvas)
+    }
+    return
+   }
    a(0,-54,57,229,30,360,tone(s.shoe,1.24));
    if(!lod){
     a(0,-18,-117,92,57,24,s.glove?gold:s.trim);
@@ -460,12 +565,12 @@ const BModel=(()=>{
   const inv=new T.Matrix4();
   // A seat origin is the belt. The wheel remains in seat space so body
   // roll and head recoil cannot pull the palms off the rim.
-  function seated(s,seat,t,{lod=0,yaw=0,nod=0,roll=0,lean=0,wheel=0,driver=false,shock=0,offset=0,belt=1,legs=false,hands=true,recline=0}={}){
+  function seated(s,seat,t,{lod=0,yaw=0,nod=0,roll=0,lean=0,wheel=0,driver=false,shock=0,offset=0,belt=1,legs=false,hands=true,recline=0,rightArm=null,speaking=false}={}){
     const breath=sin(t*2.32+offset);
     const chest=frame(seat,0,breath*4-14*shock,shock*31,.051+shock*.12-recline,lean*.11,lean*.08);
     const skull=frame(chest,0,694-recline*85,14+recline*450,nod-.04+breath*.009+recline,roll-lean*.23,yaw);
     torso(s,chest,seat,lod,true);
-    head(s,skull,t,{lod,offset,tucked:true,expression:shock>.26?'hurt':'',blink:shock>.72});
+    head(s,skull,t,{lod,offset,tucked:true,expression:shock>.26?'hurt':speaking?'talk':'',blink:shock>.72});
     if(lod>1)return;
     if(belt){
        const b=put(chest);
@@ -473,7 +578,8 @@ const BModel=(()=>{
        if(!lod)b(57*belt,124,236,59,81,14,steel,1,belt*.674)
     }
     for(const q of sides){
-       if(hands){
+       if(hands&&q===-1&&rightArm)rightArm(chest,s,lod,skull);
+       else if(hands){
          const p=V(q*.351,.358,0).applyMatrix4(chest).applyMatrix4(inv.copy(seat).invert());
          const r=-q*.155*sin(wheel)+.054*cos(wheel);
          const hand=driver?V((.155*q*cos(wheel)+.054*sin(wheel))/.72,.204+r*.971/.72,.54-.239*r/.72):

@@ -71,6 +71,24 @@ const ZoneNet=(()=>{
  const owns=(x,z,passing=false)=>!!lease(x,z)?.mine&&Online.connected&&(passing||!trafficOnly());
  const local=id=>!!cells.get(book.get(id)?.key)?.mine&&Online.connected&&(!trafficOnly()||through(book.get(id)?.row));
  const send=(op,obj={})=>Online.send({t:'zone.'+op,...obj});
+ // A coarse estimate of work we could take on, not a hardware identifier.
+ // Measure completed gameplay frames only. Cap isolated stalls and never
+ // send raw timings, refresh rates or an additional network message.
+ let samples=0,elapsed=0,busy=0,slow=0;
+ function clearFrames(){samples=elapsed=busy=slow=0}
+ function sampleFrame(gap,cpu){
+   if(!ready||!(gap>0&&gap<1000&&cpu>=0&&cpu<1000))return;
+   samples++;elapsed+=Math.min(gap,150);busy+=Math.min(cpu,100);
+   if(gap>34||cpu>23)slow++
+ }
+ function capacity(){
+   if(!ready||samples<4||elapsed<550)return;
+   const gap=elapsed/samples,cpu=busy/samples,miss=slow/samples;
+   if(gap<=19&&cpu<=9&&miss<=.08)return 4;
+   if(gap<=24&&cpu<=13&&miss<=.15)return 3;
+   if(gap<=32&&cpu<=18&&miss<=.30)return 2;
+   return gap<=42&&cpu<=24?1:0
+ }
  function forget(id,why){
    const before=book.get(id);
    if(!before)return;
@@ -78,6 +96,7 @@ const ZoneNet=(()=>{
    kind(id)?.drop?.(id,why)
  }
  function reset(){
+   clearFrames();
    saveCache(true);saved.clear();offered.clear();revision++;nextArchive=0;
    for(const id of [...book.keys()])forget(id,'reset');
    cells.clear();book.clear();dirty.clear();checkpoints.clear();pending.clear();newest.clear();outcomes.clear();seq=serial=head=sent=beat=urgentAt=0;ready=false;epoch='';
@@ -200,7 +219,10 @@ const ZoneNet=(()=>{
  function tick(){
    if(!Online.connected)return;
    const t=performance.now();
-   if(t-beat>965){if(send('beat'))beat=t}
+   if(t-beat>965){
+     const tier=capacity();
+     if(send('beat',tier==null?{}:{tier})){beat=t;clearFrames()}
+   }
    mesh?.tick(t);saveCache();
    if(t-sent>96){sent=t;flush(false)}
  }
@@ -220,6 +242,7 @@ const ZoneNet=(()=>{
  function receive(m){
    if(m.t==='zone.links'||m.t==='zone.signal')return mesh?.handle(m);
    if(m.t==='zone.hello'){
+     clearFrames();
      checkpoints.clear();pending.clear();newest.clear();
      if(epoch!==m.instance)reset();
      else{
@@ -313,6 +336,6 @@ const ZoneNet=(()=>{
      send('commit',{n:m.n,e:m.e,k:m.k,out,seq:++seq})
    }
  }
- return {key,lease,owns,local,has:id=>book.has(id),get:id=>book.get(id)?.row,uid,put,end,event,urgent,flush,fast,reset,join:reset,tick,receive,
+ return {key,lease,owns,local,has:id=>book.has(id),get:id=>book.get(id)?.row,uid,put,end,event,urgent,flush,fast,reset,join:reset,tick,receive,sampleFrame,
    saveCache,get ready(){return ready},get head(){return head},get cells(){return cells}}
 })();
