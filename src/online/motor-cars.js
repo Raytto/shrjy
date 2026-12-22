@@ -167,11 +167,13 @@
      const reset=full||was.people[0]!==d.people[0]||was.shift!==d.shift;
      if(reset){
        s.moveN=s.vx=s.vy=s.vz=s.dirX=s.dirZ=s.grade=0;
-       s.fastDriver=undefined;s.backing=false
+       s.fastDriver=undefined;s.backing=false;s.path=null;s.shownAt=undefined
      }
      if(!reset&&d.fuel&&d.hp&&d.moveN!=null&&priorPose(s,d.moveN,at)){
        Object.assign(d,{x:was.x,y:was.y,z:was.z,a:was.a,roll:was.roll,speed:was.speed,wheelRate:was.wheelRate})
      }else{
+       if(!reset&&d.people[0]&&d.hp&&d.fuel&&d.speed>0)travelSample(s,d.x,d.y,d.z,d.a,d.speed,at);
+       else s.path=null;
        s.at=at;
        if(d.moveN!=null)s.moveN=d.moveN
      }
@@ -302,13 +304,64 @@
    const reverse=along<0;
    s.grade=clamp(atan2(reverse?-dy:dy,d),-.18,.18)
  }
+ // Reconstruct a short timeline in local milliseconds. Packets arriving
+ // together can still describe several distinct stretches of road. Use
+ // distance and the two reported speeds to estimate elapsed travel, and
+ // phase in arrival-time corrections instead of changing speed each tick.
+ function travelSample(s,x,y,z,a,speed,at,stamp=0){
+   const d=s.data,dx=x-d.x,dz=z-d.z,dist=hypot(dx,dz),gap=at-s.at;
+   const v=min(180,abs(speed||0)),path=s.path??=[],last=path[path.length-1];
+   if(!v||gap>670||dist>max(14,clamp(gap*.001,.07,.55)*210)){
+     s.path=null;s.vx=s.vy=s.vz=0;return
+   }
+   if(dist<.002&&last&&abs(y-last.y)<.003&&abs(a-last.a)<.001)return;
+   const relay=stamp>0&&typeof Online!=='undefined'&&Number.isFinite(Online.serverNow);
+   let time=relay?at-clamp(Online.serverNow-stamp,0,350):at,dt=clamp(gap*.001,.045,.55);
+   if(relay&&last?.stamp&&stamp>last.stamp&&stamp-last.stamp<560){
+     dt=clamp((stamp-last.stamp)*.001,.025,.55);
+     time=max(last.time+1,time)
+   }else if(last&&dist>.055&&last.v>1&&v>1){
+     const travel=dist*2/(v+last.v);
+     if(travel>=.015&&travel<=.48&&!relay){
+       const expected=last.time+1000*travel;
+       time=max(last.time+1,clamp(expected+clamp((at-expected)*.075,-12,12),at-180,at+155));
+       dt=travel
+     }else path.length=0
+   }else if(last)path.length=0;
+   velocity(s,dx,y-d.y,dz,a,dt,v);
+   const yaw=last&&dist>.12&&dt>.025?clamp(atan2(sin(a-last.a),cos(a-last.a))/dt,-2.45,2.45):0;
+   path.push({x,y,z,a,v,time,yaw,stamp});
+   if(path.length>6)path.shift()
+ }
+ function travelPose(s,at){
+   const path=s.path;
+   if(!path?.length)return s.data;
+   // Offset a small part of the display filter's own lag. This is a
+   // visual sample only, never a new physics step or an outgoing pose.
+   const target=at+10,p=s.presented??={};
+   while(path.length>2&&path[1].time<=target)path.shift();
+   const first=path[0],last=path[path.length-1];
+   if(target<last.time&&path.length>1){
+     const next=path[1],k=clamp((target-first.time)/(next.time-first.time));
+     p.x=mix(first.x,next.x,k);p.y=mix(first.y,next.y,k);p.z=mix(first.z,next.z,k);
+     p.a=first.a+ang(first.a,next.a)*k
+   }else{
+     // Fade the prediction to rest on packet loss. Stop packets discard
+     // the whole path so the wheels and the camera settle at the same point.
+     const age=clamp((target-last.time)*.001,0,.24),tail=max(0,age-.14);
+     const lead=age-tail*tail/.2;
+     p.x=last.x+s.vx*lead;p.y=last.y+(s.vy||0)*lead;p.z=last.z+s.vz*lead;
+     p.a=last.a+last.yaw*min(.096,lead)
+   }
+   return p
+ }
  function peerMove(driver,n,x,y,z,a,speed,roll,wheelRate=0){
    const s=fleet.get(driver.ride?.id),at=performance.now();
    if(!s||s.data.people[0]!==driver.id||s.data.cab||!s.data.hp||!s.data.fuel)return false;
    if(n<=s.moveN)return false;
    const d=s.data,dt=clamp((at-s.at)/1000,.045,.55),dx=x-d.x,dz=z-d.z;
    if(hypot(dx,dz)>Math.max(12,dt*210))return false;
-   velocity(s,dx,y-d.y,dz,a,dt,speed);s.at=at;s.moveN=n;s.fastDriver=driver.id;s.fastN=n;s.fastAt=at;
+   travelSample(s,x,y,z,a,speed,at);s.at=at;s.moveN=n;s.fastDriver=driver.id;s.fastN=n;s.fastAt=at;
    Object.assign(d,{x,y,z,a,speed,roll,wheelRate});
    return true
  }
@@ -358,10 +411,10 @@
        break
      }
      case 'motor.frame':{
-       const at=performance.now();
+       const at=performance.now();let index=-1;
        for(const [id,x,y,z,a,speed,fuel,hp,left,n=0,roll,wheelRate=0] of m.list){
-         const s=fleet.get(id);if(!s)continue;
-         const d=s.data,dt=clamp((at-s.at)/1000,.065,.55);
+         index++;const s=fleet.get(id);if(!s)continue;
+         const d=s.data;
          // Both routes carry the driver's sequence. Delayed echoes still
          // own fuel and damage. A stop or a seat change always takes effect.
          if(fuel&&hp&&priorPose(s,n,at)){
@@ -369,10 +422,7 @@
            if(s.c){s.c.motorEnergy=fuel;if(s.c.motorRemote)updateHull(s.c,hp)}
            continue
          }
-         const dx=x-d.x,dz=z-d.z;
-         if(hypot(dx,dz)<180*dt&&speed>0){
-           velocity(s,dx,y-d.y,dz,a,dt,speed)
-         }else s.vx=s.vy=s.vz=0;
+         travelSample(s,x,y,z,a,hp&&(fuel||d.coasting)?speed:0,at,m.times?.[index]);
          s.at=at;if(n>0)s.moveN=n;
          Object.assign(d,{x,y,z,a,speed,fuel,hp,roll,wheelRate});
          if(d.cab)d.cab.remaining=left;
@@ -558,7 +608,7 @@
    send('exit',{id:c.motorId,hp:hpOf(c),...(tipped?{pitch:c.roadAngle||0}:{})});
    if(driver&&s){
      Object.assign(s.data,{x:c.x,y:c.y,z:c.z,a:c.a,roll:c.roll||0,speed:0});
-     s.vx=s.vy=s.vz=0;s.grade=c.roadAngle||0;
+     s.path=null;s.vx=s.vy=s.vz=0;s.grade=c.roadAngle||0;
      if(tipped)Tyres.park(c,c.roll,s.grade)
    }
    rideInfo=null;if(Online.me)Online.me.ride=null;
@@ -566,8 +616,8 @@
  }
  function smooth(s,dt,at){
    const c=s.c,d=s.data;
-   const delay=clamp((at-s.at)/1000,0,.19),moving=!!d.people[0]||d.cab?.paid;
-   const x=d.x+s.vx*delay,z=d.z+s.vz*delay;
+   const moving=!!d.people[0]||d.cab?.paid;
+   const {x,y,z,a}=moving?travelPose(s,at):d;
    const gap=hypot(c.x-x,c.z-z);
    // Ease back from an overshoot. An actual reversal updates the direction
    // with the next displacement and uses the normal catch-up speed.
@@ -577,8 +627,8 @@
    // Do not spend a previous long frame's travel budget on the second one.
    const elapsed=s.shownAt===undefined?dt:min(dt,max(.001,(at-s.shownAt)*.001));
    s.shownAt=at;
-   const t=gap>55?1:min(1-exp(-dt*(gap>13?20:13)),rate*elapsed/max(.001,gap));
-   const da=ang(c.a,d.a)*t;
+   const t=gap>55?1:min(1-exp(-dt*(gap>13?20:16)),rate*elapsed/max(.001,gap));
+   const da=ang(c.a,a)*t;
    if(c.style===11&&gap<=55){
      // Signed hub travel, measured at the smoothed pose. A stationary
      // hull still moves its belts. Increment by the shortest yaw delta
@@ -588,7 +638,7 @@
      const arc=c.def.track*.5*da;
      travel[0]+=along+arc;travel[1]+=along-arc
    }
-   c.x=mix(c.x,x,t);c.z=mix(c.z,z,t);c.y=mix(c.y,d.y+(s.vy||0)*delay,t);c.a+=da;
+   c.x=mix(c.x,x,t);c.z=mix(c.z,z,t);c.y=mix(c.y,y,t);c.a+=da;
    c.pitch=c.roadAngle=damp(c.pitch||0,s.grade||0,11,dt);
    c.sp=moving?damp(c.sp,(at-s.at<460?min(180,d.speed||0):0),9,dt):0;
    // Remote road wheels and the cab share the local rack convention:

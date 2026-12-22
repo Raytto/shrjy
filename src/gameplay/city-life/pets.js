@@ -8,6 +8,15 @@ const PetCircle=(()=>{
    ['dog','dog','dog'],['dog','cat'],['dog','catPack','dog'],
    ['dog','hug','dog'],['dog','dogPack','cat'],['dog','cat','dog']
  ];
+ // Breed codes are separate from movement rigs. Keep 8–11 in the
+ // animation system reserved for zoo animals, even on a long camera cut.
+ const rigs=[0,1,2,3,4,5,6,7,3,1,1,5,4,7];
+ const coats=[[0,1,2,3,8,9,10],[4,5,6,7,11,12,13]];
+ const walks=[[0,8,2],[9,7],[10,6,0],[8,11,1],[1,2,12],[10,5,3]];
+ function pick(cat,roll){
+   return coats[cat?1:0][floor(7*roll)]
+ }
+ function yard(key){return pick(unit(key+72)>.324,unit(key+118))}
  function members(o,add){
    const modes=outings[o.outing];
    if(!modes)return;
@@ -54,11 +63,75 @@ const PetCircle=(()=>{
    }
    for(const h of yards)fn(h,null,h)
  }
- return {members,walk,speaker,yards,play:{each}}
+ return {members,walk,speaker,yards,rigs,walks,pick,yard,play:{each}}
 })();
 const StreetPets=(()=>{
  const running=new Set(),away=new Map();
- const spotKey=(n,o)=>n?'lead:'+o.key+':'+(n.index||0):'yard:'+o.key;
+ const spotKey=(n,o)=>o.orbKey||(n?'lead:'+o.key+':'+(n.index||0):'yard:'+o.key);
+ // Keep the original yard/owner reserved even when it streams out.
+ // A released animal uses the same identity until it goes home.
+ const reserved=new Set(),visits=new Map();
+ function remove(h,n,o){
+   PetCircle.play.onAlarm?.(h,o);
+   if(n){
+     n.hound=null;
+     if(o.petSpeaker===n)o.petSpeaker=null
+   }else yards.splice(yards.indexOf(h),1);
+   h.fetch=null;h.patUntil=0
+ }
+ function detach(keys){
+   const take=[];
+   PetCircle.play.each((h,n,o)=>{if(keys.has(spotKey(n,o)))take.push([h,n,o])});
+   for(const row of take)remove(...row);
+   for(const s of running)if(keys.has(s.petKey)){
+     s.claimed=true;running.delete(s);away.delete(s.petKey)
+   }
+ }
+ function sync(list,reset=false){
+   const changed=new Set(list.map(v=>v.key));
+   if(reset){
+     for(const key of visits.keys())changed.add(key);
+     reserved.clear();visits.clear()
+   }
+   detach(changed);
+   for(const {key,breed,dst,ms} of list){
+     reserved.add(key);visits.delete(key);away.delete(key);
+     if(dst&&ms>0)visits.set(key,{breed,dst,until:Date.now()+ms})
+   }
+   revisit=0
+ }
+ function visitors(p){
+   const now=Date.now();
+   for(const [key,{breed,dst,until}] of visits){
+     if(now>=until){
+       visits.delete(key);reserved.delete(key);
+       const h=yards.find(q=>q.orbKey===key);
+       if(h)remove(h,null,h);
+       continue
+     }
+     const {x,y,z,a}=dst;
+     if(abs(p.y-y)>5||spotDistance(p,dst)>40**2||away.has(key)||yards.some(q=>q.orbKey===key)||
+        currentAt(x,z).h>y+.13||abs(floorAt(x,y+.37,z,.15)-y)>.19||obAt(x,y+.08,z,.43,.96,.11))continue;
+     const seed=Number(key.split(':')[1]),id=PetCircle.rigs[breed];
+     yards.push({key:seed,id,breed,orbKey:key,x,y,z,a:a+PI,t:TAU*unit(seed),X:x,Z:z,A:a+PI,speed:0,
+       sit:0,cat:id>=4,callAt:sim+.6,meow:-1,greet:-9})
+   }
+ }
+ function petPoint(h){
+   return V(h.headX??h.X??h.x,(h.up??h.y)+(h.carried?1.16:h.cat?(h.sit===2?.17:.315):h.id===0?.299:.47),h.headZ??h.Z??h.z)
+ }
+ function targets(fn){
+   PetCircle.play.each((h,n,o)=>{
+     if(!h.fetch&&!h.alarm&&h.breed!=null)fn(h,n,spotKey(n,o))
+   })
+ }
+ function present(actor,key){
+   let found=false;
+   targets((h,n,k)=>{if(actor===h&&key===k)found=true});
+   return found
+ }
+ PetCircle.play.orbs={targets,present,point:petPoint,sync};
+
  function alarmEach(fn){
    PetCircle.play.each((h,n,o)=>{
      if(h.alarm||h.id<0||h.id>=8)return;
@@ -71,19 +144,14 @@ const StreetPets=(()=>{
  function alarmStart(h,s,point){
    const {owner:n,group:o}=point;
    if(n?n.hound!==h:!yards.includes(h))return false;
-   // A runner has a separate draw path. The original owner or yard can
-   // stream out without cutting the reaction short or creating a twin.
-   PetCircle.play.onAlarm?.(h,o);
-   if(n){
-     n.hound=null;
-     if(o.petSpeaker===n)o.petSpeaker=null
-   }else yards.splice(yards.indexOf(h),1);
-   h.fetch=null;h.patUntil=0;h.speed=0;h.callAt=Infinity;
+   // A runner is drawn separately so its normal patch stays empty.
+   remove(h,n,o);h.speed=0;h.callAt=Infinity;
    s.petKey=spotKey(n,o);s.alarmFall=0;s.lift=point.y-point.ground;
    away.set(s.petKey,Infinity);running.add(s)
  }
  function alarmFinish(s,reset){
    running.delete(s);
+   if(s.claimed)return;
    if(reset)away.delete(s.petKey);
    else away.set(s.petKey,sim+19)
  }
@@ -203,17 +271,23 @@ const StreetPets=(()=>{
    for(const [k,until] of away)if(sim>=until)away.delete(k);
    for(let i=yards.length-1;i>=0;i--){
      const q=yards[i];
+     if(q.orbKey){
+       if(spotDistance(p,q)>51**2||abs(p.y-q.y)>5||currentAt(q.x,q.z).h>q.y+.13||
+          abs(floorAt(q.x,q.y+.37,q.z,.15)-q.y)>.19||obAt(q.x,q.y+.08,q.z,.43,.96,.11))remove(q,null,q);
+       continue
+     }
      if(spotDistance(p,q)>51**2||abs(p.y-q.y)>5||currentAt(q.x,q.z).h>q.y+.13||
        abs(floorAt(q.x,.37,q.z,.15)-q.y)>.13||obAt(q.x,q.y+.06,q.z,1.39,.983,.11)||
        groups.some(o=>spotDistance(q,o)<(o.r+1.46)**2))yards.splice(i,1)
    }
+   if(visits.size)visitors(p);
    if(yards.length>=(budget.tier<=1?2:4)||abs(p.y)>3||!groups.length||
      (p.x+165)**2+(p.z-191)**2<48**2)return;
    // A dog or cat will choose a free patch off the lawn or the pavement,
    // never the west-gate spawn, animal enclosures or a shop threshold.
    for(const o of groups){
      const {key}=o,d=spotDistance(p,o);
-     if(o.petGuide!=null||o.gone||o.entry||o.pack||d>38**2||unit(key+802)>.81||away.has(spotKey(null,o))||
+     if(o.petGuide!=null||o.gone||o.entry||o.pack||d>38**2||unit(key+802)>.81||away.has(spotKey(null,o))||reserved.has(spotKey(null,o))||
        yards.some(q=>q.key===key||spotDistance(q,o)<12**2))continue;
      for(let j=0;j<3;j++){
        const a=unit(key+j*37+521)*TAU;
@@ -221,8 +295,8 @@ const StreetPets=(()=>{
        if((x-p.x)**2+(z-p.z)**2<5.5**2||groups.some(g=>g!==o&&spotDistance(g,{x,z})<(g.r+2)**2))continue;
        const y=baseAt(x,z,1.64);
        if(y==null)continue;
-       const id=(unit(key+72)>.324?4:0)+floor(4*unit(key+118));
-       yards.push({key,id,x,y,z,a,t:TAU*unit(key),X:x,Z:z,A:a,speed:0,sit:0,
+       const breed=PetCircle.yard(key),id=PetCircle.rigs[breed];
+       yards.push({key,id,breed,x,y,z,a,t:TAU*unit(key),X:x,Z:z,A:a,speed:0,sit:0,
          cat:id>=4,callAt:sim+2.43,meow:-1,greet:-9});
        return
      }
@@ -270,11 +344,9 @@ const StreetPets=(()=>{
    // The ordinary commuter backpack must not cover a live carrier.
    if(mode.endsWith('Pack')&&n.variant===2)n.variant=0;
    const cat=mode==='cat'||mode==='catPack'||mode==='hug';
-   // Give the three lead cats distinct coats. Walker indices alone
-   // would put a Siamese at every grass patch with a leashed cat.
-   const breed=cat&&o.petGroup?[0,2,3,0,1,0][o.outing]:
-     o.breed==null?floor(unit(key+91)*4):(o.breed+(n.index||0))%4;
-   return {key,mode,cat,carried:mode!=='cat'&&mode!=='dog',id:breed+(cat?4:0),
+   const walk=o.petGroup&&PetCircle.walks[o.outing];
+   const breed=walk?.[n.index||0]??(o.breed==null?PetCircle.pick(cat,unit(key+91)):(o.breed+(n.index||0))%4+(cat?4:0));
+   return {key,mode,cat,carried:mode!=='cat'&&mode!=='dog',breed,id:PetCircle.rigs[breed],
      callAt:sim+1.08+unit(key+512)*2.2,meow:-1,greet:-9,up:n.y,a:n.a,speed:0,sit:0}
  }
  function leash(n,o,h,now,dt){
@@ -309,7 +381,7 @@ const StreetPets=(()=>{
      const allowed=o.petWalk||unit(o.key+401)<=.666;
      for(const n of o.people){
        if(!allowed||!o.petGroup&&n!==o.people.at(-1)||o.entry||o.pack||o.gone||n.dead||n.captured||n.streetDown||n.down||n.pooled||
-          away.size&&away.has(spotKey(n,o))){
+          away.size&&away.has(spotKey(n,o))||reserved.size&&reserved.has(spotKey(n,o))){
          n.hound=null;continue
        }
        const h=n.hound??=companion(n,o);
@@ -334,10 +406,11 @@ const StreetPets=(()=>{
      }
      const t=now+q.t,dx=q.x-p.x,dz=q.z-p.z;
      const shy=clamp(1-hypot(dx,dz)/(vehicle?6.2:2.12)),a=atan2(dx,dz);
-     const r=max(0,sin(.427*t))*1.03,X=q.X,Z=q.Z;
+     const safe=q.orbKey?.28:1;
+     const r=max(0,sin(.427*t))*1.03*safe,X=q.X,Z=q.Z;
      const k=1-exp(-(shy?5.7:2.86)*dt);
-     q.X=mix(X,q.x+mix(r*cos(t),sin(a)*1.15,shy),k);
-     q.Z=mix(Z,q.z+mix(.673*r*sin(t),cos(a)*1.15,shy),k);
+     q.X=mix(X,q.x+mix(r*cos(t),sin(a)*1.15*safe,shy),k);
+     q.Z=mix(Z,q.z+mix(.673*r*sin(t),cos(a)*1.15*safe,shy),k);
      q.speed=min(2,hypot(q.X-X,q.Z-Z)/max(dt,.001));
      const target=q.speed>.13?atan2(q.X-X,q.Z-Z):shy>.07?a+PI:q.a;
      q.A+=ang(q.A,target)*k;
@@ -398,7 +471,7 @@ const StreetPets=(()=>{
  }
  function reset(){
    for(const o of groups)if(o.walk){o.petSpeaker=null;for(const n of o.people)n.hound=null}
-   revisit=0;yards.length=0;alarmReset()
+   revisit=0;yards.length=0;reserved.clear();visits.clear();alarmReset()
  }
  return {reset,draw,lead,shadows,place,label,chat,farewell,tick,alarmEach,alarmStart,alarmFinish,alarmReset}
 })();

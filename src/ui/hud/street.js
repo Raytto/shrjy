@@ -233,7 +233,11 @@ const StreetHud=(()=>{
        // Use the vendor's hat as the anchor, keeping the face in view.
        if(stop.laneSite&&stop.host&&touchUI&&H>W)
          offer(stop.host,stop.host.y+1.96,'main',Leisure.verb(stop)+detail);
-       if(stop.kind==='clothes'||stop.heji){
+       if(stop.parkTrain){
+         const key=keyFor('main',dynamic),verb=Leisure.verb(stop);
+         offer(stop,stop.y+1.18,'main',verb);
+         if(!best&&key){best={x:round(W*.5),y:round(H*.61),id:'main',key,verb};rank=.45}
+       }else if(stop.kind==='clothes'||stop.heji){
          // At arm's length the awning is often above the camera.
          const verb=Leisure.verb(stop)+detail;
          offer(stop,stop.y-.12,'main',verb);

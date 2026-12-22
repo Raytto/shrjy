@@ -26,7 +26,7 @@ function matchExit(){
      // Use the regular dismount path, including auto-landing and safe spots.
      if(c.motorId===motor&&c.motorSeat===seat&&c.parkSeat===deck&&
         rideId===Online.me?.ride?.id&&rideSeat===Online.me?.ride?.seat)rideKey(true)
-   })
+   },true)
  }
  const metro=Subway.area();
  if(metro){
@@ -58,13 +58,13 @@ function matchExit(){
  if(guard.phase==='infinite')return ask('结束无尽挑战？','End the endless challenge?',()=>breakEndless());
  return false
 
- function ask(zh,en,leave){
+ function ask(zh,en,leave,leavingVehicle=false){
    const english=window.parkLanguage.en,owner=guard,actor=player,car=vehicle,attempt=race,seat=player.stool,shots=shootout;
    const me=Online.me?.id;
    openSheet('ask','<section class="window confirmBox" role="dialog" aria-modal="true" aria-labelledby="activityTitle">'+
     '<h2 id="activityTitle">'+(english?en:zh)+'</h2><div class="otherModes">'+
-    '<button class="uiAction" type="button" data-go="resume">'+(english?'Continue':'继续游戏')+'</button>'+
-    '<button class="uiAlt" type="button" data-exit-activity>'+(english?'Leave':'确认退出')+'</button></div></section>');
+    '<button class="uiAction" type="button" data-go="resume">'+(leavingVehicle?(english?'Cancel':'取消'):english?'Continue':'继续游戏')+'</button>'+
+    '<button class="uiAlt" type="button" data-exit-activity>'+(leavingVehicle?(english?'Exit vehicle':'退出载具'):english?'Leave':'确认退出')+'</button></div></section>');
    const sheet=$('sheet'),exit=sheet.querySelector('[data-exit-activity]');
    sheet.querySelector('[data-go=resume]').focus({preventScroll:true});
    exit.onclick=()=>{

@@ -3,8 +3,8 @@ function markup(){
   const button=(id,txt)=>'<button type="button" id="'+id+'">'+txt+'</button>';
   const icon='<svg viewBox="0 0 32 32" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" fill="none" aria-hidden="true">'+
     '<circle cx="13" cy="10" r="5"/><path d="M3 26v-2a10 8 0 0 1 17-6M24 18v10M19 23h10"/></svg>';
-  return '<section id="tennisCourt" class="tcWaiting"><div class="tcScore">'+
-    '<div><span>'+tr('你','You')+'</span><strong id="tcScore"></strong><span id="tcName"></span></div><small id="tcGames"></small></div>'+
+  return '<section id="tennisCourt" class="tcWaiting"><span id="tcSelf" class="tcTag" hidden></span><span id="tcRival" class="tcTag" hidden></span><div class="tcScore">'+
+    '<div><span id="tcPlayer"></span><strong id="tcScore"></strong><span id="tcName"></span></div><small id="tcGames"></small></div>'+
     '<div class="tcTop">'+button('tcReset',touchUI?tr('重开','Restart'):tr('重开 R','Restart R'))+button('tcExit',touchUI?tr('退出','Exit'):tr('退出 Esc','Exit Esc'))+'</div>'+
     '<div class="tcCue"><strong id="tcTip" aria-live="polite"></strong><span id="tcHelp"></span></div><div id="tcTalk" hidden></div>'+
     button('tcSolo',icon+'<span><kbd id="tcKey"></kbd><b id="tcCall"></b></span>')+
@@ -18,6 +18,7 @@ function waiting(m){
   $('tcReset').hidden=true;$('tcSolo').disabled=!!m.calling;
   $('tcKey').hidden=!key||!!m.calling;$('tcKey').textContent=key;
   $('tcCall').textContent=m.calling?tr('正在邀请…','Calling…'):tr('召唤路人','Call a local');
+  $('tcPlayer').textContent=Online.me?.name||tr('你','You');
   $('tcScore').textContent='0　∶　0';
   $('tcName').textContent=tr('空位','Open');
   $('tcGames').textContent=m.badminton?tr('四中羽毛球 · '+m.c.number+' 号场','Badminton · Court '+m.c.number):

@@ -165,15 +165,7 @@ function soloDriver(action,id){
    w.job={...q,solo:true,stage:'pickup',accepted:w.accepted};
    return {job:w.job}
  }
- const me=vehicle||player,stops=[...w.stops].sort((a,b)=>blip(a,me)-blip(b,me)),offers=w.offers=[];
- const names=['小林','冯师傅','夏夏','陈同学','周嬢嬢','何老师','徐工','阿宁','小满','安安','方叔','苏姐'];
- const n=floor(Math.random()*names.length),west=blip(w.stops[0],me)<65;
- for(const [i,len] of [200,720,1900].entries()){
-   const from=west&&!i?w.stops[0]:blip(stops[i],me)<520?stops[i]:stops[0];
-   const cost=p=>abs(blip(from,p)-len);
-   const to=west&&!i?w.stops[1]:stops.filter(p=>!offers.some(q=>q.to===p)&&blip(from,p)>90).sort((a,b)=>cost(a)-cost(b))[0];
-   if(to)offers.push({id:++workSequence,from,to,name:names[(n+i)%names.length],avatar:(n+i)%6,fee:min(2400,5*round((76+.56*blip(from,to))/5))})
- }
+ const offers=w.offers=nearbyRides(w.stops,vehicle||player,()=>++workSequence);
  return {offers}
 }
 function soloDrive(w,dt){

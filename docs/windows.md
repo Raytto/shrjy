@@ -4,7 +4,7 @@ Online · 单人爽打 · 游戏资源更新
 
 ## 开始游玩
 
-将整个压缩包解压到新文件夹，保留两份 DLL 和 licenses，双击「守护软件园.exe」。无需 Steam 账号。建议使用已更新的 Windows 10 或 11 x64，支持 WebGL 2 的显卡和驱动，以及 .NET Framework 4.8、Microsoft Edge WebView2 常青版运行时。缺少 WebView2 时可到微软官网下载并安装，https://developer.microsoft.com/microsoft-edge/webview2/ 。
+在电脑浏览器打开 https://tfgta.com/ ，点「PC版下载(推荐)」。将整个压缩包解压到新文件夹，保留两份 DLL 和 licenses，双击「守护软件园.exe」。无需 Steam 账号。建议使用已更新的 Windows 10 或 11 x64，支持 WebGL 2 的显卡和驱动，以及 .NET Framework 4.8、Microsoft Edge WebView2 常青版运行时。缺少 WebView2 时可到微软官网下载并安装，https://developer.microsoft.com/microsoft-edge/webview2/ 。
 
 - Online 连接 tfgta.com，沿用网页版的登录流程、角色和街区。首次在 PC 上登录时可能需要重新验证。不要把验证码告诉别人。
 - 短暂断线时，街区会尝试从本机的步行或驾驶位置继续。重生、传送、换座和异常位移按街区最新状态恢复。
@@ -17,7 +17,7 @@ Online · 单人爽打 · 游戏资源更新
 
 启动和联机前会核对正式站的发布标识。有新内容时点「立即更新」，也可直接选 Online，下载并校验完成后再登录。取消或失败可重试，也可以先玩本地的单人爽打。版本未确认时暂时不能进入联机街区。游戏过程中沿用网页的更新提示。此功能只更新游戏页面、主包和载入图。更换 Windows 窗口程序需解压新版发行包。
 
-更新失败时，请访问 https://tfgta.com/ 重新下载。在网页模式选择页点击「下载 PC 版」，完整解压到新目录后启动。
+如果提示需要重新安装，点「打开官网下载 PC 版」，从 https://tfgta.com/ 下载最新压缩包，退出游戏后完整解压到新目录再启动。更新失败时也可重试或从官网重新下载。若浏览器提示刚刚下载过，请先查看下载列表，15 秒后可重试。
 
 联机与离线页面的本机偏好分别保存。WebView2 使用独立资料目录，不直接读取其他浏览器的登录状态。运行缓存与游戏包位于 %LOCALAPPDATA%\ChengduParkPC。退出游戏后可单独移走 Packages 文件夹，使程序回到随包版本。下次联机可能需要再次更新。不要分享包含登录信息的 Profile 文件夹。
 

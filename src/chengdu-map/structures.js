@@ -46,7 +46,17 @@
    const over=CityProps.body(x,(h+seat)*.5,z,head,h-seat,w*1.9,0xb5b0a6,-rot);
    CityProps.tag(g,first,'pillar',x,bottom,z,w*1.86,h-bottom,0xbebbb0,over,p)
  }
- function parapet(g,s,lod,side,begin,end,low,high){
+ function parapet(g,s,lod,side,start,stop,y,b){
+   const n=max(1,round((stop-start)/3.6));
+   for(let k=0;k<n;k++){
+     const begin=mix(start,stop,k/n),end=mix(start,stop,(k+1)/n);
+     const low=mix(y,b,k/n),high=mix(y,b,(k+1)/n);
+     const first=g.index.length,v=(s.half+.07)*side;
+     concreteRail(g,s,lod,side,begin,end,low,high,k===0,k===n-1);
+     CityProps.rail(g,first,s,side,begin,end,strip(s,begin,v,low),strip(s,end,v,high),false)
+   }
+ }
+ function concreteRail(g,s,lod,side,begin,end,low,high,first,last){
    const v=s.half*side,d=s.len,inner=v-side*.047,outer=v+side*.188;
    panel(g,s,begin,end,outer,low,low+.89,high,high+.89,0xbab9b2);
    if(s.r)tianfuTrough(g,s,lod,side,begin,end,low,high);
@@ -55,9 +65,19 @@
    bar(g,s,begin,end,outer,inner,low+.89,high+.89,0xe0ded3);
    panel(g,s,begin,end,v+side*.018,low-.24,low-.12,high-.24,high-.12,0x467876);
    panel(g,s,begin,end,inner-side*.017,low+.65,low+.742,high+.65,high+.742,0xf0c970,-3);
-   for(const u of [begin,end])if(!s.r||u>.001&&u<d-.001){
+   for(const u of [begin,end])if((u===begin?first:last)&&(!s.r||u>.001&&u<d-.001)){
      const h=u===begin?low:high;
      g.quad(strip(s,u,inner,h),strip(s,u,outer,h),strip(s,u,outer,h+.89),strip(s,u,inner,h+.89),0xcfcbbd)
+   }
+   // Keep planting attached to the section that carries it.
+   if(!s.r||s.r.link||s.k>2||min(s.y,s.y+s.dy)+.056<=6||s.half<=5||!s.r.name.includes('二环'))return;
+   panel(g,s,begin,end,outer+side*.1,low+.42,low+1.12,high+.42,high+1.12,0x4e7936);
+   panel(g,s,begin,end,inner,low+.88,low+1.13,high+.88,high+1.13,0x65853f);
+   bar(g,s,begin,end,inner,outer+side*.1,low+1.14,high+1.14,0x689138);
+   for(let j=2;j<end;j+=6.5){
+     if(j<begin+.71*first||j+.71*last>=end)continue;
+     const p=strip(s,j,v+side*.1,mix(low,high,(j-begin)/(end-begin))+1.01);
+     box(g,p[0],p[1],p[2],1.39,.28,.49,atan2(s.si,s.co),j%13>5?0xca5684:0xc33459)
    }
  }
  function overpass(g,s,lod,y,b){
@@ -71,19 +91,7 @@
      panel(g,s,0,d,v,y-.46,y,b-.46,b,0xc7c6bf);
      if(lod<2||max(y,b)<.41)continue;
      for(const [begin,end] of edgeSpans(s,side)){
-       const low=mix(y,b,begin/d),high=mix(y,b,end/d),inner=v-side*.047,outer=v+side*.188;
-       parapet(g,s,lod,side,begin,end,low,high);
-       if(lod<3)continue;
-       // Never carry the characteristic Second Ring planting across an exit.
-       if(s.r.link||s.k>2||min(y,b)<=6||s.half<=5||!s.r.name.includes('二环'))continue;
-       panel(g,s,begin,end,outer+side*.1,low+.42,low+1.12,high+.42,high+1.12,0x4e7936);
-       panel(g,s,begin,end,inner,low+.88,low+1.13,high+.88,high+1.13,0x65853f);
-       bar(g,s,begin,end,inner,outer+side*.1,low+1.14,high+1.14,0x689138);
-       for(let j=2;j<end-.71;j+=6.5){
-         if(j<begin+.71)continue;
-         const p=strip(s,j,v+side*.1,y+(b-y)*j/d+1.01);
-         box(g,p[0],p[1],p[2],1.39,.28,.49,atan2(s.si,s.co),j%13>5?0xca5684:0xc33459)
-       }
+       parapet(g,s,lod,side,begin,end,mix(y,b,begin/d),mix(y,b,end/d));
      }
    }
    if(lod>=2&&s.returns)for(const e of s.returns)parapet(g,e,lod,1,0,e.len,e.y+.056,e.y+.056);
@@ -124,14 +132,15 @@
      if(s.j0&&s.j1&&s.len<2*w)continue;
      const l=s.j0?max(i,min(w*.57,d*.49)):i,r=s.j1?min(j,max(d-w*.57,d*.51)):j;
      if(l>=r)continue;
-     const lo=mix(y,b,l/d),hi=mix(y,b,r/d);
-     panel(g,s,l,r,v,lo+.96,lo+1.08,hi+.96,hi+1.08,0x396566);
-     if(lod===3){
-       panel(g,s,l,r,v,lo+.58,lo+.64,hi+.58,hi+.64,0x678a86);
-       for(let u=l;u<r;u+=2.52){
-         const p=strip(s,u,v,mix(y,b,u/d));
+     for(let u=l;u<r;u+=2.52){
+       const e=min(u+2.52,r),lo=mix(y,b,u/d),hi=mix(y,b,e/d);
+       const first=g.index.length,p=strip(s,u,v,lo);
+       panel(g,s,u,e,v,lo+.96,lo+1.08,hi+.96,hi+1.08,0x396566);
+       if(lod===3){
+         panel(g,s,u,e,v,lo+.58,lo+.64,hi+.58,hi+.64,0x678a86);
          box(g,p[0],p[1],p[2],.085,1.035,.085,0,0x507975)
        }
+       CityProps.rail(g,first,s,sign,u,e,p,strip(s,e,v,hi),true)
      }
    }
    if(s.piers)for(const p of s.piers)pillar(g,p,false)

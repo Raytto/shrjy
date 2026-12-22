@@ -107,7 +107,8 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
  };
  const buttons=Array.from($('siteRows').children);
  const guide=atlasGuide(initialKind==='food'||bossOnly&&net&&index==null?'list':index!=null&&!home?'detail':'');
- const fare=curb||(net||Online.solo)&&!Online.arena&&!race?atlasFare($('atlasCanvas').parentElement,en):null;
+ const hiring=quote||!!MotorNet.curb.waiting();
+ const fare=curb||(net||Online.solo||vehicle)&&!Online.arena&&!race?atlasFare($('atlasCanvas').parentElement,en,hiring,guideTo):null;
  $('travelBtn').hidden=net||curb;
  function choose(i,focus=false,members=null,bare=false){
    if(fare?.busy)return;
@@ -244,11 +245,13 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
  };
  $('mapGroup').onclick=()=>{group=null;apply()};
  $('siteRows').onclick=e=>{const b=e.target.closest('[data-site]');if(b&&!b.hidden)choose(+b.dataset.site,true)};
- $('pinBtn').onclick=()=>{
-   pin=pin===atlasChoice?-1:atlasChoice;
+ function guideTo(p,toggle=false){
+   if(!P.live(p)||p.d.blocked||p.d.id!==atlasChoice)return;
+   pin=toggle&&pin===atlasChoice?-1:atlasChoice;
    MapLanding.save(pin);RouteLine.reset();exitAtlas(true);
    toast(pin<0?'已清除目的地':(vehicle&&!vehicle.rig?'循路面箭头前往 ':'目的地 · ')+getMapPin().short)
- };
+ }
+ $('pinBtn').onclick=()=>guideTo(P.get(atlasChoice),true);
  $('travelBtn').onclick=()=>{
    const d=P.site(atlasChoice);
    if(net||curb||!d||d.blocked)return;

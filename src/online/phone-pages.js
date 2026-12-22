@@ -1,6 +1,6 @@
 // One button per app. Keep the selected page throughout a trip into an app.
 let homePage=0,disposePages=null,homePager=null;
-const pageSize=()=>innerHeight>=665?16:12;
+const pageSize=()=>innerHeight>=665?20:innerHeight>=571?16:12;
 // Used by message hints. Select a real visible tile, never launch the app.
 // Prefer a direct icon (e.g. boss) unless a specific folder was requested.
 function showPhoneApp(id,folder=''){
@@ -38,6 +38,7 @@ function pageControls(content){
  let capacity=pageSize();
  function labels(){
    const en=window.parkLanguage.en;
+   dots.dataset.hint=pages.length>1?(en?'Swipe left or right':'左右滑动翻页'):'';
    [...dots.children].forEach((button,i)=>{
      button.setAttribute('aria-label',en?'Page '+(i+1)+' of '+pages.length:'桌面第'+(i+1)+'页，共'+pages.length+'页')
    })

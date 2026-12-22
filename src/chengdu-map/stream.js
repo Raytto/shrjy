@@ -1,7 +1,7 @@
  const live=new Set();
  let lastX=1e8,lastZ=1e8,lastY=0,queue=[],pending=0,served=0,priority=0;
  function retire(t){
-   if(t.mesh)WalkUps.retire(t);
+   if(t.mesh){InfillDraw.retire(t);WalkUps.retire(t)}
    ShopTrim.retire(t);
    if(t.level===3)lightsDirty=true;
    if(t.mesh){CityProps.retire(t.mesh);scene.remove(t.mesh);t.mesh.geometry.dispose();t.mesh=null}
@@ -122,6 +122,7 @@
    Vista.update(x,z);
    ShopTrim.update(x,z,y,managed);
    WalkUps.update(x,z,y,managed);
+   InfillDraw.update(x,z,y);
    apertures(x,z);
    if(jump)shadowDirty=true
  }

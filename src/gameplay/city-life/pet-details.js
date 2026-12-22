@@ -112,6 +112,15 @@ const PetDetails=(()=>{
      for(const s of [-1,1])for(const j of [0,1])strip(9,2,(u,v)=>[
        s*1.24+.39*u,-.204-j*.218+.122*s*u+(v-.5)*(.141-.128*u*u)
      ])
+   }else if(id===9||id===10){
+     strip(10,16,(u,v)=>[u*(id===9?.112+.37*(1-v)**3:.185+.67*(1-v)**1.56),
+       -.47+v*(id===9?1.776:1.37)-.162*u*u]);
+     if(id===10)for(const s of [-1,1])strip(9,9,(u,v)=>[
+       s*.604+.557*u*sqrt(1-.97*(2*v-1)**2),-.536+.711*v-.219*s*u])
+   }else if(id==='ginger'||id==='black'){
+     const s=id==='ginger'?-1:1;
+     strip(14,15,(u,v)=>[s*.961+.719*u*sqrt(1-.974*(2*v-1)**2),
+       (s>0?-.36:-.035)+1.636*v+.21*s*u-.043*cos(6*u)])
    }else if(id===0||id===5){
      strip(6,14,(u,v)=>[u*(.095+.237*(1-v)**4+.063*v),-.463+1.34*v-.138*u*u])
    }else{
@@ -126,53 +135,60 @@ const PetDetails=(()=>{
    g.setIndex(faces);
    return new Batch(g,48,true)
  }
- function face(f,id,w,H,D,lip,fur,accent,t,sleep,near,action,m){
+ function face(f,id,w,H,D,lip,fur,accent,t,sleep,near,action,m,breed=id){
    const cat=id>=4,mask=id===6,tabby=id===4,low=id===0,hound=id===3,white=id===2;
-   const bib=mask?0x795344:id===7?0xcbd3dc:tabby?0xffebc5:milk;
-   const nose=cat&&!mask?0xdf817e:ink;
+   const blue=breed===7,calico=breed===11,collie=breed===9,husky=breed===10;
+   const bib=mask?0x795344:blue?0x95a0b2:breed===8?0xf4c88c:breed===12?0xe3e4e2:tabby?0xffebc5:milk;
+   const nose=blue?0x393544:cat&&!mask?0xdf817e:ink;
    const blink=sleep||action?.alarmFall>.3||sin(t*2.113)>.995||m?.blink>.6;
    const mouth=cat&&(action?.meow>sim||m?.lick>.08),happy=!cat&&!sleep&&near>.09&&!(action?.alarmFall>.1);
    const purr=action?.patUntil>sim&&cat;
-   const height=w*(cat?.813:.852);
+   const height=w*(blue?.862:cat?.813:.852);
    const faceMesh=white?(ruffs??=new Batch(plush(true,true),48,true)):(heads??=new Batch(plush(true),96,true));
    model(f,0,0,0,w,height,D*2,fur,0,0,0,0,faceMesh);
-   if(low||hound||tabby||id===5||mask){
-     const marks=patterns[id]??=pattern(id);
-     model(f,0,0,0,w,height,D*2,tabby?0xab572b:hound?ink:mask?accent:milk,0,0,0,0,marks)
+   if(calico){
+     for(const key of ['ginger','black'])model(f,0,0,0,w,height,D*2,key==='ginger'?accent:ink,
+       0,0,0,0,patterns[key]??=pattern(key))
+   }else if(low||breed===3||tabby||id===5||mask||collie||husky){
+     const key=collie||husky?breed:id,marks=patterns[key]??=pattern(key);
+     model(f,0,0,0,w,height,D*2,breed===12?0x444656:tabby?0xab572b:hound?ink:mask?accent:milk,0,0,0,0,marks)
    }
-   if(!mask&&!white&&!hound){
+   if(!mask&&!white&&!hound&&!blue&&!calico){
      const chin=patterns.chin??=pattern('chin');
      model(f,0,0,0,w,height,D*2,bib,0,0,0,0,chin)
    }
    muzzles??=muzzle();
-   model(f,0,-.058,D+(cat?-.004:.006),cat?.224:.257,cat?.092:.114,cat?.102:.164,bib,0,0,0,0,muzzles);
+   model(f,0,-.058,D+(cat?-.004:.006),blue?.243:cat?.224:.257,cat?.092:.114,cat?.102:.164,bib,0,0,0,0,muzzles);
    for(const b of [-1,1]){
-     const tint=mask?accent:fur;
+     const tint=mask?accent:calico?(b<0?accent:ink):fur;
+     if(blue)puff(f,b*w*.318,-.059,.051,.186,.176,.175,fur);
+     if(breed===13||collie)for(let i=0;i<2;i++)
+       puff(f,b*w*(.397-i*.04),-.038-.04*i,0,.128,.168,.141,fur,-.114,b*.507);
      const turn=b*(-(cat?.346:.311)+.043*sin(2.5*t+2.7*b))+(m?.kind==='listen'?.185*m.side*m.weight:0);
-     if(hound)puff(f,b*w*.455,-.025,-.019,.128,.282,.174,ink,.255,b*-.35);
+     if(hound)puff(f,b*w*.455,-.025,-.019,.128,breed===8?.317:.282,.174,breed===8?accent:ink,.255,b*-.35);
      else{
        const x=w*(cat?.343:.331)*b,y=w*(low?.407:cat?.345:.337);
-       const h=low?.302:id===7?.171:cat?.211:white?.207:.215;
+       const h=low?.302:blue?.154:cat?.211:collie?.255:white?.207:.215;
        const width=w*(low?.448:cat?.442:.399);
        ear(f,x,y,-.013,width,h,.152,tint,turn);
        ear(f,x+.003*b,y+.013,.025,width*(white?.556:.632),h*(white?.589:.688),.101,
-         mask?0x995950:white?0xf5b0a2:0xf89e96,turn)
+         mask?0x995950:blue?0x9f858e:white?0xf5b0a2:0xf89e96,turn)
      }
      // The iris, pupil, lid and both glints share the local tangent.
      // The plane follows the cheek so the outside edge never lifts off.
      const x=b*w*(cat?.205:.211),z=D*(cat?.963:.958);
      eye.multiplyMatrices(f,trs(socket,x,H,z,1,1,1,.209*b));
-     if(!cat&&!white&&!hound)gem(eye,.003*b,.063,-.009,.063,.029,.033,0xffe2b9,0,-b*.18);
+     if(!cat&&!white&&!hound&&!collie&&!husky)gem(eye,.003*b,.063,-.009,.063,.029,.033,0xffe2b9,0,-b*.18);
      if(blink||purr){
        const y=purr?.008:0;
        shaft(eye,-.037,y-.005,.004,0,y+.009,.008,.010,ink);
        shaft(eye,0,y+.009,.008,.037,y-.005,.004,.010,ink)
      }else{
-       const c=mask?0x74bdde:id===7?0xe9a952:id===5?0x9cb879:cat?0x93b399:0x7a4a32;
-       const W=cat?.099:.083,L=cat?.105:.091;
+       const c=mask||husky||breed===13&&b<0?0x74bdde:blue||breed===13?0xe9a342:id===5||breed===12?0x92bd68:cat?0x93b399:0x7a4a32;
+       const W=blue?.109:cat?.099:.083,L=blue?.111:cat?.105:.091;
        ball(eye,0,0,.001,W,L,.034,ink);
        gem(eye,0,-.003,.007,W*.925,L*.925,.031,c);
-       ball(eye,-b*.003,.004,.014,W*.763,L*.799,.027,0x1b1620);
+       ball(eye,-b*.003,.004,.014,W*(blue||husky?.612:.763),L*(blue||husky?.689:.799),.027,0x1b1620);
        gem(eye,-.015,.021,.023,.024,.025,.012,0xffffff);
        gem(eye,.012,-.011,.025,.010,.011,.006,0xfff1d3)
      }
@@ -188,7 +204,7 @@ const PetDetails=(()=>{
    }
    shaft(f,0,-.033,lip+.003,0,cat?-.067:-.072,lip+.001,.0065,0x653831);
    ear(f,0,-.033,lip,cat?.057:.092,cat?.037:.065,cat?.031:.063,nose,PI);
-   gem(f,cat?-.007:-.012,cat?-.028:-.024,lip+(cat?.012:.023),cat?.013:.023,.008,.008,cat?0xffbeb0:0x776268);
+   gem(f,cat?-.007:-.012,cat?-.028:-.024,lip+(cat?.012:.023),cat?.013:.023,.008,.008,cat&&!blue?0xffbeb0:0x776268);
    if(mouth||happy){
      const lick=m?.lick||0;
      ball(f,0,-.081,lip-.012,.062,cat?.042:.053,.041,0x552d39);
@@ -198,6 +214,7 @@ const PetDetails=(()=>{
  }
  const tails=[],tailFrame=M(),tip=V();
  let stripes,spots;
+ const coats={};
  function toes(f,x,y,z,w,h,c){
    for(let i=-1;i<=1;i++)
      gem(f,x+i*w*.242,y-h*.135,z+.069-.01*i*i,w*.348,h*.611,.061,c)
@@ -216,7 +233,16 @@ const PetDetails=(()=>{
        if(i&&j)faces.push(k-cols-2,k,k-cols-1,k-cols-2,k-1,k)
      }
    }
-   if(spotted){
+   if(typeof spotted==='string'){
+     if(spotted==='collar')patch(24,6,(u,v)=>[u*2.76,.181+.084*v+.033*cos(4*u)]);
+     else if(spotted==='sides')for(const s of [-1,1])patch(14,6,(u,v)=>[
+       s*(1.994-.14*cos(v*4))+.506*u,.341*v]);
+     else{
+       const s=spotted==='ginger'?-1:1;
+       for(const j of [-1,1])patch(14,9,(u,v)=>[
+         s*j*.964+.812*u*sqrt(1-.979*v*v)+.31*j+.07*cos(v*6),.154*j+.129*v])
+     }
+   }else if(spotted){
      for(const s of [-1,1])for(let j=-2;j<=2;j++)
        patch(5,4,(u,v)=>[s*(1.171+.442*sin(j*2.67+s*.37))+.336*u*sqrt(1-.98*v*v),j*.142+v*.061])
    }else{
@@ -229,9 +255,16 @@ const PetDetails=(()=>{
    g.setIndex(faces);g.computeVertexNormals();
    return new Batch(g,48,true)
  }
- function back(f,id,h,w,height,rest,drop){
-   const spotted=id===3,batch=spotted?(spots??=coat(true)):(stripes??=coat(false));
-   model(f,0,h,rest?-.065:0,w,height,rest?.441:.758,spotted?ink:0xab572b,0,0,rest?-.873:drop*1.91,0,batch)
+ function back(f,id,h,w,height,rest,drop,breed){
+   function skin(batch,c){
+     model(f,0,h,rest?-.065:0,w,height,rest?.441:.758,c,0,0,rest?-.873:drop*1.91,0,batch)
+   }
+   if(breed===11){
+     skin(coats.ginger??=coat('ginger'),0xd87a32);skin(coats.black??=coat('black'),ink)
+   }else if(breed===9)skin(coats.collar??=coat('collar'),milk);
+   else if(breed===10)skin(coats.sides??=coat('sides'),milk);
+   else if(id===3)skin(spots??=coat(true),ink);
+   else skin(stripes??=coat(false),breed===12?0x444656:0xab572b)
  }
  // A continuous tube with rounded caps. Fur bands use adjoining faces
  // of the same rings, so their normals and edge positions are identical.
@@ -274,16 +307,17 @@ const PetDetails=(()=>{
    if(tint.length){g.setIndex(tint);marks=new Batch(g,48,true)}
    return {main,marks,end,y,z,radius}
  }
- function drawTail(f,id,t,near,rest,h,fur,bow,fall,close,bar){
+ function drawTail(f,id,t,near,rest,h,fur,bow,fall,close,bar,breed=id){
    // Distance changes the amplitude only, even for an epoch room clock.
    const cat=id>=4,curl=id===1||id===2;
    const cycle=t*TAU*(cat?.257:.53+.029*id);
    const amp=(cat?.074+.055*near:.081+.092*near+.024*bow)*(1-.75*fall);
-   const k=id>4?5:id,shape=tails[k]??=tailShape(k);
+   const k=breed===9?3:id>4?5:id,shape=tails[k]??=tailShape(k);
    const swing=amp*sin(cycle-.38+.13*sin(.87*t));
    const rootY=rest?.172:h+.058+bow*.03,rootZ=rest?-.231:-.314;
-   const c=id===6?0x54403c:fur,accent=id===4?0xab572b:milk;
-   trs(tailFrame,0,rootY,rootZ,1,1,1,cat||curl?0:-swing*2.22,
+   const c=breed===11?ink:id===6?0x54403c:fur,accent=breed===8?0xf3c981:breed===12?0x444656:id===4?0xab572b:milk;
+   const r=breed===13?1.55:breed===8||breed===9?1.43:1;
+   trs(tailFrame,0,rootY,rootZ,r,1,1,cat||curl&&breed!==9?0:-swing*2.22,
      cat?.37*near-.18:.052*cos(cycle-.41),cat?-swing*1.9:curl?-swing*3.04:0);
    if(close){
      m1.multiplyMatrices(f,tailFrame);

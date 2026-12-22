@@ -66,7 +66,7 @@ function personMesh(o,hero=false){
  if(hero&&gate==='deskPC'&&Workday.focused())return;
  if(!hero&&o.down)StreetDamage.dizzy(o);
  if(o.skate&&typeof SkateArt!=='undefined'&&SkateArt.rider(o,hero))return;
- const outfit=hero||o.racket?.side===1?guard?.kit?.wear:o.outfit;
+ const outfit=hero||o.courtSelf?guard?.kit?.wear:o.outfit;
  const slide=o.playSlide,seat=slide?.seat||0;
  const view=hero&&typeof BodyFacing!=='undefined'?BodyFacing.pose(o):o;
  const facing=view.a,pitch=view.p||0;

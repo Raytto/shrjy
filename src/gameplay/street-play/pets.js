@@ -37,7 +37,8 @@
    q.chase=null
  }
  function resetPets(q){
-   freeDog(q);q.pet=q.invite=null;
+   freeDog(q);q.pet=q.invite=q.pick=q.patch=q.beacon=null;
+   hideDisc();
    if(badge){badge.pet=null;badge.hidden=true}receiver=null;
    q.offerAt=null;q.pat=null;q.lock=null;q.disc=null;
    q.flying=q.focusWho=q.lastFoot=null;q.lift=0;q.followThrough=0;q.touching=0;
@@ -63,6 +64,7 @@
      q.lift=q.followThrough=0
    }
    if(badge){badge.pet=null;badge.hidden=true}
+   hideDisc();q.beacon=null;
    receiver=null;q.pet=q.invite=q.pat=q.lock=q.pick=q.patch=q.focusWho=null;
    q.touching=0;q._until=-1
  }
@@ -109,7 +111,7 @@
  function survey(q,p){
    q.pets.length=q.discs.length=0;
    q.invite=q.pick=q.pet=q.patch=null;q.petRank=q.inviteRank=Infinity;
-   let closest=1.87;
+   let closest=4.6;q.beacon=null;
    CityLife.pet.each((h,n,o)=>{
      if(gap(h,p)>19||abs(p.y-py(h))>4)return;
      q.pets.push({h,n,o});
@@ -122,7 +124,7 @@
      const dx=d.x-p.x,dz=d.z-p.z,r=hypot(dx,dz);
      if(r>=closest||r>.62&&(dx*sin(p.a)-dz*cos(p.a))<.14*r)return;
      if(!armClear(p,d.x,d.z))return;
-     q.pick=o;closest=r
+     q.beacon=d;closest=r;q.pick=r<1.87?o:null
    });
    if(!q.pets.length)q.focusWho=null;
    if(q.chase&&!activePet(q,q.chase.h)){
@@ -150,8 +152,58 @@
    return !!q.disc&&!q.flying&&q.chase?.phase!=='back'&&q.chase?.phase!=='out'
  }
  const petName=h=>h.id>=4?['摸摸猫','Pet cat']:['摸摸狗','Pet dog'];
- let badge,receiver;
- function hint(q){
+ let badge,receiver,discBadge,pressedDisc;
+ function hideDisc(){
+   pressedDisc=null;
+   if(discBadge){discBadge.hidden=true;discBadge.disc=null}
+ }
+ function visibleDisc(q){
+   return q.beacon&&!q.disc&&!q.touching&&!q.lock&&free()&&!player.stool&&!pressedKey&&
+     (!current||current.q===q)&&(!q.pick||current?.q===q&&active('f'))
+ }
+ function hotkey(){
+   return padActive?(typeof SceneKeys!=='undefined'&&SceneKeys.padSecondary?.()||'Y'):touchUI?'':mapped()?SceneKeys.label('play-f',''):'F'
+ }
+ function discHint(q){
+   if(!visibleDisc(q))return hideDisc();
+   const d=q.beacon,mark=projected(d.x,d.y+.167,d.z);
+   if(!mark.in)return hideDisc();
+   if(!discBadge){
+     const b=discBadge=document.createElement('button');
+     b.type='button';b.id='discHello';b.translate=false;
+     b.append(document.createElement('span'));
+     b.onpointerdown=e=>{e.stopPropagation();pressedDisc=e.button===0?b.disc:null};
+     b.onpointercancel=()=>{pressedDisc=null};
+     b.onclick=e=>{
+       e.preventDefault();e.stopPropagation();
+       const live=site('pet');
+       // Revalidate the same disc on both edges. Targeting its own
+       // button leaves a nearby pet's tap/hold shortcut untouched.
+       if(live&&visibleDisc(live)&&!b.hidden&&!b.disabled&&live.pick?.disc===b.disc&&
+          (!e.detail||pressedDisc===b.disc)&&down('f','disc'))up('f','disc');
+       pressedDisc=null
+     };
+     $('battle').appendChild(b)
+   }
+   const code=hotkey(),hold=q.pet&&code;
+   const caption=!q.pick?lang(['靠近捡飞盘','Move closer · Disc']):
+     hold?lang(['长按 '+code+' 捡飞盘','Hold '+code+' · Pick up disc']):
+     (code?code+' ':'')+lang(['捡飞盘','Pick up disc']);
+   discBadge.disc=d;if(discBadge.disabled!==!q.pick)discBadge.disabled=!q.pick;
+   write(discBadge.firstElementChild,caption);
+   const edge=window.parkLanguage.en?96:65,x=clamp(mark.x,edge,W-edge);
+   let y=clamp(mark.y-10,62,H-(touchUI?67:84));
+   if(badge&&!badge.hidden&&abs(x-parseInt(badge.style.left,10))<edge+76){
+     const at=parseInt(badge.style.top,10);
+     if(abs(y-at)<48){
+       if(y>111)badge.style.top=round(y-49)+'px';
+       else y=at+49
+     }
+   }
+   discBadge.style.left=round(x)+'px';discBadge.style.top=round(y)+'px';if(discBadge.hidden)discBadge.hidden=false
+ }
+ function hint(q){petHint(q);discHint(q)}
+ function petHint(q){
    const h=q.pet||q.invite;
    if(!h||q.disc||q.touching||q.lock||!free()||player.stool||pressedKey||
       q.pet&&(current?.q!==q||!active('f'))||!q.pet&&current&&current.q!==q){
@@ -184,7 +236,7 @@
      $('battle').appendChild(badge)
    }
    const name=lang(petName(h));
-   const code=padActive?(typeof SceneKeys!=='undefined'&&SceneKeys.padSecondary?.()||'Y'):touchUI?'':mapped()?SceneKeys.label('play-f',''):'F';
+   const code=hotkey();
    const caption=q.pet?(code?code+' ':'')+name:lang(['靠近','Move closer · '])+name;
    badge.pet=h;if(badge.disabled!==!q.pet)badge.disabled=!q.pet;
    write(badge.firstElementChild,caption);
@@ -284,6 +336,9 @@
    // All the animals share one interaction site. A different animal
    // gets its own first look, with a lower sightline for a small cat.
    // Looking around manually still cancels the same encounter's ease.
+   if(pressedKey?.source==='disc'){
+     q.lock={pet:null,pick:q.pick};focus(q,-.94);return
+   }
    const who=q.pet||q.pick?.disc;
    if(q.focusWho!==who&&framed===q)framed=framing=null;
    q.focusWho=who;
@@ -441,6 +496,10 @@
    }
  }
  function draw(q){
+   if(visibleDisc(q)){
+     const d=q.beacon,y=d.y+.123+.012*sin(sim*3.2);
+     AnglingArt.ring(d.x,y,d.z,.264+.019*sin(sim*3.2),q.pick?0xffe380:0x79eed6,16,true)
+   }
    for(const d of q.discs)if(d!==q.disc)disc(d.x,d.y,d.z,d.spin,d.tilt,blip(player,d));
    if(q.disc){
      const d=q.disc;

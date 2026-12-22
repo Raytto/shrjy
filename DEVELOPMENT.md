@@ -2,6 +2,8 @@
 
 ## 入口与构建
 
+[介绍页模板](hosting/home.html)与[中英文内容](hosting/home.mjs)独立于游戏加载器。调用 `homePages(version)` 得到两种语言的页面和按内容命名的静态图片。页面的「在线游玩」链接指向 `/?play=1`，与根地址的介绍页分开。主页与网页模式页共用[下载提示](hosting/pc-download.js)。
+
 离线入口 [build.mjs](build.mjs) 读取 [VERSION](VERSION)、HTML、样式、Three.js 和游戏源码，输出可在本地打开的单文件。模块顺序见 [src/order.txt](src/order.txt)。[tools/sources.mjs](tools/sources.mjs) 在原位置展开 `@include` 标记，同一文件只能引入一次。单人游戏需要的物品、店铺与地点表由 [tools/client-inputs.mjs](tools/client-inputs.mjs) 提供，比赛和活动的共用客户端逻辑位于 [tools/solo-rules.js](tools/solo-rules.js)。
 
 ## 生成 Windows x64 版

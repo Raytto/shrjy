@@ -4,7 +4,7 @@
    const X=-173,Z=19,A=9.22,R=7.55,start=2*A,arc=3*PI*R;
    const halfLap=start+arc,length=2*halfLap,ton=26,wait=8,period=ton+wait;
    const coral=0xc3442b,trim=0xf4c85b,paint=0x44ac9d,deck=.55,top=7.81;
-   let lot,frame;
+   let lot,frame,serial=0;
    function rail(d){
      d=(d%length+length)%length;
      const sign=d<halfLap?1:-1;
@@ -143,9 +143,9 @@
    function operational(){return lot&&!lot.down&&!lot.falling}
    function near(extend=0){
      if(!operational()||Online.arena||abs(player.x+1848)>8.86+extend||
-       abs(player.z+12806.4)>2.5+extend||abs(player.y)>.89)return null;
+       abs(player.z+12807)>4.86+extend||abs(player.y)>.89)return null;
      const x=min(-1840.77,max(-1855.23,player.x)),z=-12805.42;
-     return {parkTrain:true,kind:'bench',x,y:1,z,o:{x,y:.3,z,h:.5},a:0,
+     return {parkTrain:true,kind:'bench',reach:6.75,x,y:1,z,o:{x,y:.3,z,h:.5},a:0,
        title:window.parkLanguage.en?'Dragon train':'小龙滑车',seatOffset:0,seatY:.29,verb:window.parkLanguage.en?'Ride':'坐过山车'}
    }
    function use(p){
@@ -153,39 +153,41 @@
      sitDown(p);
      const q=player.stool;
      q.next=Infinity;q.orbit={a:PI-.52,pitch:.417};q.heading=PI;
+     if(Online.active){
+       q.request=++serial;
+       Online.position(true)
+     }
      advance(q);viewCamera(.033)
+   }
+   function sync(m){
+     const q=player.stool;
+     if(!q?.p?.parkTrain||m.request!==q.request||q.trip!=null)return;
+     if(m.seat<0){standUp(true);toast(window.parkLanguage.en?'Return to the platform and try again':'请回站台重新上车');return}
+     q.ticket=m
+   }
+   function leave(q){
+     if(q.request&&Online.connected)Online.send({t:'field.coaster',op:'leave',request:q.request})
    }
    function advance(q){
      if(!operational()||Online.arena||Online.me?.activity||race||shootout||playing(guard))return false;
      const t=elapsed(q),phase=t%period,cycle=Math.floor(t/period),en=window.parkLanguage.en;
      if(q.trip!=null&&q.trip!==cycle){sfx('chime',.41);return false}
-     // More visitors than seats can pick the same free row before a peer
-     // report arrives. The smaller room slot keeps it. Never change cars
-     // in motion or occupy a second player's seat for the entire trip.
-     if(Online.active&&q.trip!=null&&t>=(q.recheck||0)){
-       q.recheck=t+.18;
-       for(const v of Online.peers.values())if(v.slot<Online.me.slot&&v.hp&&!v.ride&&!v.activity&&v.pose===8304+q.parkSeat){
-         if(phase>=wait-.36)return false;
-         const yaw=PI-q.heading;
-         player.a+=yaw;q.yaw+=yaw;q.heading=PI;
-         if(q.views)for(const view of q.views)view.a+=yaw;
-         q.parkSeat=q.trip=null;q.face=q.trainBank=q.trainPitch=0;
-         q.x=player.x=q.p.o.x;q.z=player.z=q.p.o.z+.088;q.base=player.y=q.p.seatY;
-         break
-       }
-     }
-     if(q.trip==null&&phase<wait-.36){
-       let i=Online.active?(Online.me.slot%18):0;
-       if(Online.active){
-         const seats=new Set();
-         for(const v of Online.peers.values())if(v.hp&&!v.ride&&!v.activity)seats.add(v.pose-8304);
-         for(let n=0;n<18&&seats.has(i);n++)i=(i+1)%18;
-         if(seats.has(i)){q.line=en?'Train full · Waiting':'本班已满 · 候车';return true}
-       }
-       q.parkSeat=i;q.trip=cycle;sfx('click')
-     }
+     if(q.request&&(!Online.connected||!Online.active))return false;
      if(q.trip==null){
-       q.line=en?'Arriving in '+ceil(period-phase)+'s':'候车 · '+ceil(period-phase)+' 秒到站';return true
+       if(q.request&&!q.ticket){
+         if(t>=(q.retry||0)){
+           Online.send({t:'field.coaster',op:'join',request:q.request});q.retry=t+2
+         }
+         q.line=en?'Reserving a seat…':'正在安排座位…';return true
+       }
+       if(q.ticket){
+         const seconds=ceil(q.ticket.trip*period-t);
+         if(seconds>0){
+           q.line=en?'Arriving in '+seconds+'s':'候车 · '+seconds+' 秒到站';return true
+         }
+         if(q.ticket.trip!==cycle||phase>=wait)return false
+       }
+       q.parkSeat=q.ticket?.seat??0;q.trip=cycle;sfx('click')
      }
      const p=seat(q.parkSeat,t);
      // Follow the tangent while preserving both first and third-person
@@ -271,5 +273,5 @@
        }
      }
    }
-   return {build,map,draw,near,use,advance,peer,seat,eye}
+   return {build,map,draw,near,use,advance,peer,seat,eye,sync,leave}
  })();

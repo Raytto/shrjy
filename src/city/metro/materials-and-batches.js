@@ -1,14 +1,19 @@
    // Reduced-resolution polished floor, isolated from the city's reflection buffers.
    const floorCam=new T.PerspectiveCamera(),floorRT=keep(new T.WebGLRenderTarget(288,288));
-   const floorUniforms={fromWorld:{value:new T.Matrix4()},localEye:{value:new T.Vector3()},bounce:{value:null},dimensions:{value:new T.Vector3(1,1,0)},deck:{value:0},pass:{value:0}};
+   const floorUniforms={anchor:{value:new T.Vector3()},fromWorld:{value:new T.Matrix4()},localEye:{value:new T.Vector3()},bounce:{value:null},dimensions:{value:new T.Vector3(1,1,0)},deck:{value:0},pass:{value:0}};
    const matt=keep(new T.ShaderMaterial({uniforms:floorUniforms,
      vertexShader:`
        uniform mat4 fromWorld;
+       uniform vec3 anchor;
        varying vec3 N,P,C;
        void main(){
-         vec4 pp=modelMatrix*instanceMatrix*vec4(position,1.);
-         P=(fromWorld*pp).xyz;N=normalize(mat3(fromWorld)*mat3(modelMatrix)*mat3(instanceMatrix)*normal);C=instanceColor;
-         gl_Position=projectionMatrix*viewMatrix*pp;
+         // Use the same CPU-composed camera-relative transform as the
+         // textured panels. A 6 mm offset between a sign and its backing
+         // can vanish when a distant world position is projected twice.
+         vec4 part=instanceMatrix*vec4(position,1.);
+         P=mat3(fromWorld)*(mat3(modelMatrix)*part.xyz+(modelMatrix[3].xyz-anchor));
+         N=normalize(mat3(fromWorld)*mat3(modelMatrix)*mat3(instanceMatrix)*normal);C=instanceColor;
+         gl_Position=projectionMatrix*(modelViewMatrix*part);
        }`,
      fragmentShader:`
        varying vec3 N,P,C;
@@ -16,6 +21,8 @@
        uniform vec3 dimensions,localEye;
        uniform float pass,deck;
        void main(){
+         vec2 tile=P.xz*vec2(1.25,.8333333);
+         vec2 px=max(fwidth(tile),vec2(.0001));
          if(pass>.5&&P.y<deck+.048)discard;
          vec3 n=normalize(N),eye=normalize(localEye-P);
          float pool=.5+.5*cos(.785398*P.z);
@@ -25,12 +32,10 @@
          vec3 c=C*k;
          float slab=P.z < -32.92?4.95:0.;
          if(abs(P.y-slab)<.02&&n.y>.98){
-           vec2 tile=P.xz*vec2(1.25,.8333333);
-           vec2 f=abs(fract(tile)-.5);
-           float l=max(f.x,f.y);
-           float grain=fract(sin(dot(floor(P.xz*187.),vec2(16.7,41.83)))*19683.1);
-           c+=.019*(grain-.5)+.017*mod(floor(tile.x)+floor(tile.y),2.);
-           c*=1.-.17*smoothstep(.492,.499,l)/(1.+.14*distance(localEye,P));
+           vec2 edge=.5-abs(fract(tile)-.5);
+           vec2 grout=(1.-smoothstep(vec2(.003),.003+px,edge))*min(vec2(1.),.008/px);
+           c+=.015*mod(floor(tile.x)+floor(tile.y),2.);
+           c*=1.-.17*max(grout.x,grout.y)/(1.+.14*distance(localEye,P));
            vec3 r=reflect(-eye,n);
            vec2 q=P.xz+r.xz*(4.54/max(.02,r.y));
            float u=abs(abs(q.x)-3.65),m=abs(abs(q.x)-1.36);
@@ -38,9 +43,7 @@
            c+=vec3(.165,.178,.186)*shine+.029*(1.-eye.y);
            if(pass<.5&&abs(slab-deck)<.02){
              vec2 uv=gl_FragCoord.xy/dimensions.xy;
-             float wobble=(grain-.5)*(deck>1.0 ? .0035 : .015);
-             vec2 st=vec2(uv.x+wobble*.4,1.-uv.y+wobble);
-             vec3 sheen=texture2D(bounce,st).rgb;
+             vec3 sheen=texture2D(bounce,vec2(uv.x,1.-uv.y)).rgb;
              float alpha=(.081+.141*pow(1.-max(eye.y,0.),1.7));
              if(abs(P.x)>5.)alpha*=.54;
              c=mix(c,sheen,alpha);

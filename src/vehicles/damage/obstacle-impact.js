@@ -88,14 +88,25 @@ const RoadLoad=(()=>{
    const pointVx=vx-(p.z-(q.cz??p.z))*w,pointVz=vz+(p.x-(q.cx??p.x))*w;
    const vn=max(0,-(pointVx*nx+pointVz*nz));
    const impulse=mass*vn,energy=.5*impulse*vn;
-   const mat=o.streetSet?o.fracture:o.type==='guardrail'?'metal':o.draw?.length?PropDebris.material(o):'stone';
-   const [I,K]=rating(o,mat);
+   // Only the locally driven street vehicle gains demolition power. Apply
+   // it to work against the obstacle, not to the vehicle's actual kinetic
+   // energy, impact damage, relative velocity or any other road users.
+   const driver=q.car||q.pilot;
+   const street=typeof Online!=='undefined'&&Online.active&&!Online.arena&&Online.me?.ride?.seat===0&&
+     driver===vehicle&&!driver.motorRemote&&!race&&!Circuits.practice();
+   const scale=street?2:1,part=street&&o.railPart||o,lot=street&&o.parcel;
+   const mat=part.fracture||(part.type==='guardrail'?'metal':part.draw?.length?PropDebris.material(part):'stone');
+   const [I,K]=lot?limits.wall:rating(part,mat);
    const protectedRail=o.raceRail&&(race||Circuits.practice());
-   const broken=!protectedRail&&impulse>=I&&energy>=K&&
-     !(typeof SchoolGuard!=='undefined'&&SchoolGuard.target(o,p))&&(o.streetSet?
-     StreetImpacts.breakProp(o,p,pointVx,pointVz,q.car):fracture(o,p,clamp(2+sqrt(energy)*.36,3,25),nx,nz));
-   const stopped=!broken||!o.dead||o.type==='wall';
-   const retain=stopped?0:clamp(sqrt(max(0,1-K/energy))-.06*I/impulse,.21,.96);
+   const enough=!protectedRail&&impulse*scale>=I&&energy*scale>=K&&
+     !(typeof SchoolGuard!=='undefined'&&SchoolGuard.target(lot||part,p));
+   // A streamed wall stays solid until the room confirms its local cut.
+   // Never grant a demolition bonus just for submitting the contact.
+   if(enough&&lot)RubbleNet.lotHit(lot,p,2,null,true);
+   const broken=enough&&!lot&&(part.streetSet?
+     StreetImpacts.breakProp(part,p,pointVx,pointVz,q.car):fracture(part,p,clamp(2+sqrt(energy*scale)*.36,3,25),nx,nz));
+   const stopped=!broken||!part.dead||part.type==='wall';
+   const retain=stopped?0:clamp(sqrt(max(0,1-K/(energy*scale)))-.06*I/(impulse*scale),.21,.96);
    const absorbed=stopped?1:clamp((1-retain*retain)*.68,.065,.91);
    const damage=.29*Math.pow(max(0,vn-1.18),1.56)*clamp(sqrt(1.6/mass),.47,1.52)*absorbed;
    return {p,nx,nz,vn,mat,I,broken,stopped,retain,damage}
@@ -104,7 +115,7 @@ const RoadLoad=(()=>{
  // load test for their hulls, without treating a low-speed nudge as a blast.
  function craft(c,s,o,x,y,z){
    const si=sin(c.a),co=cos(c.a),vx=c.sp*si+s.slide*co,vz=-c.sp*co+s.slide*si;
-   const q={o,u:x,v:z,y,before:c};
+   const q={o,u:x,v:z,y,before:c,pilot:c};
    const m=c.wyrm?1.32:c.support===1?1.46:c.support===2?2.63:3.45;
    return assess(q,m,1.4,vx,vz)
  }
@@ -120,7 +131,7 @@ const RoadLoad=(()=>{
      const sync=clamp(hit.jn/max(5,hypot(vx,vz)))*.91;
      for(const w of c.wheels)w.omega+=((c.sp-w.x*hit.wx)/f.r-w.omega)*sync
    }
-   const fixed=o.roadFace||o;
+   const fixed=o.roadFace||o.parcel||o;
    if(stopped)RoadImpulse.scrub(c,p,hit,o.raceRail||mat==='metal'||o.roadPiece==='rail');
    // Suppress a repeated resting contact, never a second obstacle
    // immediately behind the first (for example glass in front of stone).

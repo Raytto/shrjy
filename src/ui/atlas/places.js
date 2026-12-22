@@ -201,6 +201,9 @@ const AtlasPlaces=(()=>{
    }
    motorSites=services();
    if(motorSites)for(const o of motorSites){
+     // Keep the pump's service and persistent ID, but omit the mislocated
+     // fuel label. Haichang Road station is a separate, valid destination.
+     if(o.kind==='fuel'&&o.name==='海昌路')continue;
      const entry=o.front?{x:o.front.x0,z:o.front.z0}:o;
      const name=o.name+' · '+label(o.kind),en=window.parkLanguage.en;
      const d=extra(o.pin,o.kind,name,o.name,entry.x,entry.z,entry.x,entry.z,

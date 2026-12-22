@@ -148,7 +148,8 @@
    ensureLots(x,z);
    const q=fine.get(cell(x,z));if(!q)return false;
    for(const p of q.piers)if(y+h>-.05&&y+step<p.h&&(x-p.x)**2+(z-p.z)**2<(p.w+r)**2&&!p.prop?.dead)return contact&&p.prop||true;
-   if(lotHit(q,x,y,z,r,h,step))return true;
+   const lot=lotHit(q,x,y,z,r,h,step,false,contact===2);
+   if(lot)return lot;
    for(const s of q.ways){
      if(!s.y&&!s.dy)continue;
      const raised=max(s.y,s.y+s.dy)>.07&&s.r.kind!=='pedestrian';

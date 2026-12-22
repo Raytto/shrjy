@@ -61,11 +61,18 @@ const Subway=(()=>{
    const e=MetroMap.walkIn(player,x,z);
    if(e){if(Online.active)TransitNet.enter(e);else startAt(e)}
  }
+ // One timetable for the whole line. A train in either direction
+ // continues with the same phase at the next stop, even when players
+ // selected different entrances or arrived at different times.
+ function serviceTime(){
+   return Online.active&&Number.isFinite(Online.serverNow)?Online.serverNow%20000/1000:null
+ }
  function startAt(e){
    const pose=entryPose(e);
    clearButtons();mountUI();
    const focus=e.i===MetroMap.stops.length-1||e.i>=3&&!MetroMap.stops[e.i].south?-1:1;
-   s={names:MetroMap.stops.map(v=>v.name),t:8.46,i:e.i,j:e.j,world:frameAt(e.i,e.j),...pose,ride:null,auto:null,focus,aim:false,wish:0,elapsed:0,actors:[],trains:[focus,-focus].map((dir,k)=>({dir,q:0,old:-1,z:0,open:0,offset:k*10})),note:'',mark:''};
+   const service=serviceTime();
+   s={names:MetroMap.stops.map(v=>v.name),t:service??8.46,i:e.i,j:e.j,world:frameAt(e.i,e.j),...pose,ride:null,auto:null,focus,aim:false,wish:0,elapsed:0,actors:[],trains:[focus,-focus].map((dir,k)=>({dir,q:0,old:-1,z:0,open:0,offset:service==null?k*10:dir<0?10:0})),note:'',mark:''};
    document.body.classList.add('underground');panel.hidden=false;tag.hidden=true;
    placeWalker(s,0);
    tone(783,790,.12,.052);tone(1046,1046,.19,.04,'sine',.13);
@@ -215,7 +222,16 @@ const Subway=(()=>{
  function advance(t){
    const m=s;if(!m||document.hidden&&!capturing||Online.active&&!Online.connected)return;
    if(!m.ride||m.auto)m.seatGame=null;
-   m.elapsed+=t;m.t+=t;sync(t);encounter(t);scan(t,m);
+   m.elapsed+=t;m.t+=t;
+   const clock=serviceTime();
+   if(clock!=null){
+     // Absorb jitter without ever playing travel or door events backwards.
+     const delta=(clock-m.t%span+span*1.5)%span-span*.5;
+     if(abs(delta)>1.5&&!m.ride&&!m.auto){
+       m.t=clock;for(const train of m.trains)train.old=-1
+     }else m.t+=clamp(delta,-t*.24,t*.24)
+   }
+   sync(t);encounter(t);scan(t,m);
    let tr=m.ride||m.trains.find(r=>r.dir===m.focus),d=tr.dir;
    if(!m.auto&&m.wish===d&&!boardReady(m,d))m.wish=0;
    if(!m.auto&&m.wish===d&&boardTime(tr))beginWalk(true,tr);
@@ -393,6 +409,6 @@ const Subway=(()=>{
    }
  }
  return {active:()=>!!s,index,near,enter,walk,exit,startAt,reset,act,step,paint,control,locateFloor,surfaceStep,
-   prepare,interior,renderInside,frameAt,panView,fitBoom,cameraSpace,interactPointer,floor:floorWorld,
+   prepare,interior,renderInside,frameAt,peerPosition,panView,fitBoom,cameraSpace,interactPointer,floor:floorWorld,
    area:()=>s,releasePad(){if(s)keys.clear()}}
 })();

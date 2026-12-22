@@ -200,6 +200,24 @@ function panView(dx,dy){
 function interior(){
  return !!s&&(!!s.ride||s.z> -46.25)
 }
+// A station has multiple geographic entrances but a single concourse.
+// Rebase visitors into this camera's station frame. A rider is relative
+// to the carriage floor, never interpolated through a tunnel mesh wrap.
+function peerPosition(i,j,x,z,a,dir){
+ const m=s;if(!m)return;
+ if(m.i!==i&&!(dir&&dir===m.ride?.dir&&abs(m.i-i)===1&&abs(m.ride.q-mid)<.55))return;
+ const b=m.world;
+ if(!dir&&j!==m.j&&(z< -56.6||!m.ride&&m.z< -56.6))return;
+ if(m.ride&&abs(m.ride.z)>32&&dir!==m.ride.dir)return;
+ if(dir){
+   const tr=m.trains.find(r=>r.dir===dir);
+   if(!tr||m.ride!==tr&&abs(tr.z)>32)return;
+   z+=tr.z
+ }
+ const y=dir?.01:levelAt(x,z);
+ if(abs(y-(m.y-1.65))>3.4||hypot(x-m.x,z-m.z)>56)return;
+ return {x:b.x-x*b.c+z*b.u,y:b.y+y,z:b.z-x*b.u-z*b.c,a:b.a+a-PI}
+}
 function prepare(t){
  if(!s)return false;
  placeWalker(s,0);
@@ -209,6 +227,7 @@ function prepare(t){
  viewCamera(t);
  for(const b of moving)b.mesh.count=0;
  if(modeCam===1)personMesh(player,true);
+ if(Online.active)Online.metroPlayers();
  return true
 }
 function renderInside(){

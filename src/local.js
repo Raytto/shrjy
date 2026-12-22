@@ -237,6 +237,7 @@ function sitDown(p){
 }
 function standUp(silent=false){
  const o=player,p=o.stool;if(!p)return;
+ if(p.p?.parkTrain)CDPlaces.coaster.leave(p);
  Leisure.leave(p);o.stool=null;
  if(p.p?.kind==='flatSeat')return WalkupLife.leave(p);
  if(p.p?.kind==='classSeat')return ClassroomSeats.leave(p);

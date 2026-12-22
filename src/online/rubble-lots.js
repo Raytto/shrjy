@@ -190,14 +190,20 @@ const Lots=(()=>{
    }finally{seed=saved;owner=old}
    return 0
  }
- function hit(b,p,power,shot=null){
+ function hit(b,p,power,shot=null,ram=false){
    if(!b||b.down||shot?.claimed||RaceProtection.absorb(p,.1))return 0;
    if(typeof SchoolGuard!=='undefined'&&SchoolGuard.target(b,p))return 0;
+   if(ram&&!network)return 0;
    const k=b.key??key(b.x,b.z),mark=encode(b,p);
    if(network){
      // Ammunition is consumed by field.shot first. Only the room decides
      // the new cumulative loss, even on the shooter's own screen.
-     if(!Shared.send(null,{t:'rubble.lot',k,x:round20(b.x),z:round20(b.z),hit:mark}))return 0;
+     const m={t:'rubble.lot',k,x:round20(b.x),z:round20(b.z),hit:mark};
+     if(ram){
+       Online.position(true);
+       m.ram=[round20(p.x),round20(p.y),round20(p.z)]
+     }
+     if(!Shared.send(null,m))return 0;
      if(shot)shot.claimed=true;
      return 1
    }

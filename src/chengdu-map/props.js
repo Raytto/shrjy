@@ -2,9 +2,9 @@
 // A streamed prop owns only a span of the index buffer and a collision proxy.
 // Mesh order varies by LOD. Its network address depends only on its position.
 const CityProps=(()=>{
- const live=new Map();
+ const live=new Map(),rails=new WeakMap();
  let lampEpoch=0;
- const kinds=['tree','hedge','lamp','signal','sign','pillar','stop'];
+ const kinds=['tree','hedge','lamp','signal','sign','pillar','stop','rail'];
  // Recover the closed crown from its source triangles the first time it
  // fractures. Cache a normalized mesh per crown type, never a tile or its arrays.
  const crowns=new Map();
@@ -47,6 +47,13 @@ const CityProps=(()=>{
      if(this.rows)return this.rows;
      const {x,y,z,w,h,d,color,type,over}=this,tree=type==='tree',bush=type==='hedge';
      const part=(x,y,z,w,h,d,c,t,g=cube,a=0)=>({m:trs(M(),x,y,z,w,h,d,a),B:{g},t,c});
+     if(this.edge){
+       const {a,b,walk}=this.edge,dx=b[0]-a[0],dz=b[2]-a[2],dy=b[1]-a[1],run=hypot(dx,dz);
+       const bar=(at,H,D,c)=>({m:trs(M(),x,(a[1]+b[1])*.5+at,z,hypot(run,dy),H,D,
+          -atan2(dz,dx),0,atan2(dy,run)),B:{g:cube},t:0,c});
+       return this.rows=walk?[bar(1.02,.12,.079,color),bar(.61,.06,.071,0x678a86),
+          part(a[0],a[1]+.5175,a[2],.085,1.035,.085,0x507975,0)]:[bar(.445,.89,.235,color)]
+     }
      const rows=[part(x,y,z,w,h,d,tree?0x74523a:color,tree?51:bush?52:type==='pillar'?48:0,bush?orb:cube)];
      if(over){
        const row=part(over.x,over.y,over.z,over.u,over.h,over.v,over.c,tree?52:0,tree?leafMesh(this):cube,over.a);
@@ -84,6 +91,23 @@ const CityProps=(()=>{
    (g.props??=[]).push(o);
    return o
  }
+ // Rail sections use the original mitred road contact, never an extra
+ // axis-aligned box that could block a ramp, a lower lane or an exit.
+ function rail(g,first,s,side,lo,hi,a,b,walk){
+   const dx=abs(b[0]-a[0]),dz=abs(b[2]-a[2]),t=walk?.085:.235;
+   const o=tag(g,first,'rail',(a[0]+b[0])*.5,min(a[1],b[1]),(a[2]+b[2])*.5,
+     dx+t,abs(a[1]-b[1])+(walk?1.08:.89),walk?0x396566:0xbab9b2);
+   if(!o)return;
+   o.edge={s,side,lo,hi,a,b,walk};o.type='guardrail';o.d=dz+t;
+   if(!walk)o.fracture='stone'
+ }
+ function railAt(s,side,u){
+   const list=rails.get(s);
+   if(list)for(const o of list){
+     const e=o.edge;
+     if(side===e.side&&e.lo-.0001<=u&&u<=e.hi+.0001)return o
+   }
+ }
  function hide(o,hidden=true){
    if(o.dead===hidden)return;
    o.dead=hidden;
@@ -108,7 +132,11 @@ const CityProps=(()=>{
      if(o.over?.shape)o.positions=mesh.geometry.attributes.position;
      if(o.link)o.link.prop=o;
      live.set(o.k+'#'+o.uid,o);
-     mapPart(o);
+     if(o.edge){
+       const s=o.edge.s;
+       if(!rails.has(s))rails.set(s,[]);
+       rails.get(s).push(o)
+     }else mapPart(o);
      if(RubbleNet.propBroken(o.k,o.uid))hide(o)
    }
  }
@@ -117,11 +145,13 @@ const CityProps=(()=>{
      const key=o.k+'#'+o.uid;
      if(live.get(key)===o)live.delete(key);
      if(o.link?.prop===o)o.link.prop=null;
-     mapPart(o,true);o.indices=o.positions=o.original=o.rows=null
+     if(o.edge)rails.delete(o.edge.s);
+     else mapPart(o,true);
+     o.indices=o.positions=o.original=o.rows=null
    }
  }
- function remap(streamed=false){for(const o of live.values())if(o.streamed===streamed)mapPart(o)}
+ function remap(streamed=false){for(const o of live.values())if(!o.edge&&o.streamed===streamed)mapPart(o)}
  function reset(){for(const o of live.values())if(o.dead)hide(o,false)}
  function find(k,id){return live.get(k+'#'+id)}
- return {body,crown,tag,hide,mount,retire,remap,reset,find,limbs,get lampEpoch(){return lampEpoch}}
+ return {body,crown,tag,rail,railAt,hide,mount,retire,remap,reset,find,limbs,get lampEpoch(){return lampEpoch}}
 })();

@@ -158,6 +158,15 @@ body.padMode #sheet.phone .onApps .ds-tile.padFocus{outline-offset:-1px;box-shad
 #sheet.phone .ios-pages button{padding:0;min-height:0;min-width:0;width:max(26px,8cqw);height:100%;display:grid;place-items:center;background:none;border:none;box-shadow:none}
 .ios-pages i{display:block;width:max(6px,2cqw);height:auto;aspect-ratio:1;border-radius:50%;background:#ffffff80;box-shadow:0 1px 3px #13233b50}
 .ios-pages [aria-current=true] i{background:#fff;transform:scale(1.14)}
+body:not(.padMode) .ios-pages::after{content:attr(data-hint);margin-left:1.2cqw;color:white;font-size:clamp(10px,3.4cqw,13px);font-weight:600;text-shadow:0 1px 3px #091020}
+/* Five rows above the dock. Keep the folder and dock targets at full size. */
+@media(min-height:665px){
+ #sheet .ios-home .ds-grid{row-gap:2.6cqw;padding-block:1cqw}
+ #sheet .onApps .ds-sq{width:16cqw}
+ #sheet.phone .ds-desktop .onApps button.ds-tile{gap:1.12cqw}
+ #sheet .ios-card{margin-bottom:2.6cqw}
+}
+.ios-extra:empty{display:none}
 @media(prefers-reduced-motion:no-preference){.ios-pages i{transition:background .18s,transform .18s}}
 .padMode .ios-pages::before,.padMode .ios-pages::after{
  padding:2px 5px;border-radius:5px;border:1px solid #fff7;background:#1928389c;

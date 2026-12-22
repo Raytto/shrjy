@@ -593,5 +593,5 @@
      }
      return {entrances,porches,floors,furnished,cages,live:liveHomes.size,colliders:A.count(),triangles,bytes,built,lastMs}
    }
-   return {update,retire,room:A.room,stats,pump,flat:o=>A.room(o,true),intact:A.intact,get queued(){return pending}}
+   return {update,retire,artist,put,remove,enamel,room:A.room,stats,pump,flat:o=>A.room(o,true),intact:A.intact,get queued(){return pending}}
  })();

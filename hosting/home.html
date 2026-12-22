@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a142b">
+<title>{{title}}</title>
+<meta name="description" content="{{heading}} · {{description}}">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:image" content="https://tfgta.com{{cover}}">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="loveaigame:title" content="{{title}}">
+<meta name="loveaigame:tagline" content="{{description}}">
+<meta name="loveaigame:cover" content="https://tfgta.com{{cover}}">
+<meta name="loveaigame:genre" content="action">
+<meta name="loveaigame:ai" content="chatgpt">
+<meta name="loveaigame:mobile" content="true">
+<meta name="loveaigame:tags" content="成都, 开放世界, 沙盒, 竞速, 物理破坏">
+<link rel="canonical" href="https://tfgta.com/">
+<link rel="icon" type="image/svg+xml" href="/dragon.svg">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--sky:#80c6ff;--pad:clamp(16px,5vw,72px);--max:1080px}
+body,h1,h2,p,figure{margin:0}
+body{
+  background:#080f21;color:#f5faff;min-width:280px;
+  font:16px/1.6 system-ui,"Microsoft YaHei UI","PingFang SC",sans-serif;
+  -webkit-font-smoothing:antialiased
+}
+a{color:inherit;text-decoration:none}
+a:focus-visible,button:focus-visible{outline:3px solid #ffe489;outline-offset:5px}
+a,button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button{cursor:pointer;color:inherit;font:inherit;border:0;background:none;padding:0}
+svg{display:block}
+.line{fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sky{position:absolute;z-index:-1;top:0;left:0;width:100%;height:clamp(590px,60vw,935px);overflow:hidden;pointer-events:none;
+  background:radial-gradient(ellipse 70% 56% at 50% 34%,#24579788,transparent 96%),
+    linear-gradient(180deg,#0b1733 0%,#122956 42%,#0f203e 63%,#080f21)}
+.sky:before{content:"";position:absolute;inset:0;background:radial-gradient(#9aceff55 .8px,transparent 1px) 0 0/16px 16px;
+  mask-image:linear-gradient(105deg,#0005,#0000 44%,#000b);opacity:.6}
+.sky>svg{position:absolute;left:50%;top:0;mask-image:linear-gradient(180deg,#000 41%,transparent 76%);transform:translateX(-50%);width:max(100%,1320px);height:clamp(400px,37vw,650px)}
+.sky:after{content:"";position:absolute;inset:0;background:linear-gradient(transparent 34%,#09173144 49%,#080f21 77%)}
+header,main{max-width:calc(var(--max) + var(--pad)*2);padding-inline:var(--pad);margin:auto}
+header{height:68px;display:flex;align-items:center;justify-content:space-between;font-size:13px}
+.brand,.language{display:inline-flex;align-items:center;gap:9px}
+.brand{letter-spacing:.12em;color:#dbeaff;font-weight:780;font-family:Arial,sans-serif}
+.brand svg{width:25px;color:#8acaff}
+.version{font-size:11px;font-weight:600;color:#acccf3;letter-spacing:.04em;border-left:1px solid #c5dfff42;padding-left:10px}
+.language{min-height:38px;padding:2px 13px;color:#dfedff;font-weight:600;border-radius:24px;border:1px solid #aacdff47;background:#0a18364a}
+.language svg{width:17px}
+.language:hover{background:#34558a}
+h1{
+  display:flex;gap:.12em;justify-content:center;align-items:baseline;width:fit-content;margin:clamp(8px,1.25vw,22px) auto 0;
+  font:1000 clamp(68px,7vw,102px)/1.1 "Microsoft YaHei","PingFang SC",system-ui,sans-serif;
+  letter-spacing:-.045em;transform:skewX(-8deg);filter:drop-shadow(0 6px 0 #0c1e49) drop-shadow(0 10px 24px #0516344a)
+}
+h1 span{-webkit-text-stroke:.02em currentColor}
+h1 b{font:1000 1.1em/.93 "Arial Black",Arial,sans-serif;letter-spacing:-.085em;padding-right:.115em;
+  color:#87ceff;background:linear-gradient(180deg,#bcf1ff 10%,#82c9ff 54%,#5091ff 98%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+:lang(en) h1{font-family:"Arial Black",Arial,sans-serif;font-size:clamp(50px,6.3vw,88px);letter-spacing:-.065em}
+.actions{max-width:734px;margin:clamp(28px,2.5vw,40px) auto clamp(30px,3.1vw,50px);display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.enter{position:relative;display:flex;align-items:center;justify-content:flex-start;gap:20px;
+  border:1px solid #a3d3ffad;min-height:106px;border-radius:20px;padding:16px clamp(20px,2.35vw,35px);
+  background:linear-gradient(112deg,#244880 0%,#152c56 97%);box-shadow:0 6px 0 #071932,0 14px 28px #040b2159,inset 0 1px #ffffff2b;
+  transition:transform .18s,filter .18s,box-shadow .18s;isolation:isolate}
+.enter:before{content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;
+  background:linear-gradient(115deg,transparent 66%,#c1ebff0d 66% 77%,transparent 77% 82%,#c1ebff0a 82% 86%,transparent 86%)}
+.pcDownload{color:#051d46;border-color:#bde8ff;background:linear-gradient(115deg,#92dbff,#69b5ff 66%,#659bff);
+  box-shadow:0 6px 0 #2556b0,0 14px 42px #2c8cfc3b,inset 0 1px #fff6}
+.enter .icon{width:45px;height:45px;flex:none;stroke-width:1.85}
+.enter .arrow{width:22px;opacity:.76;margin-left:auto}
+.enter strong{display:block;white-space:nowrap;font-size:clamp(23px,2vw,30px);font-weight:820;line-height:1.35;letter-spacing:.012em}
+.enter small{display:block;color:#c0d8fd;font-size:14px;margin-top:1px;font-weight:500}
+.pcDownload small{color:#183f76;font-weight:600}
+.recommend{position:absolute;right:22px;top:-12px;padding:2px 13px;font-size:14px;color:#402603;background:#ffe277;box-shadow:0 3px 0 #b47825;
+  border-radius:8px;font-weight:800;transform:rotate(3deg);line-height:1.5}
+:lang(en) .enter strong{letter-spacing:-.025em;font-size:clamp(21px,1.96vw,25px)}
+@media(hover:hover){
+ .enter:hover{transform:translateY(-4px);filter:brightness(1.095)}
+}
+.enter:active{transform:translateY(4px);box-shadow:0 1px #173365}
+.gallery{position:relative}
+.stage{position:relative;border-radius:23px;overflow:hidden;background:#112644;box-shadow:0 25px 42px #02071577;
+  aspect-ratio:2.12;touch-action:pan-y pinch-zoom;isolation:isolate;user-select:none}
+.stage:after{content:"";pointer-events:none;position:absolute;inset:0;border-radius:inherit;border:1px solid #b5d9ff59;box-shadow:inset 0 0 0 4px #f7fcff0c}
+.stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 50%;-webkit-user-drag:none}
+.stage img[data-first]{object-position:50% 43%}
+.stage img.arrive{animation:arrive .46s ease-out}
+@keyframes arrive{from{opacity:0;transform:translateX(var(--offset,16px))}to{opacity:1;transform:none}}
+.gallery button{display:inline-grid;place-items:center}
+.gallery button svg{width:20px}
+.switch{width:44px;height:44px;border-radius:50%;border:1px solid #eeffff73;background:#081529a8;backdrop-filter:blur(8px);
+  position:absolute;top:50%;transform:translateY(-50%);box-shadow:0 3px 15px #040b2133}
+.switch:hover{background:#103979df}
+.switch:focus-visible{outline-offset:-4px}
+#prev{left:18px}
+#next{right:18px}
+#next svg{transform:rotate(180deg)}
+figcaption{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;min-height:64px;gap:12px;
+ color:#c9d9ef;padding:0 5px;font-size:14px}
+.place,.counter{display:flex;align-items:center;gap:8px}
+.place svg{color:var(--sky);width:17px}
+.counter{justify-self:end;gap:6px;font:600 13px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.06em}
+.counter span{color:#869fbf}
+#pause{width:36px;height:36px;margin-left:7px;border:1px solid #7791b469;border-radius:50%}
+#pause svg{width:14px}
+#pause:hover{background:#214473}
+#pause[aria-pressed=false] .go,#pause[aria-pressed=true] .stop{display:none}
+.dots{display:flex;align-items:center;justify-content:center}
+.dots button{height:44px;width:23px;transition:width .22s}
+.dots button:before{content:"";width:7px;height:7px;border-radius:6px;background:#4c6180;transition:width .22s}
+.dots button:hover:before{background:#d6e9ff}
+.dots button[aria-current=true]{width:38px}
+.dots button[aria-current=true]:before{width:28px;background:#80c5ff;box-shadow:0 0 14px #4facff99}
+article{max-width:880px;padding:clamp(34px,4vw,55px) 0 clamp(70px,8vw,112px);margin:clamp(18px,3vw,40px) auto 0;border-top:1px solid #7797cc36;
+  line-height:1.95;color:#c2d1eb;font-size:clamp(16px,1.3vw,18px);text-wrap:pretty}
+article h2{font-size:clamp(23px,2.65vw,35px);line-height:1.3;font-weight:800;letter-spacing:.01em;color:#f1f6ff;margin:0 0 17px}
+article h2:before{content:"";display:block;width:52px;height:5px;border-radius:4px;background:#61b1ff;margin-bottom:22px}
+article p{margin:5px 0}
+article p:nth-of-type(n+2):nth-of-type(-n+6) span{display:inline-block;max-width:100%}
+article p:nth-of-type(2){color:#8fccff}
+article p:nth-of-type(3),article p:nth-of-type(7){margin-top:23px}
+article p:last-child{margin-bottom:0}
+@media(max-width:820px){
+ header{height:60px}
+ .enter{gap:13px;min-height:90px;padding:14px 20px}
+ .enter .icon{width:38px;height:38px}
+ .actions{gap:15px}
+ .enter .arrow{display:none}
+ .stage{aspect-ratio:2.02}
+ .sky>svg{width:1060px}
+ :lang(en) .enter strong{font-size:20px}
+}
+@media(max-width:660px){
+ :root{--pad:16px}
+ header{height:55px}
+ .language{min-height:34px;font-size:12px;gap:6px;padding:1px 10px}
+ .brand{gap:6px;font-size:11px}
+ .version{font-size:10px;padding-left:7px}
+ h1{margin-top:19px;font-size:clamp(50px,13.9vw,76px)}
+ :lang(en) h1{font-size:clamp(36px,9.6vw,52px)}
+ .sky{height:560px}
+ .sky>svg{width:max(100%,440px);height:294px}
+ .actions{gap:11px;margin:28px auto 25px}
+ .enter{align-items:center;justify-content:center;gap:9px;min-height:86px;padding:10px 5px;border-radius:15px}
+ .enter .icon{width:30px;height:30px}
+ .enter strong{font-size:clamp(18px,4.9vw,23px);letter-spacing:-.02em}
+ .enter small{font-size:11px;line-height:1.4}
+ .recommend{right:10px;top:-11px;font-size:11px;padding:1px 9px;border-radius:6px;box-shadow:0 2px 0 #b47825}
+ :lang(en) .enter strong{font-size:clamp(14px,3.75vw,19px)}
+ .stage{aspect-ratio:1.66;border-radius:15px}
+ .switch{width:36px;height:40px;border-radius:12px}
+ #prev{left:8px}
+ #next{right:8px}
+ figcaption{min-height:0;padding:6px 0 0;grid-template-columns:1fr auto;gap:0;font-size:13px}
+ .counter{font-size:12px}
+ .dots{grid-column:1/3;grid-row:2}
+ .dots button{width:26px}
+ article{margin-top:8px;padding:28px 3px 54px;font-size:16px;line-height:1.85}
+}
+@media(max-width:510px){
+ .enter{flex-direction:column;text-align:center;gap:4px;min-height:111px}
+ .enter .icon{width:33px;height:33px}
+}
+@media(max-width:345px){
+ .brand .version{display:none}
+ :lang(en) .enter strong{font-size:13px}
+ .dots button{width:23px}
+}
+@media(max-height:580px) and (orientation:landscape){
+ header{height:42px}
+ h1,:lang(en) h1{margin-top:0;font-size:44px}
+ .actions{margin:20px auto;max-width:620px}
+ .enter{min-height:70px;padding-block:8px}
+ .enter .icon{width:32px;height:32px}
+ .enter strong{font-size:20px}
+ .enter small{font-size:12px}
+ .sky>svg{height:300px}
+}
+@media(prefers-reduced-motion:reduce){*,*:before{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sky" aria-hidden="true">
+<svg viewBox="0 0 1440 500" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="fog" x2="0" y2="1">
+      <stop stop-color="#569aff" stop-opacity=".47"/><stop offset="1" stop-color="#154688" stop-opacity=".02"/>
+    </linearGradient>
+    <linearGradient id="tower" x1="0" x2=".9" y2=".9">
+      <stop stop-color="#548bd2"/><stop offset=".48" stop-color="#245187"/><stop offset=".49" stop-color="#163663"/><stop offset="1" stop-color="#0f2b56"/>
+    </linearGradient>
+    <pattern id="glass" width="15" height="16" patternUnits="userSpaceOnUse">
+      <path stroke="#81ceff" stroke-opacity=".49" stroke-width="2" d="M2 3h5m1 8h4"/>
+    </pattern>
+    <g id="row">
+      <path fill="#224477" d="M0 411V213h48v35h24v-59h27v36h17v-54h26v64h25v-27h30v27h36v-41h23v-26h41v35h13v-18h30v-15h12v28h35v-14h37v45h87v182"/>
+      <path fill="#0d2350" d="M0 460V272h31v-36h40v36h15v-14h62v-22h31v48h26v-28h31v-10h25v-16h43v39h49v-29h34v33h29v-66h81v253"/>
+      <path fill="url(#glass)" d="M7 371V285h20v-41h38v31h53v-9h18v-23h40v80h98v-88h20v64h29v98"/>
+    </g>
+    <g id="pair">
+      <path fill="url(#tower)" d="M0 309 5 14 22 0h22l7 309Z"/>
+      <path fill="#4278bc" d="M5 14 22 0h22l-7 14Z"/>
+      <path d="M8 15h26L30 306H4Z" fill="url(#glass)"/>
+      <path d="M6 13 22 1h21m-7 12L31 300" fill="none" stroke="#88bcff" stroke-width="2"/>
+    </g>
+  </defs>
+  <g fill="#cae6ff" opacity=".69">
+    <circle cx="129" cy="87" r="1.5"/><circle cx="224" cy="114" r="1"/><circle cx="338" cy="85" r="2"/>
+    <circle cx="448" cy="123" r="1.3"/><circle cx="517" cy="48" r="1.3"/><circle cx="891" cy="53" r="1.6"/>
+    <circle cx="1055" cy="102" r="1.7"/><circle cx="1209" cy="72" r="1.6"/><circle cx="1341" cy="185" r="2"/>
+    <path d="M251 55l1 5 5 1-5 1-1 5-1-5-5-1 5-1zm761 78 1 6 6 1-6 1-1 6-1-6-6-1 6-1z"/>
+  </g>
+  <path fill="url(#fog)" opacity=".64" d="M0 157 34 143 85 182 122 169 175 222 237 183 303 218 345 209 389 233 416 219 474 262 720 340 960 236 994 227 1035 245 1104 181 1128 182 1168 159 1190 181 1241 155 1313 212 1367 169 1440 124V500H0"/>
+  <g opacity=".64">
+    <use href="#row" transform="translate(0 31)"/><use href="#row" transform="translate(1440 42) scale(-1 1)"/>
+    <use href="#pair" transform="translate(139 108) scale(.98 .91)"/>
+    <use href="#pair" transform="translate(200 108) scale(-.96 .91) translate(-51 0)"/>
+    <g transform="translate(1264 80)">
+      <path fill="#0d1c44" stroke="#5896e9" d="M-2 94 0 0 2 94M-4 108H4L17 316H-17Z"/>
+      <path fill="url(#tower)" d="M-27 76H27L16 90 21 104 7 129H-7L-21 104-16 90Z"/>
+      <path fill="none" stroke="#8fc8ff" stroke-width="2.8" d="M-25 78H25M-17 90H17M-21 104H21M-13 116H13"/>
+      <circle r="3" fill="#ffcb9a"/>
+    </g>
+    <path fill="#0b2146" d="M0 500V183l64-24v163h27v-75h80v96h42v-87h59v-26h40v72h72v-29h35v73l570 2v-42h62v-28h39v-62h37v93h13V196h45v90h35v-42h44v85h52V190l58-25v172h24V231h42v269"/>
+    <path fill="url(#glass)" opacity=".65" d="M0 360V202l54-18v174h42v-97h57v81h70v-79h38v123h849v-82h34v-95h36v123h156V203l29-15v149h50v-93h25v181H0"/>
+    <path fill="none" stroke="#72affd" opacity=".6" stroke-width="3" d="M0 181 64 158M89 246h81M1140 195h44m130-6 58-25"/>
+  </g>
+</svg>
+</div>
+<header>
+  <div class="brand">
+    <svg viewBox="0 0 28 26" fill="currentColor" aria-hidden="true"><path d="M1 24V10h5v14zm7 0V5l6-4v23zm8 0V1l5 4v19zm7 0V13h4v11z"/><path stroke="#112549" stroke-width="2" d="M3 15h2m6-6h2m3 6h2m-7 3h2m3 2h2"/></svg>
+    TFGTA.COM <span class="version">V{{version}}</span>
+  </div>
+  <a class="language" href="{{url}}" lang="{{other}}">
+    <svg class="line" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12H21"/></svg>
+    {{toggle}}
+  </a>
+</header>
+<main>
+  <h1 aria-label="{{title}}"><span>{{name}}</span><b>GTA</b></h1>
+  <div class="actions">
+    <a class="enter pcDownload" download href="/TianfuGTA-Windows-x64.zip" aria-label="{{get}}({{recommend}})">
+      <svg class="line icon" viewBox="0 0 40 40" aria-hidden="true">
+        <path d="M25 7h9q3 0 3 3v17q0 3-3 3H6q-3 0-3-3V10q0-3 3-3h9M15 35h10M20 31v4"/>
+        <path stroke-width="3.2" d="M20 3.5V22m-7-7 7 7 7-7"/>
+      </svg>
+      <span><strong>{{get}}</strong><small>Windows 10 / 11 · x64</small></span>
+      <span class="recommend">{{recommend}}</span>
+      <svg class="line arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+    </a>
+    <a class="enter" id="play" href="{{launch}}">
+      <svg class="line icon" viewBox="0 0 40 40" aria-hidden="true">
+        <circle cx="20" cy="20" r="16.7"/><path fill="currentColor" stroke-width="3" d="M16 12.8 27 20l-11 7.2z"/>
+      </svg>
+      <span><strong>{{play}}</strong><small>{{web}}</small></span>
+      <svg class="line arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg>
+    </a>
+  </div>
+  <figure class="gallery" aria-label="{{gallery}}">
+    <div class="stage">
+      <img data-first src="{{cover}}" alt="{{first}}" fetchpriority="high" draggable="false">
+      <button type="button" class="switch" id="prev" aria-label="{{prev}}">
+        <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+      <button type="button" class="switch" id="next" aria-label="{{next}}">
+        <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+      </button>
+    </div>
+    <figcaption>
+      <div class="place">
+        <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="M20 10q0 4.7-8 12Q4 14.7 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>
+        <span id="caption">{{first}}</span>
+      </div>
+      <div class="dots"></div>
+      <div class="counter">
+        <b id="at">01</b><span id="total"></span>
+        <button type="button" id="pause" aria-label="{{pause}}" aria-pressed="false">
+          <svg viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path class="stop" d="M4 2h4v16H4zm8 0h4v16h-4z"/><path class="go" d="M4 2 18 10 4 18z"/></svg>
+        </button>
+      </div>
+    </figcaption>
+  </figure>
+  <article>
+    <h2>{{heading}}</h2>
+    {{story}}
+  </article>
+</main>
+<script>{{download}}</script>
+<script>
+(()=>{
+  const one=s=>document.querySelector(s),play=one('#play');
+  const url=new URL(location.href);
+  for(const a of [play,one('.language')]){
+    const target=new URL(a.href);
+    for(const flag of ['qa','lite'])if(url.searchParams.get(flag)==='1')target.searchParams.set(flag,'1');
+    a.href=target.href
+  }
+  // Older installed Windows players navigate the bare site inside
+  // WebView2. Their window already owns version checks and the picker.
+  if(window.chrome?.webview&&window===top&&/Windows NT/.test(navigator.userAgent)){
+    location.replace(play.href);return
+  }
+  const scenes={{scenes}},total=scenes.length,format=n=>String(n).padStart(2,'0');
+  const gallery=one('.gallery'),stage=one('.stage'),dots=one('.dots'),pause=one('#pause');
+  const en=document.documentElement.lang==='en',motion=matchMedia('(prefers-reduced-motion: reduce)');
+  let active=0,wanted=0,paused=motion.matches,hover=false,onScreen=true,timer,swipe,request=0;
+  one('#total').textContent='/ '+format(total);
+  const controls=scenes.map(([,title],i)=>{
+    const b=document.createElement('button');
+    b.type='button';b.setAttribute('aria-label',title);b.title=title;
+    b.setAttribute('aria-current',String(i===0));
+    b.addEventListener('click',()=>change(i));dots.append(b);return b
+  });
+  function schedule(){
+    clearTimeout(timer);
+    if(!paused&&!hover&&!document.hidden&&onScreen)timer=setTimeout(()=>change(wanted+1),7200)
+  }
+  function toggle(stop){
+    paused=stop;
+    pause.setAttribute('aria-pressed',String(stop));
+    pause.setAttribute('aria-label',stop?(en?'Play slideshow':'继续轮播'):'{{pause}}');schedule()
+  }
+  function change(index){
+    const direction=index<wanted?-1:1;
+    const i=wanted=(index+total)%total,turn=++request;
+    schedule();
+    if(i===active)return;
+    const [source,caption]=scenes[i],image=new Image();
+    image.alt=caption;image.draggable=false;
+    if(!i)image.setAttribute('data-first','');
+    image.onload=()=>{
+      if(request!==turn)return;
+      const old=stage.querySelectorAll('img');
+      image.style.setProperty('--offset',direction*20+'px');
+      image.className='arrive';
+      stage.insertBefore(image,one('#prev'));
+      setTimeout(()=>old.forEach(e=>e.remove()),motion.matches?0:480);
+      controls[active].setAttribute('aria-current','false');
+      controls[i].setAttribute('aria-current','true');
+      one('#at').textContent=format(i+1);one('#caption').textContent=caption;
+      active=i;schedule()
+    };
+    image.onerror=()=>{if(turn===request){wanted=active;schedule()}};
+    image.src=source
+  }
+  one('#prev').addEventListener('click',()=>change(wanted-1));
+  one('#next').addEventListener('click',()=>change(wanted+1));
+  pause.addEventListener('click',()=>toggle(!paused));
+  gallery.addEventListener('keydown',e=>{
+    if(e.key!=='ArrowLeft'&&e.key!=='ArrowRight')return;
+    e.preventDefault();change(wanted+(e.key==='ArrowLeft'?-1:1))
+  });
+  stage.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.target.closest('button'))return;
+    swipe={x:e.clientX,y:e.clientY,id:e.pointerId};
+    stage.setPointerCapture(e.pointerId);clearTimeout(timer)
+  });
+  stage.addEventListener('pointerup',e=>{
+    if(swipe?.id!==e.pointerId)return;
+    const dx=e.clientX-swipe.x,dy=e.clientY-swipe.y;swipe=null;
+    if(Math.abs(dx)>Math.max(36,1.4*Math.abs(dy)))change(wanted+(dx<0?1:-1));
+    else schedule()
+  });
+  stage.addEventListener('pointercancel',()=>{swipe=null;schedule()});
+  gallery.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'){hover=true;schedule()}});
+  gallery.addEventListener('pointerleave',()=>{hover=false;schedule()});
+  document.addEventListener('visibilitychange',schedule);
+  if('IntersectionObserver' in window)new IntersectionObserver(entries=>{
+    onScreen=entries[0].isIntersecting;schedule()
+  }).observe(gallery);
+  motion.addEventListener?.('change',()=>toggle(motion.matches));
+  toggle(paused)
+})();
+</script>
+</body>
+</html>

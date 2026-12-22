@@ -231,6 +231,7 @@ const StreetAlarm=(()=>{
        s.fleeing=true;
        flee(s,dt)
      }
+     if(s.claimed){finish(s,true);continue}
      if(s.elapsed>=8||hypot(s.x-s.x0,s.z-s.z0)>=(s.kind==='pet'?18:22)){
        finish(s,false);continue
      }

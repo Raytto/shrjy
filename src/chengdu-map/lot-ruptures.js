@@ -54,7 +54,12 @@
      // An opaque shell with no room below keeps a shallow backing slab.
      // Stepping on a bullet hole cannot drop the player into a sealed box.
      r=max(.319,r);
-     if(!roomBelow(b,x,z,r))return b.h-.15;
+     if(!roomBelow(b,x,z,r)){
+       const floor=Infill.floorAt(b,x,b.h,z,r);
+       if(floor<0)return b.h-.15;
+       if(!span(b,x,z,r,b.h-.14,b.h))return b.h;
+       return Infill.clear(b,x,floor,z,r,1.72,.39)?floor:b.h-.15
+     }
      if(!span(b,x,z,r,b.h-.14,b.h))return b.h;
      const y=WalkUpPlan.floorAt(b,x,b.h,z,r);
      return y>=0&&WalkUpPlan.clear(b,x,y,z,r,1.72,.39)?y:b.h-.15
@@ -142,6 +147,7 @@
      }
      for(const p of units)rooms(p);
      for(const s of shops)rooms(s,true);
+     for(const p of Infill.layout(b))rooms(p);
      return n?{d:near,n,p:o.clone().addScaledVector(v,near),o:{type:'wall',parcel:b,solid:true,dead:false,
        draw:[],x:b.x,y:b.h*.5,z:b.z,w:b.w*2,h:b.h,d:b.d*2,color:b.c}}:null
    }

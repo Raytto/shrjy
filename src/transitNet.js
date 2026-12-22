@@ -39,7 +39,56 @@ const TransitNet=(()=>{
      if(status)status.textContent='正在前往 '+label
    }
  }
+ // Keep only the two samples surrounding the render time. The server
+ // sends full lists to this station, so changing exits, a missed heartbeat
+ // or a disconnected player cannot leave a permanent duplicate at the door.
+ let nextPose=0,lastPose='',lastAt=0;
+ const visitors=new Map();
+ function updatePose(){
+   const m=Subway.area(),now=performance.now();
+   if(!m||m.pending||m.leaving||document.hidden||now<nextPose||platform!=null)return;
+   const x=round(m.x*100)/100,z=round((m.ride&&!m.auto?m.local:m.z)*100)/100;
+   const a=round(Math.atan2(sin(m.a),cos(m.a))*1000)/1000;
+   const key=[m.i,m.j,x,z,a,journey.dir].join(',');
+   if(key===lastPose&&now-lastAt<420)return;
+   if(send('pose',{id:journey.id,i:m.i,j:m.j,x,z,a})){
+     nextPose=now+82;lastAt=now;lastPose=key
+   }
+ }
+ function people(m){
+   if(!journey||!Subway.active()||!Array.isArray(m.list))return;
+   const seen=new Set();
+   for(const [slot,j,u,w,r,dir] of m.list){
+     const p=Online.bySlot.get(slot);
+     if(!p)continue;
+     seen.add(p);
+     const prev=visitors.get(p)?.current;
+     const current={x:u/100,z:w/100,a:r/1000,j,dir,i:m.i,at:m.at};
+     const linked=prev&&prev.dir===dir&&prev.j===j&&(prev.i===m.i||dir)&&
+       m.at>prev.at&&m.at-prev.at<430&&hypot(prev.x-current.x,prev.z-current.z)<4;
+     visitors.set(p,{current,from:linked?prev:null})
+   }
+   // The two occupants can send their first next-station samples on
+   // opposite sides of a room tick. Bridge that one short tunnel gap.
+   for(const [p,{current:q}] of visitors)if(!seen.has(p)){
+     if(q.dir&&q.dir===Subway.area().ride?.dir&&m.at-q.at<330)continue;
+     visitors.delete(p)
+   }
+ }
+ function peer(p){
+   const entry=visitors.get(p);
+   if(!entry||p.offline||!p.hp||!Online.connected)return;
+   const {current:q,from:f}=entry,at=Online.serverNow;
+   if(at-q.at>850)return;
+   const k=f?clamp((at-112-f.at)/(q.at-f.at)):1;
+   const x=f?mix(f.x,q.x,k):q.x,z=f?mix(f.z,q.z,k):q.z,a=f?f.a+ang(f.a,q.a)*k:q.a;
+   const pose=Subway.peerPosition(q.i,q.j,x,z,a,q.dir);
+   if(!pose)return;
+   const speed=f?min(9,hypot(q.x-f.x,q.z-f.z)*1000/(q.at-f.at)):0;
+   return {...pose,step:at*.012,speed}
+ }
  function reset(walking=false){
+   visitors.clear();lastPose='';nextPose=lastAt=0;
    journey=pending=platform=surfacePose=null;
    Subway.reset(walking===true)
  }
@@ -83,6 +132,7 @@ const TransitNet=(()=>{
    if(label)toast(label,2.1)
  }
  function receive(m){
+   if(m.t==='transit.people')return people(m);
    if(m.t==='transit.denied'){
      if(pending?.action==='enter')abortEntrance();
      if(Subway.active())Subway.area().leaving=false;
@@ -119,11 +169,12 @@ const TransitNet=(()=>{
  function tick(){
    if(!Online.connected)return;
    if(platform!=null)alight(platform);
+   if(journey)updatePose();
    if(pending&&performance.now()-pending.at>7000){
      if(pending.action==='enter')abortEntrance();
      if(Subway.active())Subway.area().leaving=false;
      pending=null;Online.notice('尚未确认行程，请再试一次')
    }
  }
- return {enter,exit,board,alight,lift,receive,reset,tick,landing}
+ return {enter,exit,board,alight,lift,receive,reset,tick,landing,peer}
 })();

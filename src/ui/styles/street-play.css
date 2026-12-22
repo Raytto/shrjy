@@ -1,23 +1,27 @@
 #streetPlay[hidden]{display:none!important}
-#battle #petHello[hidden]{display:none}
-#battle #petHello{
+#battle :is(#petHello,#discHello)[hidden]{display:none}
+#battle :is(#petHello,#discHello){
  position:absolute;z-index:6;transform:translate(-50%,-100%);display:grid;place-items:center;
  width:max-content;min-height:44px;max-width:92vw;border:0;background:none;box-shadow:none;padding:5px;
  line-height:1.25;letter-spacing:.02em;pointer-events:auto!important;cursor:pointer;touch-action:manipulation;
  font-family:inherit
 }
-#petHello span{
+:is(#petHello,#discHello) span{
  background:#14323bf5;color:#fff9e8;white-space:nowrap;border:1px solid #8decce;
  box-shadow:0 2px 8px #06182350;padding:6px 11px;border-radius:16px;
  font-weight:700;font-size:14px
 }
-#petHello:after{
+:is(#petHello,#discHello):after{
  content:"";position:absolute;bottom:0;border-top:6px solid #8decce;
  border-left:6px solid transparent;border-right:6px solid transparent
 }
-#battle #petHello:disabled{pointer-events:none!important;opacity:.96}
-#petHello:disabled span{color:#bdfae4;font-weight:600;font-size:13px}
-#petHello:active span{background:#195048}
+#battle :is(#petHello,#discHello):disabled{pointer-events:none!important;opacity:.96}
+:is(#petHello,#discHello):disabled span{color:#bdfae4;font-weight:600;font-size:13px}
+:is(#petHello,#discHello):active span{background:#195048}
+#discHello span{background:#14323bf5;color:#fff5ce;border-color:#ffdf78}
+#discHello:after{border-top-color:#ffdf78}
+#discHello:disabled span{border-color:#8decce}
+#discHello:disabled:after{border-top-color:#8decce}
 #streetPlay{
  position:absolute;bottom:calc(var(--s,12px) + 103px);left:50%;transform:translateX(-50%);
  display:grid;gap:5px;justify-items:center;width:max-content;max-width:min(74vw,490px);
@@ -45,6 +49,7 @@ body.playF:not(.playE) #battle #promptBar.actionHint{bottom:calc(var(--s,12px) +
 @media(max-height:580px),(max-width:960px){
  #streetPlay{bottom:calc(var(--s,8px) + 67px);max-width:min(54vw,394px);font-size:12px;gap:3px}
  #streetPlay p{padding:4px 9px}
+ .handheld #battle:has(#discHello:not([hidden]):enabled) #streetPlay p{display:none}
  #streetPlay button{padding:4px 10px}
  body.playF:not(.playE) #battle #promptBar.actionHint{bottom:calc(var(--s,8px) + 154px)!important}
 }

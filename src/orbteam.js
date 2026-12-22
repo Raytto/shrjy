@@ -35,6 +35,7 @@ const OrbTeam=(()=>{
    request={seq,op,age:0,...extra};return true
  }
  function receive(m){
+   if(m.t==='orbs.pets')return CityLife.pet.orbs.sync(m.list,m.reset);
    if(m.t==='orbs.world'){for(const item of m.list)Partners.hide(item);return}
    if(m.t==='orbs.hide')return Partners.hide(m.item);
    if(m.t==='orbs.restore')return Partners.restore(m.item,m.dst?.x,m.dst?.y,m.dst?.z);
@@ -130,7 +131,7 @@ const OrbTeam=(()=>{
   const i=supply.indexOf(o);if(i>=0)supply.splice(i,1);
   guard.orbFound=true;flash('caught',o,amber);sfx('chime',.52);
   Pack.gained(guard,'orb-empty');cooldown=.38;
-  news(text('精灵球 +10　·　瞄准路人、怪物或载具投球收服','Orbs +10　·　Aim at a person, creature or vehicle'))
+  news(text('精灵球 +10　·　瞄准猫狗、路人、怪物或载具投球收服','Orbs +10　·　Aim at a pet, person, creature or vehicle'))
  }
  function store(item,exchange=false){
   const k=next();
@@ -165,7 +166,8 @@ const OrbTeam=(()=>{
   const item=selected();
   if(item)return (touchUI?'点向前方放出':'瞄准空地放出')+' '+item.name+(item.id==='dragon'?' · 可反复召唤':'');
   if(!count)return '路边找发光的精灵球　每次 +10';
-  return (touchUI?'点向':'瞄准后点击')+'路人、怪物或载具　·　精灵球 ×'+count
+  return text((touchUI?'点向':'瞄准后点击')+'猫狗、路人、怪物或载具　·　精灵球 ×',
+    (touchUI?'Tap':'Aim at')+' a pet, person, creature or vehicle · Orbs ×')+count
  }
  function base(){selection=-1;changed()}
  function select(i){
@@ -220,6 +222,14 @@ const OrbTeam=(()=>{
   return !crowd.some(n=>!n.seated&&!n.captured&&!n.dead&&abs(n.y-y)<1.8&&hypot(n.x-x,n.z-z)<.79)&&
    !parkedRigs.some(c=>!c.dead&&abs(c.y-y)<2.1&&hypot(c.x-x,c.z-z)<2.25)
  }
+ function nearPet(x,y,z){
+   let near=false;
+   CityLife.pet.each(h=>{
+     const pt=CityLife.pet.orbs.point(h);
+     if(abs(pt.y-y)<1.7&&hypot(pt.x-x,pt.z-z)<.82)near=true
+   });
+   return near
+ }
  function ground(item,v){
   const a=atan2(v.x,-v.z),cx=player.x,cz=player.z;
   const car=item.c||(item.group==='vehicle'?MotorNet.orbBody(item):null),rig=!!car?.rig,body=car?.def;
@@ -240,7 +250,9 @@ const OrbTeam=(()=>{
     return {x,z,y:spot.y,a}
    }
    if(obAt(x,y+.09,z,.47,h)||carNear(x,y,z))continue;
-   if(item.group==='person'&&!roomForPerson(x,y,z))continue;
+   if((item.group==='person'||item.group==='pet')&&!roomForPerson(x,y,z))continue;
+   if(item.group==='pet'&&(SchoolGuard.intercept(origin,V(x,y+.36,z),null,player,false)||
+      abs(floorAt(x,y+.37,z,.15)-y)>.19||currentAt(x,z).h>y+.125||nearPet(x,y,z)))continue;
    return {x,y,z,a}
   }
   return null
@@ -297,6 +309,21 @@ const OrbTeam=(()=>{
   for(const n of crowd)human(n);
   CityLife.npcs?.each(n=>human(n));
   if(Online.active)for(const n of Online.peers.values())if(n.hp>0&&!n.ride&&!n.transit&&!n.activity)human(n,n.id);
+  CityLife.pet?.orbs?.targets((n,owner,key)=>{
+    const p=CityLife.pet.orbs.point(n),v0=p.clone().sub(a),s=v0.dot(v);
+    if(s<.05||s>wall.d+.12)return;
+    const r=n.carried?.245:n.cat?.365:.475,half=n.carried?.29:n.cat?.35:.46;
+    const u=a.clone().addScaledVector(v,s).sub(p);
+    const miss=hypot(hypot(u.x,u.z)/r,u.y/half);
+    const soft=miss>1;
+    if(miss>(touchUI?1.64:1.28))return;
+    const d=max(.01,s-r*.76),prev=soft?assist:direct;
+    // A carrier and the owner's body meet at the back or wrists.
+    // Prefer the animal only on the same side as the visible opening.
+    if(d>=wall.d||prev&&d>=prev.d+(prev.n===owner?.12:0)||!clearPath(a,p,range+.6))return;
+    const hit={n,type:'pet',p,d,key};
+    if(soft)assist=hit;else direct=hit
+  });
   const person=direct||assist;
   if(person&&(!target||person.d<target.d))target=person;
   function motor(c){
@@ -311,7 +338,7 @@ const OrbTeam=(()=>{
   // Reject targets that a third-person camera can see around the corner.
   if(target){
    const origin=V(player.x,player.y+1.41,player.z);
-   if(target.type==='person'){
+   if(target.type==='person'||target.type==='pet'){
     if(!clearPath(origin,target.p,33,true))target=null;
     else target.origin=origin
    }else{
@@ -325,6 +352,10 @@ const OrbTeam=(()=>{
   if(!target)return false;
   const {n,type,person,peer}=target;
   if(!n||n.dead||n.captured||n===vehicle)return false;
+  if(type==='pet'){
+    const pets=CityLife.pet.orbs;
+    return pets.present(n,target.key)&&clearPath(target.origin,pets.point(n),33,true)
+  }
   if(type==='person'){
     if(!peer&&(target.identity!==n.rn||Partners.describe(n)?.key!==person.key))return false;
     return clearPath(target.origin,V(n.x,n.y+.94,n.z),33,true)
@@ -335,7 +366,7 @@ const OrbTeam=(()=>{
  }
  function chance(target){
    const n=target.n;
-   if(target.type==='person')return personChance;
+   if(target.type==='person'||target.type==='pet')return personChance;
    if(target.type==='vehicle')return MotorNet.orbChance?.(n)??.77;
    return .66+(n.top?clamp(1-n.hp/n.top):0)*.29
  }
@@ -346,7 +377,7 @@ const OrbTeam=(()=>{
      if(Online.active)Pack.gained(guard,'orb-'+index);
      flash('caught',p,item.color||aqua,.74);sfx('chime',.73);ring(p,1.66,aqua,.41);
      news(text('收服了 '+item.name+(item.echo?' · 留影':'')+'　·　朝空地再投一次放出',
-        'Caught '+item.name+'　·　Throw again to release'),2.3);
+        'Caught '+(item.en||item.name)+'　·　Throw again to release'),2.3);
    }else{
      flash('miss',p,amber);sfx('click',.41);
      if(state==='escaped')news(text('挣脱了！再试一次吧','It broke free!'));
@@ -362,7 +393,7 @@ const OrbTeam=(()=>{
    if(target&&!eligible(target))return result('miss',-1,p);
    const n=target?.n,type=target?.type||'miss';
    if(Online.active){
-     const m=type==='miss'?{x:p.x,y:p.y,z:p.z}:type==='vehicle'?MotorNet.orbDescribe(n):type==='person'?
+     const m=type==='pet'?{key:target.key,breed:n.breed,x:p.x,y:p.y,z:p.z}:type==='miss'?{x:p.x,y:p.y,z:p.z}:type==='vehicle'?MotorNet.orbDescribe(n):type==='person'?
        {person:target.person,peer:target.peer,x:n.x,y:n.y,z:n.z}:{id:type==='wild'?n.den:n?.id};
      if(!m||!send('capture',{...m,type},{target,p}))result('miss',-1,p);
      return
@@ -377,7 +408,10 @@ const OrbTeam=(()=>{
      result(n?'escaped':'ground',-1,p);return
    }
    let item;
-   if(type==='vehicle')item=captureCar(n);
+   if(type==='pet'){
+     item=petOrb(target.key,n.breed);
+     if(item)CityLife.pet.orbs.sync([item])
+   }else if(type==='vehicle')item=captureCar(n);
    else if(type==='person'){
      const details=Partners.capture(n);
      if(details)item={...details,group:'person',n};
@@ -403,7 +437,7 @@ const OrbTeam=(()=>{
    }
    Pack.refresh(guard);Pack.saveBelt(guard);
    news(text('已放出 '+item.name+(item.group==='vehicle'?(touchUI?'　·　靠近上车':'　·　靠近后按提示上车'):''),
-     'Released '+item.name))
+     'Released '+(item.en||item.name)))
  }
  function release(item,dst,index){
    if(slots[index]!==item)return;
@@ -412,15 +446,19 @@ const OrbTeam=(()=>{
      Firefriend.summon();return
    }
    const {x,y,z,a}=dst;
-   if(item.group==='person'&&(!roomForPerson(x,y,z)||carNear(x,y,z)||obAt(x,y+.09,z,.34,1.78)||
-      !clearPath(dst.origin,V(x,y+.96,z)))){
+   const pet=item.group==='pet';
+   if((item.group==='person'||pet)&&(!roomForPerson(x,y,z)||carNear(x,y,z)||obAt(x,y+.09,z,pet?.47:.34,1.78)||
+      !clearPath(dst.origin,V(x,y+(pet?.36:.96),z))||pet&&(nearPet(x,y,z)||currentAt(x,z).h>y+.125||
+        abs(floorAt(x,y+.37,z,.15)-y)>.19||SchoolGuard.intercept(dst.origin,V(x,y+.36,z),null,player)))){
+
      news(text('换个空地，球还在包里','Clear some space. The orb is safe.'));return
    }
    if(Online.active){
      if(!send('release',{index,dst:{x,y,z,a}},{}))news(text('稍后再试，球还在包里','Try again. The orb is safe.'));
      return
    }
-   if(item.group==='vehicle')releaseCar(item,dst,a);
+   if(pet)CityLife.pet.orbs.sync([{...item,dst,ms:180000}]);
+   else if(item.group==='vehicle')releaseCar(item,dst,a);
    else if(item.group==='person'){
      if(!Partners.release(item,x,y,z)){news(text('伙伴没有站稳 · 请换个空地','Find a clear space first'));return}
    }else if(!OrbWild.release(item,x,y,z))return;
@@ -441,7 +479,7 @@ const OrbTeam=(()=>{
    dst=ground(item,v);
    if(!dst&&item.id==='dragon')dst={x:player.x+sin(player.a)*4,z:player.z-cos(player.a)*4,y:player.y,a:player.a};
    if(!dst){toast(item.c?.support===1?'快艇需要一片水面':'空间不够，换个空旷的位置投出');cool=.3;return}
-   if(item.group==='person')dst.origin=V(player.x,player.y+1.15,player.z);
+   if(item.group==='person'||item.group==='pet')dst.origin=V(player.x,player.y+1.15,player.z);
    to=V(dst.x,dst.y+.4,dst.z)
   }else{
    const n=target?.n;
@@ -475,7 +513,9 @@ const OrbTeam=(()=>{
   if(shot){
    const {fxBall,src,to,target,item,life,dst,index}=shot,s=clamp(fxBall.age/life);
    const n=target?.n;
-   if(!item&&n&&!n.dead&&hypot(n.x-to.x,n.z-to.z)<8){
+   if(!item&&target?.type==='pet'){
+    if(CityLife.pet.orbs.present(n,target.key))to.copy(CityLife.pet.orbs.point(n))
+   }else if(!item&&n&&!n.dead&&hypot(n.x-to.x,n.z-to.z)<8){
     to.x=n.x;to.z=n.z;
     to.y=n.y+(target.type==='person'?.97:target.type==='vehicle'?(n.def?.h||1.65)*.5:(n.height||1.65)*.5)
    }

@@ -24,7 +24,8 @@
      g.fillText(line,0,1);g.restore()
    }
    const tex=new T.CanvasTexture(atlas);tex.anisotropy=2;
-   const vars=Object.assign({},uniforms,{lettering:{value:tex},signGrid:{value:[1024/width,rows]},cityHour:{value:14},
+   const cuts=typeof CDRoads==='undefined'?null:CDRoads.earth;
+   const vars=Object.assign({},uniforms,cuts?.uniforms,{lettering:{value:tex},signGrid:{value:[1024/width,rows]},cityHour:{value:14},
      classCenter:{value:[0,0,0,0]},classAxis:{value:[0,0,0,0]}});
    return new T.ShaderMaterial({uniforms:vars,side:T.DoubleSide,
     vertexShader:`
@@ -59,7 +60,7 @@
          gl_Position.z-=gl_Position.w*lift;
        }
      }`,
-    fragmentShader:sampleShadow+windowClock+`
+    fragmentShader:sampleShadow+windowClock+(cuts?.shader||'')+`
      uniform sampler2D lettering;
      uniform float clock,cityHour;
      uniform vec2 signGrid;
@@ -266,6 +267,9 @@
            else c=max(c,local);
          }
        }
+       // Raised paving, its edging, and court lines cover the same 2 m cells
+       // as the ground below. Finish derivatives first. Keep the other decks.
+       ${cuts?'if(p.y>=-.012&&p.y<.199&&abs(n.y)>.94&&cdExcavated(p,true))discard;':''}
        float fog=cityAir(d);
        c=mix(c,hazeColor(rd),fog);
        gl_FragColor=vec4(underwater(c,p,rd,d,clock),1.);

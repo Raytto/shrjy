@@ -171,10 +171,10 @@
  // Only a chassis sweep asks for a contact frame. Walk/path queries still
  // return booleans. Use the actual rendered span (including tapered ends)
  // so a grazing hit is never mistaken for a head-on terrain collision.
- function roadFace(segment,x,z,u,v,dx,dz,side,lining=false){
+ function roadFace(segment,x,z,u,v,dx,dz,side,lining=false,railPart=null){
    const l=hypot(dx,dz)||1,dist=hypot(x-u,z-v);
    const nx=dist>1e-6?(x-u)/dist:side*dz/l,nz=dist>1e-6?(z-v)/dist:-side*dx/l;
-   return {terrain:true,roadFace:segment,solid:true,type:lining?'lining':'guardrail',lowSolid:!lining,
+   return {terrain:true,roadFace:segment,railPart,solid:true,type:lining?'lining':'guardrail',lowSolid:!lining,
      x:u,z:v,nx,nz,faceGap:dist,h:lining?5.35:.946}
  }
  function deckHit(q,s,x,y,z,r,h,alongRoad,detail=false){
@@ -188,9 +188,9 @@
      if(y<b.y+.946&&y+h>b.y-.08){
        const d=dist(b,x,z);
        if(d<radius*radius&&(d<.0025||!merge(q,s,x,y,z,r))){
-         if(!detail)return true;
-         const m=clamp(along(b,x,z),0,b.len);
-         return roadFace(b,x,z,b.a[0]+b.co*m,b.a[1]+b.si*m,b.co,b.si,side)
+         const m=clamp(along(b,x,z),0,b.len),part=CityProps.railAt(b,1,m);
+         if(part?.dead)continue;
+         return detail?roadFace(b,x,z,b.a[0]+b.co*m,b.a[1]+b.si*m,b.co,b.si,side,false,part):true
        }
      }
    }
@@ -204,8 +204,11 @@
      const d=(x-ax-dx*t)**2+(z-az-dz*t)**2;
      // The vehicle envelope may graze an end while its centre is safely
      // on a through lane. Never waive contact with the actual wall.
-     if(d<radius*radius&&(d<.0025||!merge(q,s,x,y,z,r)))
-       return detail?roadFace(s,x,z,ax+dx*t,az+dz*t,dx,dz,side):true
+     if(d<radius*radius&&(d<.0025||!merge(q,s,x,y,z,r))){
+       const part=CityProps.railAt(s,side,t*s.len);
+       if(part?.dead)continue;
+       return detail?roadFace(s,x,z,ax+dx*t,az+dz*t,dx,dz,side,false,part):true
+     }
    }
    return false
  }
@@ -285,9 +288,11 @@
    for(const [begin,end,h0,h1] of edgeSpans(s,side)){
      if(t<begin-.14||t>end+.14)continue;
      if(h0===undefined||y+step<mix(h0,h1,clamp((t-begin)/(end-begin)))){
+       const part=s.r.kind==='pedestrian'?CityProps.railAt(s,side,t):null;
+       if(part?.dead)continue;
        if(!detail)return true;
        const k=side*widthAt(s,t),px=s.a[0]+s.co*u-s.si*k,pz=s.a[1]+s.si*u+s.co*k;
-       return roadFace(s,x,z,px,pz,s.co,s.si,side,true)
+       return roadFace(s,x,z,px,pz,s.co,s.si,side,!part,part)
      }
    }
    return false

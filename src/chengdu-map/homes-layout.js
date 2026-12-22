@@ -330,7 +330,7 @@
    function level(p,k){
      if(k<0||k>=p.count)return null;
      let f=p.floors.get(k);
-     if(!f){f=storey(p,k);p.floors.set(k,f);hot.add(f)}
+     if(!f){f=p.bay?Infill.storey(p,k):storey(p,k);p.floors.set(k,f);hot.add(f)}
      f.stamp=performance.now();return f
    }
    function release(p){
@@ -459,5 +459,5 @@
      return !b.down&&(!b.ruptures?.length||
        !LotRupture.hole(b,x,y+height,z)&&!LotRupture.hole(b,x,y-.071,z))
    }
-   return {plan,units,at,level,release,sweep,room,inside,point,U,D,home,clear,floorAt,ray,intact,count:()=>hot.size}
+   return {plan,units,at,level,intersects,hash,release,sweep,room,inside,point,U,D,home,clear,floorAt,ray,intact,count:()=>hot.size}
  })();

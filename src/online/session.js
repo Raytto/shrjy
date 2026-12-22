@@ -138,7 +138,7 @@
    const gap=time-lastFrame;
    if(gap>0&&gap<(cityLink?240:650))delay+=((clamp(98+abs(gap-100)*.66,95,180))-delay)*.095;
    lastFrame=time;
-   for(const [slot,x,y,z,a,hp,seat,task,warp,pose=0,n=0] of m.list){
+   for(const [slot,x,y,z,a,hp,seat,task,warp,pose=0,n=0,inStation=0] of m.list){
      const ride=Array.isArray(seat)?{id:seat[0],seat:seat[1],style:seat[2]}:seat||null,activity=task||null;
      if(slot===me.slot){Object.assign(me,{hp,ride,activity});continue}
      const p=bySlot.get(slot);if(!p)continue;
@@ -147,7 +147,7 @@
        if(p.warp!==warp){p.struck=-1e4;p.beforeHit=0}
        else if(hp<p.hp)streetNames.impact(p,hp,time)
      }
-     Object.assign(p,{hp,ride,activity,warp,at:time,phone:pose===8192});
+     Object.assign(p,{hp,ride,activity,warp,at:time,phone:pose===8192,inStation:!!inStation});
      // A reliable update may arrive after several newer RTC samples.
      // HP and seat changes above still take effect. Bound direct priority
      // so a rejected/outlying sample can never suppress room authority.
@@ -224,12 +224,21 @@
  }
  function drawOthers(){
    const t=performance.now();
-   if(!inArena)basket.draw();
+   const station=!inArena&&typeof Subway!=='undefined'&&Subway.active();
+   if(!inArena&&!station)basket.draw();
    if(!inArena)streetNames.begin(t);
    for(const p of peers.values()){
      const el=p.label,d=hypot(p.x-camera.position.x,p.z-camera.position.z);
-     if(p.activity==='bumper'){el.hidden=true;continue}
-     if(gate==='tennis'&&Tennis.peer?.(p.id)){el.hidden=true;continue}
+     if(station){
+       const pose=TransitNet.peer(p);
+       if(pose){
+         personMesh({...p,...streetLook(p),...pose,streetPeer:true,tilt:0,p:0,a:PI-pose.a});
+         streetNames.add({...p,...pose},el);continue
+       }
+       if(Subway.interior()||Subway.area().z> -56.6){el.hidden=true;continue}
+     }
+     if(p.inStation||p.activity==='bumper'){el.hidden=true;continue}
+     if(gate==='tennis'&&(d>60||Tennis.peer?.(p.id))){el.hidden=true;continue}
      const stale=t-(inArena?p.at:max(p.at,p.pin?.t||0))>5400;
      if((inArena?ArenaFlight.passenger(p.slot)||d>165:p.offline)||ActivityNet.racing(p.id)||stale){el.hidden=true;continue}
      if(d<=165&&!inArena&&p.pose>8192&&JinjiangBoats.peerKind(p.pose)){
@@ -287,7 +296,8 @@
      el.hidden=!!p.ride||!p.hp||d>78||s.z<0||s.z>=1||abs(s.x)>.98||abs(s.y)>.97;
      if(!el.hidden)el.style.transform='translate('+round((s.x+1)*innerWidth/2)+'px,'+round((1-s.y)*innerHeight/2)+'px) translate(-50%,-100%)'
    }
-   if(!inArena){ActivityNet.labels(streetNames.rider);streetNames.paint();transport.draw(t)}
+   if(station)streetNames.paint();
+   else if(!inArena){ActivityNet.labels(streetNames.rider);streetNames.paint();transport.draw(t)}
  }
  // Peers render motion. The room keeps recovery points and handles actions.
  const reportEvery=5000;
@@ -429,7 +439,11 @@
      const slideEdge=(pose===8256)!==(roomPoint.pose===8256)||(pose===8272)!==(roomPoint.pose===8272)||
        (pose>=8304&&pose<8322)!==(roomPoint.pose>=8304&&roomPoint.pose<8322);
      const skiff=vehicle?.parkId&&moved&&t-roomPoint.t>=92;
-     if(!danger&&!fallback&&!coast&&!stopped&&!slideEdge&&!skiff){
+     // Short paid trips need several actual movements even with no observers.
+     // Stay below the room's 55 m hop limit without adding database saves.
+     const fareProgress=me.ride?.seat===0&&typeof MotorNet!=='undefined'&&MotorNet.driver?.job&&
+       (dist>=24||dist>.16&&t-roomPoint.t>=300);
+     if(!danger&&!fallback&&!coast&&!stopped&&!slideEdge&&!skiff&&!fareProgress){
        me.pose=pose;me.posSent=t;return
      }
    }
@@ -716,6 +730,7 @@
        if($('onQuickCash'))$('onQuickCash').textContent=money(me.cash);return
      }
      if(inArena&&m.t.startsWith('arena.'))return Arena.receive(m);
+     if(m.t==='motor.fares'&&m.fares)cityMail.taxiQuote(m.fares[0]);
      const name=m.t.split('.')[0];
      ({zone:ZoneNet,field:FieldNet,activity:ActivityNet,motor:MotorNet,rubble:RubbleNet,transit:TransitNet})[name]?.receive?.(m)
    };

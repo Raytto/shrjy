@@ -29,7 +29,7 @@ function obAt(x,y,z,r=.32,h=1.72,step=.39,chassis=null,query=region){
  let found=null,terrain=null;
  if(typeof HospitalNet!=='undefined'&&HospitalNet.blocked(x,y,z,r,h,step))return terrainSolid;
  const roadHit=CDRoads.blocked(x,y,z,r,h,step,chassis?2:true);
- if(roadHit)return roadHit.cityProp||roadHit.roadFace?roadHit:terrainSolid;
+ if(roadHit)return roadHit.cityProp||roadHit.roadFace||roadHit.parcel?roadHit:terrainSolid;
  if(typeof CDPlaces!=='undefined'&&CDPlaces.blocked(x,y,z,r,h,step))return terrainSolid;
  if(x+r>=east||z+r>=coast&&x>=196){
    const level=Longquan.ground(x,z);

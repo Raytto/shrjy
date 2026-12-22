@@ -332,6 +332,20 @@ lex(`
 聚拢并抛开周围碎块|Gather and fling nearby debris
 点击出拳|Tap to punch
 切换精灵球|Select capture orb
+柯基犬|Corgi
+柴犬|Shiba Inu
+萨摩耶|Samoyed
+斑点狗|Dalmatian
+橘猫|Ginger tabby
+奶牛猫|Tuxedo cat
+暹罗猫|Siamese
+英短蓝猫|British Blue
+金毛寻回犬|Golden retriever
+边境牧羊犬|Border collie
+哈士奇|Husky
+三花猫|Calico
+银虎斑猫|Silver tabby
+长毛白猫|White longhair
 点准星试射重炮|Tap reticle to try cannon
 左摇杆走进|Walk in with left stick
 左键试射重炮|LMB try cannon

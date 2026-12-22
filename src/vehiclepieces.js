@@ -7,8 +7,11 @@ const VehiclePieces=(()=>{
  let lastFrame=-1,serial=0,built=0,skipped=0,last=null;
  function capture(c){
    const h=c.breakHull??(c.hull>0?c.hull:c.hullMax);
+   // Seat occupants have their own dismount or fall. Capturing even one
+   // operator here would also weld their body to the detached panels.
    const model={...c,hull:h,dmg:26*(1-h/max(1,c.hullMax)),dead:false,nearLens:false,
-      driver:null,passenger:null,breakSource:c};
+      driver:null,passenger:null,motorPeople:c.crew?[]:null,motorSeat:-1,
+      bot:false,cupBot:false,studio:false,breakSource:c};
    const first=moving.map(B=>B.mesh.count),rows=[],restore=[],old=seed,puffs=puffMesh.count;
    try{
       // A full wheel or cockpit batch from the preceding display must

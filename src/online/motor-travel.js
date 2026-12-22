@@ -1,6 +1,6 @@
- function map(){
+ function map(hiring=false){
    Online.close();
-   openAtlas()
+   openAtlas(null,false,false,hiring)
  }
  function navigate(s){
    if(!s)return;

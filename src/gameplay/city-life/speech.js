@@ -5,7 +5,7 @@ voices.id='streetVoice';voices.hidden=true;voices.setAttribute('translate','no')
 voices.setAttribute('role','status');voices.append(caption);document.body.append(voices);
 const lastSaid=new Map(),heard=new Map(),lastTopics=[],groupsOfLines=new Map();
 let applause=new WeakMap(),voice=null,answer=null,lastHail=-30,nextLine=0,monsterAt=0;
-let utterances=0,replyCount=0,cheers=0,since=0,topicSeed=1,sideSign=1;
+let utterances=0,replyCount=0,cheers=0,since=0,topicSeed=1;
 let legacy=null;
 // Street voices and applause survive camera turns, never a change of
 // minigame. A fresh token invalidates the old gestures without retaining
@@ -286,8 +286,8 @@ function pin(el,n,state){
  else{
    // atan2 keeps a speaker behind your left shoulder on the left. Near
    // straight back use a dead band, so the pointer never flickers.
-   if(abs(head.x)>.16)sideSign=Math.sign(head.x);
-   dx=sideSign*W;dy=clamp(dy/max(.2,head.z),-H*.25,H*.25)
+   if(abs(head.x)>.16)state.sideSign=Math.sign(head.x);
+   dx=(state.sideSign||1)*W;dy=clamp(dy/max(.2,head.z),-H*.25,H*.25)
  }
  if(state.vw!==W||state.vh!==H){
    state.width=el.offsetWidth||180;state.height=el.offsetHeight||36;state.vw=W;state.vh=H

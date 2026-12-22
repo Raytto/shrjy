@@ -148,7 +148,8 @@
 #onNames>.streetName{position:absolute;left:0;top:0;padding:0;border:0;background:none;max-width:45vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;line-height:1.45;font-weight:750;color:#79cbff;text-align:center;text-shadow:0 1px 3px #000,0 1px 6px #000b;-webkit-text-stroke:2.5px #071525ef;paint-order:stroke fill;pointer-events:none;user-select:none}
 #onNames>.streetName[data-side=self]{color:#77fa97}
 #onNames>.streetName[data-side=hostile]{color:#ff6965}
-#onNames>.streetName[data-distance]::before{display:block;content:attr(data-distance);font-size:max(10px,.76em);font-weight:650;line-height:1.2;color:#e0f3ff;font-variant-numeric:tabular-nums;-webkit-text-stroke:2px #071525ef}
+#onNames>.streetName[data-distance]::before{display:block;content:attr(data-distance);font-size:max(7px,.76em);font-weight:650;line-height:1.2;color:#e0f3ff;font-variant-numeric:tabular-nums;-webkit-text-stroke:.16em #071525ef}
+#onNames>.streetName[data-distance]{-webkit-text-stroke:.18em #071525ef}
 #onNames>.streetName[data-hp]{min-width:56px;padding-bottom:9px}
 #onNames>.streetName[data-hp]::after{content:"";position:absolute;left:calc(50% - 26px);bottom:2px;width:52px;height:5px;border-radius:2px;box-shadow:0 0 0 1.5px #081121e8;background:linear-gradient(var(--ink),var(--ink)) left / calc(100% * var(--life)) 100% no-repeat,linear-gradient(to right,#ffded1 var(--chip),#211f29e8 var(--chip))}
 body.arMode #onNames>.streetName{display:none!important}
@@ -296,6 +297,10 @@ body:has(#sheet.auth:not([hidden])) :is(#hud,#battle,#marks),body:has(#sheet.pho
 }
 #onNames>.chatBalloon[data-side=self]{background:#a2f2ce}
 #onNames>.chatBalloon:after{content:"";position:absolute;top:calc(100% - 5px);left:calc(50% + var(--tail,0px) - 5px);width:10px;height:10px;background:inherit;transform:rotate(45deg);box-shadow:2px 2px 0 #263c57a6}
+#onNames>.chatBalloon[data-edge=left]:after{top:calc(50% - 5px);left:-5px;box-shadow:none}
+#onNames>.chatBalloon[data-edge=right]:after{top:calc(50% - 5px);left:calc(100% - 5px);box-shadow:none}
+#onNames>.chatBalloon[data-edge=top]:after{top:-5px;left:calc(50% - 5px);box-shadow:none}
+#onNames>.chatBalloon[data-edge=bottom]:after{left:calc(50% - 5px)}
 #nearChat{position:absolute;inset:0;z-index:4;pointer-events:auto;display:grid;place-items:end center;
  padding:8px 10px clamp(12px,12vh,140px);background:linear-gradient(180deg,#07142620 10%,#07142678);touch-action:manipulation}
 #nearChatPanel{position:relative;display:grid;grid-template-columns:1fr;grid-template-rows:auto auto minmax(0,1fr) auto;gap:9px;

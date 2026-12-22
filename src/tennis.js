@@ -128,7 +128,7 @@ const Tennis=(()=>{
    return opponent(c)||{id:364+c.id,name:tr('街坊球友','Local player'),type:'citizen',palette:0xce5645}
  }
  function body(src){
-    return {...src,id:src.id??0,role:null,partner:null,gathering:null,streetTask:null,handset:false,heldGun:null,seated:false,
+    return {...src,courtSelf:src===player,id:src.id??0,role:null,partner:null,gathering:null,streetTask:null,handset:false,heldGun:null,seated:false,
       stool:null,courtSit:false,gait:null,down:0,wave:0,panic:0,fly:false,swim:false,strike:0,angry:0,overtime:0,tilt:0,speed:0,step:0}
  }
  // Resting paddles and the spare ball are attached to each real tabletop.
@@ -166,7 +166,7 @@ const Tennis=(()=>{
  function begin(m,s,i=0,peer=null){
    releasePad();
    m.s=s;m.i=i;m.mode='play';m.paidWins=0;m.peer=peer;m.trail.length=0;
-   m.guest=peer?{...People.profile(peer.look,peer.avatar),name:peer.name,id:peer.slot+101}:localGuest(m.c);
+   m.guest=peer?{...People.profile(peer.look,peer.avatar),name:peer.name,id:peer.slot+101,outfit:peer.outfit||Online.peers?.get(peer.id)?.outfit||{}}:localGuest(m.c);
    m.bodies=[body(player),body(m.guest)];if(i)m.bodies.reverse();
    m.hits=m.bounce=m.next=m.score=m.lastDir=0;
    $('tcSolo').hidden=true;$('tennisCourt').classList.remove('tcWaiting');

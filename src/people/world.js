@@ -106,7 +106,7 @@ const People=(()=>{
    if(stock?.[wear.feet]?.cut==='high')s.highTops=true
  }
  function of(o,hero=o===player,wear=hero?guard?.kit?.wear:o.outfit,arena=false){
-   const human=hero||o.streetPeer||o.racket?.side===1||o.characterId!=null||o.character;
+   const human=hero||o.streetPeer||o.courtSelf||o.characterId!=null||o.character;
    let base;
    if(human){
       const raw=o.character?shape(o.character):o.characterId!=null?initial(o.characterId):neutral;

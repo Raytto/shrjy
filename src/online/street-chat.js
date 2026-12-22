@@ -185,7 +185,7 @@ const streetChat=(()=>{
      if(line.until<=now){drop(id);continue}
      const actor=vehicle||player,who=self?me:peers.get(id),person=labels.find(a=>a.speaker===id&&!a.el.hidden);
      const pov=self&&!person;
-     if(!who?.hp||!person&&!pov||!self&&(who.activity||hypot(who.x-actor.x,who.y-actor.y,who.z-actor.z)>35.5)){
+     if(!who?.hp||who.offline||!self&&(who.activity||hypot(who.x-actor.x,who.y-actor.y,who.z-actor.z)>35.5)){
        el.hidden=true;continue
      }
      el.hidden=false;
@@ -195,16 +195,31 @@ const streetChat=(()=>{
        line.vw=innerWidth;line.vh=innerHeight;line.w=el.offsetWidth;line.h=el.offsetHeight
      }
      const width=ceil(line.w*.5)+3,h=line.h+7;
-     const origin=pov?innerWidth*.5:person.x;
-     const x=round(clamp(origin,width+5,innerWidth-width-5));
-     let y=pov?max(h+15,round(innerHeight*.25)):person.y-person.h-7;
+     const origin=person?.x??innerWidth*.5;
+     let x=round(clamp(origin,width+5,innerWidth-width-5));
+     let y=pov?max(h+15,round(innerHeight*.25)):person?person.y-person.h-7:0;
      const free=()=>!placed.some(p=>abs(p.x-x)<p.width+width&&p.y>y-h&&y+5>p.y-p.h);
-     for(let i=0;i<3&&!free()&&y>2*h+8;i++)y-=h+2;
+     // Names only exist inside the camera frustum. Reuse the pedestrian
+     // projection, safe areas and arrow when the speaker goes off screen.
+     if(!person&&!pov){
+       const state=line.pin??={};
+       CityLife.pinSpeech(el,who,state);
+       x=round(state.x);y=round(state.y+line.h*.5);
+       const y0=y,x0=x,side=state.edge==='left'||state.edge==='right';
+       for(let i=1;i<=8&&!free();i++){
+         const step=(i%2?1:-1)*ceil(i/2);
+         if(side)y=clamp(y0+step*(h+6),h+10,innerHeight-16);
+         else x=clamp(x0+step*(width*2+5),width+8,innerWidth-width-8)
+       }
+     }else{
+       if(line.pin){line.pin=null;delete el.dataset.edge;el.style.left=el.style.top='0px'}
+       for(let i=0;i<3&&!free()&&y>2*h+8;i++)y-=h+2;
+     }
      if(y<h+3||!free()){el.hidden=true;continue}
      placed.push({x,y,width,h});
      const tail=clamp(origin-x,13-width,width-13)+'px';
      if(line.tail!==tail){el.style.setProperty('--tail',tail);line.tail=tail}
-     const at='translate('+x+'px,'+y+'px) translate(-50%,-100%)';
+     const at='translate('+(line.pin?x-round(line.pin.x):x)+'px,'+(line.pin?y-round(line.pin.y):y)+'px) translate(-50%,-100%)';
      if(el.style.transform!==at)el.style.transform=at;
      const opacity=String(round(10*clamp((line.until-now)/320,0,1))/10);
      if(el.style.opacity!==opacity)el.style.opacity=opacity

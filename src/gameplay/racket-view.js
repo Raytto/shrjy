@@ -89,6 +89,23 @@
    el.firstElementChild.style.transform='scale('+(1+1.36*d)+')';
    el.lastElementChild.textContent=q.reachable?(q.fore?tr('正手','FH'):tr('反手','BH')):(q.x-you.x)*you.side>0?'→':'←'
  }
+ // Side order changes with admission. Use the actual match bodies for the
+ // two tags and the street renderer only for people outside the match.
+ function courtView(m){
+   if(m.net)Online.courtPeers?.();
+   for(const self of [true,false]){
+     const o=m.bodies[self?m.i:1-m.i],el=$(self?'tcSelf':'tcRival');
+     if(!o){el.hidden=true;continue}
+     const pos=V(o.x,o.y+2.01,o.z).project(camera);
+     el.hidden=pos.z<0||pos.z>=1||abs(pos.x)>1||abs(pos.y)>1;
+     if(el.hidden)continue;
+     const name=self?Online.me?.name||tr('你','You'):m.guest.name;
+     if(el.textContent!==name)el.textContent=name;
+     const x=clamp((pos.x+1)*innerWidth*.5,innerWidth*.11,innerWidth*.89);
+     const y=clamp((1-pos.y)*innerHeight*.5-4,28,innerHeight-38);
+     el.style.transform='translate('+round(x)+'px,'+round(y)+'px) translate(-50%,-100%)'
+   }
+ }
  function paint(m){
    const {s,you,c}=m,{b,table:k}=s,d=r.dims(s),f=you.side,x=you.x;
    if(k){
@@ -126,6 +143,6 @@
      const px=max(.0001,2*camera.position.distanceTo(a)*Math.tan(camera.fov*PI/360)/H);
      rim.add(matrix,0xffffff,max(k?4.3:3.86,d.r/px),px)
    }
-   render();ring(m);
+   courtView(m);render();ring(m);
    if(m.mode==='waiting')vacancy(m,m.other.x,1.17,m.other.side*d.base)
  }

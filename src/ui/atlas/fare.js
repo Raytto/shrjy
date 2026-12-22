@@ -1,6 +1,6 @@
 // The selection is local to this map. Never reuse an estimate across taps:
 // two custom points may deliberately share a single AtlasPlaces identifier.
-function atlasFare(chart,en){
+function atlasFare(chart,en,hiring,guideTo){
  const line=document.createElement('i'),button=document.createElement('button');
  line.id='atlasFareStem';line.setAttribute('aria-hidden','true');
  button.id='atlasFare';button.type='button';button.translate=false;
@@ -78,6 +78,12 @@ function atlasFare(chart,en){
    reset();
    if(!p||p.d.blocked&&!p.d.custom)return;
    point=p;
+   if(vehicle&&!hiring){
+     button.dataset.ride='navigation';
+     status('navigation',p.d.blocked?(en?'Choose another point':'请重新选点'):en?'Navigate here':'导航到这里',!!p.d.blocked);
+     return
+   }
+   delete button.dataset.ride;
    const ticket=serial;
    status('waiting',en?'Checking fare…':'计价中…');
    cancel=MotorNet.mapFare(BossAtlas.taxi(p.d),q=>present(ticket,q))
@@ -112,6 +118,8 @@ function atlasFare(chart,en){
    e.preventDefault();e.stopPropagation();
    if(pending||button.disabled||button.hidden||!button.isConnected||gate!=='map'||!point||
      chart.querySelector('#roadSearch:not([hidden]),.cdCredit[open]'))return;
+   if(!hiring&&!!vehicle!==(button.dataset.state==='navigation'))return select(point);
+   if(button.dataset.state==='navigation')return guideTo(point);
    if(!quote)return select(point);
    const ticket=serial;
    pending=true;status('booking',quote.change?(en?'Updating route…':'更新线路中…'):quote.street?(en?'Leaving…':'出发中…'):

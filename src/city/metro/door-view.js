@@ -20,7 +20,16 @@ function show(active,entry,preload=false){
    uniforms.metroMouth.value.set(f.x-68.65*f.u,f.z+68.65*f.c,f.u,-f.c)
  }
  hall.sync(s);
- const lower=!!active&&(s.ride||s.z> -50);
+ S.updateWorldMatrix(true,false);
+ const inv=floorUniforms.fromWorld.value.copy(S.matrixWorld).invert();
+ floorUniforms.anchor.value.copy(S.position);
+ const lens=floorUniforms.localEye.value.copy(camera.position).applyMatrix4(inv);
+ // When every view ray points up the concourse, the entire platform
+ // lies behind the camera. The floor mirror has the same horizontal rays.
+ camera.getWorldDirection(viewDir);
+ const proj=camera.projectionMatrix.elements,r2=1/proj[0]**2+1/proj[5]**2;
+ const outward=lens.z< -34&&viewDir.x*f.u-viewDir.z*f.c< -Math.sqrt(r2/(1+r2));
+ const lower=!!active&&(s.ride||s.z> -50&&!outward);
  if(trimRoot)trimRoot.visible=!!lower;
  if(island){
    island.station.root.visible=!!lower;
@@ -44,10 +53,8 @@ function show(active,entry,preload=false){
    unit.lamps[0].visible=!green;unit.lamps[1].visible=green
  }
  S.updateMatrixWorld(true);
- const inv=floorUniforms.fromWorld.value.copy(S.matrixWorld).invert();
- floorUniforms.localEye.value.copy(camera.position).applyMatrix4(inv);
  if(passengers){
-   passengers.orb(s.ball);passengers.crowd(s.actors,s.t||0,s.ball,s)
+   passengers.orb(s.ball);passengers.crowd(s.actors,s.t||0,s.ball,s,lower)
  }
  if(s.friend){
    const n=s.friend;n.head.set(n.x,1.801,n.z).applyMatrix4(S.matrixWorld).project(camera);

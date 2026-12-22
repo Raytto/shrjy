@@ -9,6 +9,7 @@ const SceneKeys=(()=>{
  }
  function enabled(){return !touchUI&&!padActive&&available()}
  function stationId(p){
+   if(p.parkTrain)return 'parkTrain';
    if(p.kind==='fish')return 'bank';
    if(p.streetScene?.petSpeaker)return p.streetScene.petSpeaker;
    if(p.streetScene?.walk)return p.o?.people?.[0]||p.streetScene;

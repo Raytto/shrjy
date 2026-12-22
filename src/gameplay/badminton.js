@@ -173,7 +173,7 @@ const badminton=(()=>{
      personMesh(o);
      wheel.add(trs(matrix,a.x,floorY+.009,a.z,.73,.011,.414,c.a),0x24465b)
    }
-   feathers(s,c);render();ring(rules.cue(s,you));
+   feathers(s,c);courtView(m);render();ring(rules.cue(s,you));
    if(m.mode==='waiting')vacancy(m,m.other.x,1.16,m.other.z)
  }
  function spare(x,y,z){

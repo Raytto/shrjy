@@ -39,7 +39,7 @@ const Shared=(()=>{
    if(!enabled(j))return Online.send(m);
    const l=lease(m.k);
    if(l?.mine)m.e=l.epoch;
-   if(m.t==='rubble.lot')m.power=powers[Online.me?.gun];
+   if(m.t==='rubble.lot'&&!m.ram)m.power=powers[Online.me?.gun];
    m.rid=++seq;
    if(!Online.send(m))return false;
    if(j)(j.unsettled??=new Set()).add(m.rid);
@@ -51,7 +51,7 @@ const Shared=(()=>{
    const b=m.k[0]==='b'&&houses[Number(m.k.slice(1))];
    // A batch references only the owner's local static geometry. Actual
    // visibility is irrelevant: mark even a currently unloaded street.
-   const ok=m.k[0]==='l'||m.k[0]==='a'?Number.isInteger(m.hit)&&powers[m.gun]:
+   const ok=m.k[0]==='l'||m.k[0]==='a'?Number.isInteger(m.hit)&&(m.ram===1||powers[m.gun]):
       m.f?b&&m.f[0]>=0&&m.f[0]<b.levels:
       m.d?.length&&(m.k[0]!=='b'||b);
    if(Online.send({t:'rubble.reviewed',n:m.n,e:m.e,ok:ok?1:0,power:powers[m.gun]}))reviewed++

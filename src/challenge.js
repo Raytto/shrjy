@@ -165,7 +165,7 @@ function endlessDirector(g,t){
   if(g.next>0||monsters.length>=cap)return;
   const pick=nextRoll(),type=pick<.17?'web':pick<.34?'pup':pick<.5?'moth':pick<.64?'glob':pick<.77?'ram':pick<.86?'shell':'seer';
   let m;
-  if(++g.roundSpawn%8===0&&!g.boss){
+  if(++g.roundSpawn%4===0&&!g.boss){
     const d=districts[floor(nextRoll()*17)];
     m=spawnMob(type,d.a,d.b,1.14);m.roamer=true;m.leaveAfter=rr(9,18)
   }else m=spawnMob(type,undefined,undefined,nextRoll()<min(.34,.07+.022*n)?1.36:1);

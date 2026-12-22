@@ -93,7 +93,7 @@
      if(!b||b.disabled||pending||downed())return;
      const cmd=b.dataset.mn,id=+b.dataset.ref;
      if(cmd==='pin')return navigate(sites[id]);
-     if(cmd==='map')return map();
+     if(cmd==='map')return map(b.dataset.ref!=='services');
      if(cmd==='shop')return showShop();
      if(cmd==='current')return showCurrent();
      if(cmd==='garage')return showGarage();
@@ -287,7 +287,7 @@
      const list=sites.filter(o=>o.kind===k).sort(nearby);
      if(list.length)html+=card('<strong>'+AtlasPlaces.label(k)+'</strong>'+list.slice(0,2).map(routeTo).join(''))
    }
-   html+=btn('map','打开完整服务地图');
+   html+=btn('map','打开完整服务地图',false,'services');
    page('道路救援',html,cmd=>{
      if(cmd==='rescue')Roadside.call(+body.querySelector('[data-mn="rescue"]').dataset.charge);
      if(cmd==='near')rates(spec,spot);

@@ -64,13 +64,8 @@
  function mast(x,z,h){
    const first=target.i.length;
    drum(x,z,0,h,.17,.077,0xaebcc0,bronze,7);
-   const p=(u,v,k=0)=>[x+u*.15,h-.45-v*.15,z+(u>14?.2*sin((u-14)*.3):0)+k];
+   const p=(u,v)=>[x+u*.15,h-.45-v*.15,z+(u>14?.2*sin((u-14)*.3):0)];
    for(const [a,b] of [[0,14],[14,22],[22,30]])quad(p(a,0),p(b,0),p(b,20),p(a,20),0xd92721);
-   for(const [u,v,r] of [[5,5,3],[10,2,1],[12,4,1],[12,7,1],[10,9,1]]){
-     const a=r>1?-half:atan2(5-v,5-u);
-     const point=i=>p(u+r*(i%2?.382:1)*cos(a+PI*i/5),v+r*(i%2?.382:1)*sin(a+PI*i/5),.021);
-     for(let i=0;i<10;i++)quad(point(i),point(i+1),p(u,v,.021),null,0xffd552)
-   }
    if(typeof CityProps==='undefined')return diskHit(x,z,.17,0,h);
    const [X,Z]=world(x,z);
    CityProps.tag(target,first,'sign',X,0,Z,.29,h,0xaebcc0,CityProps.body(X,h,Z,.3,.25,.3,0xffd552))

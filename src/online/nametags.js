@@ -64,6 +64,7 @@
        $('onNames').append(mine)
      }
      // Match the third-person mesh test, including its shortened camera boom.
+     if(typeof gate!=='undefined'&&gate==='tennis'){mine.hidden=true;return}
      if(vehicle&&modeCam===0&&me.hp)add(me,mine,true,vehicle);
      else if(!vehicle&&!me.ride&&modeCam===1&&me.hp&&
         camera.position.distanceToSquared(V(player.x,player.y+(player.stool?1.3:1.73),player.z))>4.24)
@@ -98,7 +99,7 @@
      // Measure from the player, never from a chase camera. Keep the roof
      // and other label offsets out of the 1500 m boundary calculation.
      const from=vehicle||player;
-     const range=street?hypot(pos.x-from.x,pos.y-from.y,pos.z-from.z):0;
+     const range=!self?hypot(pos.x-from.x,pos.y-from.y,pos.z-from.z):0;
      if(street&&!(range<=1500)){el.hidden=true;return}
      if(c){
        if(c.dead||c.cupDone||!Number.isFinite(c.x+c.y+c.z)){el.hidden=true;return}
@@ -114,9 +115,9 @@
      if(!(s.z>0&&s.z<1&&abs(s.x)<1&&abs(s.y)<1)){el.hidden=true;return}
      const x=round((s.x+1)*innerWidth*.5),y=round((1-s.y)*innerHeight*.5)-5;
      const bar=!self&&o.hp<maxLife&&d<=90;
-     const font=human?size+round(5*clamp((d-32)/150,0,1)):size;
+     const font=self?size:round(size*(1-.5*clamp((range-10)/110,0,1))*2)*.5;
      if(el.style.fontSize!==font+'px')el.style.fontSize=font+'px';
-     const small=street?max(10,font*.76):0;
+     const small=street?max(7,font*.76):0;
      const width=ceil(min(innerWidth*.45,max(bar?56:0,el.nameEm*font,small*5.2))*.5)+4;
      if(x<width||x>innerWidth-width||y<min(70,innerHeight*.16)||y>innerHeight-54||!human&&!clearSight(o,el,self)){
        el.hidden=true;return

@@ -285,7 +285,8 @@ const LotCuts=(()=>{
    const rows=emit?[]:null;
    for(const a of pair.layers)cutLayer(a,rows);
    if(more.has(b))for(const a of more.get(b))cutLayer(a,rows);
-   if(rows)pieces(rows,all.at(-1),j)
+   if(rows)pieces(rows,all.at(-1),j);
+   if(!t.custom)CDRoads.infill?.attach(b,t)
  }
  function register(mesh,start,end,b){
    if(!mesh?.geometry||!b||!(end>start))return ()=>{};
@@ -301,6 +302,7 @@ const LotCuts=(()=>{
  }
  function clear(b){
    if(!b||!resident.has(b))return;
+   CDRoads.infill?.drop(b);
    for(const a of resident.get(b).layers)release(a);
    for(const a of more.get(b)||[])release(a);
    resident.delete(b);

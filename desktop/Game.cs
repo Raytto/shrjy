@@ -45,7 +45,9 @@ namespace ChengduPark {
             using(var app=new Game(origin,check))Application.Run(app);
         }
         Game(Uri origin,bool check) {
-            site=origin; diagnostic=check;
+            var player=new UriBuilder(origin);
+            player.Query=String.IsNullOrEmpty(origin.Query)?"play=1":origin.Query.Substring(1)+"&play=1";
+            site=player.Uri; diagnostic=check;
             Text="守护软件园"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             AutoScaleMode=AutoScaleMode.None; BackColor=Color.FromArgb(10,24,39);
             var area=Screen.PrimaryScreen.WorkingArea;
@@ -84,7 +86,7 @@ namespace ChengduPark {
                 web.Settings.IsZoomControlEnabled=false;
                 web.Settings.IsPasswordAutosaveEnabled=false;
                 web.Settings.IsBuiltInErrorPageEnabled=false;
-                web.NewWindowRequested+=(s,a)=>a.Handled=true;
+                web.NewWindowRequested+=OpenDownload;
                 web.PermissionRequested+=(s,a)=>a.State=CoreWebView2PermissionState.Deny;
                 web.NavigationStarting+=Navigating;
                 web.NavigationCompleted+=(s,a)=>{
@@ -102,7 +104,7 @@ namespace ChengduPark {
                 if(closing)return;
                 ResizeView();status.Hide();
                 if(live==package.Release)web.Navigate(site.AbsoluteUri);
-                else {notice=live==null?"offline":"new";web.Navigate(Local.AbsoluteUri);}
+                else {notice=notice??(live==null?"offline":"new");web.Navigate(Local.AbsoluteUri);}
             } catch(WebView2RuntimeNotFoundException){
                 if(!closing) {
                     if(!diagnostic && MessageBox.Show(this,"需要 Microsoft Edge WebView2 运行时。打开微软官方下载页？",
@@ -117,8 +119,22 @@ namespace ChengduPark {
                 }
             }
         }
+        // Only a deliberate click can open this fixed address in the system browser.
+        void OpenDownload(object sender,CoreWebView2NewWindowRequestedEventArgs e) {
+            e.Handled=true;
+            const string Home="https://tfgta.com/";
+            if(closing || !e.IsUserInitiated || e.Uri!=Home || displayed==null)return;
+#if TEST_HOST
+            Send("official-open:"+Home);
+#else
+            try {
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Home){UseShellExecute=true});
+            } catch(System.ComponentModel.Win32Exception) {Send("official-error");}
+#endif
+        }
         async Task<string> StartupRelease() {
             try {return await store.Check(lifetime.Token,3000);}
+            catch(DesktopInstallRequired){notice="reinstall";return null;}
             catch(Exception){return null;}
         }
         static bool Same(Uri address,Uri root) {
@@ -199,6 +215,8 @@ namespace ChengduPark {
                     // release check before reload. Feed that reload the verified files.
                     if(action=="refresh" || (online && displayed==package.Identity && action=="online"))Send("pass");
                     else {resume=action=="online";web.Navigate(site.AbsoluteUri);}
+                } catch(DesktopInstallRequired) {
+                    if(!token.IsCancellationRequested)Send("reinstall");
                 } catch(Exception error) {
                     if(!token.IsCancellationRequested)Send(error is InvalidDataException?"error:package":"error:network");
                 } finally {if(checking==request)checking=null;}

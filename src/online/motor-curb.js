@@ -337,7 +337,7 @@
        const op=e.target.closest('[data-curb]')?.dataset.curb;
        if((op==='ride'||op==='rob')&&target)choose(op==='rob',target);
        if(op==='map'||op==='skip')action();
-       if(op==='change'&&changing()&&!pending){hide();openAtlas()}
+       if(op==='change'&&changing()&&!pending){hide();openAtlas(null,false,false,true)}
        if(op==='back')hide();
        if(op==='pay'&&asking&&paid()===asking&&!pending&&(Online.me||Online.solo).cash>=skipFee){
          hide();

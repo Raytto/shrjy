@@ -11,6 +11,9 @@ using System.Threading;
 using System.Threading.Tasks;
 
 namespace ChengduPark {
+    // A game asset update cannot change the installed Windows shell.
+    internal sealed class DesktopInstallRequired : Exception {}
+
     // Only the site's immutable browser resources are updatable. Nothing in
     // the downloaded manifest is used as a local path or an executable name.
     internal sealed class Package {
@@ -136,6 +139,14 @@ namespace ChengduPark {
                     var release=String.Join("",response.Headers.GetValues("X-Park-Build"));
                     if(!Regex.IsMatch(release,@"\AV[0-9]+\.[0-9]+\.[0-9]+-[0-9a-f]{16}\z"))
                         throw new InvalidDataException("Invalid release");
+                    if(response.Headers.Contains("X-Park-Min-PC")){
+                        var raw=String.Join(",",response.Headers.GetValues("X-Park-Min-PC"));
+                        Version floor;
+                        if(!Regex.IsMatch(raw,@"\A[0-9]+\.[0-9]+\.[0-9]+\z") || !Version.TryParse(raw,out floor))
+                            throw new InvalidDataException("Invalid Windows minimum");
+                        if(Assembly.GetExecutingAssembly().GetName().Version<floor)
+                            throw new DesktopInstallRequired();
+                    }
                     return release;
                 }
             }

@@ -139,7 +139,7 @@
    if(b.rings)return b.distance(x,z)<=r;
    return max(0,u)**2+max(0,v)**2<=r*r
  }
- function lotHit(q,x,y,z,r,h,step,reserve=false){
+ function lotHit(q,x,y,z,r,h,step,reserve=false,detail=false){
    if(y+h<.04)return false;
    for(const b of q.lots){
      if(!reserve&&b.down||y+step>=b.h)continue;
@@ -151,10 +151,11 @@
      if(reserve)return true;
      if(b.ruptures?.length&&y+step>=b.h-.15&&LotRupture.hole(b,x,b.h,z))continue;
      if(OldShops.clear(b,x,y,z,r,h)||WalkUpPlan.clear(b,x,y,z,r,h,step))continue;
+     if(b.ruptures?.length&&Infill.clear(b,x,y,z,r,h,step))continue;
      // An empty shell has only the ground beneath the actual notch.
      // Keep its other faces solid, even when the roof has been punctured.
      if(b.ruptures?.length&&y>=-.29&&y<.47&&LotRupture.span(b,x,z,r,y+.01,y+h-.01))continue;
-     return true
+     return detail?{terrain:true,solid:true,parcel:b,type:'wall'}:true
    }
    return false
  }
@@ -171,7 +172,10 @@
      }
      if(!overlapsLot(b,x,z,r))continue;
      if(y+.47>=b.h)result=max(b.ruptures?.length?LotRupture.roof(b,x,z,r):b.h,result);
-     else if(WalkUpPlan.home(b))result=max(result,WalkUpPlan.floorAt(b,x,y,z,r))
+     else{
+       if(WalkUpPlan.home(b))result=max(result,WalkUpPlan.floorAt(b,x,y,z,r));
+       if(b.ruptures?.length)result=max(result,Infill.floorAt(b,x,y,z,r??.29))
+     }
    }
    return result
  }

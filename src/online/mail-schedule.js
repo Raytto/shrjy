@@ -56,6 +56,29 @@ const cityMail=(()=>{
    uestc:[1682,1683],scu:[1684,1685,1686],shift:'parking',subway:'metro',service:'shop',trip:'race',wash:'wash',shore:'fish'};
  let account=null,owner=null,last=null,until=null,popup=null;
  const waiting=[],receipts=new Set();
+ const jobs=['hire','cakeJob','mealJob','parcelJob'].map(id=>letters.findIndex(m=>m.id===id));
+ let quoted=0,quoteEnd=0,recruitIn=null,priorJob=-1;
+ function taxiQuote(fee){
+   quoted=fee;quoteEnd=performance.now()+90000
+ }
+ const low=now=>me.cash<(now<quoteEnd?quoted:10);
+ function recruit(v,now,span){
+   if(!low(now)){recruitIn=null;return false}
+   // Don't suggest spending money on leisure while a fast ride is out of reach.
+   if(vehicle||me.ride||v.call||v.work||waiting.length||popup)return true;
+   if(recruitIn==null)recruitIn=12000+Math.random()*14000;
+   recruitIn-=span;
+   if(recruitIn>0)return true;
+   const fresh=jobs.filter(i=>!seen(i,v)&&!v.post?.some(p=>p.i===i));
+   const pool=fresh.length?fresh:jobs.filter(i=>i!==priorJob);
+   // The company line can be used anywhere, even with an empty wallet.
+   const i=fresh.includes(6)?6:pool[Math.floor(Math.random()*pool.length)];
+   const minute=Math.floor(inGameTime()*60+1e-9)%1440;
+   if(send({t:'life.inbox',key:life.key,ack:1,work:1,i,pin:null,minute})){
+     priorJob=i;recruitIn=120000+Math.random()*90000
+   }else recruitIn=10000;
+   return true
+ }
  // Give one short-lived rally alert priority without consuming the local
  // activity at the head of the queue. Reading or closing it is optional.
  function nextLetter(){
@@ -74,7 +97,8 @@ const cityMail=(()=>{
    style?.removeProperty('--mail-across');style?.removeProperty('--mail-up')
  }
  function reset(){
-   hide();waiting.length=0;receipts.clear();account=owner=last=until=null
+   hide();waiting.length=0;receipts.clear();account=owner=last=until=null;
+   quoted=quoteEnd=0;recruitIn=null;priorJob=-1
  }
  const entries=()=>me?life:soloUser();
  function delivered(){
@@ -294,9 +318,12 @@ const cityMail=(()=>{
    if(!me||owner!==me||!connected||m.key!==life.key||!Number.isSafeInteger(m.mailMs)||m.mailMs<0)return;
    until=m.mailMs;
    const d=m.letter;
-   if(!d||!letters[d.i]||life.post?.some(p=>p.i===d.i))return;
-   (life.post??=[]).push(d);updateLip(true);
-   if(!m.repeat&&playingMail(performance.now()))notify(letters[d.i]);
+   if(!d||!letters[d.i])return;
+   const exists=life.post?.some(p=>p.i===d.i);
+   if(exists&&!m.work)return;
+   if(!exists){(life.post??=[]).push(d);updateLip(true)}
+   const now=performance.now();
+   if((m.work?low(now)&&!waiting.includes(letters[d.i]):!m.repeat)&&playingMail(now))notify(letters[d.i]);
    else if(gate==='phone'&&title==='信息')refreshInbox()
  }
  // One alert per durable feedback receipt, outside the invitation
@@ -331,6 +358,7 @@ const cityMail=(()=>{
    }
    showBubble()
    if(!live||until==null||span<=0||span>2000)return;
+   if(recruit(v,now,span))return;
    until-=span;
    if(until>0)return;
    // Do not catch up missed broadcasts in a burst after a hidden tab or a
@@ -349,5 +377,5 @@ const cityMail=(()=>{
    if(p&&openMarkedSite(p,true))return;
    phoneToast(window.parkLanguage.en?'This venue is unavailable.':'这个地点暂时去不了。')
  }
- return {reset,tick,restore,receive,receipt,clearReceipt,delivered,seen,mark,count,dismiss,hide,pause,align,map}
+ return {reset,tick,restore,taxiQuote,receive,receipt,clearReceipt,delivered,seen,mark,count,dismiss,hide,pause,align,map}
 })();

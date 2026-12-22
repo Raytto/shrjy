@@ -78,7 +78,14 @@
      if(!ZoneNet.ready||!Online.connected||!units.length)return;
      const now=performance.now();if(now<next)return;
      const dt=clamp((now-next+156)/1000,.1,.32);next=now+156;
+     // Keep the existing 30-row wire limit even if a single keeper owns
+     // more than half of a room's roaming population after a handoff.
      const list=[],fast=new Map();
+     function flush(){
+       send('move',{seq:++seq,list:list.slice()});
+       for(const [slot,batch] of fast)mesh.send(slot,[2,seq,batch]);
+       list.length=0;fast.clear()
+     }
      for(const n of units){
        if(n.owner!==Online.me.slot)continue;
        const l=ZoneNet.lease(n.tx,n.tz);
@@ -93,10 +100,9 @@
          if(!fast.has(s))fast.set(s,[]);
          fast.get(s).push(row)
        }
+       if(list.length===30)flush()
      }
-     if(!list.length)return;
-     send('move',{seq:++seq,list});
-     for(const [slot,batch] of fast)mesh.send(slot,[2,seq,batch])
+     if(list.length)flush()
    }
    function fast(slot,num,list){
      const units=current();

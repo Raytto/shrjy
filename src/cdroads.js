@@ -52,7 +52,9 @@ const CDRoads=(()=>{
  /* @include chengdu-map/homes-layout.js */
  /* @include chengdu-map/old-frontage.js */
  /* @include chengdu-map/home-entry.js */
+ /* @include chengdu-map/infill-plan.js */
  /* @include chengdu-map/homes-detail.js */
+ /* @include chengdu-map/infill-draw.js */
  /* @include chengdu-map/lot-ruptures.js */
  /* @include chengdu-map/blocks.js */
  /* @include chengdu-map/gardens.js */
@@ -132,7 +134,7 @@ const CDRoads=(()=>{
    return !q||!q.ways.some(s=>nearCurve(s,x,z,8.9))&&!q.water.some(s=>nearCurve(s,x,z,5))
  }
  return {init,nearLots,segments,surveyed,clearSupport,slipJoins,surveyedRoad,axes,tiles,tileSpan,id,marks,brtStops,deck,ground,onRoad,wheelSurface,inTube,support,embedded,embeddedStreet,intersectsOldRoad,blocked,water,roadWet,lotFloor,lotHit,ray,
-   initAsync,streetSpace,gardenAt,walkUps:WalkUps,footprintCenter,update,stats,traffic,showStatic,oldCuts,clearVerge,uniforms:cutUniforms,holes,drawMap,trimInk,names,where,displayName,nearest,signedTurns,drivingSnap,accessPoints,roadLevels,
+   initAsync,streetSpace,gardenAt,walkUps:WalkUps,infill:InfillDraw,footprintCenter,update,stats,traffic,showStatic,oldCuts,clearVerge,uniforms:cutUniforms,holes,drawMap,trimInk,names,where,displayName,nearest,signedTurns,drivingSnap,accessPoints,roadLevels,
    roofRoom:WalkUpPlan.plan,roomBelow:LotRupture.roomBelow,
    vista:Vista,earth,plan,pump,detail,contactDue,vergeSteps,get priority(){return priority},get queued(){return queue.length},
    pavement:()=>cityMaterial,get active(){return active}};

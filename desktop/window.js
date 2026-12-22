@@ -22,7 +22,7 @@
     if(!notice){
       notice=document.createElement('aside');
       notice.id='pcUpdate';notice.setAttribute('role','status');notice.translate=false;
-      notice.style.cssText='position:fixed;z-index:2147483646;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;gap:12px;padding:10px 14px;max-width:92vw;width:max-content;box-sizing:border-box;background:#0b2033f7;border:1px solid #ffffff36;border-radius:12px;box-shadow:0 6px 24px #0005;font:600 14px/1.45 system-ui;color:white;pointer-events:auto';
+        notice.style.cssText='position:fixed;z-index:2147483646;left:50%;top:12px;transform:translateX(-50%);display:flex;align-items:center;flex-wrap:wrap;gap:9px;padding:10px 14px;max-width:92vw;width:max-content;box-sizing:border-box;background:#0b2033f7;border:1px solid #ffffff36;border-radius:12px;box-shadow:0 6px 24px #0005;font:600 14px/1.45 system-ui;color:white;pointer-events:auto';
       notice.append(document.createElement('span'));
       document.body.append(notice);
     }
@@ -35,6 +35,15 @@
       }
       action.textContent=caption;action.onclick=fn;
     }else{action?.remove();action=null}
+  }
+  function offerWebsite(){
+    const parent=inline||notice;
+    if(!parent||parent.querySelector('a'))return;
+    const link=document.createElement('a');
+    link.href='https://tfgta.com/';link.target='_blank';link.rel='noopener noreferrer';
+    link.textContent=text('打开官网下载 PC 版','Open official site');
+    link.style.cssText='display:inline-block;white-space:nowrap;color:#a6dcff;font:700 14px/1.5 system-ui;text-decoration:underline;margin:4px 6px';
+    parent.append(link)
   }
   function cancel(){
     if(waiting)post('cancel');
@@ -71,6 +80,18 @@
         totalMiB:+value,availableMiB:+available,load:+load}}));return;
     }
     if(key==='resume'){document.getElementById('joinOnline')?.click();return}
+    if(key==='reinstall'){
+      clear();waiting=false;updateKnown=true;
+      const button=selected;
+      show(text('此版本需要重新安装，请在 tfgta.com 下载最新版。单人爽打仍可用。',
+        'Reinstall from tfgta.com to play online. Single player is still available.'),
+        text('重试','Retry'),()=>check(button?.isConnected?button:null));
+      offerWebsite();selected=null;return
+    }
+    if(key==='official-error'){
+      show(text('请在电脑浏览器中打开 https://tfgta.com/ 下载 PC 版。','Open https://tfgta.com/ in your PC browser.'));
+      return
+    }
     if(key==='new'&&!waiting){
       updateKnown=true;
       show(text('发现新版本，联机前需要更新。','An update is required for Online.'),
@@ -99,6 +120,7 @@
         text('无法确认线上版本，请检查网络。','Could not check the live version. Check your connection.');
       show(message,
         text('重试','Retry'),()=>check(target?.isConnected?target:null));
+      if(updateKnown)offerWebsite();
     }
     selected=null;
   });

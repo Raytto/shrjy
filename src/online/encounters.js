@@ -185,6 +185,7 @@ const FieldNet=(()=>{
     case 'field.blast':return BossView.blast(units.find(n=>n.id===m.unit),m);
     case 'field.wild':return OrbWild.apply(m);
     case 'field.parkBoat':return ParkBoats.sync(m);
+    case 'field.coaster':return CDPlaces.coaster.sync(m);
     case 'field.wildAllies':return OrbWild.peers(m);
     case 'field.init':
       if(m.wildlife&&typeof OrbWild!=='undefined')OrbWild.connect(m.wildlife);

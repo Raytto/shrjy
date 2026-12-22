@@ -45,7 +45,10 @@
        const X=x+(a+d)*.51,Z=z+(b+e)*.51;
        const other=cut(X,Z,plane(c,X,Z));
        if(other&&other.level>=c.level)continue;
-       const top=other?-depth(other):road?.065:.003;
+       // At grade a plaza can have several centimetres of tile above
+       // the surveyed surface. Close the exposed edge against that tile.
+       const paving=!other&&c.slot===0&&typeof CDPlaces!=='undefined'&&CDPlaces.pavingHeight?.(X,Z);
+       const top=other?-depth(other):max(road?.065:.003,paving||0);
        const side=(y,h,color,style)=>g.quad(position(a,b,y),position(d,e,y),
          position(d,e,h),position(a,b,h),color,style,2,h-y);
        const lip=!other&&road;

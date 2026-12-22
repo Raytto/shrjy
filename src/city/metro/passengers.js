@@ -1,5 +1,5 @@
    const contact=keep(new T.ShaderMaterial({transparent:true,depthWrite:false,
-     vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*viewMatrix*modelMatrix*instanceMatrix*vec4(position,1.);}`,
+     vertexShader:`varying vec2 v;void main(){v=uv;gl_Position=projectionMatrix*(modelViewMatrix*(instanceMatrix*vec4(position,1.)));}`,
      fragmentShader:`varying vec2 v;void main(){float m=1.-smoothstep(.08,.51,distance(v,vec2(.5)));gl_FragColor=vec4(.015,.051,.094,.43*m*m);}`}));
    const shadows=keep(new T.InstancedMesh(geo.panel,contact,180));
    shadows.frustumCulled=false;S.add(shadows);
@@ -38,7 +38,7 @@
      const s=BModel.style(WardrobeB.generate('metro:'+id,id%4===1?1:6),{bag:id%3===0?1:0});
      styles.set(id,s);return s
    }
-   function crowd(list,t,ball,eye){
+   function crowd(list,t,ball,eye,lower){
      let j=0,nShadow=0;
      const lens=floorUniforms.localEye.value,dx=eye.x-lens.x,dz=eye.z-lens.z;
      const size2=dx*dx+dz*dz;
@@ -47,7 +47,7 @@
      }
      for(const g of riders)g.count=0;
      for(const o of list||[]){
-       if(!o||!Number.isFinite(o.x+o.y+o.z))continue;
+       if(!o||!Number.isFinite(o.x+o.y+o.z)||!lower&&o.y<4.8)continue;
        // A standing commuter between the boom and the player's shoulders
        // can fill the entire screen. Keep only the occluding extra out of
        // the camera corridor. Their schedule and gameplay never pause.
