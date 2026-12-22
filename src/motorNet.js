@@ -77,5 +77,6 @@ const MotorNet=(()=>{
    }
  }
  return {orbDescribe,orbBody,orbVehicles,orbHide,orbRestore,orbChance,parkedHatch,
+   localGarage:Solo.checkpoint,
    curb:Curb,roadside:Roadside,valet:Valet,impacts,mapFare,bookMap,walletChanged,workshop:Atelier,riderPoint,riderInfo,driver:DriverDesk,carFor:id=>fleet.get(id)?.c,raceGarage,raceArt,init,join,reset,tick,draw,receive,peerMove,open,candidateRide,seatVerb,nearbyService,sceneKeys,ride,interact,key,claim,exit,dismount,destination,get sites(){return sites}}
 })();

@@ -18,6 +18,7 @@ const RubbleNet=(()=>{
  /* @include online/rubble-shear.js */
  /* @include online/rubble-cuts.js */
  /* @include online/rubble-lots.js */
+ /* @include online/rubble-local.js */
  let leaveHook=false;
  function init(){
    Heap.init();
@@ -116,7 +117,7 @@ const RubbleNet=(()=>{
    return {...Heap.stats(),lots:Lots.stats(),sharing:Shared.stats(),terrain:SiteTransfer.stats(),archive:SiteArchive.stats(),network,sites:jobs.size,waitingToSend:outbox.length,
      crew:Crew.count(),panels:panels.size,orders:[...jobs.values()].map(j=>[j.k,j.s,j.saved.size,j.life,round(j.end-clock),j.pos?.x,j.pos?.z])}
  }
- return {init,join,tick,draw,receive,reset,stats,destroy,collapse,split,looseSite,dig,metro:Earthworks.dig,
+ return {init,join,tick,draw,receive,reset,stats,destroy,collapse,split,looseSite,dig,metro:Earthworks.dig,localSites,loadSite,
   // Read-only damage query. The school only checks existing jobs, even
   // when a player is far outside streaming range.
   schoolDamage(fn){for(const j of jobs.values())if(fn(j))return true;return false},

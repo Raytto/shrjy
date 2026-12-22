@@ -101,13 +101,14 @@ const PadHud=(()=>{
    hide();activity();
    const on=padActive;
    for(const [selector,p,k] of [['#atlasQuick kbd','View','M'],['#push kbd','←','Q'],['#summon kbd','↑','G'],['#interact kbd','Y','E'],['#talk kbd','→','G']]){
-      pressText(document.querySelector(selector),on?p:k)
+      pressText(document.querySelector(selector),on?p:globalThis.parkDesktop?.keyLabel(k)??k)
    }
    pressText($('learn').querySelector('span'),on?'LB + ↑ 提前挑战，赢取装备和载具':'按J开启挑战，赢取武器和载具');
-   $('atlasQuick').title=on?'城市地图 View':'城市地图 M';
+   const mapKey=globalThis.parkDesktop?.keyLabel('M')??'M';
+   $('atlasQuick').title=on?'城市地图 View':'城市地图 '+mapKey;
    $('helpGuard').title=on?'暂停 Menu':'暂停 H';
    if(gate==='pack')pressText($('packStatus'),on?'A 使用　X 交换　Y 操作　B 返回':touchUI?'轻点使用，按住拖动换位':'点击使用，拖动换位');
-   if(gate==='map')pressText($('mapFine'),on?'虚线为最后一段步行':touchUI?'点选地标  ·  虚线为最后一段步行':'方向键切换  ·  M 返回  ·  虚线为最后一段步行');
+   if(gate==='map')pressText($('mapFine'),on?'虚线为最后一段步行':touchUI?'点选地标  ·  虚线为最后一段步行':'方向键切换  ·  '+mapKey+' 返回  ·  虚线为最后一段步行');
    if($('metroExit'))pressText($('metroExit'),on?'B　出站 ↑':'Q　出站 ↑');
    syncLook();cup()
  }

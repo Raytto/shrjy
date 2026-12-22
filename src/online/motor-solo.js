@@ -2,6 +2,23 @@
 // and car models are shared with Online. Nothing here can mint a room car.
 const Solo=(()=>{
  const washes=new Map();
+ // Each single-player loadout owns its own garage, including the reserve
+ // while rampage is active. Never apply a local row to a network vehicle.
+ const garages=new WeakMap();
+ function checkpoint(g,rows){
+   if(Online.active||!g)return;
+   if(rows){
+     const table={};
+     for(const [style,s] of Object.entries(rows)){
+       if(!/^\d{1,3}$/.test(style)||!Number.isFinite(s?.hp)||!Number.isFinite(s.fuel)||!Number.isFinite(s.color))continue;
+       table[style]={hp:clamp(s.hp,0,100),fuel:clamp(s.fuel,0,100),color:s.color,revision:s.revision||0,mods:s.mods}
+     }
+     garages.set(g,table);
+     if(g===guard&&customer&&customer===Online.solo)garage=table
+   }
+   if(owned&&garages.get(g)===garage)save(owned);
+   return garages.get(g)||{}
+ }
  // Street kits stay on the actual vehicle, separate from both the local
  // garage and every other car of this style. Do not retain despawned cars.
  let temporary=new WeakMap();
@@ -36,7 +53,12 @@ const Solo=(()=>{
        return s
      });
      WorkshopFront.configure(sites);
-     garage={};skipFee=book.skipFee;ready=true
+     garage={};
+     if(globalThis.parkDesktop){
+       garage=garages.get(guard)||garage;
+       garages.set(guard,garage)
+     }
+     skipFee=book.skipFee;ready=true
    }
    current();return true
  }
@@ -335,7 +357,7 @@ const Solo=(()=>{
    const c=deliver(16,q,!garage[16]);
    c.foodBox=true;return true
  }
- return {clock,busy,current,byId,booked,tick,prepare,reset,send,washes,riderBike,occupied,
+ return {clock,busy,current,byId,booked,tick,prepare,reset,send,washes,riderBike,occupied,checkpoint,
    fare:length=>book.fare(0,length),
    parked:()=>owned&&stopped(owned)&&owned.c!==vehicle?owned:null}
 })();

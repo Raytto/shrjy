@@ -196,12 +196,13 @@ const SceneKeys=(()=>{
      });
      document.body.append(strip)
    }
-   const stamp=extra.map(a=>a.id+a.key+a.title).join('|')+window.parkLanguage.en;
+   const display=k=>!padActive&&window.parkDesktop?window.parkDesktop.keyLabel(k):k;
+   const stamp=extra.map(a=>a.id+display(a.key)+a.title).join('|')+window.parkLanguage.en;
    if(last!==stamp){
      last=stamp;strip.replaceChildren();
      for(const a of extra){
        const b=document.createElement('button');b.type='button';b.dataset.action=a.id;
-       if(a.key){const k=document.createElement('kbd');k.textContent=a.key;b.append(k)}
+       if(a.key){const k=document.createElement('kbd');k.textContent=display(a.key);b.append(k)}
        const s=document.createElement('span');s.textContent=a.title;b.append(s);strip.append(b)
      }
    }
@@ -232,7 +233,8 @@ const SceneKeys=(()=>{
  function label(id,fallback){
    if(built!==frame)keys.invalidate();
    if(padActive&&id==='play-f')return padSecondary();
-   return keys.label(id,fallback)
+   const key=keys.label(id,fallback);
+   return !padActive&&globalThis.parkDesktop?globalThis.parkDesktop.keyLabel(key):key
  }
  function projects(kind,target){
    if(!enabled())return true;
