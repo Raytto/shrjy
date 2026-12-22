@@ -155,12 +155,6 @@ function adjustBudget(i,reason='性能稳定',first=false){
  // include a camera allowance, so expand that part too on all seven tiers.
  q.carPhysics=q.carRange;q.walkPhysics=q.walkRange;
  q.carRange=2*q.carRange+55;q.walkRange=2*q.walkRange+21;
- // Only the visible population changes. The simulation keeps the same radius.
- const range=window.parkDesktop?.prefs?.distance;
- if(range&&range!==100){
-   q.carRange=max(q.carPhysics+32,round(q.carRange*range/100));
-   q.walkRange=max(q.walkPhysics+16,round(q.walkRange*range/100))
- }
  q.wood=q.tier<2?.7:q.tier<4?1:1.22;
  q.liveDistance=111+21*i;q.minorDistance=39+11*i;
  q.mirrorRes=[0,0,.38,.48,.56,.6,.68][i];q.mirrorEvery=[0,0,6,4,3,2,2][i];

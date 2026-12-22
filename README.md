@@ -1,12 +1,12 @@
 # 守护软件园 · Wreck Chengdu
 
-**成都开放街区 · 自由探索 · 城市竞速 · 物理破坏 · 单人打卡**
+**成都开放街区 · 自由探索 · 城市竞速 · 物理破坏 · 单人与联机**
 
-[进入游戏](https://tfgta.com/) · [Windows 单人版](docs/windows.md) · [游玩指南](docs/play.md) · [驾驶与赛道](驾驶与赛道指南.md) · [版本沿革](HISTORY.md)
+[进入游戏](https://tfgta.com/) · [Windows 版](docs/windows.md) · [游玩指南](docs/play.md) · [驾驶与赛道](驾驶与赛道指南.md) · [版本沿革](HISTORY.md)
 
 从天府软件园 D4 出发，沿天府大道开车进城，换乘地铁去公园逛逛，或者骑龙从空中俯瞰街区。成都的道路、水系和地标构成了这座城市。建筑内部、地形比例和车辆按游戏需要做了调整。
 
-Windows 版自带运行环境，支持离线漫游、定时挑战、三档存档和备份恢复。已有整包的玩家解压后打开「守护软件园.exe」。从源码生成整包请看[客户端构建说明](DEVELOPMENT.md)。
+Windows 版沿用网页的 Online 与单人爽打，支持离线进入单人模式。联网前会检查版本并更新游戏内容，需要 Microsoft Edge WebView2 运行时。已有整包的玩家解压后打开「守护软件园.exe」。从源码生成整包请看[客户端构建说明](DEVELOPMENT.md)。
 
 ## 可以去哪里
 
@@ -24,7 +24,7 @@ Windows 版自带运行环境，支持离线漫游、定时挑战、三档存档
 node build.mjs
 ```
 
-双击生成的 `dist/守护软件园.html` 即可开始。浏览器需要支持 WebGL 2 和 DecompressionStream。离线版包含所需的脚本、美术和音效，关闭页面后本局进度结束。在线街区请从[游戏网站](https://tfgta.com/)进入。
+双击生成的 `dist/守护软件园.html` 即可开始。浏览器需要支持 WebGL 2 和 DecompressionStream。离线版包含所需的脚本、美术和音效，关闭页面后本局进度结束。在线街区可从[游戏网站](https://tfgta.com/)或 Windows 版进入。
 
 | 操作 | 键鼠 |
 | --- | --- |

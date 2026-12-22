@@ -3,8 +3,8 @@
 const soloProfiles=new WeakMap();
 let soloShown=null,localLook;
 function restoreSoloLook(){
- if(localLook===undefined||!localLook&&window.parkDesktop?.appearance){
-   const row=window.parkDesktop?.appearance||window.parkOnline?.soloLook?.();
+ if(localLook===undefined){
+   const row=window.parkOnline?.soloLook?.();
    localLook=row&&WardrobeB.valid(row)?row:null
  }
  if(localLook)Object.assign(player,People.profile(localLook,2))
@@ -27,7 +27,6 @@ function editSoloLook(){
    let persisted=false;
    if(save&&WardrobeB.valid(row)){
      localLook=row.slice();restoreSoloLook();
-     if(window.parkDesktop)window.parkDesktop.appearance=localLook;
      persisted=window.parkOnline?.soloLook?.(localLook)===true
    }
    openMenu('main','solo-look');
@@ -35,7 +34,6 @@ function editSoloLook(){
      if(StreetStart.ready)display(.001);
      const covered=guard.kit?.wear?.head&&People.shape(row).hat>=4;
      const message=covered?tr('摘下头部装备即可显示动物头套','Remove your headgear to see the animal hood'):
-       window.parkDesktop?tr('形象会随本局存档保存','Your look will be saved with this slot'):
        persisted?tr('单人形象已保存在此设备','Solo look saved on this device'):tr('已换装，本页有效','Look applied for this tab');
      tip(message)
    }
@@ -68,9 +66,7 @@ function localWallet(){
  const u=soloUser();
  if(!u)return;
  const en=window.parkLanguage.en;
- const note=window.parkDesktop?localName('余额和购入的装备随本局存档保存。','Your balance and gear are saved with this slot.'):
-   (en?'Solo city · purchases last for this game only.':'单人爽打 · 余额及购买的物品留在本局。');
- phone('我的钱包','<div class="onCard"><div class="onRow"><b>游戏币余额</b><strong id="onWallet">'+money(u.cash)+'</strong></div></div><p class="onNote">'+note+'</p>'+
+ phone('我的钱包','<div class="onCard"><div class="onRow"><b>游戏币余额</b><strong id="onWallet">'+money(u.cash)+'</strong></div></div><p class="onNote">'+(en?'Solo city · purchases last for this game only.':'单人爽打 · 余额及购买的物品留在本局。')+'</p>'+
    u.book.map(([name,v])=>'<div class="onCard onRow"><b>'+esc(name)+'</b><strong>'+(v<0?'−':'+')+money(abs(v))+'</strong></div>').join(''))
 }
 function showSolo(u){

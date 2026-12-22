@@ -1,7 +1,6 @@
 // Addressing is independent of stale interiors and dynamically created panels.
 // 65 choices per static object = whole piece or one of up to 8x8 cuts.
 // Negative addresses are floor-plan cells, the last slot means a detached room.
-const recordLocal=typeof window!=='undefined'&&!!window.parkDesktop;
 function site(k,x,z){
  let j=jobs.get(k);
  if(j)return j;
@@ -9,7 +8,7 @@ function site(k,x,z){
  if(index>=0&&!b)return;
  const [ix,iz]=k[0]==='a'?[floor(x/32),floor(z/32)]:k.slice(1).split('.').map(Number);
  let members=[];
- if(network||recordLocal){
+ if(network){
    if(b)members=b.all.filter(a=>!a.interior&&!a.openingParent&&!roots.has(a));
    else if(k[0]==='s'){
      const bag=new Set();
@@ -40,14 +39,14 @@ function place(o){
  return site((o.virtual?'p':'s')+floor(o.x/12)+'.'+floor(o.z/12),o.x,o.z)
 }
 function split(root,cells,meta){
- if(!network&&!recordLocal)return;
+ if(!network)return;
  panels.set(root,{cells,meta});
  for(let i=0;i<cells.length;i++)roots.set(cells[i],{root,n:i+1})
 }
 function code(j,o){
  if(o.interior)return -1-o.interior.key*512-(o.interior.failed?511:o.uid);
  if(o.virtual)return floor(o.x/2)-j.ix*6+(floor(o.z/2)-j.iz*6)*6;
- if(!network&&!recordLocal)return round(o.x*19+o.z*317+o.y*59);
+ if(!network)return round(o.x*19+o.z*317+o.y*59);
  const child=roots.get(o),n=j.ids.get(child?.root||o.openingParent||o);
  if(n===undefined)return null;
  return n+(child?.n||0)
@@ -87,14 +86,14 @@ function destroy(o,center,force,falling,reach){
    return j
  }
  if(falling&&belong.has(o))return belong.get(o);
- if(!network&&!o.b&&(o.type==='block'||o.type==='pave'&&(!recordLocal||!o.virtual)))return looseSite(o,center,reach);
- if(remote||!network&&(falling||!recordLocal&&(!o.b||o.interior)))return null;
+ if(!network&&!o.b&&(o.type==='block'||o.type==='pave'))return looseSite(o,center,reach);
+ if(remote||!network&&(!o.b||falling||o.interior))return null;
  const j=place(roots.get(o)?.root||o);
  if(!j)return null;
  const id=code(j,o);
  if(id===null)return null;
- if(network||recordLocal){
-   if(network)remember(j,o);
+ if(network){
+   remember(j,o);
    if(j.seen.has(id))return j;
    stairSiblings(j,o);j.seen.add(id);schedule(j,id);
  }
@@ -124,14 +123,13 @@ function collapse(a,at,late=false){
      stairways.add(id);
      if(a.local)stairSiblings(j,o)
    }
-   if((network||recordLocal)&&a.local&&!j.seen.has(id)){
+   if(network&&a.local&&!j.seen.has(id)){
      j.seen.add(id);schedule(j,id);
    }
    if(o.interior)continue;
    Heap.drop(j,network&&o.openingParent||o,id,a.local&&network?null:a,late)
  }
  if(network&&!a.local)schedule(j,null,[l,atan2(v.x,v.z),a.speed,a.secondary?1:0])
- if(recordLocal&&!a.local)j.fall=[l,atan2(v.x,v.z),a.speed,a.secondary?1:0]
 }
 function hidden(j,o,p,late,collapsing=false){
  if(!o||o.dead)return;

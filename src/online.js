@@ -150,7 +150,6 @@ const Online=(()=>{
  /* @include online/phone-grip.js */
  /* @include online/phone.js */
  return {init,tick,draw,hosted,editSoloLook,get solo(){return soloUser()},spendSolo,send,position,get cityLink(){return cityLink},get nodeHits(){return nodeHits},get rememberLogin(){return rememberHere},photoFrame,lifeSend,get life(){return life},receipts,canFire,notice,padKey,userInput(){if(me||locker)input=true},peers,esc,home,phone,close,locate,login,logout,forgetLogin,accountMenu,menu,chooser,icons:avatar,money,
-  get soloWorking(){return !!workShift?.kind},
   get weatherSeconds(){return roomWeatherSeconds(netNow(),inArena?(Arena.state.startedAt||null):sunriseAt,inArena)},
   get arena(){return inArena},get hour(){return roomHour(netNow(),inArena?(Arena.state.startedAt||null):sunriseAt)},get serverNow(){return netNow()},get latency(){return ping},get me(){return me},get active(){return !!me},get connected(){return connected},
   boards:BoardNet,ear,basket,phoneHeld,phoneFrame,phoneRepaint,get writingChat(){return streetChat.writing()},

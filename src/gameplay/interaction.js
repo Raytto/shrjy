@@ -43,7 +43,6 @@ function makeBlock(hit,remove=false){
  if(!roomForBuild(1)){toast('本区空间已满 · 拆掉一些后可继续');return}
  let [,t,c]=blockSet[blockID];
  const o=piece(null,'block',p.x,p.y,p.z,blockUnit-.003,blockUnit-.003,blockUnit-.003,c,t);blocks.push(o);bedDirty=shadowDirty=true;
- o.materialID=blockID;
  stats.placed++;award(51,'搭建');sfx('place');ring(p,1.39,0xffcd83,.24);lifting=.46;
 }
 function useAt(x,y,alt=false){

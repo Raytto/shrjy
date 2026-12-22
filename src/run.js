@@ -33,8 +33,6 @@ function primeProgram(){
 /* @include ui/world-stream.js */
 /* @include ui/world-warm.js */
 /* @include ui/street-arrival.js */
-// The Windows build installs its offline adapter here, after all game modules.
-const pcGame = null;
 Online.init();difficulty=1;
 addEventListener('park-viewport',()=>{
  prev=performance.now();pauseFrameDirty=true;
@@ -192,7 +190,6 @@ function stepGame(t,paint=true,elapsed=t,managed=false){
 let lastHudPaint=-1e4;
 function loop(stamp){
  requestAnimationFrame(loop);
- if(pcGame&&!pcGame.frame(stamp))return;
  const start=performance.now(),raw=stamp-prev,t=min(.0833,max(.00001,raw*.001));prev=stamp;
  if(!StreetStart.ready){
    // Login and mode selection remain usable. Do not render a partially
@@ -267,7 +264,6 @@ beginGame(false,0,true,false,true);
 if(Online.hosted){guard.awaitStart=true;await StreetStart.yieldToUI()}
 else{closeSheet(false);leaveLook(false)}
 Tennis.index();Subway.index(true);Circuits.index(true);
-if(pcGame)await pcGame.restore();
 // Preserve both full and short landmark names inside travel and arrival messages.
 UI.locations([...districts,...parkDestinations,...CDPlaces.marks],MetroMap.stops,RoadReal.roads);
 // Reading the server's coordinates does not consume a welcome or step
@@ -355,7 +351,7 @@ if(!document.hidden){
 window.siegeBoot(100,'街区就绪');await window.siegePaint();
 StreetStart.builtCity();
 window.parkStep?.('cityReady');
-if(!Online.hosted){StreetStart.game();entryMenu();pcGame?.ready()}
+if(!Online.hosted){StreetStart.game();entryMenu()}
 else if(StreetStart.mode==='resume')startSoloStreet();
 function startSoloStreet(){
  StreetStart.game();guard.awaitStart=false;pauseParent='';hudPause=false;

@@ -188,7 +188,7 @@ function openAtlas(index=null,home=false,bossOnly=false,quote=false,initialKind=
      net?(en?'Tap a place to view it on the map':'点选地点，在地图上查看位置'):inFight?(en?'Paused · 8 s travel cooldown':'战斗已暂停 · 传送后冷却 8 秒'):
      padActive?(en?'LT / RT  Zoom':'LT / RT 缩放 · 方向键切换地点'):
      touchUI?(en?'Pinch to zoom · Tap to select':'双指缩放 · 点图标或空地选择'):
-     (en?'Scroll to zoom · Drag to pan · M to close':'滚轮缩放 · 拖动平移 · 点空地选点 · M 返回').replace(' M ',' '+(globalThis.parkDesktop?.keyLabel('M')??'M')+' ');
+     (en?'Scroll to zoom · Drag to pan · M to close':'滚轮缩放 · 拖动平移 · 点空地选点 · M 返回');
    BossAtlas.select(d.bounty,working);
    atlasView.set(d.custom?[p,...mapRows]:mapRows,p,run,focus)
  }

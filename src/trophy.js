@@ -17,20 +17,7 @@ const StreetTrophy=(()=>{
  /* @include gameplay/achievements/album.js */
 
  /* @include gameplay/achievements/notifications.js */
- function checkpoint(data){
-   if(!data)return {cards:cards.filter(a=>a.value).map(a=>[a.id,a.value,a.ord,a.at,a.minute]),seen:[...seen],views:[...views],meters:[...meters]};
-   reset();
-   for(const [id,value,ord,at,minute] of data.cards){
-     const a=index[id];if(!a||!Number.isFinite(value))continue;
-     a.value=clamp(value,0,a.maxVal);
-     if(a.value===a.maxVal&&ord>0){a.ord=ord;a.at=at;a.minute=minute;count=max(count,ord)}
-   }
-   for(const id of data.seen)seen.add(id);
-   for(const id of data.views)views.add(id);
-   data.meters.forEach((m,i)=>{if(i<3&&Number.isFinite(m))meters[i]=m});
-   openedAt=count
- }
- return {key,open,event,tick,reset,checkpoint}
+ return {key,open,event,tick,reset}
 })();
 function cityFeat(kind,value=1){StreetTrophy.event(kind,value)}
 // STREET TROPHY END

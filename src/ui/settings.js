@@ -6,7 +6,7 @@ function padOptions(){
   '<label class="sensitivity"><span>摇杆死区　<b id="padDeadValue">'+round(dead*100)+'%</b></span><input id="padDead" type="range" min="6" max="36" step="2" value="'+round(dead*100)+'"></label>'+
   '<button type="button" id="padInvert" aria-pressed="'+invert+'">反转镜头上下方向　'+(invert?'开':'关')+'</button>'+
   '<button type="button" id="padFeedback" aria-pressed="'+feedback+'">驾驶振动　'+(feedback?'开':'关')+'</button>'+
-  '<p>'+(window.parkDesktop?(window.parkLanguage.en?'Increase the dead zone if your character drifts.':'松开摇杆后角色仍会移动时，可调高死区。'):'松开摇杆后角色仍会移动时，可调高死区。本次设置在关闭或刷新页面前有效。')+'</p></div>'
+  '<p>松开摇杆后角色仍会移动时，可调高死区。本次设置在关闭或刷新页面前有效。</p></div>'
 }
 function bindPadOptions(){
  const prefs=Controller.settings;
@@ -227,7 +227,7 @@ function pauseSettings(inPhone=false){
    hourNames.map((v,i)=>'<button data-go="sun'+i+'" aria-pressed="'+(i===skyPart())+'">'+v+'</button>').join('')+
    '<button data-go="sun4">'+(skyTime.frozen?'恢复昼夜':'固定时间')+'</button></div>');
  const sensitivityControl='<label class="sensitivity"><span>鼠标 / 触屏转向　<b id="sValue">'+sensitivity.toFixed(1)+' ×</b></span><input id="ssRange" type="range" min=".4" max="2.1" step=".1" value="'+sensitivity+'"></label>';
- const leave=window.parkDesktop?.row()||(Online.hosted&&guard.awaitStart||Online.active?'':'<div class="pauseGrid leaveRun">'+pauseOption('restart','重开本局')+pauseOption('quit','返回主菜单')+'</div>');
+ const leave=Online.hosted&&guard.awaitStart||Online.active?'':'<div class="pauseGrid leaveRun">'+pauseOption('restart','重开本局')+pauseOption('quit','返回主菜单')+'</div>';
  if(!inPhone)return grid(displayOptions+sound+rain+camera+boost)+readout+sun+ParkRadio.panel()+sensitivityControl+padOptions()+leave;
  const group=(name,body)=>'<section><h3>'+name+'</h3>'+body+'</section>';
  return group('画面质量',grid(displayOptions)+readout)+group('音效',grid(sound)+ParkRadio.panel())+

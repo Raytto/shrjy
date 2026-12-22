@@ -12,7 +12,7 @@ const pauseIcons={
  back:'<path d="m14 6-6 6 6 6"/>'
 };
 const pauseIcon=id=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+(pauseIcons[padActive&&id==='controls'?'gamepad':id]||'<use href="#i-'+id+'"/>')+'</svg>';
-const pauseKey=k=>!k||touchUI?'':'<kbd data-kb="'+k+'" aria-hidden="true">'+(padActive?PadHud.key(k):globalThis.parkDesktop?.keyLabel(k)??k)+'</kbd>';
+const pauseKey=k=>!k||touchUI?'':'<kbd data-kb="'+k+'" aria-hidden="true">'+(padActive?PadHud.key(k):k)+'</kbd>';
 const pauseOption=(go,title,k)=>'<button type="button" data-go="'+go+'">'+title+pauseKey(k)+'</button>';
 function entryMenu(){
  if(Online.hosted&&guard&&!gate){guard.awaitStart=true;openMenu();return}

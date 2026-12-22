@@ -6,13 +6,12 @@ function pauseMain(g){
  const label=g.awaitStart?(padActive?'开始游戏':'点击开始游戏'):touchUI?'点击按钮返回世界':'继续游戏';
  const opt=(action,title)=>'<button type="button" class="uiAlt" data-go="page-'+action+'">'+pauseIcon(action)+title+'</button>';
  const note=touchUI?'':padActive?(g.awaitStart?'手柄已就绪，按 A 进入街区，Menu 暂停。':''):g.lockRetry?'浏览器未锁定鼠标，点击上方按钮重试。':g.awaitStart?'点击框外或按手柄 A 开始，Esc 释放鼠标，点击画面继续。':'';
- const title=window.parkDesktop?(window.parkLanguage.en?'Wreck Chengdu':'守护软件园'):'天府GTA';
- return '<header class="pauseTop"><h2 id="pauseTitle">'+(g.awaitStart?title:cursorPanel?'单人爽打':'已暂停')+'</h2>'+Mahjong.balance()+'<span translate="no">'+pauseIcon('pin')+placeName(vehicle||player)+'</span></header>'+
+ return '<header class="pauseTop"><h2 id="pauseTitle">'+(g.awaitStart?'天府GTA':cursorPanel?'单人爽打':'已暂停')+'</h2>'+Mahjong.balance()+'<span translate="no">'+pauseIcon('pin')+placeName(vehicle||player)+'</span></header>'+
    '<button type="button" class="uiAction" id="playNow" data-go="resume">'+pauseIcon('play')+label+(g.awaitStart||padActive?pauseKey('Enter'):'')+'</button>'+
    (note?'<div class="lockTip" role="status">'+note+(g.lockRetry&&!padActive?'<button type="button" data-go="unlocked">不锁定鼠标继续</button>':'')+'</div>':'')+
    '<div class="pauseGrid">'+opt('travel','快速传送')+opt('controls',padActive?'手柄操作':touchUI?'触屏操作':'按键说明')+opt('street','街区与装备')+opt('settings','游戏设置')+'</div>'+
    (look&&chooser?'<div class="pauseExtras">'+look+chooser+'</div>':look+chooser)+
-   (window.parkDesktop?.row()||'<div class="pauseExtras"><button type="button" class="pauseIdea" data-idea>'+pauseIcon('idea')+'提出建议和脑洞</button>'+document.querySelector('#splash [data-language]').outerHTML+'</div>')
+   '<div class="pauseExtras"><button type="button" class="pauseIdea" data-idea>'+pauseIcon('idea')+'提出建议和脑洞</button>'+document.querySelector('#splash [data-language]').outerHTML+'</div>'
 }
 function pauseStreets(g){
  const trip=!playing(g)&&g.phase!=='loot'?pauseOption('race-menu','城市计时赛','U'):g.phase==='infinite'?pauseOption('retire','结束无尽'):pauseOption('resume',g.phase==='loot'?'继续拾取':'回到挑战');
@@ -51,6 +50,5 @@ function pauseHelp(){
    ['出行与竞速',['W / ↑','驾驶加速，S 刹车或倒车'],['G','调度载具'],['M / U','城市地图 / 计时赛'],['空格 / R','手刹 / 脱困或复位'],['B / T / N','D 区 / 龙泉山 / 外港'],['V / Q','站台投球 / 离开地铁']],
    ['街区与挑战',['J','提前开始挑战'],['F2 / F3','火力全开 / 性能面板'],['F4 / O','街区成就 / 声音'],['按住 / 松开','钓鱼时上提 / 下沉'],['H / P','暂停或继续']]
  ];
- const label=!padActive&&!touchUI&&globalThis.parkDesktop?globalThis.parkDesktop.keyLabel:s=>s;
- return '<div class="controlList">'+groups.map(([title,...rows])=>'<section><h3>'+title+'</h3>'+rows.map(([key,text])=>'<div><b>'+label(key)+'</b><span>'+label(text)+'</span></div>').join('')+'</section>').join('')+'</div>'
+ return '<div class="controlList">'+groups.map(([title,...rows])=>'<section><h3>'+title+'</h3>'+rows.map(([key,text])=>'<div><b>'+key+'</b><span>'+text+'</span></div>').join('')+'</section>').join('')+'</div>'
 }
