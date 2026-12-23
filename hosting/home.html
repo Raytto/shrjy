@@ -243,9 +243,9 @@ article p:last-child{margin-bottom:0}
   </a>
 </header>
 <main>
-  <h1 aria-label="{{title}}"><span>{{name}}</span><b>GTA</b></h1>
+  <h1 aria-label="{{title}}"><span>{{name}}</span> <b>GTA</b></h1>
   <div class="actions">
-    <a class="enter pcDownload" download href="/TianfuGTA-Windows-x64.zip" aria-label="{{get}}({{recommend}})">
+    <a class="enter pcDownload" href="#pc-download" role="button" aria-label="{{get}}({{recommend}})">
       <svg class="line icon" viewBox="0 0 40 40" aria-hidden="true">
         <path d="M25 7h9q3 0 3 3v17q0 3-3 3H6q-3 0-3-3V10q0-3 3-3h9M15 35h10M20 31v4"/>
         <path stroke-width="3.2" d="M20 3.5V22m-7-7 7 7 7-7"/>
@@ -264,7 +264,9 @@ article p:last-child{margin-bottom:0}
   </div>
   <figure class="gallery" aria-label="{{gallery}}">
     <div class="stage">
-      <img data-first src="{{cover}}" alt="{{first}}" fetchpriority="high" draggable="false">
+      <picture><source media="(max-width: 860px)" srcset="{{compact}}">
+        <img data-first src="{{cover}}" alt="{{first}}" fetchpriority="high" draggable="false">
+      </picture>
       <button type="button" class="switch" id="prev" aria-label="{{prev}}">
         <svg viewBox="0 0 24 24" class="line" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
       </button>
@@ -306,6 +308,25 @@ article p:last-child{margin-bottom:0}
   if(window.chrome?.webview&&window===top&&/Windows NT/.test(navigator.userAgent)){
     location.replace(play.href);return
   }
+  // An introduction is independent of game loading. The page receipt and
+  // increasing sequence make retried reports safe across tabs and back/forward.
+  const page='__HOME_PROOF__';
+  let sequence=0;
+  function record(e){
+    if(!page||!e.isTrusted||e.type==='auxclick'&&e.button!==1)return;
+    const link=e.target.closest?.('a.pcDownload,#play');
+    if(!link)return;
+    const action=link===play?'play':e.defaultPrevented?'blocked':'download';
+    const data=JSON.stringify({page,seq:++sequence,action});
+    const path='/api/visit?home=1';
+    try{if(navigator.sendBeacon?.(path,data))return}catch{}
+    try{fetch(path,{method:'POST',body:data,keepalive:true,mode:'same-origin'}).catch(()=>{})}catch{}
+  }
+  // The download guard runs first, so a mobile warning or cooldown is still
+  // a click, without being counted as a request for the archive.
+  document.addEventListener('click',record);
+  document.addEventListener('auxclick',record);
+  const small=matchMedia('(max-width: 860px)');
   const scenes={{scenes}},total=scenes.length,format=n=>String(n).padStart(2,'0');
   const gallery=one('.gallery'),stage=one('.stage'),dots=one('.dots'),pause=one('#pause');
   const en=document.documentElement.lang==='en',motion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -331,12 +352,12 @@ article p:last-child{margin-bottom:0}
     const i=wanted=(index+total)%total,turn=++request;
     schedule();
     if(i===active)return;
-    const [source,caption]=scenes[i],image=new Image();
+    const [source,caption,compact]=scenes[i],image=new Image();
     image.alt=caption;image.draggable=false;
     if(!i)image.setAttribute('data-first','');
     image.onload=()=>{
       if(request!==turn)return;
-      const old=stage.querySelectorAll('img');
+      const old=stage.querySelectorAll(':scope > picture,:scope > img');
       image.style.setProperty('--offset',direction*20+'px');
       image.className='arrive';
       stage.insertBefore(image,one('#prev'));
@@ -347,7 +368,7 @@ article p:last-child{margin-bottom:0}
       active=i;schedule()
     };
     image.onerror=()=>{if(turn===request){wanted=active;schedule()}};
-    image.src=source
+    image.src=small.matches?compact:source
   }
   one('#prev').addEventListener('click',()=>change(wanted-1));
   one('#next').addEventListener('click',()=>change(wanted+1));

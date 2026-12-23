@@ -26,7 +26,7 @@
      palette:[0x488d9e,0x5f5886,0x697966,0x5278a4,0x548d88][id%5],
      skin:tones[id%tones.length],hair:0x241c1c,seated:true}
  }
- let sites=[],taxiKinds=[],skipFee=100,garage={},rideInfo=null,pending=null,seq=0,cabSeq=0;
+ let sites=[],taxiKinds=[],skipFee=50,garage={},rideInfo=null,pending=null,seq=0,cabSeq=0;
  let wearAt=0,retiring=false,ready=false,watch=0,requestedStop=null;
  function wait(cmd,m,c=null,taken=false){
    if(pending)return;

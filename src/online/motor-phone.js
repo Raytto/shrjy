@@ -427,6 +427,28 @@
       #mn-dash>span{max-width:100%;text-align:center;line-height:1.45;white-space:normal;overflow-wrap:anywhere}
       #mn-dash .mn-btn{min-height:36px;width:100%;padding:5px 2px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
     }
+    #mn-dash:not([hidden]):has(>button[data-mn="skip"]){left:50%;width:max-content;max-width:88vw}
+    /* Clear the raised desktop inventory (72px base, 61px slots and 12px frame). */
+    body:has(#battle:not(.handheld)) :is(#mn-dash:not([hidden]):has(>button[data-mn="skip"]),#streetRide:not([hidden])[data-mode=local]){
+      bottom:calc(155px + env(safe-area-inset-bottom))
+    }
+    #mn-dash:not([hidden])>button[data-mn="skip"],#streetRide:not([hidden])>button[data-curb="skip"]{
+      position:absolute;bottom:calc(100% + 10px);left:50%;transform:translateX(-50%);
+      display:flex;align-items:center;justify-content:center;gap:7px;
+      min-height:48px;width:max-content;max-width:92vw;padding:8px 18px;border-radius:15px;
+      background:linear-gradient(#ffe19a,#ffbc50);color:#15273c;border:2px solid #fff1c0;
+      font:850 17px/1.3 system-ui;white-space:nowrap;text-shadow:none;cursor:pointer;
+      box-shadow:0 3px 0 #995f26,0 6px 15px #0615286b;pointer-events:auto;touch-action:manipulation
+    }
+    #mn-dash button[data-mn="skip"] kbd,#streetRide button[data-curb="skip"] kbd{
+      display:grid;place-items:center;color:#fff6de;background:#192f47;border-radius:7px;
+      font:900 17px/1 system-ui;height:28px;min-width:28px;box-shadow:0 2px 0 #fff5
+    }
+    #mn-dash button[data-mn="skip"]:hover,#streetRide button[data-curb="skip"]:hover{filter:brightness(1.08)}
+    #mn-dash button[data-mn="skip"] [data-cost-state=ok],#streetRide button[data-curb="skip"] [data-cost-state=ok]{color:#074a34}
+    #mn-dash button[data-mn="skip"] [data-cost-state=low],#streetRide button[data-curb="skip"] [data-cost-state=low]{color:#7e1724}
+    #mn-dash button[data-mn="skip"]:active,#streetRide button[data-curb="skip"]:active{filter:brightness(.93)}
+    body:has(#streetRide[data-mode="confirm"]:not([hidden])) #mn-dash{visibility:hidden}
    `;
    document.head.append(css)
  }

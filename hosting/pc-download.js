@@ -1,14 +1,22 @@
 // Same action on the introduction and in the browser's mode picker.
 // Never make a request to the archive before a deliberate click.
-(()=>{
+const parkWindowsDownload=(()=>{
   const key='tfgta.windows.lastDownload',delay=15000;
+  const archive='/TianfuGTA-Windows-x64.zip';
   let last=0,feedback,timer;
-  function computer(){
-    const ua=navigator.userAgent||'';
-    if(navigator.userAgentData?.mobile||/Android|webOS|iPhone|iPod|iPad|Mobile|Tablet|Kindle|Silk\/|IEMobile|Opera Mini/i.test(ua))return false;
-    // iPadOS can request the desktop site and identify itself as macOS.
-    if(navigator.maxTouchPoints>0&&(/Macintosh/.test(ua)||navigator.platform==='MacIntel'))return false;
-    return /Windows NT|Macintosh|Linux|X11|CrOS/.test(ua)
+  function windows(){
+    // Require a positive desktop Windows signal. Touch alone is also
+    // common on Windows laptops. Neither a wide viewport nor a mouse is proof.
+    const ua=navigator.userAgent||'',hints=navigator.userAgentData;
+    if(hints?.mobile||hints?.platform&&!/^Windows$/i.test(hints.platform))return false;
+    if(/Android|webOS|iPhone|iPod|iPad|Mobile|Kindle|Silk\/|Opera Mini|Macintosh|Mac OS|Linux|X11|CrOS|Windows Phone/i.test(ua))return false;
+    return /\bWindows NT [0-9]/i.test(ua)&&(!navigator.platform||/^Win(?:32|64|dows)/i.test(navigator.platform))
+  }
+  // Only Windows gets an actionable ZIP URL, including for long press,
+  // open in new tab or the context menu. Without JavaScript the link is inert.
+  const allowed=windows(),home=document.querySelector('a.pcDownload');
+  if(home&&allowed){
+    home.setAttribute('href',archive);home.setAttribute('download','');home.removeAttribute('role')
   }
   function note(msg){
     if(!feedback){
@@ -21,20 +29,21 @@
     timer=setTimeout(()=>{feedback.hidden=true},4400)
   }
   function showPCOnly(){
-    note(document.documentElement.lang==='en'?'Open tfgta.com in a PC browser to download for Windows x64.':'请用电脑浏览器打开 tfgta.com，下载 Windows x64 版。')
+    note(document.documentElement.lang==='en'?'Please download on Windows. On other platforms, play in your browser for now.':'请在 Windows 平台上下载，其他平台可暂用浏览器版游玩。')
   }
   // A tap immediately after a fling may only receive pointerup. Never
   // start a download on this signal. On touch devices give the same hint.
   document.addEventListener('pointerup',e=>{
     if(e.pointerType!=='touch'||!e.isPrimary)return;
-    const link=e.target.closest?.('a.pcDownload[download]');
-    if(link&&link.contains(document.elementFromPoint(e.clientX,e.clientY))&&!computer())showPCOnly()
+    const link=e.target.closest?.('a.pcDownload');
+    if(link&&link.contains(document.elementFromPoint(e.clientX,e.clientY))&&!allowed)showPCOnly()
   },true);
-  document.addEventListener('click',e=>{
-    const link=e.target.closest?.('a.pcDownload[download]');
+  function activate(e){
+    if(e.type==='auxclick'&&e.button!==1)return;
+    const link=e.target.closest?.('a.pcDownload');
     if(!link||e.defaultPrevented)return;
     const en=document.documentElement.lang==='en';
-    if(!computer()){
+    if(!allowed||!windows()){
       e.preventDefault();
       showPCOnly();
       return
@@ -49,5 +58,8 @@
     }
     last=now;
     try{localStorage.setItem(key,String(now))}catch{}
-  },true)
+  }
+  document.addEventListener('click',activate,true);
+  document.addEventListener('auxclick',activate,true);
+  return allowed?'href="'+archive+'" download':'href="#pc-download" role="button"'
 })();

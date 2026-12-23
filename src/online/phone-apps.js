@@ -10,13 +10,14 @@ const phoneShelf=(()=>{
      ['work',showFolder],['mall',showFolder],['settings',()=>openPhoneSettings()],['feedback',()=>phoneFeedback.open()],
      ['garage',motor],['homes',homes],['food',()=>openAtlas(null,false,false,false,'food')],
      ['city',()=>openAtlas()],['taxi',motor,online],['service',motor,online],
-     ['race',id=>ActivityNet.open(id)],['friends',()=>friends(),online],
+     ['race',invitePlayers],
      ['boss',boss,online],['events',()=>messages(true)],
-     ['tower',()=>PhoneTower.open()],['mahjong',invitePlayers],['pool',chooseVenue],
+     ['mahjong',invitePlayers],['pool',chooseVenue],
      ['playFish',chooseVenue],['cards',chooseVenue],['basket',chooseVenue],
-     ['playRace',invitePlayers],['campusCS',()=>CampusCS.open(home),online],
+     ['campusCS',()=>CampusCS.open(home),online],
      ['weekend',()=>Saturday.open(home)],['ping',chooseVenue],['beach',chooseVenue],
-     ['tennis',chooseVenue],['parkRides',chooseVenue],['rowing',chooseVenue]
+     ['tennis',chooseVenue],['parkRides',chooseVenue],['rowing',chooseVenue],
+     ['tower',()=>PhoneTower.open()],['friends',()=>friends(),online]
    ],
    dock:[['dialer',()=>arrears()],['messages',()=>messages()],['photos',()=>photoRoll()],['camera',()=>cameraApp()]],
    work:[
@@ -45,12 +46,13 @@ const phoneShelf=(()=>{
 })();
 const folderApps=id=>phoneShelf().launch.get(id)===showFolder?phoneShelf()[id]:null;
 function appClick(id){
+ if(id==='playRace')id='race';
  const open=phoneShelf().launch.get(id);
  if(!open||!me&&soloCommands(id))return;
  return open(id)
 }
 function invitePlayers(id){
- ActivityNet.open(id==='playRace'?'race':id);
+ ActivityNet.open(id);
  if(gate==='phone'&&!drawer&&!backHome)backHome=home
 }
 function emergencyAmmo(){

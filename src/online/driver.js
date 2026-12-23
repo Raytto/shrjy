@@ -80,10 +80,12 @@
      const ride=q.stage==='ride',p=ride?q.to:q.from;
      const range=met(blip(actor(),p));
      const routeLength=met(blip(q.from,q.to));
-     const line=job?(ride?'送客中':'去接乘客'):'距乘客 '+range;
-     const head='<div class="driverWho">'+Online.icons(q.avatar)+'<div><b>'+safe(q.name)+'</b>'+
-       '<small>'+line+'　·　直线 '+routeLength+'</small></div><strong>'+money(q.fee)+'</strong></div>';
-     const stops=stop('接',q.from,ride?'finished':'')+stop('送',q.to,'drop');
+     const line=job?'<small>'+(ride?'送客中':'去接乘客')+'</small>':'';
+     const head='<div class="driverWho">'+Online.icons(q.avatar)+'<div><b>'+safe(q.name)+'</b>'+line+
+       '</div><strong>'+money(q.fee)+'</strong></div>'+
+       '<div class="driverLengths"><span>'+(ride?'剩余':'距我')+' <b data-pickup-gap>'+range+'</b></span>'+
+       '<span>行程 <b>'+routeLength+'</b></span></div>';
+     const stops=stop('上车点',q.from,ride?'finished':'')+stop('目的地',q.to,'drop');
      const action=job?'<p id="driverHint" role="status"></p><div class="onGrid">'+
        btn('continue','继续行程',true)+btn('locate','查看路线')+'</div>'+
        (confirm?'<div class="driverConfirm"><p>取消后本单没有收入。</p><div class="onGrid">'+
@@ -97,7 +99,7 @@
      const head=job?(job.stage==='ride'?'送乘客到目的地':'前往上车点'):'附近订单';
      const refresh=job?'':'<button data-mn="refresh" class="driverRefresh"'+(request?' disabled':'')+'>'+
        (request?.action==='list'?'刷新中…':'刷新订单')+'</button>';
-     const intro=job?'':tip(driving()?'在标记 12 米内停稳接送。载客后下车会取消订单。':'可先接单，再找有空座的街车或私家车。');
+     const intro=job?'':tip((driving()?'在标记 12 米内停稳接送。载客后下车会取消订单。':'可先接单，再找有空座的街车或私家车。')+' 距离按直线估算。');
      const content=job?order(job):offers.map(order).join('');
      root.innerHTML='<div class="driverHeading"><strong>'+head+'</strong>'+refresh+'</div>'+intro+
        (issue?'<div class="driverIssue" role="alert">'+safe(issue)+'</div>':'')+
@@ -128,6 +130,12 @@
      if(job||request)render();else{offers=[];ask('list')}
    }
    function paint(){
+     $('driverPage')?.querySelectorAll('[data-pickup-gap]').forEach((value,i)=>{
+       const p=target||offers[i]?.from;
+       if(!p)return;
+       const range=met(blip(actor(),p));
+       if(value.textContent!==range)value.textContent=range
+     });
      const hint=$('driverHint');if(!hint||!target)return;
      const text=message()||'距'+(target.aboard?'下车':'上车')+'点 '+met(blip(actor(),target))+' · 进入 12 米内停稳';
      if(hint.textContent!==text)hint.textContent=text
@@ -137,7 +145,7 @@
        request=null;issue='订单同步超时，请重新查看订单。';
        if(live()){offers=[];render()}
      }
-     if(job&&at>nextPaint&&live()){paint();nextPaint=at+280}
+     if(at>nextPaint&&live()){paint();nextPaint=at+280}
    }
    function reset(){
      const before=job;job=null;offers=[];request=null;confirm=false;issue='';

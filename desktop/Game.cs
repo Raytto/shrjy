@@ -48,7 +48,7 @@ namespace ChengduPark {
             var player=new UriBuilder(origin);
             player.Query=String.IsNullOrEmpty(origin.Query)?"play=1":origin.Query.Substring(1)+"&play=1";
             site=player.Uri; diagnostic=check;
-            Text="守护软件园"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
+            Text="天府 GTA"; Icon=Icon.ExtractAssociatedIcon(Application.ExecutablePath);
             AutoScaleMode=AutoScaleMode.None; BackColor=Color.FromArgb(10,24,39);
             var area=Screen.PrimaryScreen.WorkingArea;
             double scale=Math.Min(1,Math.Min((area.Width-32)/1280.0,(area.Height-64)/720.0));

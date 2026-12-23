@@ -1,6 +1,6 @@
 /* Portrait phone and the status strip occupy the same parking slot. */
 :root{
- --ph-h:min(82dvh,796px);--ph-w:min(93vw,clamp(264px,calc(var(--ph-h)*.494),374px));
+ --ph-h:min(max(82dvh,532px),calc(100dvh - 45px),758px,185vw);--ph-w:calc(var(--ph-h)*.494);
  --ph-x:min(calc(100vw - var(--ph-w) - max(14px,env(safe-area-inset-right))),calc(79vw - var(--ph-w)*.5));
  --ph-b:max(39px,calc(50dvh - var(--ph-h)*.5))
 }
@@ -110,7 +110,8 @@ body:is(.onStreet,.soloStreet):not(.arMode) #battle:not(.handheld){--beltBase:72
  display:flex;flex-direction:column;padding:0;overflow:hidden;position:relative;min-height:0
 }
 .ios-home{display:flex;flex:1;flex-direction:column;min-height:0;padding:1cqw 3.4cqw 0}
-.ios-feed{flex:1;overflow-y:auto;overflow-x:hidden;min-height:0;scrollbar-width:none}
+.ios-feed{display:flex;flex-direction:column;flex:1;overflow-y:auto;overflow-x:hidden;min-height:0;scrollbar-width:none}
+.ios-feed>:not(.onApps){flex:none}
 #sheet .ios-card{
  display:flex;align-items:center;justify-content:flex-start;gap:2.5cqw;border:1px solid #fff5;
  padding:3cqw;margin:1.9cqw auto 5.3cqw;width:94%;min-height:0;line-height:1.3;
@@ -150,23 +151,27 @@ body:is(.onStreet,.soloStreet):not(.arMode) #battle:not(.handheld){--beltBase:72
 .ios-home{touch-action:pan-y;user-select:none;-webkit-user-select:none}
 /* Each page moves by exactly one viewport. The legacy icon grid's
    horizontal margins and gap would clip the edge buttons and shift page 2. */
-#sheet .ios-home .onApps{display:flex;gap:0;margin-inline:0;overflow:clip;align-items:flex-start;touch-action:pan-y}
-#sheet .ios-home .onApps .ds-grid{box-sizing:border-box;flex:0 0 100%;min-width:0;transform:translateX(var(--offset,0))}
+#sheet .ios-home .onApps{display:flex;gap:0;flex:1 0 auto;margin:0;overflow:clip;align-items:stretch;touch-action:pan-y}
+#sheet .ios-home .onApps .ds-grid{
+ box-sizing:border-box;flex:0 0 100%;min-width:0;transform:translateX(var(--offset,0));
+ grid-template-rows:repeat(var(--phone-rows,5),1fr);align-items:center;row-gap:1.5cqw;padding-block:.6cqw
+}
 body.padMode #sheet.phone .onApps .ds-tile.padFocus{outline-offset:-1px;box-shadow:0 0 0 3px #101e30de!important}
 .onApps.paging .ds-grid{transition:transform .23s cubic-bezier(.22,.75,.34,1)}
-.ios-pages{display:flex;align-items:center;justify-content:center;flex:none;height:clamp(26px,9cqw,36px)}
+.ios-pages{position:relative;display:flex;align-items:center;justify-content:center;flex:none;height:clamp(26px,9cqw,36px)}
 #sheet.phone .ios-pages button{padding:0;min-height:0;min-width:0;width:max(26px,8cqw);height:100%;display:grid;place-items:center;background:none;border:none;box-shadow:none}
 .ios-pages i{display:block;width:max(6px,2cqw);height:auto;aspect-ratio:1;border-radius:50%;background:#ffffff80;box-shadow:0 1px 3px #13233b50}
 .ios-pages [aria-current=true] i{background:#fff;transform:scale(1.14)}
-body:not(.padMode) .ios-pages::after{content:attr(data-hint);margin-left:1.2cqw;color:white;font-size:clamp(10px,3.4cqw,13px);font-weight:600;text-shadow:0 1px 3px #091020}
+body:not(.padMode) .ios-pages::after{content:attr(data-hint);position:absolute;right:1cqw;top:50%;transform:translateY(-50%);pointer-events:none;white-space:nowrap;color:white;font-size:clamp(10px,3.4cqw,13px);font-weight:600;text-shadow:0 1px 3px #091020}
 /* Five rows above the dock. Keep the folder and dock targets at full size. */
-@media(min-height:665px){
- #sheet .ios-home .ds-grid{row-gap:2.6cqw;padding-block:1cqw}
+/* Tall phone, five rows. Empty slots on the final page stay at the bottom. */
+@media(min-height:571px){
  #sheet .onApps .ds-sq{width:16cqw}
  #sheet.phone .ds-desktop .onApps button.ds-tile{gap:1.12cqw}
  #sheet .ios-card{margin-bottom:2.6cqw}
 }
-.ios-extra:empty{display:none}
+/* An invisible summary must not reserve two margins below the last row. */
+.ios-extra:not(:has(>.onBtn:not([hidden]))){display:none}
 @media(prefers-reduced-motion:no-preference){.ios-pages i{transition:background .18s,transform .18s}}
 .padMode .ios-pages::before,.padMode .ios-pages::after{
  padding:2px 5px;border-radius:5px;border:1px solid #fff7;background:#1928389c;
@@ -196,20 +201,22 @@ body:not(.padMode) .ios-pages::after{content:attr(data-hint);margin-left:1.2cqw;
  #onMobile .ios-grip{font-size:11px}
 }
 @media(max-width:720px){
- :root{--ph-h:min(89dvh,190vw);--ph-w:min(96vw,calc(var(--ph-h)*.503));--ph-x:calc((100vw - var(--ph-w))*.5)}
+ :root{--ph-x:calc((100vw - var(--ph-w))*.5)}
  body:is(.onStreet,.soloStreet) #onLayer button#onMobile{--ph-w:138px;--ph-x:calc(100vw - var(--ph-w) - 10px)}
  #onMobile .ios-grip{font-size:10px}
  #onMobile .ios-volt{height:10px;font-size:8px}
  #onMobile .ios-sys svg{width:23px}
  #onMobile .ios-sys{gap:3px}
 }
-@media(max-height:570px) and (orientation:landscape){
- :root{--ph-h:calc(100dvh - 38px);--ph-w:clamp(214px,54dvh,268px);--ph-b:32px;--ph-x:calc(100vw - var(--ph-w) - 12px)}
+/* Short phone, three rows. The status strip holds the balance. */
+@media(max-height:570px){
+ :root{--ph-h:min(calc(100dvh - 38px),426px,125vw);--ph-w:calc(var(--ph-h)*.75);--ph-b:max(32px,calc(50dvh - var(--ph-h)*.5));--ph-x:calc(100vw - var(--ph-w) - 12px);--phone-rows:3}
  #sheet.phone .ios-dismiss{font-size:10px;bottom:3px}
  #sheet .ios-card{display:none}
  .ios-extra{margin:3cqw auto}
  .ios-pages{height:24px}
- #sheet .ios-home .ds-grid{row-gap:3.5cqw}
+ #sheet .onApps .ds-sq{width:15.4cqw}
+ #sheet.phone .ds-desktop .onApps button.ds-tile{gap:.9cqw}
  #iosDrawer{justify-content:flex-start;gap:3cqw}
  #iosDrawer h3{font-size:6cqw}
  body:is(.onStreet,.soloStreet) #onLayer button#onMobile{--ph-w:146px;--ph-x:calc(100vw - var(--ph-w) - 12px)}
@@ -222,11 +229,7 @@ body:not(.padMode) .ios-pages::after{content:attr(data-hint);margin-left:1.2cqw;
 }
 :root:lang(en) .ios-home .ds-appname,:root:lang(en) #iosDrawer .ds-appname{font-family:Arial,sans-serif;font-size:clamp(8.75px,3.65cqw,13.5px);letter-spacing:-.02em}
 :root:lang(zh) .ios-home [data-app=boss] .ds-appname{font-size:clamp(9px,3.85cqw,15px)}
-@media(max-height:357px) and (orientation:landscape){
- #sheet .ios-home .ds-grid{row-gap:1.6cqw;padding-block:1cqw}
- #sheet.phone .ds-desktop .onApps button.ds-tile{gap:.6cqw}
- #sheet .onApps .ds-sq{width:13.8cqw}
-}
+:root:lang(zh) .ios-home :is([data-app=beach],[data-app=weekend],[data-app=campusCS]) .ds-appname{font-size:clamp(8px,3.7cqw,14px)}
 /* Reserve the rightmost 116 px for the touch jump / enter vehicle keys. */
 @media(orientation:landscape) and (min-width:541px){
  body:is(.onStreet,.soloStreet):has(#battle.handheld) #onLayer button#onMobile{

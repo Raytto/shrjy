@@ -294,7 +294,7 @@
      }else if(local&&vehicle===solo.c&&!asking){
        title=StreetNav.metres(local.left)+' · '+(solo.hired?text('已付 ','Paid ')+money(local.price):text('单机免费','Free ride'));
        tags=button('change',(padActive||touchUI?'':'M · ')+text('改终点','Change stop'))+
-         button('skip',(padActive?'→  ':touchUI?'':'K · ')+text('跳过行程','Skip trip')+(solo.hired?' +'+quoteCost(skipFee):''))
+         button('skip',(padActive?'<kbd>→</kbd> ':touchUI?'':'<kbd>K</kbd> ')+text('跳过行程','Skip ride')+(solo.hired?' +'+quoteCost(skipFee):''))
      }else if(asking){
        const enough=(Online.me||Online.solo).cash>=skipFee;
        title=text(enough?'跳过行程，额外支付':'余额不足，跳过需支付',enough?'Skip for an extra':'Need');
@@ -320,7 +320,7 @@
      }
      const html=(title?'<span>'+title+amount+'</span>':'')+tags;
      if(last!==html){shell.innerHTML=html;last=html}
-     shell.dataset.mode=target?'near':local?'local':'wait';
+     shell.dataset.mode=target?'near':asking?'confirm':local?'local':'wait';
      shell.hidden=false
    }
    function quoteCost(fee){
@@ -361,7 +361,16 @@
        #streetRide:not([hidden])[data-mode=near],#streetRide:not([hidden])[data-mode=local]{
          top:65%;padding:5px 6px;border-radius:14px;font-size:12px;
        }
+       #streetRide:not([hidden])[data-mode=local]{
+         top:auto;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%)
+       }
        #streetRide:not([hidden])[data-mode=local]>span{flex:initial;padding:0 4px}
+       @media(max-width:700px),(max-height:530px){
+         #streetRide:not([hidden])[data-mode=local]{bottom:calc(76px + env(safe-area-inset-bottom))}
+       }
+       @media(max-width:470px) and (orientation:portrait){
+         #streetRide:not([hidden])[data-mode=local]{bottom:calc(193px + env(safe-area-inset-bottom))}
+       }
        #streetRide button{padding:7px 16px;border-radius:11px;min-height:40px;
          background:#20384c;color:white;border:1px solid #63819b;font:inherit;cursor:pointer;touch-action:manipulation}
        #streetRide button:last-child:not([data-curb=rob]),#streetRide button[data-curb=ride]{color:#132334;background:linear-gradient(150deg,#ffdc84,#f7ba54);border-color:#ffe9ae}

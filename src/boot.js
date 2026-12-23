@@ -89,7 +89,7 @@
  }
  function labels(){
    document.documentElement.lang=english?'en':'zh-CN';
-   document.title=english?'Tianfu GTA':'天府GTA';
+   document.title=english?'Tianfu GTA':'天府 GTA';
    document.querySelector('.loadMark b').textContent=document.title;
    document.querySelector('.loadMark em').hidden=english;
    track.setAttribute('aria-label',english?'Game loading progress':'游戏加载进度');

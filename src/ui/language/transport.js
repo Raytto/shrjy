@@ -283,6 +283,7 @@ G318 · 下山|G318 · Downhill
 上一场已结束，可报名下一场|Track open. Sign up for the next race.
 上一场已结束 · 打开车友会查看|Track open. Check the Racing Club.
 跳过行驶过程|Skip ride
+跳过行程|Skip ride
 确认跳过|Confirm skip
 继续乘车|Keep riding
 余额不足，可以继续乘坐。|Insufficient funds. You can continue the ride.

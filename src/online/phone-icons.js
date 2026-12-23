@@ -74,8 +74,11 @@ Object.assign(fullIcons,{
 const screens={
  work:'job',mall:'buy',taxi:'cab',jobs:'run',garage:'cars',kit:'gear',service:'rescue',city:'map',friends:'peers',mahjong:'tiles'
 };
+// Keep venue names in maps and match screens independent of the invitation on the phone.
+const phoneInvites=new Set(['race','pool','playFish','cards','basket','campusCS','weekend','ping','beach','tennis','parkRides','rowing']);
 function tile(k,dock=false){
- const id=screens[k]||k,label=k==='mahjong'?'约麻将':apps[id][0],folder=folderApps(k);
+ const id=screens[k]||k,folder=folderApps(k);
+ const label=k==='mahjong'?'约麻将':(phoneInvites.has(k)?'约':'')+apps[id][0];
  const art=folder?'<span class="ds-icon ds-miniapps">'+folder.slice(0,9).map(v=>face(screens[v]||v,true)).join('')+'</span>':face(id);
  return '<button type="button" class="ds-tile" data-app="'+k+'" aria-label="'+label+'"><span class="ds-sq">'+art+
    (k==='messages'?'<i data-unread>'+unreadCount()+'</i>':'')+'</span>'+(dock?'':'<span class="ds-appname">'+label+'</span>')+'</button>'

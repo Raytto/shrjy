@@ -4,6 +4,19 @@
 (function(){
  const visit='__VISIT_PROOF__';
  if(visit.length!==57 || !/^([a-f0-9]{24})\.([a-f0-9]{32})$/.test(visit))return;
+ // The mode selector can also be reached by a bookmark. Count its download
+ // clicks without inventing a landing page visit or a play click.
+ let pickerSequence=0;
+ function pickerDownload(e){
+   if(!e.isTrusted||e.type==='auxclick'&&e.button!==1||!e.target.closest?.('a.pcDownload'))return;
+   const body=JSON.stringify({page:visit,seq:++pickerSequence,lang:document.documentElement.lang==='en'?'en':'zh',
+     action:e.defaultPrevented?'picker-blocked':'picker-download'});
+   const path='/api/visit?home=1';
+   try{if(navigator.sendBeacon?.(path,body))return}catch{}
+   try{fetch(path,{method:'POST',body,keepalive:true,mode:'same-origin'}).catch(()=>{})}catch{}
+ }
+ document.addEventListener('click',pickerDownload);
+ document.addEventListener('auxclick',pickerDownload);
  // A suggestion is sent only by the form's Submit button. The downloadable
  // build has no transport and never attempts to post to a different origin.
  window.submitParkIdea=async(content,signature)=>{

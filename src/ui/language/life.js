@@ -123,6 +123,17 @@ lex(`
 本局游戏|Current game
 约赛车|Races
 约麻将|Mahjong
+约台球|Pool
+约钓鱼|Fishing
+约斗地主|Dou Dizhu
+约篮球|Basketball
+约真人 CS|Field CS
+约抢星期六|Saturday
+约乒乓球|Ping-pong
+约沙滩排球|Volleyball
+约网球|Tennis
+约游乐场|Funfair
+约划船|Rowing
 饿了爸|Nearby food
 叠到天外|Sky Stack
 真人 CS|Field CS
@@ -777,7 +788,10 @@ lex(`
 已接单 · 找辆有空座的车去接人|Accepted · Find a car with a free seat
 送客中|On trip
 去接乘客|Pick up rider
-距乘客|Rider
+距我|To pickup
+行程|Trip
+上车点|Pickup
+距离按直线估算。|Distances are straight-line estimates.
 继续行程|Resume trip
 查看路线|Route
 取消后本单没有收入。|No pay if you cancel.

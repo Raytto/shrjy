@@ -16,11 +16,11 @@ const shareUrl = 'https://tfgta.com/' + cover;
 const tagline = '怪兽打完了，办公室也没了。周一照常上班。';
 const discovery = [
   ['name','author','PP'],['name','description',tagline],
-  ['property','og:title','天府GTA'],['property','og:description',tagline],
+  ['property','og:title','天府 GTA'],['property','og:description',tagline],
   ['property','og:type','website'],['property','og:image',shareUrl],
   ['property','og:image:width','1920'],['property','og:image:height','1080'],
   ['name','twitter:card','summary_large_image'],
-  ['name','loveaigame:title','天府GTA'],['name','loveaigame:tagline',tagline],
+  ['name','loveaigame:title','天府 GTA'],['name','loveaigame:tagline',tagline],
   ['name','loveaigame:cover',shareUrl],['name','loveaigame:genre','action'],
   ['name','loveaigame:ai','chatgpt'],['name','loveaigame:mobile','true'],
   ['name','loveaigame:tags','成都, 开放世界, 沙盒, 竞速, 物理破坏']

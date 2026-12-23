@@ -38,8 +38,8 @@ try{
   const bridge=readFileSync(source('window.js'),'utf8');
   new Script(bridge);
   emit('page',seed);emit('city',p.asset);emit('poster',p.poster);emit('window',bridge);
-  emit('Version.cs','using System.Reflection;\n[assembly:AssemblyTitle("守护软件园")]\n'+
-    '[assembly:AssemblyProduct("守护软件园")]\n[assembly:AssemblyCompany("Raytto")]\n'+
+  emit('Version.cs','using System.Reflection;\n[assembly:AssemblyTitle("天府 GTA")]\n'+
+    '[assembly:AssemblyProduct("天府 GTA")]\n[assembly:AssemblyCompany("Raytto")]\n'+
     '[assembly:AssemblyVersion("'+version()+'.0")]\n[assembly:AssemblyFileVersion("'+version()+'.0")]\n');
   const system=execFileSync('powershell.exe',['-NoProfile','-Command','$env:WINDIR'],{encoding:'utf8'}).trim();
   const compiler=join(system,'Microsoft.NET','Framework64','v4.0.30319','csc.exe');

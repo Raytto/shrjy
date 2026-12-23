@@ -109,7 +109,7 @@ D 区出发|Start in Zone D
 手柄已就绪，按 A 进入街区，Menu 暂停。|Controller ready. A to play, Menu to pause.
 浏览器未锁定鼠标，点击上方按钮重试。|Mouse unlocked. Click above to retry.
 点击框外或按手柄 A 开始，Esc 暂停并释放鼠标。|Click outside or press A to start. Esc pauses and frees the cursor.
-天府GTA|Tianfu GTA
+天府 GTA|Tianfu GTA
 守护软件园|Defend Software Park
 已暂停|Paused
 不锁定鼠标继续|Play without mouse lock
@@ -219,7 +219,7 @@ D 区 / 龙泉山 / 外港|Zone D / Longquan Mountain / Harbor
 关闭反馈|Close feedback
 关闭|Close
 游戏版本|Game version
-天府GTA 三维破坏沙盒|Tianfu GTA · 3D destruction sandbox
+天府 GTA 三维破坏沙盒|Tianfu GTA · 3D destruction sandbox
 切换到第三人称视角|Switch to third person
 切换到第一人称视角|Switch to first person
 传送目的地|Destinations

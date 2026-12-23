@@ -16,7 +16,7 @@ const scenes=[
   ['moon','锦江 · 夜航','A night cruise on the Jin River']
 ];
 const story=[
-  ['全场景可破坏的成都GTA online','Chengdu GTA online with a destructible city'],
+  ['全场景可破坏的天府 GTA online','Tianfu GTA online with a destructible city'],
   ['支持多人在线游玩，也可以单机爽玩','Meet up online or have the whole city to yourself.'],
   ['推荐PC版、PC浏览器、或者至少iPad','For the best experience, use the PC app, a desktop browser or at least an iPad.'],
   ['没事可闲逛、可打卡、可打怪、可抢车、可改车、可赛车、可锦江玩快艇、可飞机、可骑龙','Explore, take photos, fight monsters, steal a ride, tune it up and race. Speed down the Jin River, fly a plane or ride a dragon.'],
@@ -28,11 +28,13 @@ const story=[
 ];
 export function homePages(version){
   if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('Invalid version');
-  const files=scenes.map(([name])=>{
-    const data=read('scenes/'+name+'.webp');
+  const pictures=folder=>scenes.map(([name])=>{
+    const data=read('scenes/'+folder+name+'.webp');
+    if(data.toString('ascii',12,16)!=='VP8 ')throw Error('Expected a compressed WebP for '+name);
     const hash=createHash('sha256').update(data).digest('hex');
     return {file:'vista-'+hash.slice(0,16)+'.webp',hash,data}
   });
+  const files=pictures(''),small=pictures('small/');
   const template=read('home.html','utf8'),download=read('pc-download.js','utf8');
   function render(en){
     const copy=story.map(row=>row[+en]);
@@ -40,16 +42,16 @@ export function homePages(version){
       const phrases=en?s:s.replace(/[^、]+、?/g,t=>'<span>'+t+'</span>');
       return '<p>'+phrases+'</p>'
     }
-    const gallery=scenes.map((row,i)=>['/'+files[i].file,row[1+en]]);
+    const gallery=scenes.map((row,i)=>['/'+files[i].file,row[1+en],'/'+small[i].file]);
     const labels={
-      lang:en?'en':'zh-CN', title:en?'Chengdu GTA':'成都GTA', name:en?'Chengdu':'成都',
+      lang:en?'en':'zh-CN', title:en?'Tianfu GTA':'天府 GTA', name:en?'Tianfu':'天府',
       toggle:en?'简体中文':'English', other:en?'zh-CN':'en', url:en?'/':'/?lang=en', launch:en?'/?play=1&amp;lang=en':'/?play=1',
       get:en?'Download for PC':'PC版下载', recommend:en?'Recommended':'推荐', version,
       play:en?'Play online':'在线游玩', web:en?'In your browser':'浏览器直接玩',
       gallery:en?'Game screenshots':'游戏截图',prev:en?'Previous screenshot':'上一张',
       next:en?'Next screenshot':'下一张',pause:en?'Pause slideshow':'暂停轮播',
       heading:copy[0],description:copy[1],story:copy.slice(1).map(paragraph).join('\n'),
-      scenes:JSON.stringify(gallery),cover:gallery[0][0],first:gallery[0][1],download
+      scenes:JSON.stringify(gallery),cover:gallery[0][0],first:gallery[0][1],compact:gallery[0][2],download
     };
     const result=template.replace(/\{\{(\w+)\}\}/g,(_,key)=>{
       if(!Object.hasOwn(labels,key))throw Error('Unknown homepage field '+key);
@@ -59,5 +61,5 @@ export function homePages(version){
     for(const m of result.matchAll(/<script>([\s\S]*?)<\/script>/g))new Script(m[1]);
     return result
   }
-  return {files,cn:render(false),en:render(true)}
+  return {files,small,cn:render(false),en:render(true)}
 }

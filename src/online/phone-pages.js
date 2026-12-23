@@ -1,9 +1,13 @@
 // One button per app. Keep the selected page throughout a trip into an app.
 let homePage=0,disposePages=null,homePager=null;
-const pageSize=()=>innerHeight>=665?20:innerHeight>=571?16:12;
+// Match the two phone shells in phone.css. Scale within an aspect ratio,
+// keeping all four columns and a full bottom row on every complete page.
+const pageSize=()=>innerHeight>570?20:12;
 // Used by message hints. Select a real visible tile, never launch the app.
 // Prefer a direct icon (e.g. boss) unless a specific folder was requested.
 function showPhoneApp(id,folder=''){
+ // Old reminders may refer to the former second racing shortcut.
+ if(id==='playRace')id='race';
  const {grid,dock}=phoneShelf();
  if(!folder&&!grid.includes(id)&&!dock.includes(id)&&id!=='wallet'){
    folder=grid.find(k=>folderApps(k)?.includes(id));
@@ -38,7 +42,7 @@ function pageControls(content){
  let capacity=pageSize();
  function labels(){
    const en=window.parkLanguage.en;
-   dots.dataset.hint=pages.length>1?(en?'Swipe left or right':'左右滑动翻页'):'';
+   dots.dataset.hint=pages.length>1?(en?'(Swipe)':'（左右滑）'):'';
    [...dots.children].forEach((button,i)=>{
      button.setAttribute('aria-label',en?'Page '+(i+1)+' of '+pages.length:'桌面第'+(i+1)+'页，共'+pages.length+'页')
    })
@@ -74,6 +78,8 @@ function pageControls(content){
    const n=pageSize();if(capacity===n)return;
    const apps=pages.flatMap(p=>[...p.children]);
    const focused=apps.indexOf(document.activeElement);
+   const marked=apps.findIndex(a=>a.hasAttribute('data-sms-target')||a.dataset.app===drawer);
+   const anchor=focused>=0?focused:marked>=0?marked:homePage*capacity;
    capacity=n;last=Math.ceil(apps.length/n)-1;
    while(pages.length<=last){
      const p=grid.appendChild(document.createElement('div'));p.className='ds-grid';
@@ -82,7 +88,7 @@ function pageControls(content){
    }
    apps.forEach((a,i)=>pages[Math.floor(i/n)].append(a));
    while(pages.length>last+1){pages.pop().remove();dots.lastElementChild.remove()}
-   labels();go(focused>=0?Math.floor(focused/n):homePage,false);
+   labels();go(Math.floor(anchor/n),false);
    if(focused>=0)apps[focused].focus({preventScroll:true});
    feed.scrollTop=0
  }

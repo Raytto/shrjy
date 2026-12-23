@@ -475,7 +475,7 @@
      }else if(d.cab){
        const name=d.cab.valet&&d.cab.site!==null?d.cab.name.replace(/改装店$/,''):d.cab.name;
        line=(d.cab.escort?'电动车随行 · ':d.cab.valet?'代驾送往 ':'司机送往 ')+safe(name)+'　<span style="white-space:nowrap">'+StreetNav.metres(d.cab.remaining)+'</span>'+(exitKey?'　'+exitKey:'');
-       if(d.cab.for===self())action=btn('skip',(touchUI?'':'K · ')+'跳过行驶过程 +'+quote(skipFee))
+       if(d.cab.for===self())action=btn('skip',(padActive?'<kbd>→</kbd> ':touchUI?'':'<kbd>K</kbd> ')+'跳过行程 +'+quote(skipFee))
      }else{
        const driver=Online.peers.get(d.people[0]);
        line=(rideInfo.seat?driver?'同乘 '+safe(driver.name):'等待司机':'驾驶')+'　'+mates+'/'+spec.seats+' 座';

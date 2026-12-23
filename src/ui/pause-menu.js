@@ -6,7 +6,7 @@ function pauseMain(g){
  const label=g.awaitStart?(padActive?'开始游戏':'点击开始游戏'):touchUI?'点击按钮返回世界':'继续游戏';
  const opt=(action,title)=>'<button type="button" class="uiAlt" data-go="page-'+action+'">'+pauseIcon(action)+title+'</button>';
  const note=touchUI?'':padActive?(g.awaitStart?'手柄已就绪，按 A 进入街区，Menu 暂停。':''):g.lockRetry?'浏览器未锁定鼠标，点击上方按钮重试。':g.awaitStart?'点击框外或按手柄 A 开始，Esc 释放鼠标，点击画面继续。':'';
- return '<header class="pauseTop"><h2 id="pauseTitle">'+(g.awaitStart?'天府GTA':cursorPanel?'单人爽打':'已暂停')+'</h2>'+Mahjong.balance()+'<span translate="no">'+pauseIcon('pin')+placeName(vehicle||player)+'</span></header>'+
+ return '<header class="pauseTop"><h2 id="pauseTitle">'+(g.awaitStart?'天府 GTA':cursorPanel?'单人爽打':'已暂停')+'</h2>'+Mahjong.balance()+'<span translate="no">'+pauseIcon('pin')+placeName(vehicle||player)+'</span></header>'+
    '<button type="button" class="uiAction" id="playNow" data-go="resume">'+pauseIcon('play')+label+(g.awaitStart||padActive?pauseKey('Enter'):'')+'</button>'+
    (note?'<div class="lockTip" role="status">'+note+(g.lockRetry&&!padActive?'<button type="button" data-go="unlocked">不锁定鼠标继续</button>':'')+'</div>':'')+
    '<div class="pauseGrid">'+opt('travel','快速传送')+opt('controls',padActive?'手柄操作':touchUI?'触屏操作':'按键说明')+opt('street','街区与装备')+opt('settings','游戏设置')+'</div>'+
@@ -19,7 +19,7 @@ function pauseStreets(g){
    '<div class="pauseGrid">'+pauseOption('street-map','城市地图','M')+pauseOption('bag','装备背包','I')+pauseOption('move3','调度载具','G')+
    pauseOption('trophy','街区成就','F4')+trip+pauseOption('cam','切换视角','X')+'</div>'+
    '<button class="boostMode" data-go="boost">'+pauseIcon('cube')+(g.rushMode?'返回常规进度':'火力全开 · 作弊')+pauseKey('F2')+'</button>'+
-   '<section class="districtIntro"><h3>天府GTA</h3><em>怪兽打完了，办公室也没了。周一照常上班。</em>'+
+   '<section class="districtIntro"><h3>天府 GTA</h3><em>怪兽打完了，办公室也没了。周一照常上班。</em>'+
    '<p>本来是来软件园打怪的。打完回头一看，站在街对面都能看见自己的工位了。外墙能打穿，楼板会碎，柱子撑不住了，整栋楼都可能塌。</p>'+
    '<p>我们照着地图数据，把成都天府软件园、金融城和环球中心一带搬进了游戏。玩起来有点像把 GTA 和 Minecraft 放进了成都。你可以搭东西，去龙泉山赛车，或者在锦江边钓鱼。要是钓上来一张麻将桌，就地摆好，开打四川麻将。</p></section>'
 }
