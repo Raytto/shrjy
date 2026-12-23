@@ -98,20 +98,9 @@
   const fail=window.siegeFail=(message,code)=>{
     step(['network','memory','webgl2','context-lost','unpack'].includes(code)?code:'startup');
     originalFail(message,code);
-    // A lost context or allocation failure can precede the recovery marker.
-    // Keep the ordinary retry for network and WebGL capability failures.
-    const retry=document.getElementById('loadRetry');
-    if(!retry||retry.hidden||window.parkMemorySaver||document.getElementById('retryLite')||
-       ['network','webgl2','unpack'].includes(code))return;
-    const button=document.createElement('button');
-    button.id='retryLite';button.type='button';
-    const label=()=>button.textContent=window.parkLanguage?.en?'Try lightweight mode':'用轻量模式重试';
-    label();addEventListener('park-language',label);
-    button.onclick=()=>{
-      const url=new URL(location.href);url.searchParams.set('lite','1');
-      step('liteRetry');location.replace(url.href)
-    };
-    retry.after(button)
+    // A context loss can precede the normal scene marker.
+    if(window.parkMobileDevice&&(code==='memory'||code==='context-lost'))
+      try{sessionStorage.setItem(recoveryKey,String(Date.now()))}catch{}
   };
   let last=performance.now();
   window.siegePaint=()=>new Promise(ok=>{
@@ -146,23 +135,8 @@
   }
   if(!window.WebGL2RenderingContext){fail('','webgl2');return}
   if(window.parkMemorySaver)step(requestedLite?'liteManual':interrupted?'liteRecovery':'liteAuto');
-  // The picker runs before renderer allocation. Switch in place so choosing
-  // a smaller scene does not restart the visit or re-download the game.
-  if(mobile&&!window.parkMemorySaver){
-    window.parkUseLite=()=>{
-      window.parkMemorySaver=true;window.parkUseLite=null;step('liteManual');
-      const title=document.getElementById('pauseTitle');
-      if(title)title.textContent='轻量模式';
-      document.querySelector('.modeSelect [data-lite]')?.remove();
-      document.getElementById('joinOnline')?.focus({preventScroll:true})
-    };
-    document.addEventListener('click',e=>{
-      if(!window.parkUseLite||!e.target.closest?.('.modeSelect [data-lite]'))return;
-      e.preventDefault();e.stopImmediatePropagation();window.parkUseLite()
-    },true)
-  }
   const beginScene=window.parkBeginScene;
-  window.parkBeginScene=()=>{window.parkUseLite=null;step('sceneStart');beginScene()};
+  window.parkBeginScene=()=>{step('sceneStart');beginScene()};
   const size=__SIZE__,sha='__HASH__',src='/__ASSET__';
   const began=performance.now(),counts={};
   let reporting=true,stage='';

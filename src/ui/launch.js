@@ -23,14 +23,12 @@
   const opt=(key,icon,label)=>'<button class="uiAlt" type="button" data-go="'+key+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h5m5 0h8M3 12h11m5 0h2M3 18h5m5 0h8"/><circle cx="10.5" cy="6" r="2"/><circle cx="16.5" cy="12" r="2"/><circle cx="10.5" cy="18" r="2"/></svg>'+label+'</button>';
   const settings=opt('page-settings','settings','游戏设置');
   const download=window.parkOnline?.pcDownload||'';
-  const actions=window.parkUseLite?'<div class="modeActions">'+settings+
-    '<button class="uiAlt" type="button" data-lite><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3C12 7 4 4 4 14a6 6 0 0 0 6 6C20 20 21 11 21 3ZM3 22l11-11"/></svg>轻量模式</button></div>':settings;
      const mode=(id,key,label,art)=>'<button id="'+id+'" class="modeEntry" type="button" data-go="'+key+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+art+'</svg><span>' +label+'<em>'+(id==='joinOnline'?'联机游玩，一起赛车、对战':id==='joinArena'?'战场单排（还没打磨）':'旅游打卡专用，无限弹药破坏，随意传送')+'</em></span>'+(id==='joinArena'?'<small translate="no">Beta</small>':'')+'</button>';
-     return '<div class="modeSelect"><header class="modeHeading"><span>天府 GTA<small class="parkAddress" translate="no">tfgta.com</small></span><h2 id="pauseTitle">'+(window.parkMemorySaver?'轻量模式':'模式选择')+'</h2></header><div class="modeList">'+
+     return '<div class="modeSelect"><header class="modeHeading"><span>天府 GTA<small class="parkAddress" translate="no">tfgta.com</small></span><h2 id="pauseTitle">模式选择</h2></header><div class="modeList">'+
        mode('joinOnline','online','Online','<circle cx="9" cy="8" r="3.4"/><path d="M2.5 20v-1.4a6.5 5 0 0 1 13 0V20M15 5a3.2 3.2 0 0 1 0 6m2 3q5 1 4.5 6"/>')+
        mode('playNow','resume','单人爽打','<circle cx="12" cy="12" r="9"/><path d="m16 8-2.4 5.6L8 16l2.4-5.6Z"/>')+
        (listArena?mode('joinArena','arena','吃鸡战场','<path d="M2 12a10 10 0 0 1 20 0M2 12q2.5-2 5 0 5-2 10 0 2.5-2 5 0l-8 8h-4l-8-8m5 0 3 8m7-8-3 8M7 12Q8 4 12 2q4 2 5 10"/>'):'')+
-       '</div>'+actions+download+document.querySelector('#splash [data-language]').outerHTML+'</div>'
+       '</div>'+settings+download+document.querySelector('#splash [data-language]').outerHTML+'</div>'
  }
  // No WebGL context, network admission or world exists at this point.
  // Keep this picker keyboard and controller accessible without the game loop.
@@ -73,9 +71,38 @@
    function move(delta){
     const list=buttons();list[(Math.max(0,list.indexOf(document.activeElement))+delta+list.length)%list.length].focus()
    }
+   // Graphics budgets are fixed once pick() resolves, including when
+   // opening the full controls. Let phones choose before allocating WebGL.
+   let inSettings=false;
+   function showSettings(open){
+    inSettings=open;
+    const panel=el.querySelector('.pausePanel');
+    panel.innerHTML=open?'<div class="modeSelect launchSettings"><header class="modeHeading"><span>天府 GTA</span><h2 id="pauseTitle">游戏设置</h2></header>'+
+     '<div class="launchQuality"><button type="button" class="uiAlt" data-go="lite" aria-pressed="'+window.parkMemorySaver+'"><span>轻量模式</span><b>'+(window.parkMemorySaver?'开':'关')+'</b></button>'+
+     '<p>降低画面清晰度，减少内存占用。本次启动生效。</p></div>'+
+     '<button class="uiAlt" type="button" data-go="more-settings">更多游戏设置</button>'+
+     '<button class="uiAlt" type="button" data-go="page-main">返回模式选择</button>'+
+     document.querySelector('#splash [data-language]').outerHTML+'</div>':picker();
+    if(window.parkLanguage.en)UI.refresh(panel);
+    panel.querySelector(open?'[data-go=lite]':'[data-go=page-settings]').focus({preventScroll:true});
+    markPad(padSlot)
+   }
    function choose(e){
     const b=e.target.closest('[data-go]');if(!b||!el.contains(b)||choice)return;
     e.preventDefault();
+    if(b.dataset.go==='page-settings'&&window.parkMobileDevice)return showSettings(true);
+    if(inSettings){
+     if(b.dataset.go==='page-main')return showSettings(false);
+     if(b.dataset.go==='more-settings')return finish('page-settings');
+     if(b.dataset.go==='lite'){
+      window.parkMemorySaver=!window.parkMemorySaver;
+      if(window.parkMemorySaver)window.parkStep?.('liteManual');
+      b.setAttribute('aria-pressed',window.parkMemorySaver);
+      b.querySelector('b').textContent=window.parkMemorySaver?'开':'关';
+      if(window.parkLanguage.en)UI.refresh(b)
+     }
+     return
+    }
     if(b.classList.contains('modeEntry'))chooseMode(b,()=>finish(b.dataset.go));
     else finish(b.dataset.go)
    }
@@ -88,6 +115,7 @@
    function keyboard(e){
     point();
     if(e.target.tagName==='INPUT'||e.target.closest('#streetAccount,a[href]'))return;
+    if(inSettings&&e.code==='Escape'){e.preventDefault();showSettings(false);return}
     if(['ArrowDown','ArrowUp'].includes(e.code)){e.preventDefault();move(e.code==='ArrowDown'?1:-1)}
     if(e.code==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('joinOnline')?.click()}
    }
@@ -106,11 +134,12 @@
      const p=pads[i],press=k=>p.buttons[k]?.pressed;
      const dir=press(12)||press(14)||press(4)||p.axes[1]<-.6||p.axes[0]<-.6?-1:
       press(13)||press(15)||press(5)||p.axes[1]>.6||p.axes[0]>.6?1:0;
-     const act=press(0)||press(9);
+     const back=inSettings&&press(1),act=press(0)||press(9);
+     if(!held&&back)showSettings(false);
      if(!held&&dir)move(dir);
      if(i!==padSlot||!held&&dir)markPad(i);
-     if(!held&&act&&el.contains(document.activeElement))document.activeElement.click();
-     held=!!(act||dir)
+     if(!held&&!back&&act&&el.contains(document.activeElement))document.activeElement.click();
+     held=!!(act||dir||back)
     }else held=false
     if(!choice)frame=requestAnimationFrame(pad)
    }

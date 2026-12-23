@@ -44,7 +44,7 @@ export function hosted(html = build(), bases = []) {
   const start = html.lastIndexOf('<script>');
   const end = html.lastIndexOf('</script>');
   const updateCode = ['update-notice.js','archive.js','motion.mjs','peer-wire.js','mesh.js','album.js','sky-stack.js','pc-download.js','bridge.js'].map(file=>readFileSync(source(file),'utf8').replace(/^export function motionCodec/m,'function motionCodec')).join('\n');
-  const updateStyles = ['update-notice.css','peer-distribution.css'].map(file=>readFileSync(source(file),'utf8')).join('\n');
+  const updateStyles = readFileSync(source('update-notice.css'),'utf8');
   const shell = html.slice(0, start).replace(/<link rel="icon"[^>]+>/, icons)
     .replace('</head>', () => '<style>' + updateStyles + '</style></head>')
     .replace('data:image/webp;base64,' + poster.toString('base64'), '/' + vista);

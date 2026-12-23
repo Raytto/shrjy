@@ -92,6 +92,9 @@ D 区出发|Start in Zone D
 按键说明|Controls
 街区与装备|City & gear
 游戏设置|Settings
+更多游戏设置|More settings
+返回模式选择|Back to modes
+降低画面清晰度，减少内存占用。本次启动生效。|Lower image quality to save memory for this session.
 返回|Back
 移动冷却|Travel cooldown
 秒|s
