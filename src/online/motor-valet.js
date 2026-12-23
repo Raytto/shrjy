@@ -3,7 +3,7 @@
 const Valet=(()=>{
  let returning=0;
  const txt=(cn,en)=>window.parkLanguage.en?en:cn;
- const available=d=>!!d&&!d.weekend&&(d.owner==null||d.owner===self())&&d.id===(vehicle?.motorId??mine()?.data.id)&&
+ const available=d=>!!d&&!d.weekend&&!catalog.get(d.style)?.fixedSpec&&(d.owner==null||d.owner===self())&&d.id===(vehicle?.motorId??mine()?.data.id)&&
    rideInfo?.seat===0&&d.people[0]===self()&&!d.cab&&!d.valet;
  function locked(){
    const d=mine()?.data;

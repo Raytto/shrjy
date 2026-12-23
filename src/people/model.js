@@ -308,6 +308,23 @@ const BModel=(()=>{
   }
   function shirtDetails(s,b,wide,lod){
    const {shirt,coat,trim}=s;
+   if(shirt==='workJacket'){
+     b(0,186,172,204,508,29,0x2c2b30);
+     b(0,410,153,198,59,68,0x23222a);
+     for(const q of sides){
+       b(q*167,173,158,165,490,58,coat,1,q*.051);
+       if(lod>1)continue;
+       b(q*94,382,192,101,144,37,tone(coat,.74),1,-q*.56);
+       b(q*97,125,196,12,380,11,tone(coat,.51),0,q*.055);
+       b(q*174,259,194,120,109,19,tone(coat,.91));
+       b(q*174,301,208,124,39,14,tone(coat,1.12));
+       if(lod)continue;
+       b(q*174,296,219,17,17,7,0xb8ada1,2);
+       b(q*188,46,192,104,17,13,tone(coat,.6),1,q*.54);
+       b(q*178,-42,183,163,29,18,tone(coat,.82))
+     }
+     return
+   }
    if(shirt==='plain'){
      if(!lod)b(0,412,151,201,42,67,trim);
      return
@@ -445,7 +462,7 @@ const BModel=(()=>{
      a(0,-203,0,199,45,253,s.trim);
      return
    }
-   if(s.shirt==='schoolTop'||s.shirt==='plain')return;
+   if(s.shirt==='schoolTop'||s.shirt==='plain'||s.shirt==='workJacket')return;
    if(s.shirt==='coverall'){a(0,-113,0,198,47,253,s.trim);return}
    const band=s.top===5?s.coat:s.top===4?tone(s.coat,.75):navy;
    if(s.top!==3)a(0,-235,0,195,52,252,band);

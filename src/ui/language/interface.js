@@ -277,6 +277,9 @@ E 离开|E to exit
 
 lex(`
 建议与反馈|Feedback
+加玩家群|Join group
+加入我们新建的玩家群|Join our new WeChat group
+微信玩家群二维码|WeChat group QR code
 提出反馈|New feedback
 已提反馈|My feedback
 写短信|Write a message

@@ -19,7 +19,8 @@ const Tyres=(()=>{
  ['蓉光 · 面包车',0xdedfd8,1.66,4.39,1.75,2.72,1.433,.3,.175,.994,100,1.02],
  ['赶场 · 货运电三轮',0x3584ad,1.34,3.04,1.77,2.014,1.08,.264,.108,1.27,73,.57],
  ['蓉巷 · 客运电三轮',0xb52e31,1.32,2.782,1.817,1.861,1.052,.251,.115,1.19,82,.61],
- ['闪电 · 碰碰车',0xff5d3a,1.68,1.96,1.18,1.08,1.17,.146,.18,1.65,125,.36]
+ ['闪电 · 碰碰车',0xff5d3a,1.68,1.96,1.18,1.08,1.17,.146,.18,1.65,125,.36],
+ ['川岳 · 渣土车',0xbc4135,2.50,8.32,3.16,5.22,2.032,.516,.304,.78,282,3.85]
  ];
  for(let i=0;i<variants.length;i++){
   if(!variants[i])continue;
@@ -68,7 +69,8 @@ const Tyres=(()=>{
  null,[1220,.535,0,.763,.954,4.33,155,6100,5,'van',0,24],
  [573,.365,0,.612,.893,2.99,43,4350,1,'electric',0,24],
  [602,.416,0,.641,.917,3.16,48,4850,1,'electric',0,26],
- [260,.47,0,.25,1.23,7.4,31,6200,1,'electric',0,37]
+ [260,.47,0,.25,1.23,7.4,31,6200,1,'electric',0,37],
+ [14800,.41,0,1.21,.98,3.36,92,2350,8,'bus',0,20]
  ];
  // Wheel speed at the limiter in each gear, expressed as a fraction
  // of design speed. Long first gears for the superbike and formula car,
@@ -85,7 +87,8 @@ const Tyres=(()=>{
     7:[.204,.319,.462,.587,.724,.834,.926,1],
    20:[.472,.596,.718,.834,.922,1],21:[.312,.474,.615,.748,.877,1],
    22:[.309,.448,.569,.671,.765,.852,.93,1],
-   29:[.247,.397,.536,.675,.806,.926,1]
+   29:[.247,.397,.536,.675,.806,.926,1],
+   39:[.126,.205,.294,.402,.527,.668,.829,1]
  };
  // Effective power at the driven tyres in kW and the fraction used
  // to overcome drag at the speed limiter. A limited luxury car has
@@ -98,7 +101,7 @@ const Tyres=(()=>{
    [126,0.846],[64,0.805],[618,0.837],[19.8,0.85],[273,0.57],
    [377,0.554],[731,0.57],[190,0.559],[493,0.656],[451,0.876],
    [358,0.531],[341,0.479],[18.4,0.788],[10.3,0.83],null,[62,.8],
-   [4.6,.66],[5.4,.59],[5.6,.64]
+   [4.6,.66],[5.4,.59],[5.6,.64],[218,.54]
  ];
  // Passenger vehicles act on the rear axle. Tracked vehicles alone
  // require both tracks to stop, with no independent rear caliper.
@@ -129,7 +132,7 @@ const Tyres=(()=>{
  // one-make time trials and pursuit AI retain the untouched fleet profiles.
  function tuned(id,mods={}){
    const f=drivingProfiles[id];
-   if(!f||!mods||!Object.keys(mods).length)return f;
+   if(!f||id===39||!mods||!Object.keys(mods).length)return f;
    const index=(key,values)=>values[mods[key]]??values[0];
    const pipe=f.ev?1:index('exhaust',[1,.995,1.016,1.034]);
    const motor=index('engine',[1,1.074,1.164,1.29])*pipe;

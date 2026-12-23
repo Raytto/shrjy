@@ -1,7 +1,7 @@
 // Public street appearances are separate from the pedestrian lease. The
 // key survives a trip outside the draw radius and a rebuilt market group.
 const StreetActors=(()=>{
- const costume=new Set(['','moth','bamboo','opera','flight','grocery','fan','practice','photo','guide','teaCup']);
+ const costume=new Set(['','moth','bamboo','opera','flight','grocery','fan','practice','photo','guide','teaCup','hauler']);
  const kinds=new Set(['sun','tent','river','tea','cake','lunch','plant','d5','rain','late','sugar','mat','work',
    'parcel','maps','stroll','cosplay','grocery','fitness','outing','laneCart','angler','clothes']);
  const names={bamboo:'竹海伞客',opera:'锦狐花旦',flight:'橘子星航员',moth:'流萤机匠',practice:'晨练大爷',

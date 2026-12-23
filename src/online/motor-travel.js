@@ -325,6 +325,7 @@
    const spec=catalog.get(m.style);
    if(!spec||spec.flight)return;
    if(s.kind==='wash'){rates(spec,s);return}
+   if(spec.fixedSpec){note(window.parkLanguage.en?'This vehicle cannot be modified.':'该车型不支持改装');return}
    if(m.owner!=null&&m.owner!==self()){
      note(window.parkLanguage.en?'Only the owner may modify this vehicle.':'请由车主本人改装这辆车。');
      return
@@ -361,7 +362,7 @@
    }
    const site=nearbyService(true);
    if(site)add('service',21,()=>available()&&nearbyService(true)===site&&interact(),
-     site,null,serviceActions[site.kind]||'车辆服务');
+     site,null,site.kind==='shop'&&catalog.get(current?.style)?.fixedSpec?'维修':serviceActions[site.kind]||'车辆服务');
    if(current&&Online.active)Roadside.sceneKeys(add)
  }
  function key(e){

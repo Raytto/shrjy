@@ -380,7 +380,10 @@ function specialFleet(){
    if(Number.isFinite(X))addCar(X,Z,a,drivingProfiles[id].color,id,false,false)
  }
  if(typeof CoastLife!=='undefined')CoastLife.park();
- if(typeof hotelCars==='function')hotelCars()
+ if(typeof hotelCars==='function')hotelCars();
+ // Leave a straight exit between the two riverside trees on Financial Island.
+ const [x,z]=openParking(76.98,-3375.96,PI,39);
+ if(Number.isFinite(x))addCar(x,z,PI,drivingProfiles[39].color,39,false,false)
 }
 function openParking(cx,cz,a,id){
  const f=drivingProfiles[id],s=sin(a),c=cos(a);

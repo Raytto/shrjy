@@ -166,13 +166,13 @@ const Saturday=(()=>{
  }
  function tick(dt,metro=false){
   if(Online.arena||!guard||guard.awaitStart||guard.ended||director||viewer||gate==='home'){
-   if(external()?.active?.())external().reset();
+   if(external()?.active?.()||external()?.incident?.())external().reset();
    if(drag)couple(null);
    if(held)cancel();
    if(!hud.hidden)hud.hidden=true;
    return
   }
-  if(metro){hud.hidden=true;hideSigns();if(external()?.active?.())external().reset()}
+  if(metro){hud.hidden=true;hideSigns();if(external()?.active?.()||external()?.incident?.())external().reset()}
   else external()?.tick?.(dt);
   if(held&&(!controls()||held.source==='pad'&&!padActive||held.code==='Space'&&!panSpace()))cancel();
   const p=actor();

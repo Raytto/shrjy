@@ -1,11 +1,11 @@
 // Local +X faces out. Rolling is applied before steering, suspension in world Y.
 function discKit(kind,level,unmarked=false){
- const ix=kind*6+level+(unmarked?3:0);
+ const steel=kind==='steel',ix=steel?'steel'+level:kind*6+level+(unmarked?3:0);
  if(discs[ix])return discs[ix];
  const g=new MeshKit(),far=level===2,close=level===0;
  const custom=kind>6?kind-6:0;
  const n=far?10:close?(custom?32:kind===6?20:kind===4?22:kind===1||kind===2||kind===5?34:26):13,race=kind===1||kind===2||kind===5||custom&&custom!==3,off=kind===3||kind===6,extra=kind===4;
- const w=custom?[0,.746,.768,.638,.783][custom]:off?.562:race?.78:extra?.606:.683;
+ const w=steel?.565:custom?[0,.746,.768,.638,.783][custom]:off?.562:race?.78:extra?.606:.683;
  const arc=(x,r,a)=>[x,cos(a)*r,sin(a)*r];
  const ring=(x,r)=>Array.from({length:n},(_,i)=>arc(x,r,i*TAU/n));
  const lathe=(points,col,mat=0)=>g.strip(points.map(a=>ring(...a)),col,true,mat);
@@ -55,6 +55,18 @@ function discKit(kind,level,unmarked=false){
          g.q(arc(.359,w*.61,a),arc(.359,w*.67,a+.07),arc(.359,w*.66,a+.117),arc(.359,w*.591,a+.045),0x243447,matte)
       }
    }
+ }
+ if(steel){
+   // Stamped steel wheel with inset ventilation holes and a ten-stud hub.
+   lathe([[.392,.524],[.484,.457],[.455,.338],[.447,.198]],0x908c85,alloy);
+   g.disc(.427,0,0,.25,.062,0x655f57,0,matte,close?20:10);
+   g.disc(.468,0,0,.145,.097,0x403e3d,0,matte,close?16:8);
+   if(close)for(let j=0;j<10;j++){
+     const a=j*TAU/10;
+     g.disc(...arc(.493,.415,a),.067,.011,0x20252a,0,matte,9);
+     g.disc(...arc(.478,.201,a+PI/10),.027,.059,0xc1b8a6,0,alloy,6)
+   }
+   return discs[ix]=g.batch(144)
  }
  if(custom){
    roadFit.face(g,custom,w,close,lathe);

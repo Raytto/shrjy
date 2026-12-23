@@ -54,7 +54,7 @@ function sculpt(g,p){
 }
 // Pixel-engraved district tags are baked into each car's existing shell.
 // The same panel reads from the front or rear. Adjacent pixels share a quad.
-function districtTag(g,id,y,z,sign=1){
+function districtTag(g,id,y,z,sign=1,letters=bright){
  const key='TF'+String(id+1).padStart(2,'0');
  const font={T:[7,2,2,2,2],F:[7,4,7,4,4],
     0:[7,5,5,5,7],1:[2,6,2,2,7],2:[7,1,7,4,7],3:[7,1,7,1,7],4:[5,5,7,1,1],
@@ -71,7 +71,7 @@ function districtTag(g,id,y,z,sign=1){
           if(!(rows[j]&(4>>k)))continue;
           const first=k;
           while(k<2&&(rows[j]&(2>>k)))k++;
-          mark(u+.0172*first,top-.0172,.0172*(k-first+1),.0172,bright)
+          mark(u+.0172*first,top-.0172,.0172*(k-first+1),.0172,letters)
        }
     }
  }

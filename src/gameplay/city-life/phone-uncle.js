@@ -2,7 +2,7 @@
 // street identity, collisions, capture record and alarm response.
 const PhoneUncle=(()=>{
  const lines=[
-   ['算了嘛，警官。','Let it slide, officer.'],
+   ['算了嘛警官','Let it slide, officer.'],
    ['有有有，有有有。','I do, I do, I do. Yes, I do.'],
    ['有有有，算了嘛，警官，有有有。','Yes, I do. Let it slide, officer. I do, I do.']
  ];
@@ -20,9 +20,9 @@ const PhoneUncle=(()=>{
  }
  function start(o,spice){
    const n=o.people[0];
-   // Short grizzled temples, unadorned rust-coloured shirt and dark slacks.
+   // Keep the same pedestrian and handset when the conversation is interrupted.
    Object.assign(n,{pose:'call',folk:'uncle',styleId:n.id-n.id%4+3,variant:0,
-     jobStyle:1,palette:0xb46036,pants:0x484039,skin:0xe4a571});
+     jobStyle:1,streetLook:'hauler',palette:0x827771,pants:0x34465b,skin:0xe4a571});
    o.phoneCall={line:0,turn:floor(unit(spice+7022)*3),next:sim+1.4,again:0};
    o.stop.reach=2.25;
    label(o)
@@ -44,10 +44,21 @@ const PhoneUncle=(()=>{
    if(!visibleFrom(player,n))return false;
    const reply=manual&&q.turn%3===0;
    if(!speak(n,reply?busy:lines[q.line%lines.length],reply?'fineCall':'phoneCall',manual?2:1))return false;
+   if(!manual&&q.line%lines.length===0)voice.followUp=sim+.94;
    if(!reply)q.line++;
    if(manual){q.turn++;q.again=voice.end}
    q.next=voice.end+4+unit(o.key+q.line*41)*4;
    return true
+ }
+ // A brief second breath, bound to this utterance. An interruption discards
+ // it together with the first line, even if the caller later returns.
+ function followUp(line){
+   if(sim<line.followUp)return;
+   const at=line.followUp,n=line.n;
+   line.followUp=0;
+   if(sim>at+.65||!ready(n)||spotDistance(n,player)>13**2||!nearView(n.x,n.z,.08)||
+     !visibleFrom(player,n)||Online.writingChat)return;
+   if(speak(n,['有有','I do, I do.'],'phoneCall',1))n.gathering.phoneCall.next+=sim-line.at
  }
  // The earpiece follows the cheek. Derive the wrist from the same handset
  // transform so that breathing, looking aside and nodding never break grip.
@@ -80,5 +91,5 @@ const PhoneUncle=(()=>{
      V(-.34-.12*shrug,-.126+.437*shrug,.132+.304*shrug),lod);
    return 2
  }
- return {choose,start,label,canChat,talk,pose}
+ return {choose,start,label,canChat,talk,followUp,pose}
 })();

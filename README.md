@@ -8,7 +8,7 @@
 
 [天府 GTA 主页](https://tfgta.com/)可以先看实景截图。点「在线游玩」后才加载游戏，在浏览器里可以选 Online 或单人爽打。在 Windows 电脑上点「PC版下载」可取得 Windows x64 安装包。
 
-Windows 版沿用网页的 Online 与单人爽打，支持离线进入单人模式。联网前会检查版本并更新游戏内容，需要 Microsoft Edge WebView2 运行时。已有整包的玩家解压后打开「守护软件园.exe」。从源码生成整包请看[客户端构建说明](DEVELOPMENT.md)。
+Windows 版沿用网页的 Online 与单人爽打，支持离线进入单人模式。联网前会检查版本并更新游戏内容，需要 Microsoft Edge WebView2 运行时。已有整包的玩家解压后打开「天府GTA.exe」。从源码生成整包请看[客户端构建说明](DEVELOPMENT.md)。
 
 ## 可以去哪里
 

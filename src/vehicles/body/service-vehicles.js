@@ -1,6 +1,9 @@
 // Utility and service vehicles retain custom animated machinery and signage
 // from Motor. The inset hull replaces only the old solid contact and glass slabs.
 const trucks={
+ 39:{L:4.16,W:1.183,tail:4.062,front:-4.026,camber:.175,end:-2.022,
+       y:1.871,top:2.847,rim:3.045,lip:1.858,base:.497,
+       seat:[.615,1.883,-2.953],seats:2,ax:[-2.61,1.36,2.61],fold:.112},
  8:{L:4.016,W:1.229,tail:3.971,front:-4.004,camber:.032,end:3.909,
        y:1.417,top:2.74,rim:3.109,lip:1.558,base:.425,
        seat:[.702,1.836,-3.195],seats:1,ax:[-2.28,2.28],fold:.118},
@@ -171,7 +174,7 @@ function serviceCab(g,v,p,id,k,level){
        }
        g.pipe([a[0],lo,rear],[b[0],hi,rear],.101,.113,crown);
        v.q([X,lo,rear],[a[0],lo,rear],[edge,hi,rear],[X,hi,rear],shade,pane);
-    }else{
+    }else if(id!==39){
        const i=[a[0],lo,end],j=[edge,hi,end];
        v.q(a,i,j,b,shade,pane);
        g.q(a,i,upward(i,-.167),upward(a,-.167),trim);
@@ -201,7 +204,7 @@ function serviceCab(g,v,p,id,k,level){
     g.q(ru,[ru[0],ru[1],ze],[edge,hi,ze],b,lip);
     g.q([a2[0],rim,ze],[X,rim,ze],[X,hi,ze],[edge,hi,ze],crown);
     if(close){
-       if(!bus&&!relief){
+       if(!bus&&!relief&&id!==39){
           let mid=(a[2]+end)*.5;
           g.box(a[0]+s*.014,y-.097,mid,.039,.055,.213,silver,alloy);
           g.box(a[0]+s*.014,y-.147,mid,.047,.035,.163,iron)

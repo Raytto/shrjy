@@ -138,6 +138,8 @@ const stamps=(()=>{
        if(bike){if(j>0)break;x=0}
        const w=small*clamp((f.tyre||.238)*3.15,.74,1.287);
        for(let end of both)put(x,f.axle*.5*end,w,small*f.r*3.04,0x050916,0,.55*fade);
+       // The stamp's second coordinate is forward, opposite to body Z.
+       if(id===39)put(x,-1.36,w,f.r*3.04,0x050916,0,.55*fade);
        if(!ours)continue;
        if(trail){
           const len=(1.59+3.1*speed)*small,slip=(c.slip||0)*-.069;

@@ -48,6 +48,7 @@ export function build() {
     ['/*layout*/', insert(source('layout.html'), '__PARK_VERSION__', version())],
     ['__PARK_BADGE__', badge],
     ['__PARK_VISTA__', 'data:image/webp;base64,' + vista.toString('base64')],
+    ['__PLAYER_GROUP_QR__', 'data:image/webp;base64,' + readFileSync(new URL('hosting/player-group.webp', import.meta.url),'base64')],
     ['__SPLASH_VERSION__', version()],
     ['/*boot*/', source('boot.js')],
     ['__THREE_LICENSE__', read('vendor/three.LICENSE')],

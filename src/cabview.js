@@ -42,7 +42,8 @@ const CabView=(()=>{
    [0,0xb7946e,0xffc96d,0x351f25,0xf9e7d3],
    [2,0x13ebbf,0x75ffdc,0x141b26,0x16dffc],
    [2,0xffbe37,0xffcc13,0x182233,0xfb4322],
-   null,[3,0x84949b,0xffbf78,0x363f44,0xcecec2]   // compact petrol van
+   null,[3,0x84949b,0xffbf78,0x363f44,0xcecec2],   // compact petrol van
+   null,null,null,[3,0xbc4135,0xffc360,0x403c3c,0xafa395]
  ];
  const cab=new T.Scene(),eye=new T.PerspectiveCamera(64,1,14,3700);
  const trim=M(),tmp=M(),mat=M(),stand=M(),consoleM=M(),deck=M(),helm=M(),controls=M(),arm=M(),post=M(),glass=M(),pivot=M();
@@ -237,6 +238,7 @@ const CabView=(()=>{
  // seat. Forward direction, free-look angles, FOV and input still belong to the
  // normal game camera. The original view remains the fallback for large vehicles.
  const eyeHeight=[1.269,1.268,1.107,1.493,1.514,1.126,1.127,1.466,0,0,0,0,1.271,0,0,0,0,0,0,0,0,0,.946,.914,1.269,1.424,1.63,1.202,1.208,1.058,1.546,1.286,.938,.941,0,1.416,1.45,1.423];
+ eyeHeight[39]=2.44;
  function roadEye(c,t,o){
     if(c?.def?.motorbike&&!viewer&&!director)return Motorbikes.eye(c,o);
     if(!c||c.rig||c.dead||c!==vehicle||viewer||director||mutedUI||typeof GaragePlus==='undefined')return false;
@@ -250,8 +252,8 @@ const CabView=(()=>{
     }
     const si=sin(c.a),co=cos(c.a),sports=c.style===2||c.style===5||c.style===6||c.style===29;
     const right=c.motorSeat===1||c.motorSeat===3,rear=c.def.trike?c.motorSeat>0:c.motorSeat>1;
-    const offset=c.def.trike?(rear?(right?.284:-.284):0):c.def.open?0:(right?1:-1)*(sports?.248:.286);
-    const front=c.def.trike?(rear?-.682:.428):
+    const offset=c.def.trike?(rear?(right?.284:-.284):0):c.def.open?0:(right?1:-1)*(c.style===39?.615:sports?.248:.286);
+    const front=c.style===39?3.017:c.def.trike?(rear?-.682:.428):
       (c.def.open?(c.def.kart?-.091:-.136):(c.style===4?.127:sports?-.018:.081)-(rear?.81:0))+.102*aimBlend;
     const grade=c.roadSight??c.roadAngle??0,p=c.pitch||0,r=c.roll||0;
     const dy=clamp((c.heave||0)*.917+sin(p)*front+sin(r)*offset*.461,-.142,.162);

@@ -1,8 +1,8 @@
 /* Street captions share typography, tone and viewport-edge markers. */
 #battle #streetAction.cityOffer{box-sizing:border-box;max-width:calc(100vw - 14px)}
 #streetAction.cityOffer #streetVerb{white-space:normal;text-wrap:balance;overflow-wrap:anywhere}
-:is(#streetVoice,#marketVoice,.streetCheer,#speech,#streetPan){pointer-events:none;user-select:none;font-family:"Microsoft YaHei UI","PingFang SC",sans-serif}
-:is(#streetVoice,#marketVoice,.streetCheer,#speech){
+:is(#streetVoice,#marketVoice,.streetCheer,.streetEarlier,#speech,#streetPan){pointer-events:none;user-select:none;font-family:"Microsoft YaHei UI","PingFang SC",sans-serif}
+:is(#streetVoice,#marketVoice,.streetCheer,.streetEarlier,#speech){
  --paper:#fffaea;--ribbon:#27766b;box-sizing:border-box;position:fixed;transform:translate(-50%,-50%);
  color:#192f39;line-height:1.42;font-weight:800;font-size:clamp(13px,min(1.25vw,2.2vh),20px);
  background:var(--paper);padding:.51em .84em;white-space:normal;overflow-wrap:anywhere;text-wrap:balance;
@@ -11,13 +11,15 @@
 }
 /* The free-exploration HUD projects a bottom anchor without an edge. */
 #speech:not([data-edge]){transform:translate(-50%,-100%)}
-:is(#streetVoice,#marketVoice,.streetCheer,#speech){z-index:5}
-body:has(#sheet:is(.bottle,.angling):not([hidden])) :is(#streetVoice,#marketVoice,.streetCheer){z-index:13}
-:is(#streetVoice,#marketVoice,.streetCheer)[data-tone=hawker]{--paper:#fff1c9;--ribbon:#c5611e}
-:is(#streetVoice,#marketVoice,.streetCheer)[data-tone=ride]{--paper:#e3f6ff;--ribbon:#1b6093}
-:is(#streetVoice,#marketVoice,.streetCheer)[data-tone=monster]{--paper:#ffe8d8;--ribbon:#bc3622}
-:is(#streetVoice,#marketVoice,.streetCheer)[data-tone=cheer]{--paper:#ffe495;--ribbon:#9c441b;color:#572b12}
-:is(#streetVoice,#marketVoice,.streetCheer) span:before,#speech:before{content:"";display:inline-block;width:.48em;height:.48em;vertical-align:.09em;background:var(--ribbon);border-radius:1em;margin-right:.45em}
+:is(#streetVoice,#marketVoice,.streetCheer,.streetEarlier,#speech){z-index:5}
+.streetEarlier{z-index:4}
+[hidden]+.streetEarlier,.streetEarlier[hidden],body.inTransit .streetEarlier{display:none}
+body:has(#sheet:is(.bottle,.angling):not([hidden])) :is(#streetVoice,#marketVoice,.streetCheer,.streetEarlier){z-index:13}
+:is(#streetVoice,#marketVoice,.streetCheer,.streetEarlier)[data-tone=hawker]{--paper:#fff1c9;--ribbon:#c5611e}
+:is(#streetVoice,#marketVoice,.streetCheer,.streetEarlier)[data-tone=ride]{--paper:#e3f6ff;--ribbon:#1b6093}
+:is(#streetVoice,#marketVoice,.streetCheer,.streetEarlier)[data-tone=monster]{--paper:#ffe8d8;--ribbon:#bc3622}
+:is(#streetVoice,#marketVoice,.streetCheer,.streetEarlier)[data-tone=cheer]{--paper:#ffe495;--ribbon:#9c441b;color:#572b12}
+:is(#streetVoice,#marketVoice,.streetCheer) span:before,#speech:before,.streetEarlier:before{content:"";display:inline-block;width:.48em;height:.48em;vertical-align:.09em;background:var(--ribbon);border-radius:1em;margin-right:.45em}
 :is(#streetVoice,#marketVoice,.streetCheer,#speech):after{content:"";position:absolute;left:calc(50% - .47em);bottom:-.47em;top:auto;width:0;height:0;border:.48em solid transparent;border-top:.54em solid var(--paper);border-bottom:0}
 :is(:is(#streetVoice,#marketVoice,.streetCheer),#speech)[data-edge=""]:after{left:calc(50% - .47em + var(--voice-x,0px))}
 :is(:is(#streetVoice,#marketVoice,.streetCheer),#speech)[data-edge=left]:after{left:-.48em;top:calc(50% - .46em);border:.48em solid transparent;border-left:0;border-right:.55em solid var(--paper)}
@@ -48,7 +50,7 @@ body:has(#sheet:is(.bottle,.angling):not([hidden])) :is(#streetVoice,#marketVoic
 #streetSugar[hidden],#streetSugar button[hidden],body.inTransit #streetSugar,body:has(#sheet:not([hidden])) #streetSugar,
 body.sugarFocus :is(#cross,#promptBar,#streetAction,#centerTip,#armory,#mobTalk){display:none!important}
 @media(max-width:640px),(max-height:460px){
- :is(#streetVoice,#marketVoice,.streetCheer,#speech){font-size:12px;max-width:min(56vw,16em);padding:.37em .68em}
+ :is(#streetVoice,#marketVoice,.streetCheer,.streetEarlier,#speech){font-size:12px;max-width:min(56vw,16em);padding:.37em .68em}
  #streetPan{gap:.32em;bottom:22%;padding:.46em .85em}
 }
 @media(max-width:600px) and (orientation:portrait){

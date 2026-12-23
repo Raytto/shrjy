@@ -19,7 +19,7 @@ if(process.platform!=='win32'||process.arch!=='x64')throw Error('Use Windows x64
 const output=resolve(v.out||join(root,'dist',v.test?'PC-test':'PC'));
 if(existsSync(output))throw Error('Select a fresh --out directory');
 const work=mkdtempSync(join(tmpdir(),'chengdu-pc-'));
-const binary='守护软件园.exe',source=name=>join(root,'desktop',name);
+const binary='天府GTA.exe',source=name=>join(root,'desktop',name);
 function emit(file,value){writeFileSync(join(work,file),value)}
 try{
   const pkg='microsoft.web.webview2.'+sdk+'.nupkg',archive=v.sdk?resolve(v.sdk):join(work,pkg);

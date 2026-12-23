@@ -4,7 +4,7 @@ Online · 单人爽打 · 游戏资源更新
 
 ## 开始游玩
 
-在 Windows 电脑浏览器打开 https://tfgta.com/ ，点「PC版下载(推荐)」。也可以从浏览器版模式选择页下载。其他平台请选「在线游玩」。将整个压缩包解压到新文件夹，保留两份 DLL 和 licenses，双击「守护软件园.exe」。无需 Steam 账号。建议使用已更新的 Windows 10 或 11 x64，支持 WebGL 2 的显卡和驱动，以及 .NET Framework 4.8、Microsoft Edge WebView2 常青版运行时。缺少 WebView2 时可到微软官网下载并安装，https://developer.microsoft.com/microsoft-edge/webview2/ 。
+在 Windows 电脑浏览器打开 https://tfgta.com/ ，点「PC版下载(推荐)」。也可以从浏览器版模式选择页下载。其他平台请选「在线游玩」。将整个压缩包解压到新文件夹，保留两份 DLL 和 licenses，双击「天府GTA.exe」。无需 Steam 账号。建议使用已更新的 Windows 10 或 11 x64，支持 WebGL 2 的显卡和驱动，以及 .NET Framework 4.8、Microsoft Edge WebView2 常青版运行时。缺少 WebView2 时可到微软官网下载并安装，https://developer.microsoft.com/microsoft-edge/webview2/ 。
 
 - Online 连接 tfgta.com，沿用网页版的登录流程、角色和街区。首次在 PC 上登录时可能需要重新验证。不要把验证码告诉别人。
 - 短暂断线时，街区会尝试从本机的步行或驾驶位置继续。重生、传送、换座和异常位移按街区最新状态恢复。

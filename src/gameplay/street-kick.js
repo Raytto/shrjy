@@ -382,8 +382,8 @@ function paint(){
   const q=projected(p.x,p.y+.35,p.z);
   const w=button.offsetWidth*.5,h=button.offsetHeight*.5;
   const dx=w+9,dy=h+9;
-  const baseX=q.in?q.x:W*.5,baseY=q.in?q.y:H*(q.y>H?.75:.55);
-  let x=clamp(baseX,w+7,W-w-7),y=clamp(baseY,h+43,H-h-72);
+  const anchorPoint=StreetHud.actionPoint({...q,y:q.y+h},w*2,h*2);
+  let x=anchorPoint.x,y=anchorPoint.y-h;
   const spots=[],obstacles=[];
   if(anchor&&anchor.width&&anchor.height){
     const cx=anchor.left+anchor.width*.5,cy=anchor.top+anchor.height*.5;
@@ -412,7 +412,8 @@ function paint(){
     if(rect.width&&rect.height)obstacles.push(rect)
   }
   spots.push([x,y],[x,y-dy*2],[x,y+dy*2],[W*.5,H*.36],[W*.5,H*.62]);
-  for(const [u,v] of spots){
+  for(const [a,b] of spots){
+    const pt=StreetHud.actionPoint({x:a,y:b+h},w*2,h*2),u=pt.x,v=pt.y-h;
     if(u<w+6||u>W-w-6||v<h+12||v>H-h-22)continue;
     if(obstacles.some(r=>u+w+4>r.left&&u-w-4<r.right&&v+h+4>r.top&&v-h-4<r.bottom))continue;
     x=u;y=v;break

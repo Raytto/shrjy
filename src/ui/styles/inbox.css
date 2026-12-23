@@ -14,6 +14,9 @@
 .ios-thread time,.ios-letter>small{font-size:clamp(11px,3.8cqw,14px);color:#b6cadb}
 .ios-thread small{grid-column:1/-1;color:#b5c8d7;font-size:clamp(11px,4.1cqw,14px);line-height:1.45;font-weight:500;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 .ios-letter{display:flex;flex-direction:column;align-items:center;gap:3.8cqw;padding:3cqw 2cqw}
+#groupLetter strong{font-size:clamp(13px,4.8cqw,17px);text-align:center}
+#groupLetter .playerGroupQr{width:min(100%,246px,max(144px,56dvh - 50px))}
+@media(max-height:570px){#groupLetter{padding-top:0;gap:2cqw}}
 #sheet .ios-letter>.ds-icon,.ios-letter .ios-avatar{width:19cqw;height:19cqw}
 .ios-bubble,#sheet #iosLink{
  border-radius:6cqw 6cqw 6cqw 1.1cqw;align-self:flex-start;width:94%;background:#2b455d;font-size:clamp(13px,4.7cqw,16px);padding:4cqw 5cqw;line-height:1.6

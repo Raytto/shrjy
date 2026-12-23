@@ -2,6 +2,7 @@
  // stand until the server approves the entire order and broadcasts the car.
  function visitShop(style){
    const spec=catalog.get(style),shop=sites.filter(o=>o.kind==='shop').sort(nearby)[0],current=activeRecord(style);
+   if(spec?.fixedSpec)return showIssue('该车型不支持改装');
    if(!shop||!spec||!current||spec.flight)return showIssue('该载具暂时无法进店');
    const driving=mine()?.data,local=driving?.owner===self()&&driving.style===style&&closest()?.kind==='shop';
    const where=local?closest():shop;

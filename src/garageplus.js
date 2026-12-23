@@ -32,6 +32,7 @@ const lens=V();
 /* @include vehicles/body/open-cars.js */
 /* @include vehicles/body/detail-levels.js */
 /* @include vehicles/body/service-vehicles.js */
+/* @include vehicles/body/tipper.js */
 
 /* @include vehicles/body/heavy-equipment.js */
 /* @include vehicles/body/boats-and-aircraft.js */
@@ -57,6 +58,8 @@ const lampsByStyle=[
  [0,.849,-.835,0,.644,.809],
  [0,1.049,-.747,0,.707,.986]
 ];
+lampsByStyle[39]=[.984,.844,-4.119,.949,.824,4.118];
+markers[39]=[1.127,.823,4.119,.795,.823,4.119];
 function lights(c,k){
  const id=c.style,info=lampsByStyle[id];
  if(!info||c.rig)return false;
@@ -67,7 +70,7 @@ function lights(c,k){
  const front=angle>0,visibility=clamp((abs(angle)-.035)*1.42);
  if(visibility<.022||!Number.isFinite(visibility))return true;
  const broken=lampCode(c)<0&&(hp<.33||hp<.529&&sin(sim*8.1+info[front?2:5])<-.654);
- const bike=id>=15&&id<=21,small=bike?.693:id===8||id===10||id===13||id===14?1.143:1;
+ const bike=id>=15&&id<=21,small=bike?.693:id===8||id===10||id===13||id===14||id===39?1.143:1;
   const b=brakeMode(c),brakes=b>0,backing=b<0,f=signal(c);
  const stage=clamp((dist-6)/36),near=stage<.436;
  const radius=small*((front?.618:brakes?.668:.531)+stage*.673);

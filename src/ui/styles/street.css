@@ -186,7 +186,7 @@ body.onStreet #hud.combat:not(.touch) .mini{bottom:calc(var(--s) + 41px)}
  body.onStreet:has(#battle.handheld.driving) #battle #streetTask{left:calc(var(--s) + 154px);max-width:min(39vw,345px)}
 }
 
-body:has(#streetAction:not([hidden])) #onNames [data-side=self]{display:none}
+body:has(#streetAction:not([hidden])) #onNames .streetName[data-side=self]{display:none}
 
 /* Solo keeps the challenge and ride shortcuts above the work objective. */
 body.soloStreet #battle:not(.handheld) #streetTask{top:calc(var(--s) + 128px)}

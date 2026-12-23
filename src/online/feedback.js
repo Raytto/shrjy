@@ -132,12 +132,17 @@ const phoneFeedback=(()=>{
    paintDraft();
    if($('feedbackWrite')&&!$('feedbackWrite').hidden)$('feedbackHint').scrollIntoView({block:'nearest'})
  }
- function open(back=null,history=false){
+ function open(back=null,tab='group'){
    if(draft.ok)draft=freshDraft();
    const el=phone('建议与反馈','<div id="feedbackApp">'+
-    '<div role="tablist" aria-label="建议与反馈"><button type="button" id="feedbackNew" role="tab" aria-controls="feedbackWrite">提出反馈</button>'+
+    '<div role="tablist" aria-label="建议与反馈">'+
+    '<button type="button" id="feedbackJoin" role="tab" aria-controls="feedbackGroup">加玩家群</button>'+
+    '<button type="button" id="feedbackNew" role="tab" aria-controls="feedbackWrite">提出反馈</button>'+
     '<button type="button" id="feedbackPast" role="tab" aria-controls="feedbackList">已提反馈</button></div>'+
-    '<div role="tabpanel" id="feedbackWrite" aria-labelledby="feedbackNew">'+
+    '<div role="tabpanel" id="feedbackGroup" aria-labelledby="feedbackJoin">'+
+    '<img class="playerGroupQr" alt="微信玩家群二维码">'+
+    '<strong>加入我们新建的玩家群</strong></div>'+
+    '<div role="tabpanel" id="feedbackWrite" aria-labelledby="feedbackNew" hidden>'+
     '<div id="feedbackTypes" role="radiogroup" aria-label="反馈类型">'+
     '<label><input type="radio" name="feedbackType" tabindex="0" id="feedbackBug" value="Bug">Bug</label>'+
     '<label><input type="radio" name="feedbackType" tabindex="0" id="feedbackIdea" value="Idea">Idea</label></div>'+
@@ -150,18 +155,24 @@ const phoneFeedback=(()=>{
     '<div id="feedbackHint" role="status"></div><button type="button" id="feedbackSend" class="onBtn primary">提交反馈</button>'+
     '</div><div id="feedbackList" role="tabpanel" aria-labelledby="feedbackPast" hidden></div></div>',back);
    if(!el)return;
-   const tabs=[$('feedbackNew'),$('feedbackPast')],picker=$('feedbackPicker');
-   function select(past){
-     tabs.forEach((b,i)=>b.setAttribute('aria-selected',String(!!i===past)));
-     $('feedbackWrite').hidden=past;$('feedbackList').hidden=!past;el.scrollTop=0;
-     if(past)load(tickets);else paintDraft()
+   $('feedbackGroup').querySelector('img').src=playerGroupQr;
+   const tabs=[...el.querySelectorAll('[role=tab]')],picker=$('feedbackPicker');
+   function select(active){
+     for(const b of tabs){
+       b.setAttribute('aria-selected',String(b===active));
+       $(b.getAttribute('aria-controls')).hidden=b!==active
+     }
+     el.scrollTop=0;
+     if(active===$('feedbackPast'))load(tickets);
+     if(active===$('feedbackNew'))paintDraft()
    }
    tabs.forEach((b,i)=>{
-     b.onclick=()=>select(!!i);
+     b.onclick=()=>select(b);
      b.onkeydown=e=>{
        if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;
        e.preventDefault();
-       const target=tabs[e.key==='Home'?0:e.key==='End'?1:1-i];target.focus();target.click()
+       const next=e.key==='Home'?0:e.key==='End'?tabs.length-1:i+(e.key==='ArrowRight'?1:-1);
+       const target=tabs[(next+tabs.length)%tabs.length];target.focus();target.click()
      }
    });
    $('feedbackBody').oninput=e=>{
@@ -193,7 +204,7 @@ const phoneFeedback=(()=>{
    };
    $('feedbackSend').onclick=submit;
    $('feedbackList').onclick=e=>{if(e.target.closest('#feedbackMore'))load(tickets,{older:true})};
-   select(history)
+   select($(tab==='history'?'feedbackPast':tab==='write'?'feedbackNew':'feedbackJoin'))
  }
  function stamp(ms){
    return new Date(ms).toLocaleString(window.parkLanguage.en?'en-GB':'zh-CN',
@@ -288,7 +299,7 @@ const phoneFeedback=(()=>{
     face('feedback')+'<small>'+stamp(m.at)+'</small><div class="ios-bubble" translate="no">'+esc(m.body)+'</div>'+
     '<button type="button" id="feedbackRead" class="onBtn" hidden>标为已读</button>'+
     '<button type="button" class="onBtn" id="feedbackView">查看已提反馈</button></div>',back);
-   $('feedbackView').onclick=()=>open(()=>thread(ref),true);
+   $('feedbackView').onclick=()=>open(()=>thread(ref),'history');
    $('feedbackRead').onclick=()=>markRead(id);
    if(!m.read)markRead(id)
  }

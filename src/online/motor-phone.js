@@ -161,7 +161,8 @@
    else if(d.cab?.valet)html+=card(item(d.cab.escort?'电动车随行':'代驾途中',safe(d.cab.name))+item('剩余',StreetNav.metres(d.cab.remaining))+
       btn('skip','跳过行驶过程　+'+quote(skipFee)));
    else if(driver){
-     if(!s.flight){
+     if(s.fixedSpec)html+=tip('该车型不支持改装');
+     else if(!s.flight){
        const site=sites.filter(a=>a.kind==='shop').sort(nearby)[0];
        html+=Valet.actions(d,s,site);
        if(!own)html+=tip(d.weekend?'活动借用车辆不能改装。':d.owner!=null?'这辆车由其他车主保管。':'临时车可以改装，不能存入车库，下线后可能丢失。');
@@ -242,7 +243,7 @@
      }
      html+=card('<div class="mn-preview">'+artwork({...s,color:o.color??s.color})+carName(s)+'</div>'+
        status(s,o)+'<div class="mn-two">'+btn('inspect',(s.flight?'召唤 ':'呼叫送车 ')+quote(s.delivery),true,s.style)+btn('rates',s.flight?'养护':'送修 / 补能',false,s.style)+'</div>'+
-       (s.flight?'':btn('workshop',o.mods&&Object.keys(o.mods).length?'改装 · 已安装 '+Object.keys(o.mods).length+' 项':'改装',false,s.style)))
+       (s.flight||s.fixedSpec?'':btn('workshop',o.mods&&Object.keys(o.mods).length?'改装 · 已安装 '+Object.keys(o.mods).length+' 项':'改装',false,s.style)))
    }
    if(!n)html+=card('<strong>车库还没有车</strong>'+tip('先在街上接管车辆也能出发。攒够 ¥699，就可以拥有第一辆单车。'));
    html+=btn('shop','逛逛天府车行',!n)+tip('车况和剩余能源会保留。叫新车时，之前停放的私家车会送回车库。');
@@ -258,7 +259,7 @@
    if(m.kind==='wash')return Atelier.wash(m);
    const s=catalog.get(m.style),site=sites[m.site];
    let html=banner({...s,color:activeRecord(s.style)?.color??s.color})+card(account()+status(s,m));
-   if(site?.kind==='shop'&&Valet.available(mine()?.data)&&!s.flight&&m.hp)
+   if(site?.kind==='shop'&&Valet.available(mine()?.data)&&!s.flight&&!s.fixedSpec&&m.hp)
       html+=btn('bay','进入改装店',true);
    const service=m.kind==='charge'?'充电':'加油';
    if(!site)html+=tip(s.flight?'按损伤计费，最高 ¥5,000。飞行不消耗燃油。':'上门维修按车价和损伤计费，最高 ¥5,000。上门补能含 ¥35 跑腿费。');
@@ -282,7 +283,7 @@
    if(car)html+=Roadside.phone(car.data);
    if(spot&&spot.kind!=='dealer'&&car&&!rideInfo.seat)html+=btn('near','到店养护 · '+siteName(spot),true);
    if(car?.data.owner===self())html+=btn('door','呼叫上门养护');
-   html+=tip('点服务点开启路线。停稳后在车内办理。临时车改装后下线可能丢失。');
+   html+=tip(spec?.fixedSpec?'该车型不支持改装':'点服务点开启路线。停稳后在车内办理。临时车改装后下线可能丢失。');
    for(const k of ['fuel','charge','shop','wash','dealer']){
      const list=sites.filter(o=>o.kind===k).sort(nearby);
      if(list.length)html+=card('<strong>'+AtlasPlaces.label(k)+'</strong>'+list.slice(0,2).map(routeTo).join(''))

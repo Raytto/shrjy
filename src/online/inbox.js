@@ -20,26 +20,40 @@ function mailIcon(m){
 function mailStamp(d){
  return d?.minute==null?'':String(Math.floor(d.minute/60)).padStart(2,'0')+':'+String(d.minute%60).padStart(2,'0')
 }
+function groupInvitation(open=false){
+ const en=globalThis.parkLanguage?.en;
+ const subject=en?'Join our new WeChat group':'加入新建的微信玩家群';
+ const text=en?'Scan to join us! We’d love your feedback, suggestions and wildest ideas.':'扫码进群，一起聊聊天府 GTA！欢迎提出反馈和建议，也欢迎分享你的脑洞。';
+ if(!open)return '<button type="button" class="ios-thread" data-thread="group">'+
+   '<i class="ios-new"'+(cityMail.group==='read'?' hidden':'')+'></i>'+face('feedback')+
+   '<span><strong>'+subject+'</strong><small>'+text+'</small></span></button>';
+ cityMail.readGroup();
+ phone(en?'Tianfu GTA':'天府 GTA','<div class="ios-letter" id="groupLetter"><strong>'+subject+'</strong>'+
+   '<img class="playerGroupQr" alt="微信玩家群二维码">'+
+   '<div class="ios-bubble">'+text+'</div></div>',()=>messages());
+ $('groupLetter').querySelector('img').src=playerGroupQr
+}
 function messages(events=false){
  const post=cityMail.delivered();
+ const group=!events&&cityMail.group;
  const picks=(events?letters.map((_,i)=>({i})):post).filter(d=>letters[d.i]&&visibleLetter(letters[d.i]));
  const el=phone(events?'同城活动':'信息','<div class="ios-inbox">'+
   '<div class="ios-inboxhead"><b>'+(events?'周末有空吗？':'收件箱')+'</b><span>'+(events?'地图速达':unreadCount()+' 条未读')+'</span></div>'+
-  (siegeLetter?.row()||'')+(events?'':'<div id="feedbackMail"></div>')+
+  (siegeLetter?.row()||'')+(group&&group!=='read'?groupInvitation():'')+(events?'':'<div id="feedbackMail"></div>')+
   (events?'<button type="button" class="ios-thread" data-saturday><span class="ios-avatar" style="background:#bc4935">六</span><span>'+
    (globalThis.parkLanguage?.en?'<strong>Take Saturday Back</strong><time>City</time><small>Truck chase · Twin Towers · Street games</small>':
    '<strong>把星期六抢回来</strong><time>同城</time><small>追调休车 · 双塔开奖 · 街头偶遇</small>')+'</span></button>':'')+
-  (picks.length||siegeLetter?'':'<p class="sms-empty">还没有新短信。<br>附近有活动时会收到消息。</p>')+
+  (picks.length||siegeLetter||group?'':'<p class="sms-empty">还没有新短信。<br>附近有活动时会收到消息。</p>')+
   picks.map(d=>{
     const m=letters[d.i];
     return '<button class="ios-thread" type="button" data-thread="'+m.id+'">'+
      '<i class="ios-new"'+(events||cityMail.seen(d.i)?' hidden':'')+'></i>'+mailIcon(m)+
      '<span><strong>'+m.sender+'</strong><time>'+mailStamp(d)+'</time><small>'+esc(mailPreview(m))+'</small></span></button>'
-  }).join('')+(events?'':'<button type="button" class="sms-catalog">浏览全部活动</button>'+
+  }).join('')+(group==='read'?groupInvitation():'')+(events?'':'<button type="button" class="sms-catalog">浏览全部活动</button>'+
    '<button type="button" id="smsCompose" class="onBtn primary">写短信</button>')+'</div>',events&&title==='信息'?()=>messages():null);
  if(!events&&typeof phoneFeedback!=='undefined')phoneFeedback.inbox();
  el.onclick=e=>{
-   if(e.target.closest('#smsCompose'))return phoneFeedback.open(()=>messages());
+   if(e.target.closest('#smsCompose'))return phoneFeedback.open(()=>messages(),'write');
    if(e.target.closest('#feedbackOlder'))return phoneFeedback.inbox(true);
    if(e.target.closest('[data-saturday]'))return Saturday.open(()=>messages(true));
    if(e.target.closest('.sms-catalog'))return messages(true);
@@ -48,6 +62,7 @@ function messages(events=false){
  }
 }
 function thread(id,events){
+ if(id==='group'&&cityMail.group)return groupInvitation(true);
  if(id==='siege')return siegeLetter?.open(events);
  if(id.startsWith('feedback:'))return phoneFeedback.thread(id);
  const i=letters.findIndex(m=>m.id===id),m=letters[i];if(!m||!visibleLetter(m))return;

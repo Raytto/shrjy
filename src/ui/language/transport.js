@@ -315,6 +315,9 @@ lex(`
 绯羽 8|Scarlet 8
 星河 ME|Galaxy ME
 蓉光 · 面包车|Rongguang Minivan
+川岳 · 渣土车|Chuanyue Tipper
+渣土车|Tipper
+该车型不支持改装|This vehicle cannot be modified.
 蓉光|Rongguang
 面包车|Minivan
 五挡后驱，和越野车共用调度时间|5-speed RWD. Shares the 4×4 cooldown.

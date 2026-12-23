@@ -55,6 +55,8 @@ const cityMail=(()=>{
    garden:1671,cheer:1647,gym:1646,screen:1680,sphere:1675,panda:[1730,1731,1732],
    uestc:[1682,1683],scu:[1684,1685,1686],shift:'parking',subway:'metro',service:'shop',trip:'race',wash:'wash',shore:'fish'};
  let account=null,owner=null,last=null,until=null,popup=null;
+ const group={id:'group'};
+ let groupWait=3000,groupEnd=0;
  const waiting=[],receipts=new Set();
  const jobs=['hire','cakeJob','mealJob','parcelJob'].map(id=>letters.findIndex(m=>m.id===id));
  let quoted=0,quoteEnd=0,recruitIn=null,priorJob=-1;
@@ -98,6 +100,7 @@ const cityMail=(()=>{
  }
  function reset(){
    hide();waiting.length=0;receipts.clear();account=owner=last=until=null;
+   groupWait=3000;groupEnd=0;
    quoted=quoteEnd=0;recruitIn=null;priorJob=-1
  }
  const entries=()=>me?life:soloUser();
@@ -121,10 +124,21 @@ const cityMail=(()=>{
  }
  function count(){
    const v=entries();
-   if(!v?.post)return 0;
-   let total=0;
+   let total=me&&v.groupInvite&&v.groupInvite!=='read'?1:0;
+   if(!v?.post)return total;
    for(const p of v.post)if(letters[p.i]&&visibleLetter(letters[p.i])&&!seen(p.i,v))total++;
    return total
+ }
+ function clearGroup(){
+   const i=waiting.indexOf(group);
+   if(i!==-1)waiting.splice(i,1);
+   if(popup?.m===group)hide()
+ }
+ function readGroup(){
+   clearGroup();
+   if(life.groupInvite!=='read'&&send({t:'life.group',status:'read'})){
+     life.groupInvite='read';updateLip(true)
+   }
  }
  function source(m){
    if(m.id==='regatta')return typeof Regatta==='undefined'?[]:Regatta.courses.map(q=>q.pin).filter(Number.isInteger);
@@ -252,7 +266,7 @@ const cityMail=(()=>{
  function summary(m){
    const copy=mailPreview(m);
    const chars=Array.from(copy),cap=window.parkLanguage.en?58:26;
-   if(m===siegeLetter)return copy;
+   if(m===siegeLetter||m===group)return copy;
    const brief=chars.slice(0,cap).join('').replace(/[，。、,. !！?？；\s]+$/u,'');
    return brief+'…'
  }
@@ -344,6 +358,7 @@ const cityMail=(()=>{
    if(v!==account){reset();account=v}
    const live=playingMail(now),span=last==null?0:now-last;
    last=live?now:null;
+   if(groupEnd&&now>=groupEnd){clearGroup();groupEnd=0}
    if(siegeLetter?.alert&&now-siegeLetter.shownAt>=9500)siegeLetter.alert=false;
    if(popup){
      if(!connected||popup.m!==nextLetter()||gate||$('onMobile').hidden||document.hidden||popup.en!==window.parkLanguage.en)hide();
@@ -358,6 +373,14 @@ const cityMail=(()=>{
    }
    showBubble()
    if(!live||until==null||span<=0||span>2000)return;
+   // Wait for foreground play. A short banner leaves the thread unread
+   // and makes room for local activities and low-balance recruitment.
+   if(v.groupInvite==='new'&&!popup&&!waiting.length&&!siegeLetter?.fighting&&(groupWait-=span)<=0){
+     groupWait=3000;
+     if(send({t:'life.group',status:'shown'})){
+       v.groupInvite='shown';groupEnd=now+7000;notify(group)
+     }
+   }
    if(recruit(v,now,span))return;
    until-=span;
    if(until>0)return;
@@ -377,5 +400,6 @@ const cityMail=(()=>{
    if(p&&openMarkedSite(p,true))return;
    phoneToast(window.parkLanguage.en?'This venue is unavailable.':'这个地点暂时去不了。')
  }
- return {reset,tick,restore,taxiQuote,receive,receipt,clearReceipt,delivered,seen,mark,count,dismiss,hide,pause,align,map}
+ return {reset,tick,restore,taxiQuote,receive,receipt,clearReceipt,delivered,seen,mark,count,dismiss,hide,pause,align,map,
+   get group(){return me&&life.groupInvite},readGroup}
 })();

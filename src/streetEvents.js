@@ -37,6 +37,7 @@ const StreetEvents=(()=>{
  const due=()=>game&&game.done!==undefined?game.age-game.done:0;
  const active=()=>game?.site.id||'';
  function reset(){
+   incident.reset();
    const loan=game?.loan;
    if(game?.result==='seat'&&player?.stool?.p?.lunchSeat)standUp(true);
    game=focus=null;cool=-1;
@@ -111,6 +112,7 @@ const StreetEvents=(()=>{
  function tick(t){
    if(!street()){reset();return}
    if(!canPlay())return;
+   incident.tick(t);
    focus=scene();
    if(!game)return;
    const p=who(),s=game.site;
@@ -134,7 +136,9 @@ const StreetEvents=(()=>{
    if(game?.site===hornSite&&game.done===undefined&&canPlay())honking(game)
  }
  function draw(){
-   if(!street()||gate||!focus)return;
+   if(!street()||gate)return;
+   incident.draw();
+   if(!focus)return;
    rules[focus.id].draw(game)
  }
  function paint(){
@@ -158,6 +162,8 @@ const StreetEvents=(()=>{
  /* @include gameplay/street-events/park.js */
  /* @include gameplay/street-events/alleys.js */
  /* @include gameplay/street-events/driving.js */
+ /* @include gameplay/street-events/fourth-street.js */
  const rules={visitorDragon:photo,nine:fare,flat:viewing,foodTrail:meal,ink:skid,wake:river,hornBand:meeting};
- return {sites,tick,draw,paint,near,use,reset,active,message,horn,inspect}
+ return {sites,tick,draw,paint,near,use,reset,active,message,horn,inspect,
+   roadside:incident.remarks,incident:incident.inspect,shadows:incident.shadows}
 })();

@@ -4,7 +4,7 @@ function bearing(x,z){
 }
 function projected(x,y,z){
  const p=V(x,y,z).project(camera);
- return {x:(1+p.x)*W*.5,y:(1-p.y)*H*.5,in:p.z<1&&p.z>0&&abs(p.x)<.97&&abs(p.y)<.978}
+ return {x:(1+p.x)*W*.5,y:(1-p.y)*H*.5,behind:p.z>=1,in:p.z<1&&p.z>0&&abs(p.x)<.97&&abs(p.y)<.978}
 }
 function worldText(s,x,y,c,size=13){
  const a=pen;

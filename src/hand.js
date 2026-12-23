@@ -202,6 +202,7 @@ function shadowsUnder(){
  if(vehicle?.wyrm)blob(vehicle.x,vehicle.y,vehicle.z,6.12,8.3,-vehicle.a);
  monsterShadows(blob);for(let n of crowd)if(!n.seated&&!n.streetDown)blob(n.x,n.y,n.z,1,.71);
  CityLife.shadows(blob);
+ if(typeof StreetEvents!=='undefined')StreetEvents.shadows?.(blob,chassis);
  for(let c of cars)chassis(c);
  if(!vehicle)blob(player.x,player.y,player.z,.89,.68);
  for(let b of rubble)if(b.size>.39&&b.rest)blob(b.x,b.y,b.z,b.w*1.74,b.d*1.74,b.a);

@@ -1,5 +1,5 @@
-// One non-interactive balloon. It follows the very same actor as the camera
-// turns, including behind the camera. Do not mirror a point across the eye.
+// Only the newest line owns the pointer, interaction and live announcement.
+// A second line can lift its predecessor, never another speaker's message.
 const voices=document.createElement('div'),caption=document.createElement('span');
 voices.id='streetVoice';voices.hidden=true;voices.setAttribute('translate','no');
 voices.setAttribute('role','status');voices.append(caption);document.body.append(voices);
@@ -68,6 +68,10 @@ function neighbors(p,range,includeOld=true){
  list.sort((a,b)=>a.value-b.value);
  return list
 }
+function previousLine(line,n,time){
+ if(!line||line.n!==n||!(line.end>time)||line.at>time||!line.text)return null;
+ return {text:line.text,tone:line.tone,at:time,end:min(line.end,time+2.15)}
+}
 function speak(n,pair,k,priority=1,second=false,cab=null){
  if(!n||!(cab?cabVisible(cab,n):able(n))||!pair||(!second&&voice&&sim<voice.end&&priority<voice.priority))return false;
  const start=second?2:0;
@@ -75,7 +79,9 @@ function speak(n,pair,k,priority=1,second=false,cab=null){
  const text=pair[start+(english()?1:0)]||pair[start];
  const length=clamp(1.82+(english()?text.length*.031:text.length*.074),2.22,4.18);
  const end=sim+length*1.5;
- voice={n,text,k,priority,at:sim,end,x:null,y:null,edge:'',vehicle:!!vehicle,cab,round:rounds[gate]};
+ const previous=voice&&voice.round===rounds[gate]&&voice.cab===cab&&voice.priority<=priority?
+   previousLine(voice,n,sim):null;
+ voice={n,text,k,priority,at:sim,end,x:null,y:null,edge:'',vehicle:!!vehicle,cab,round:rounds[gate],previous};
  // The HUD measures the visible line together with its exclusion zones.
  // Multiple speech events in one simulation step must not force multiple
  // page layouts, especially if a task takes precedence before the draw.
@@ -248,7 +254,11 @@ function conversation(p){
      }
    }
  }
- if(voice&&sim<voice.end||now<talkEnd+.33||guard.alarmTime>0)return;
+ if(now<talkEnd+.33||guard.alarmTime>0)return;
+ if(voice&&sim<voice.end){
+   if(voice.followUp&&!vehicle&&!sitting&&!paused&&!hudPause)PhoneUncle.followUp(voice);
+   return
+ }
  if(answer&&sim>=answer.at){
    const {mate,pair,k,until}=answer;answer=null;
    if(StreetTalk.canReply(until)&&able(mate)&&spotDistance(p,mate)<23**2&&visibleFrom(p,mate)){
@@ -278,7 +288,35 @@ function conversation(p){
  }
  if(vehicle)rideBy(p)
 }
-function pin(el,n,state){
+// Reserve both rectangles in the HUD solver. The older paper is a sibling
+// so the new line's reader text, tail and action target do not change.
+function liftLine(el,state,time){
+ const q=state.previous;
+ let paper=el.earlier;
+ if(!q||time<q.at||time>=q.end){
+   if(paper&&!paper.hidden)paper.hidden=true;
+   state.previous=null;return null
+ }
+ if(!paper){
+   paper=el.earlier=document.createElement('div');
+   paper.className='streetEarlier';paper.setAttribute('aria-hidden','true');
+   paper.setAttribute('translate','no');el.after(paper)
+ }
+ if(paper.line!==q){
+   paper.line=q;paper.textContent=q.text;paper.dataset.tone=q.tone||'chat'
+ }
+ paper.hidden=false;
+ if(q.vw!==W||q.vh!==H){
+   q.vw=W;q.vh=H;q.width=paper.offsetWidth;q.height=paper.offsetHeight;
+   q.reduce=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+ }
+ if(q.height+state.height+6>H*.55){paper.hidden=true;return null}
+ const t=q.reduce?1:clamp((time-q.at)/.24);
+ q.shift=1-(1-t)**3;
+ paper.style.opacity=String(clamp((q.end-time)/.32)*.96);
+ return q
+}
+function pin(el,n,state,time=sim){
  const head=(state.cab?cabHead(state.cab):V(n.x,n.y+faceHeight(n)+.105,n.z)).applyMatrix4(camera.matrixWorldInverse);
  const basis=camera.projectionMatrix.elements,front=head.z<-.016;
  let dx=head.x*basis[0]*W*.5,dy=-head.y*basis[5]*H*.5;
@@ -292,7 +330,11 @@ function pin(el,n,state){
  if(state.vw!==W||state.vh!==H){
    state.width=el.offsetWidth||180;state.height=el.offsetHeight||36;state.vw=W;state.vh=H
  }
- const w=state.width*.5,h=state.height,margin=W<500?9:18;
+ const old=liftLine(el,state,time),rise=old?old.height+6:0;
+ if((state.rise||0)!==rise){
+   state.rise=rise;state.panels=null;state.x=state.y=null
+ }
+ const w=max(state.width,old?.width||0)*.5,h=state.height+rise,margin=W<500?9:18;
  const inset=gate==='bottle'||gate==='angling';
  const compact=W<=1010||H<=580;
  const top=(inset?max(52,H*.14):compact?max(37,H*.078):max(82,H*.168))+h*.5;
@@ -331,21 +373,27 @@ function pin(el,n,state){
  state.x=snap?x:mix(state.x,x,weight);state.y=snap?y:mix(state.y,y,weight);state.last=sim;
  if(state.edge!==edge||el.dataset.edge!==edge){el.dataset.edge=state.edge=edge}
  if(!edge&&el.style.setProperty){
-   const offset=round(clamp(W*.5+dx-state.x,-w+13,w-13));
+   const offset=round(clamp(W*.5+dx-state.x,-state.width*.5+13,state.width*.5-13));
    if(offset!==state.tip){
      el.style.setProperty('--voice-x',offset+'px');state.tip=offset
    }
  }
- el.style.left=round(state.x)+'px';el.style.top=round(state.y)+'px'
+ const baseline=state.y+rise*.5;
+ el.style.left=round(state.x)+'px';el.style.top=round(baseline)+'px';
+ if(old){
+   const style=el.earlier.style;
+   style.left=el.style.left;
+   style.top=round(baseline-(state.height+old.height)*.5*old.shift-6*old.shift)+'px'
+ }
 }
-function anchor(el,n){
+function anchor(el,n,end=now){
  if(!alive()||!n||n.dead||n.pooled||!Number.isFinite(n.x)||!Number.isFinite(n.y)||!Number.isFinite(n.z))return false;
  el.hidden=false;
  if(!legacy||legacy.n!==n||legacy.text!==el.textContent){
    el.dataset.edge='';
-   legacy={n,text:el.textContent,x:null,y:null,edge:'',vw:0,vh:0}
+   legacy={n,text:el.textContent,x:null,y:null,edge:'',vw:0,vh:0,at:now,previous:previousLine(legacy,n,now)}
  }
- pin(el,n,legacy);return true
+ legacy.end=end;pin(el,n,legacy,now);return true
 }
 function paint(){
  TrikeCall.advance();paintCooking();

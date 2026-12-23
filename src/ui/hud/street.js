@@ -156,6 +156,16 @@ const StreetHud=(()=>{
    return key?separator+key+' '+verb:''
  }
  let activeTarget=null,activeVerb='';
+ // Only for actions whose reach and availability have already been checked.
+ // Projection flips behind the eye. Keep that case steady below the reticle.
+ // Coordinates are the bottom centre of the rendered, translated button.
+ function actionPoint(p,width=0,height=0){
+   const side=min(W*.5,max(.23*W,width*.5+10));
+   const top=min(H-10,max(.265*H+height*.5,64+height));
+   const bottom=max(top,min(.715*H+height*.5,H-76));
+   const back=p.behind||!Number.isFinite(p.x)||!Number.isFinite(p.y);
+   return {x:round(clamp(back?W*.5:p.x,side,W-side)),y:round(clamp(back?H*.64:p.y,top,bottom))}
+ }
  function showsBasket(c){return !!activeTarget?.hoops&&(!c||activeTarget===c)}
  function action(g){
    const node=$('streetAction');
@@ -171,11 +181,14 @@ const StreetHud=(()=>{
    let best,rank=Infinity;
    function offer(t,y,id,verb){
      if(!t||!Number.isFinite(t.x)||!Number.isFinite(t.z))return;
-     const p=projected(t.x,y,t.z);if(!p.in)return;
-     const score=hypot((p.x/W-.5)*1.25,p.y/H-.5);
-     if(score>rank||score>.59)return;
+     const p=projected(t.x,y,t.z),pos=actionPoint(p);
+     // Prefer a visible candidate. Clamping cannot win priority over a
+     // different target already under the crosshair.
+     const score=p.in?hypot((p.x/W-.5)*1.25,p.y/H-.5):
+       1+hypot((pos.x/W-.5)*1.25,pos.y/H-.5);
+     if(score>rank)return;
      const key=keyFor(id,dynamic);if(!key)return;
-     best={x:round(clamp(p.x,92,max(92,W-92))),y:round(clamp(p.y,69,H-118)),id,key,verb};rank=score
+     best={...pos,id,key,verb};rank=score
    }
    const dynamic=mapped(),river=typeof RiverSport!=='undefined'&&RiverSport.near();
    const projects=(kind,target)=>!dynamic||!SceneKeys.projects||SceneKeys.projects(kind,target);
@@ -258,7 +271,7 @@ const StreetHud=(()=>{
    const c=boardingTarget(),ride=boardingVerb(c);
    if(ride&&(dynamic||boardButton||!StreetKick.near()&&!(typeof StreetPlay!=='undefined'&&StreetPlay.active('f')))){
      if(c.jinjiang||boardButton&&StreetPlay.active('e'))rank=Infinity;
-     offer(c,c.y+max(1.7,(c.def?.h||1.5)+.52),'ride',c.jinjiang?ride+' · '+c.name:ride)
+     offer(c,c.y+max(1.7,(c.def?.h||1.5)+.52),'ride',c.jinjiang?ride+' · '+c.name:ride);
    }
    if(!best)return hide(shore)||eventKey||!!watching;
    let {x,y,id,key,verb}=best;
@@ -280,10 +293,11 @@ const StreetHud=(()=>{
      // button and not just the minimum width used for short stock actions.
      const label=verb+'|'+W+'|'+H+'|'+touchUI+'|'+padActive+'|'+window.parkLanguage.en+'|'+id+'|'+key;
      if(node.streetMeasure!==label){
-       node.streetMeasure=label;node.streetWidth=node.offsetWidth;
+       node.streetMeasure=label;node.streetWidth=node.offsetWidth;node.streetHeight=node.offsetHeight;
      }
      const half=min(W*.5,node.streetWidth/2+7);
-     x=round(clamp(x,half,W-half));
+     const h=node.streetHeight||40;
+     ({x,y}=actionPoint({x,y},node.streetWidth,h));
      // Leave room for the two independent curb buttons below the taxi.
      if(dynamic&&!main&&ride==='坐车'){
        const curb=$('streetRide');
@@ -299,7 +313,6 @@ const StreetHud=(()=>{
      // Keep both the projected action and the independent thumb controls
      // usable on short portrait screens, including a wrapped translation.
      if(touchUI&&y>H*.38){
-       const h=node.offsetHeight;
        // Work upwards. Moving above the fire control can otherwise leave
        // the offer on top of a previously checked Talk button.
        const controls=['mobTalk','mobBoard','fireTouch','aimTouch','leap','descend','stick']
@@ -309,6 +322,7 @@ const StreetHud=(()=>{
        }
        y=max(h+5,y)
      }
+     y=round(clamp(y,min(H-8,h+9),H-8))
    }
    const position='translate('+x+'px,'+y+'px) translate(-50%,-100%)';
    if(node.style.transform!==position)node.style.transform=position;
@@ -340,5 +354,5 @@ const StreetHud=(()=>{
    const [lon,lat]=CDData.lonlat(c.x,c.z);
    put('streetGeo','≈ '+lat.toFixed(4)+'°N  '+lon.toFixed(4)+'°E')
  }
- return {clock,marker,mini,edgePlayer,icon,task,action,showsBasket,shortcut,location:locationLine}
+ return {clock,marker,mini,edgePlayer,icon,task,action,actionPoint,showsBasket,shortcut,location:locationLine}
 })();

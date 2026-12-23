@@ -83,6 +83,28 @@ h1 b{font:1000 1.1em/.93 "Arial Black",Arial,sans-serif;letter-spacing:-.085em;p
  .enter:hover{transform:translateY(-4px);filter:brightness(1.095)}
 }
 .enter:active{transform:translateY(4px);box-shadow:0 1px #173365}
+.group{display:inline-flex;align-items:center;gap:7px;margin-left:auto;margin-right:12px;min-height:38px;
+  padding:2px 14px;font-weight:650;border-radius:24px;color:#caffec;background:#1cb59624;border:1px solid #61e9bd70}
+.group svg{width:21px;color:#71f3c5}
+.group:hover{background:#1b635f}
+#groupPreview{background:#10264b;color:inherit;border:1px solid #9bd5ff75;border-radius:20px;padding:16px 20px 18px;text-align:center}
+#groupPreview::backdrop{background:#030a1bdb}
+#groupPreview img{display:block;width:min(344px,73vw,60vh);height:auto;margin:0 auto 12px;
+  padding:10px;background:#191919;border-radius:14px}
+#groupPreview form{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-weight:700}
+#groupPreview button{color:#bce5ff;border-radius:50%;background:#ffffff12;width:34px;height:34px;font:24px/1 Arial}
+#groupPreview button:hover{background:#ffffff30}
+@media(max-height:440px){
+ #groupPreview{padding:8px 14px;font-size:14px}
+ #groupPreview form,#groupPreview img{margin-bottom:5px}
+ #groupPreview img{width:min(70vw,100dvh - 133px)}
+}
+@media(max-width:660px){
+ .group{min-height:34px;font-size:12px;gap:5px;margin-right:7px;padding:1px 10px}
+ .group svg{width:18px}
+}
+@media(max-width:440px){.brand .version{display:none}}
+@media(max-width:359px){.language svg,.brand svg{display:none}}
 .gallery{position:relative}
 .stage{position:relative;border-radius:23px;overflow:hidden;background:#112644;box-shadow:0 25px 42px #02071577;
   aspect-ratio:2.12;touch-action:pan-y pinch-zoom;isolation:isolate;user-select:none}
@@ -167,7 +189,6 @@ article p:last-child{margin-bottom:0}
  .enter .icon{width:33px;height:33px}
 }
 @media(max-width:345px){
- .brand .version{display:none}
  :lang(en) .enter strong{font-size:13px}
  .dots button{width:23px}
 }
@@ -237,11 +258,23 @@ article p:last-child{margin-bottom:0}
     <svg viewBox="0 0 28 26" fill="currentColor" aria-hidden="true"><path d="M1 24V10h5v14zm7 0V5l6-4v23zm8 0V1l5 4v19zm7 0V13h4v11z"/><path stroke="#112549" stroke-width="2" d="M3 15h2m6-6h2m3 6h2m-7 3h2m3 2h2"/></svg>
     TFGTA.COM <span class="version">V{{version}}</span>
   </div>
+  <button class="group" type="button" aria-haspopup="dialog" aria-controls="groupPreview">
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path fill-rule="evenodd" d="M9 3C4.6 3 1 5.9 1 9.6c0 2.1 1.2 4 3.2 5.2l-.8 3 3.3-1.9 1.5.3A7.4 7.4 0 0 1 16 8h.8C16 5.1 12.8 3 9 3M5.2 8a1 1 0 1 0 2 0 1 1 0 1 0-2 0m5.6 0a1 1 0 1 0 2 0 1 1 0 1 0-2 0"/>
+      <path fill="#dcfff3" fill-rule="evenodd" d="M16.1 9.4c3.8 0 6.9 2.5 6.9 5.5 0 1.7-1 3.3-2.7 4.4l.6 2.5-2.8-1.6-2 .2c-3.8 0-6.8-2.5-6.8-5.5s3-5.5 6.8-5.5M13 14a.9.9 0 1 0 1.8 0 .9.9 0 1 0-1.8 0m4.5 0a.9.9 0 1 0 1.8 0 .9.9 0 1 0-1.8 0"/>
+    </svg>
+    <span>{{join}}</span>
+  </button>
   <a class="language" href="{{url}}" lang="{{other}}">
     <svg class="line" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><ellipse cx="12" cy="12" rx="4" ry="9.5"/><path d="M3 12H21"/></svg>
     {{toggle}}
   </a>
 </header>
+<dialog id="groupPreview" aria-labelledby="groupTitle">
+  <form method="dialog"><span id="groupTitle">{{groupTitle}}</span><button aria-label="{{close}}">×</button></form>
+  <img data-src="{{groupCode}}" width="816" height="794" alt="{{groupTitle}}">
+  <p>{{scan}}</p>
+</dialog>
 <main>
   <h1 aria-label="{{title}}"><span>{{name}}</span> <b>GTA</b></h1>
   <div class="actions">
@@ -297,6 +330,17 @@ article p:last-child{margin-bottom:0}
 <script>
 (()=>{
   const one=s=>document.querySelector(s),play=one('#play');
+  const preview=one('#groupPreview');
+  one('.group').addEventListener('click',()=>{
+    const img=preview.querySelector('img');
+    if(!img.src)img.src=img.dataset.src;
+    preview.showModal()
+  });
+  preview.addEventListener('click',e=>{
+    if(e.target!==preview)return;
+    const r=preview.getBoundingClientRect();
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)preview.close()
+  });
   const url=new URL(location.href);
   for(const a of [play,one('.language')]){
     const target=new URL(a.href);

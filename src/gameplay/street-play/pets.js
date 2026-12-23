@@ -167,7 +167,7 @@
  function discHint(q){
    if(!visibleDisc(q))return hideDisc();
    const d=q.beacon,mark=projected(d.x,d.y+.167,d.z);
-   if(!mark.in)return hideDisc();
+   if(!mark.in&&!q.pick)return hideDisc();
    if(!discBadge){
      const b=discBadge=document.createElement('button');
      b.type='button';b.id='discHello';b.translate=false;
@@ -191,8 +191,9 @@
      (code?code+' ':'')+lang(['捡飞盘','Pick up disc']);
    discBadge.disc=d;if(discBadge.disabled!==!q.pick)discBadge.disabled=!q.pick;
    write(discBadge.firstElementChild,caption);
-   const edge=window.parkLanguage.en?96:65,x=clamp(mark.x,edge,W-edge);
-   let y=clamp(mark.y-10,62,H-(touchUI?67:84));
+   const edge=window.parkLanguage.en?96:65;
+   const pos=StreetHud.actionPoint({...mark,y:mark.y-10},edge*2,44),x=pos.x;
+   let y=pos.y;
    if(badge&&!badge.hidden&&abs(x-parseInt(badge.style.left,10))<edge+76){
      const at=parseInt(badge.style.top,10);
      if(abs(y-at)<48){
@@ -210,14 +211,8 @@
      if(badge)badge.hidden=true;return
    }
    const mark=projected(px(h),py(h)+(h.carried?1.48:h.cat?.92:1.09),pz(h));
-   // A cat at the player's feet can be below a level first-person view.
-   // Keep a low prompt only for a real target in front of the player.
-   if(!mark.in){
-     const forward=(px(h)-player.x)*sin(player.a)-(pz(h)-player.z)*cos(player.a);
-     if(!q.pet||modeCam||forward<=0||mark.y<H*.98||mark.x<0||mark.x>W){
-       if(badge)badge.hidden=true;return
-     }
-   }
+   // Only a usable action follows an animal outside the viewport.
+   if(!mark.in&&!q.pet){if(badge)badge.hidden=true;return}
    if(!badge){
      badge=document.createElement('button');badge.type='button';
      badge.id='petHello';badge.translate=false;
@@ -242,9 +237,9 @@
    write(badge.firstElementChild,caption);
    // Leave clear space for the reticle, owner dialogue and action bar.
    const edge=window.parkLanguage.en?91:54;
-   const x=clamp(mark.x,edge,W-edge);
-   const bottom=max(83,H-(touchUI?155:193));
-   let y=clamp(mark.y-7,82,bottom);
+   const pos=StreetHud.actionPoint({...mark,y:mark.y-7},edge*2,44),x=pos.x;
+   const bottom=max(105,min(H*.75,H-(touchUI?124:136)));
+   let y=min(bottom,pos.y);
    const feed=$('onToasts');
    if(feed?.childElementCount&&abs(x-W*.5)<edge+165){
      const at=H*.4;

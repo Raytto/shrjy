@@ -57,7 +57,8 @@ const MarketTalk=(()=>{
    if(!options)return;
    const pick=unit((o.key??o.id)+floor(sim/23)*577+(closing?411:713));
    const pair=options[floor(pick*options.length)];
-   const q={n,o,pair,closing,at:sim,end:sim+(closing?5.8:6.5),edge:'',x:null,y:null};
+   const q={n,o,pair,closing,at:sim,end:sim+(closing?5.8:6.5),edge:'',x:null,y:null,
+     previous:current?.o===o?previousLine(current,n,sim):null};
    if(current?.o===o)current=null;
    pending.set(o,q);o.callout=q;
    
@@ -99,7 +100,7 @@ const MarketTalk=(()=>{
    }
    const line=winner.pair[english()?1:0];
    if(current!==winner||el.firstChild.textContent!==line){
-     el.firstChild.textContent=line;winner.vw=0;current=winner
+     el.firstChild.textContent=winner.text=line;winner.tone='hawker';winner.vw=0;current=winner
    }
    voices.hidden=true;el.hidden=false;pin(el,winner.n,winner);
    el.style.opacity=String(clamp(min((sim-winner.shown+.05)*7,(winner.end-sim)*4)))

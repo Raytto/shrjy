@@ -147,6 +147,18 @@ const TrikeArt=(()=>{
    drum(m,0,.912,-1.108,.235,.188,.235,navy,HPI);
    drum(m,0,.912,-1.211,.181,.049,.181,ivory,HPI,0,7);
    box(m,0,.572,.702,1.289,.137,1.531,k);
+   if(!lod&&abs(c.roll||0)>.57){
+     // Leaf springs, differential and battery straps exposed in a rollover.
+     for(const s of sides){
+       box(m,s*.407,.47,.711,.066,.089,1.44,steel);
+       box(m,s*.362,.386,.829,.091,.069,.838,navy,5,.044);
+       for(const t of sides)box(m,s*.362,.428,.822+t*.37,.124,.136,.061,chrome);
+       box(m,s*.245,.316,-.52,.045,.037,.84,steel)
+     }
+     for(const z of [.126,.474,1.269])box(m,0,.465,z,1.12,.081,.061,navy);
+     drum(m,0,c.def.r,c.def.axle*.5,.241,.237,.236,steel,0,HPI);
+     bar(m,.346,.328,-.52,.398,.364,.45,.034,red)
+   }
    box(m,0,.646,.702,1.194,.037,1.475,steel);
    for(const s of sides){
      box(m,s*.622,.845,.702,.046,.422,1.558,k);

@@ -321,6 +321,7 @@ const Solo=(()=>{
    if(cmd==='valet')return call(m);
    if(cmd==='skip')return booked()?finish(true):fail('行程已结束');
    const s=catalog.get(m.style);if(!s)return fail('当前车型不可用');
+   if(s.fixedSpec&&(cmd==='workshop'||cmd==='tune'))return fail('该车型不支持改装');
    if(cmd==='deliver'||cmd==='buy')return order(cmd,m,s);
    if(cmd==='workshop')return workshop(m,s);
    if(cmd==='tune')return tune(m,s);

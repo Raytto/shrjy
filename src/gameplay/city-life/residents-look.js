@@ -5,6 +5,7 @@ const ChengduDress=(()=>{
  const ink=0x192334,ivory=0xffedd1,brass=0xf0b039,red=0xb93422,wood=0x944b2a;
  const both=[-1,1],mint=0x5be4d1;
  const looks={
+   hauler:[0,3,2,0x827771,0x34465b,0x262220,0x483f3b],
    moth:[1,4,6,0x583478,0x292141,0x382264,0xffc841],
    bamboo:[0,2,7,0x19796e,0x133e49,0x152d36,0xb9f3cf],
    opera:[1,5,5,0xb9292f,0x3c1936,0x281428,0xffce56],
@@ -20,6 +21,7 @@ const ChengduDress=(()=>{
    const [sex,face,hairId,coat,pants,hair,trim]=row;
    Object.assign(s,{sex,face,hairId,coat,pants,hair,trim,bag:0,hat:0,top:1,legs:1,
       glasses:key==='photo'?1:0,shoe:key==='practice'?ivory:pants});
+   if(key==='hauler')Object.assign(s,{top:3,shirt:'workJacket',shoe:0x202229,trim:0xddd8cb,elder:false});
    if(key==='fan'||key==='grocery'||key==='practice'||key==='photo')s.elder=true
  }
  // Original convention outfits. The outer parts remain recognisable as

@@ -28,12 +28,14 @@ const story=[
 ];
 export function homePages(version){
   if(!/^\d+\.\d+\.\d+$/.test(version))throw Error('Invalid version');
-  const pictures=folder=>scenes.map(([name])=>{
-    const data=read('scenes/'+folder+name+'.webp');
+  function picture(name){
+    const data=read(name+'.webp');
     if(data.toString('ascii',12,16)!=='VP8 ')throw Error('Expected a compressed WebP for '+name);
     const hash=createHash('sha256').update(data).digest('hex');
     return {file:'vista-'+hash.slice(0,16)+'.webp',hash,data}
-  });
+  }
+  const pictures=folder=>scenes.map(([name])=>picture('scenes/'+folder+name));
+  const group=picture('player-group');
   const files=pictures(''),small=pictures('small/');
   const template=read('home.html','utf8'),download=read('pc-download.js','utf8');
   function render(en){
@@ -48,6 +50,8 @@ export function homePages(version){
       toggle:en?'简体中文':'English', other:en?'zh-CN':'en', url:en?'/':'/?lang=en', launch:en?'/?play=1&amp;lang=en':'/?play=1',
       get:en?'Download for PC':'PC版下载', recommend:en?'Recommended':'推荐', version,
       play:en?'Play online':'在线游玩', web:en?'In your browser':'浏览器直接玩',
+      groupCode:'/'+group.file,join:en?'WeChat':'加玩家群',groupTitle:en?'WeChat group':'微信玩家群',
+      scan:en?'Scan to join our new player group':'扫码加入新玩家群',close:en?'Close':'关闭',
       gallery:en?'Game screenshots':'游戏截图',prev:en?'Previous screenshot':'上一张',
       next:en?'Next screenshot':'下一张',pause:en?'Pause slideshow':'暂停轮播',
       heading:copy[0],description:copy[1],story:copy.slice(1).map(paragraph).join('\n'),
@@ -61,5 +65,5 @@ export function homePages(version){
     for(const m of result.matchAll(/<script>([\s\S]*?)<\/script>/g))new Script(m[1]);
     return result
   }
-  return {files,small,cn:render(false),en:render(true)}
+  return {files,small,group,cn:render(false),en:render(true)}
 }

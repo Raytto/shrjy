@@ -133,7 +133,14 @@ const streetChat=(()=>{
    document.addEventListener('visibilitychange',()=>{if(document.hidden)close(false)});
    window.addEventListener('park-viewport',()=>{if(window.parkViewport?.blocked)close(false)})
  }
- function drop(id){live.get(id)?.el.remove();live.delete(id)}
+ function drop(id){
+   const line=live.get(id);
+   line?.previous?.el.remove();line?.el.remove();live.delete(id)
+ }
+ function expirePrevious(line,now){
+   const prev=line?.previous;
+   if(prev&&prev.until<=now){prev.el.remove();line.previous=null}
+ }
  function reset(){
    close(false);if(button)button.hidden=true;
    for(const id of live.keys())drop(id)
@@ -150,15 +157,22 @@ const streetChat=(()=>{
      notice(lang(...pair));return
    }
    const self=m.id===me.id;
-   if(!self&&!peers.has(m.id)||!Number.isFinite(m.until)||m.until<=netNow())return;
-   const prev=live.get(m.id);
-   if(prev&&prev.until>m.until)return;
-   drop(m.id);
+   const now=netNow();
+   if(!self&&!peers.has(m.id)||!Number.isFinite(m.until)||m.until<=now)return;
+   let prev=live.get(m.id);
+   if(prev&&prev.until>=m.until)return;
+   if(prev?.until<=now){drop(m.id);prev=null}
+   if(prev){
+     prev.previous?.el.remove();prev.previous=null;
+     prev.el.dataset.earlier='';prev.el.setAttribute('aria-hidden','true');
+     prev.el.style.top=prev.el.style.left='0px'
+   }
    const el=document.createElement('div');
    el.className='chatBalloon';el.hidden=true;el.translate=false;el.dir='auto';
    el.textContent=m.text;el.dataset.side=self?'self':'peer';
    el.setAttribute('role','status');$('onNames').append(el);
-   live.set(m.id,{el,until:m.until})
+   live.set(m.id,{el,until:m.until,previous:prev,at:now,
+     reduce:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches})
  }
  function tick(){
    const show=available();
@@ -174,7 +188,14 @@ const streetChat=(()=>{
    if(!live.size)return;
    const now=netNow();
    for(const [id,line] of live){
-     if(line.until<=now||!show&&CampusCS.active())drop(id)
+     if(line.until<=now||!show&&CampusCS.active())drop(id);
+     else expirePrevious(line,now)
+   }
+ }
+ function measureLine(line){
+   if(!line.w||line.vw!==innerWidth||line.vh!==innerHeight){
+     line.vw=innerWidth;line.vh=innerHeight;
+     line.w=line.el.offsetWidth;line.h=line.el.offsetHeight
    }
  }
  function paint(labels,placed){
@@ -183,18 +204,20 @@ const streetChat=(()=>{
    for(const [id,line] of live){
      const el=line.el,self=id===me.id;
      if(line.until<=now){drop(id);continue}
+     expirePrevious(line,now);
+     const prev=line.previous;
      const actor=vehicle||player,who=self?me:peers.get(id),person=labels.find(a=>a.speaker===id&&!a.el.hidden);
      const pov=self&&!person;
      if(!who?.hp||who.offline||!self&&(who.activity||hypot(who.x-actor.x,who.y-actor.y,who.z-actor.z)>35.5)){
-       el.hidden=true;continue
+       el.hidden=true;if(prev)prev.el.hidden=true;continue
      }
      el.hidden=false;
      // Read the wrapped size just once per message and viewport. Never measure
      // the transforms of player or NPC labels during a busy frame.
-     if(!line.w||line.vw!==innerWidth||line.vh!==innerHeight){
-       line.vw=innerWidth;line.vh=innerHeight;line.w=el.offsetWidth;line.h=el.offsetHeight
-     }
-     const width=ceil(line.w*.5)+3,h=line.h+7;
+     measureLine(line);
+     if(prev){prev.el.hidden=false;measureLine(prev)}
+     let stack=prev&&prev.h+line.h+14<innerHeight*.55;
+     let width=ceil(max(line.w,stack?prev.w:0)*.5)+3,h=line.h+7+(stack?prev.h+7:0);
      const origin=person?.x??innerWidth*.5;
      let x=round(clamp(origin,width+5,innerWidth-width-5));
      let y=pov?max(h+15,round(innerHeight*.25)):person?person.y-person.h-7:0;
@@ -204,7 +227,8 @@ const streetChat=(()=>{
      if(!person&&!pov){
        const state=line.pin??={};
        CityLife.pinSpeech(el,who,state);
-       x=round(state.x);y=round(state.y+line.h*.5);
+       x=round(clamp(state.x,width+5,innerWidth-width-5));
+       y=round(clamp(state.y+line.h*.5,h+6,innerHeight-10));
        const y0=y,x0=x,side=state.edge==='left'||state.edge==='right';
        for(let i=1;i<=8&&!free();i++){
          const step=(i%2?1:-1)*ceil(i/2);
@@ -215,9 +239,21 @@ const streetChat=(()=>{
        if(line.pin){line.pin=null;delete el.dataset.edge;el.style.left=el.style.top='0px'}
        for(let i=0;i<3&&!free()&&y>2*h+8;i++)y-=h+2;
      }
+     // If two long messages cannot fit, the new one retains its own space.
+     if(stack&&(y<h+3||!free())){
+       stack=false;width=ceil(line.w*.5)+3;h=line.h+7
+     }
+     if(prev)prev.el.hidden=!stack;
      if(y<h+3||!free()){el.hidden=true;continue}
      placed.push({x,y,width,h});
-     const tail=clamp(origin-x,13-width,width-13)+'px';
+     if(stack){
+       const t=line.reduce?1:clamp((now-line.at)/240,0,1);
+       const lift=round((line.h+7)*(1-(1-t)**3));
+       const style=prev.el.style;
+       style.transform='translate('+x+'px,'+(y-lift)+'px) translate(-50%,-100%)';
+       style.opacity=String(clamp((prev.until-now)/320,0,1)*.96)
+     }
+     const tail=clamp(origin-x,10-line.w*.5,line.w*.5-10)+'px';
      if(line.tail!==tail){el.style.setProperty('--tail',tail);line.tail=tail}
      const at='translate('+(line.pin?x-round(line.pin.x):x)+'px,'+(line.pin?y-round(line.pin.y):y)+'px) translate(-50%,-100%)';
      if(el.style.transform!==at)el.style.transform=at;

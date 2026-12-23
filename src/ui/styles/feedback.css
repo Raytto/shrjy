@@ -22,7 +22,10 @@
 #feedbackApp,#feedbackWrite,#feedbackList{display:grid;grid-template-columns:minmax(0,1fr);gap:clamp(8px,3.4cqw,14px);text-align:left}
 #feedbackApp{font-size:clamp(13px,4.3cqw,16px);line-height:1.45;padding:0 1px 2cqw}
 #feedbackApp [role=tablist],#feedbackTypes{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-#feedbackApp [role=tablist]{background:#071a2f99;border-radius:12px;padding:4px;gap:2px}
+#feedbackApp [role=tablist]{grid-template-columns:repeat(3,minmax(0,1fr));background:#071a2f99;border-radius:12px;padding:4px;gap:2px}
+#feedbackGroup{text-align:center;color:#def9ff}
+.playerGroupQr{display:block;box-sizing:border-box;width:min(100%,246px);height:auto;margin:0 auto;padding:3%;background:#191919;border-radius:12px}
+#feedbackGroup .playerGroupQr{margin:2cqw auto 3cqw}
 #sheet #feedbackApp [role=tab],#feedbackTypes label{
  min-width:0;min-height:39px;display:flex;justify-content:center;align-items:center;gap:7px;
  font:inherit;font-weight:650;line-height:1.15;text-align:center;white-space:normal;
@@ -66,11 +69,23 @@
 #sheet #feedbackMail .ios-thread{width:100%;min-width:0;grid-template-columns:14cqw minmax(0,1fr)}
 #sheet #feedbackThread .ios-bubble{width:100%}
 #sheet #smsCompose{margin-top:2cqw}
+@container (max-width:240px){
+ #sheet #feedbackApp [role=tab]{font-size:clamp(11px,6cqw,13px);padding:3px 0;letter-spacing:-.015em}
+}
+@media(max-height:570px){
+ #feedbackApp:has(#feedbackGroup:not([hidden])){height:100%;box-sizing:border-box;grid-template-rows:auto minmax(0,1fr);gap:4px;padding-bottom:0}
+ #feedbackGroup{display:grid;grid-template-rows:minmax(142px,1fr) auto;justify-items:center;gap:4px;font-size:12px;line-height:1.2}
+ #feedbackGroup .playerGroupQr{height:100%;max-height:246px;width:auto;max-width:100%;margin:0;object-fit:contain}
+}
+@media(max-height:400px){
+ #sheet.phone .onPhone:has(#feedbackGroup:not([hidden])) :is(.ds-island,footer){display:none}
+ #sheet.phone .onPhone:has(#feedbackGroup:not([hidden])) header{padding-block:6px 2px}
+}
 @media(max-height:460px){
  #feedbackApp,#feedbackWrite,#feedbackList{gap:8px}
  #sheet #feedbackBody{min-height:77px;font-size:14px}
  #sheet #feedbackApp [role=tab],#feedbackTypes label{min-height:34px}
- #sheet #feedbackApp [role=tab]{font-size:12px}
+ #sheet #feedbackApp [role=tab]{font-size:clamp(11px,6cqw,12px)}
 }
 /* A portrait keyboard and the live walking stick can cover the left side
    of a message. Keep the stick usable beside the phone until it closes. */

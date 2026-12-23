@@ -32,7 +32,7 @@ function actorSpeech(){
    put('speech',n.flyer||n.partner.line)
  }else put('speech',talkLine);
  if(guard&&blip(n,vehicle||player)>23)return;
- if(typeof CityLife!=='undefined'&&CityLife.anchor(el,n))return;
+ if(typeof CityLife!=='undefined'&&CityLife.anchor(el,n,n===sayWho?until:now))return;
  delete el.dataset.edge;
  const p=V(n.x,n.y+(guard?2.91:2.29)-.58*(n.tilt||0),n.z).project(camera);
  if(p.z>1||p.z<0||abs(p.x)>.81||abs(p.y)>.62)return;

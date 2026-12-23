@@ -108,7 +108,7 @@ function plant(g,id,k,p,level){
  }
 }
 function skin(id,level,parts){
- if(!trucks[id]||level===2)return null;
+ if(!trucks[id]||id===39||level===2)return null;
  let ix=id*2+level;
  if(industrial[ix])return industrial[ix];
  const p=Motor.spec[id],k=trucks[id],g=new MeshKit(k.L),v=new MeshKit(k.L);
@@ -138,9 +138,9 @@ function skin(id,level,parts){
  return industrial[ix]={remove,g:g.batch(64),v:v.batch(64,true),movingGlass}
 }
 function heavyMotion(c,h,level,hp){
- const id=c.style,k=trucks[id],p=Motor.spec[id];
+ const id=c.style,k=trucks[id],p=drivingProfiles[id];
  const color=c.color??p.color,x0=k.X||0;
- trs(O,c.x,Tyres.bodyY(c),c.z,1,1,1,-(c.a||0),c.pitch||0,c.roll||0);
+ trs(O,c.x,Tyres.bodyY(c)+(id===39?(c.heave||0)+pavingLift(c):0),c.z,1,1,1,-(c.a||0),c.pitch||0,c.roll||0);
  const condition=StreetDamage.pack(c,hp+(strike(c)?.mask||0));
  const roof=roofPack(c,0);
  put(h.g,O,color,condition,brakeMode(c),lightPack(c),roof||sim);
@@ -148,8 +148,9 @@ function heavyMotion(c,h,level,hp){
  if(!level)stamps(c,(camera.position.x-c.x)**2+(camera.position.y-c.y)**2+(camera.position.z-c.z)**2,hp);
  const path=!level&&k.seats?wipeGlass(c,O,hp):0;
  put(h.v,O,color,condition,path,path>0?glassSill(id):0,roof||sim);
+ if(h.door)tipperDoor(c,h,O,color,condition);
  if(k.ax.length){
-    const b=discKit(id===10?6:4,level),v=clamp(abs(c.sp||0)/9),Dmg=clamp((.791-hp)*1.346);
+    const b=discKit(id===39?'steel':id===10?6:4,level),v=clamp(abs(c.sp||0)/9),Dmg=clamp((.791-hp)*1.346);
     const spin=c.tyrePhase??-(c.trip||0)/p.r;
     for(let s of both)for(let z of k.ax){
        const frac=.5+z/p.axle,j=s<0?0:1;
@@ -163,6 +164,10 @@ function heavyMotion(c,h,level,hp){
        C.elements[13]+=offset;
        fit(C,D,0,0,0,p.tyre,p.r,p.r,s<0?PI:0,s*Tyres.wheelPhase(c,z<0,wheel?wheel.phase:spin));
        put(b,D,0xffffff,hp)
+       if(id===39&&z>0&&!level){
+          fit(C,D,-s*.321,0,0,p.tyre,p.r,p.r,s<0?PI:0,s*Tyres.wheelPhase(c,false,wheel?wheel.phase:spin));
+          put(b,D,0xffffff,hp)
+       }
     }
  }
  for(let i=0;i<k.seats;i++){

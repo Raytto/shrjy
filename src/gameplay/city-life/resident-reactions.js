@@ -1,7 +1,7 @@
 // Small, bounded reactions to objects on the ground. Only the receiving
 // NPC's in-place kick is animated here. Ball and can motion stay with their game.
 const StreetResponse=(()=>{
- const labels=[],torso=M(),limb=M(),pivot=M(),nod=M();
+ const labels=[],aside=[],torso=M(),limb=M(),pivot=M(),nod=M();
  const cap=[
    ['还能这样？','How is that even possible?'],['天啊，太牛逼了！','Wow, that was incredible!'],
    ['倒起都站得稳！','Even upside down!'],['你再来一盘嘛！','Do it again!']
@@ -23,9 +23,7 @@ const StreetResponse=(()=>{
      let i=labels.findIndex(q=>t>=q.until);
      if(i===-1){
        if(labels.length>=3)return false;
-       const el=document.createElement('div'),span=document.createElement('span');
-       el.className='streetCheer';el.dataset.tone='cheer';el.setAttribute('translate','no');
-       el.append(span);el.hidden=true;document.body.append(el);i=labels.push({el,span})-1
+       i=labels.push(label('cheer'))-1
      }
      const q=labels[i];q.span.textContent=cap[i][english()?1:0];
      Object.assign(q,{n,until:t+(2.78+i*.11)*1.5,at:t,state:{vw:0,vh:0,edge:'',x:null,y:null}});
@@ -62,22 +60,49 @@ const StreetResponse=(()=>{
      face.expression='panic'
    }
  }
- function reset(){for(const q of labels){q.el.hidden=true;q.n=null;q.until=0}}
+ function label(tone){
+   const el=document.createElement('div'),span=document.createElement('span');
+   el.className='streetCheer';el.dataset.tone=tone;el.setAttribute('translate','no');
+   el.append(span);el.hidden=true;document.body.append(el);return {el,span}
+ }
+ // The roadside exchange follows simulation time, including pauses, unlike
+ // short reactions to a kicked object. Use the same collision solver for both.
+ function roadside(t){
+   const scene=typeof StreetEvents!=='undefined'&&StreetEvents.roadside?.();
+   if(!scene&&!aside.length)return labels;
+   for(let i=0;i<2;i++){
+     const l=scene?.lines[i];
+     if(!l||scene.since<l.from||scene.since>=l.to||!projected(l.n.x,l.n.y+1.52,l.n.z).in){
+       if(aside[i]){aside[i].el.hidden=true;aside[i].n=null;aside[i].until=0}
+       continue
+     }
+     const q=aside[i]??=label(l.tone),text=english()?l.en:l.zh;
+     if(q.n!==l.n||q.span.textContent!==text){
+       q.el.dataset.scene='fourth';q.span.textContent=text;q.n=l.n;
+       q.state={vw:0,vh:0,edge:'',x:null,y:null}
+     }
+     q.at=t+l.from-scene.since;q.until=t+l.to-scene.since
+   }
+   return aside.filter(Boolean).concat(labels)
+ }
+ function reset(){for(const list of [labels,aside])for(const q of list)if(q){q.el.hidden=true;q.n=null;q.until=0}}
  function paint(){
-   if(!labels.length)return;
    const t=clock();
+   const current=roadside(t);
+   if(!current.length)return;
    let active=false;
-   for(const q of labels){
+   for(const q of current){
      if(q.until>t){active=true;continue}
      if(q.n){q.n=null;q.el.hidden=true}
    }
    if(!active)return;
    const boxes=[],common=[$('streetVoice'),$('marketVoice'),$('speech'),$('streetAction'),$('streetPlay')];
+   for(const el of common.slice(0,3))if(el?.earlier)common.push(el.earlier);
    if(gate==='bottle')common.push($('flipSay'),$('flipCap'),$('flipExtra'),$('flipThrow'),$('flipSip'),$('flipBack'));
    for(const el of common)if(el?.hidden===false&&el.getBoundingClientRect){
      const box=el.getBoundingClientRect();if(box.width&&box.height)boxes.push(box)
    }
-   for(const q of labels){
+   for(const q of current){
      const {n,el,state}=q;
      if(q.until<=t||!awake(n)||!alive()||gate&&gate!=='bottle'||director||viewer||mutedUI||
         spotDistance(n,player)>19**2||voice?.n===n&&!voices.hidden){el.hidden=true;continue}
