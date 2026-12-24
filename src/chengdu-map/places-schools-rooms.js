@@ -187,7 +187,8 @@ function classroomStep(x,z,y){
   const nearby=y>33?null:abs(x-site.x)<82&&abs(z-site.z)<85?classrooms:
     other&&abs(x-other.x)<133&&abs(z-other.z)<114?shuRooms:null;
   if(!nearby){
-    if(material.uniforms.classCenter)material.uniforms.classCenter.value[3]=0;
+    if(abs(x+13600)<210&&abs(z+23145)<260)lightClassroom(x,z,y);
+    else if(material.uniforms.classCenter)material.uniforms.classCenter.value[3]=0;
     for(const room of fitted)clearRoom(room);
     return
   }

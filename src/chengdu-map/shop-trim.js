@@ -243,7 +243,7 @@
        const t=tiles.get(id(floor(b.x/tileSpan),floor(b.z/tileSpan)));
        if(t?.level!==3||!t.mesh)return;
        const p=OldShops.frontage(b);
-       if(!p)return;
+       if(!p||p.hall)return;
        let d=Infinity;
        for(const f of p.faces){
          const dx=x-f.mx,dz=z-f.mz;

@@ -18,5 +18,17 @@
    return result
  }
  function citySurveyRows(base){
-   return mergeReclaimed(mergeReclaimed(base),westBuildingTiles,westBuildingCodes)
+   const rows=mergeReclaimed(mergeReclaimed(base),westBuildingTiles,westBuildingCodes);
+   // Pidu adds cells beyond the old bounds. Its masks include the old
+   // bits at the seam. Keep empty neighbours for cross-tile ray tests.
+   const index=new Map(rows.map((row,k)=>[row[0]*2048+row[1],k]));
+   for(const row of piduBuildingTiles){
+     const [i,j,mask,near,n]=row,slot=index.get(i*2048+j),old=rows[slot];
+     const merged=[i,j,mask||old?.[2]||0,near|(old?.[3]||0),n+(old?.[4]||0),''];
+     const src=row.slice();
+     src.codes=piduBuildingCodes;src.postSurvey=src.pidu=true;
+     merged.sources=old?[...(old.sources||[old]),src]:[src];
+     if(old)rows[slot]=merged;else rows.push(merged)
+   }
+   return rows
  }

@@ -164,7 +164,7 @@ const AtlasPlaces=(()=>{
      const live=()=>c.net.every(o=>!o.dead&&!o.falling),a=c.x+c.S*9.1,b=c.z+c.C*9.1;
      const old=districts.find(d=>d.sportsSpot&&d.short==='桂溪球场'&&hypot(d.x-c.x,d.z-c.z)<2);
      if(old){const p=byId.get(old.id);p.kind='tennis';p.alive=live;return}
-     const label=c.title+' · 网球 '+(i+1)+' 号场';
+     const label=c.title+' · 网球 '+(c.floorY?c.id-40:i+1)+' 号场';
      extra(1250+i,'tennis',label,label,c.x,c.z,a,b,'进场按提示打网球',live).yaw=-c.a
    });
    let repeated=0;
@@ -173,7 +173,7 @@ const AtlasPlaces=(()=>{
      const original=districts.find(d=>(d.id===21||d.sportsSpot)&&hypot(d.x-c.x,d.z-c.z)<.5);
      if(original){add(original,'basket',c.x,c.z,alive);return}
      const name=c.title+(c.title==='菁蓉运动场'?' '+(++repeated)+' 号场':'');
-     extra(1200+i,'basket',name+' · 篮球',name,c.x,c.z,c.x,c.z+2,'场内开球 · 完成五球挑战',alive)
+     extra(c.uestc?1815+c.uestc:1200+i,'basket',name+' · 篮球',name,c.x,c.z,c.x,c.z+2,'场内开球 · 完成五球挑战',alive)
    });
    const waterStreet=extra(1890,'landmark','铁像寺水街','铁像寺水街',-2475.6,-1914.3,-2475.6,-1914.3,
      window.parkLanguage.en?'West bank shops · walk south to 盛邦街':'沿西岸逛水街，往南走到盛邦街');
@@ -181,6 +181,11 @@ const AtlasPlaces=(()=>{
    const dayuan=extra(1891,'landmark','大源中央公园','大源中央公园',-2510,-980,-2518,-981,
      window.parkLanguage.en?'Walk the lake loop between 天府二街 and 天府三街':'在天府二街和天府三街之间沿湖散步');
    dayuan.yaw=1.5;dayuan.shot=[-2586,-806,149,-2420,-992,0,61];
+   // The pin is at the threshold. Arrive on the promenade facing the door.
+   const restaurant=window.parkLanguage.en?'McDonald’s · Longfor':'麦当劳 · 龙湖时代天街';
+   const shop=extra(1969,'other',restaurant,restaurant,-14622.5625,-23150.875,-14618.6,-23147.82,
+     '电子科大西侧 · 从临街入口进入餐厅');
+   shop.yaw=atan2(shop.x-shop.a,shop.b-shop.z);shop.pitch=-.13;
    for(const [id,zh,en,x,z,hint,note,yaw] of [
      [1962,'学生时代文具','Student Stationery',-1691.431648,-12227.019141,'文庙前街 92 号附 1 号 · 蓝白招牌下进店','92-1 Wenmiao Front St · Enter under the blue sign',-2.538593],
      [1963,'沙县全味小吃','Shaxian Snacks',-1696.521731,-12230.523917,'文庙前街 · 文具店旁','Next to the stationery shop',-2.538593],

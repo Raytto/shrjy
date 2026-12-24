@@ -210,13 +210,14 @@
         float rank=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.00584))));
         if(phase>rank)discard;
       }else if(sty== -55.){
-        bool fascia=info.z<7.5;
+        bool fascia=info.z<7.5||info.z>15.5;
         float i=floor(info.z+.5)-(fascia?0.:8.);
         vec2 size=fascia?vec2(256.,48.):vec2(128.,160.);
         float cols=fascia?2.:4.;
         vec2 start=vec2(mod(i,cols),floor(i/cols))*size;
         if(!fascia)start.y+=192.;
-        vec2 uv=(start+vec2(1.5)+(size-3.)*vec2(info.x,1.-info.y))/512.;
+        if(info.z>15.5)start=vec2((i-16.)*256.,512.);
+        vec2 uv=(start+vec2(1.5)+(size-3.)*vec2(info.x,1.-info.y))/vec2(512.,560.);
         tex=texture2D(cdShops,vec2(uv.x,1.-uv.y)).rgb;
         emit=tex*vec3(1.,.885,.697)*(fascia?.16+.63*cycle.z:.195+.34*cycle.z);
       }else if(sty== -56.||sty== -57.){

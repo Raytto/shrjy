@@ -1,7 +1,7 @@
- // One 512-square sign and stock sheet for the whole city. Shop names are
- // fictional, painted into the fascia like the existing street lettering.
+ // One shared sign and stock sheet. A separate strip keeps the west mall
+ // lettering out of the random pool of ordinary neighbourhood signs.
  function shopAtlas(){
-   const a=document.createElement('canvas');a.width=a.height=512;
+   const a=document.createElement('canvas');a.width=512;a.height=560;
    const g=a.getContext('2d',{alpha:false});
    const names=['桐巷鲜果','蓉城百货','锦江小卖部','安逸茶铺','幺妹蔬菜','槐树便利','川味干杂','竹里茶行'];
    const trim=['#963932','#256158','#2b5e80','#665444','#a14a2a','#39685d','#803830','#55633d'];
@@ -40,6 +40,13 @@
      }
      rect(0,0,4,160,'#936b4a');rect(124,0,4,160,'#936b4a');
      g.restore()
+   }
+   for(const [i,name] of ['麦当劳','龙湖时代天街'].entries()){
+     const x=i*256;
+     rect(x,512,256,48,i?'#345258':'#9f3029');
+     rect(x+3,514,250,2,'#eca843');
+     g.font='bold 28px "Microsoft YaHei UI",sans-serif';g.textAlign='center';g.textBaseline='middle';
+     g.fillStyle=i?'#ecf0ec':'#ffdf7c';g.fillText(name,x+128,537)
    }
    const texture=new T.CanvasTexture(a);texture.colorSpace=T.NoColorSpace;
    texture.anisotropy=2;return texture

@@ -38,7 +38,7 @@
          q.piers.some(o=>(o.x-x)**2+(o.z-z)**2<(o.w+.815)**2)||
          q.ways.some(a=>(a.y||a.dy)&&height(a,x,z)>.21&&height(a,x,z)<3.4&&nearCurve(a,x,z,.86))))return false
      }
-     if(!b.rings)return (f.i%2?b.w:b.d)*2>p.depth+.48;
+     if(!b.rings)return (f.i%2?b.w:b.d)*2>p.depth+(p.depth<1.2?.15:.48);
      for(const loop of b.rings)for(let j=0;j<loop.length;j++){
        if(loop===b.rings[0]&&f.i===j)continue;
        const a=loop[j],c=loop[(j+1)%loop.length];
@@ -97,18 +97,27 @@
      for(let i=0;i<loop.length;i++){
        if(street.some(f=>f.i===i))continue;
        const a=loop[i],q=loop[(i+1)%loop.length],dx=q[0]-a[0],dz=q[1]-a[1],length=hypot(dx,dz);
-       if(length<3.3)continue;
+       if(length<(b.pidu?2.2:3.3))continue;
        other.push({i,a,b:q,ux:dx/length,uz:dz/length,length,mx:(a[0]+q[0])/2,mz:(a[1]+q[1])/2})
      }
      const faces=street.concat(other.sort((a,b)=>b.length-a.length||a.i-b.i));
+     if(b.timesMall)for(const f of faces){
+       if(f.length<12.4)continue;
+       const p={id:b.key+':restaurant',x:f.mx,z:f.mz,ux:f.ux,uz:f.uz,w:5.53,depth:7.32,offset:0,hall:0,burger:true,
+         faces:[f],open:true,door:1.49,ceiling:2.79,height:2.42,bay:f.length/max(1,round(f.length/5.66)),
+         shelves:[[-4.1,4.1,5.55,6.31,1.08]]};
+       for(const u of [-3.62,3.62])for(const z of [1.39,3.7])p.shelves.push([u-1.14,u+1.14,z-.81,z+.81,.87]);
+       if(fits(b,f,p))return p
+     }
+     for(const compact of b.pidu?[0,1,2,3]:[0])
      for(const f of faces)for(const offset of [0,-f.length*.22,f.length*.22]){
-       const {ux,uz,mx,mz,length}=f,w=min(length*.5-abs(offset)-.2,2.81);
-       if(w<1.45)continue;
-       const x=mx+offset*ux,z=mz+offset*uz,h=min(2.79,b.h-.1),depth=3.4;
-       const p={x,z,ux,uz,w,depth,offset,hall:b.hall,faces:[f],open:true,door:min(w-.37,1.35),
+       const {ux,uz,mx,mz,length}=f,w=min(length*.5-abs(offset)-.2,compact===3?.85:compact===2?1:compact?1.45:2.81);
+       if(w<(compact===3?.82:compact===2?.86:compact?1.16:1.45))continue;
+       const x=mx+offset*ux,z=mz+offset*uz,h=min(2.79,b.h-.1),depth=compact===3?.8:compact===2?1.02:compact?2.06:3.4;
+       const p={id:b.key+':hall',x,z,ux,uz,w,depth,offset,hall:b.hall||1,faces:[f],open:true,door:min(w-.37,1.35),
          ceiling:h,height:min(2.32,h-.27),bay:length/max(1,round(length/(b.office?2.28:3.35)))};
        if(water(x+uz*1.72,z-ux*1.72)||!fits(b,f,p))continue;
-       if(b.hall===3){
+       if(b.hall===3&&compact<2){
          // The shops along the pedestrian promenade use the regular
          // display cases, with no separate residence above the entrance.
          p.hall=0;p.style=b.seed%8;
@@ -187,7 +196,10 @@
    }
    function frontage(b,s,fronts){
      if(!facades.has(b)){
-       const p=expand(b,entrance(b,s,fronts),fronts);
+       let p=expand(b,entrance(b,s,fronts),fronts);
+       // A narrow or oblique Pidu roof may take a small vestibule but no
+       // apartment. Decide only after reserving both the stairs and shops.
+       if(b.pidu&&!b.hall&&!p?.open&&!WalkUpPlan.plan(b))p=vestibule(b,fronts);
        facades.set(b,p?.open&&!p.rooms?{...p,rooms:[p],original:p}:p)
      }
      return facades.get(b)
@@ -309,6 +321,42 @@
      for(const u of [-a,a])edge(u,0,y,-.044,.095,0x745345);
      flat(-a,a,y,-.045,.095,0x755242);
      wall(-w,-a,0,y,.095,0x98785d);wall(a,w,0,y,.095,0x98785d);wall(-w,w,y,h,.095,0xc6a281);
+     if(p.burger){
+       // A walk-in restaurant at the west mall. Counter and banquettes
+       // occupy precisely the same footprints as the collision shelves.
+       wall(-w,w,y,y+.88,-.18,0x902a24);
+       wall(-3.09,3.09,y+.01,y+.84,-.196,16,-55);
+       wall(-w,w,5.45,7.51,-.21,17,-55);
+       flat(-w,w,y+.88,-1.42,0,0xf2c252);
+       wall(-w,w,y+.85,y+.99,-1.42,0xa74032);
+       for(const u of [-a,a])wall(u-.085,u+.085,0,y,-.103,0x392d2a);
+       for(const f of [-1,1]){
+         wall(f<0?-w:a,f<0?-a:w,.32,2.39,-.095,0x344756);
+         flat(2.5*f-.66,2.5*f+.66,h-.04,.63,4.89,0xffecc8,-3)
+       }
+       wall(-4.1,4.1,.04,1.03,5.55,0xb85439);
+       flat(-4.16,4.16,1.08,5.5,6.36,0xebce94);
+       wall(-4.16,4.16,1.01,1.08,5.5,0xe6bb74);
+       for(let i=-2;i<=2;i++){
+         const u=i*1.57;
+         wall(u-.73,u+.73,1.42,2.58,d-.09,0x383939);
+         wall(u-.67,u+.67,1.48,2.52,d-.12,i%2?0xb53926:0xc98845);
+         wall(u-.54,u+.54,1.71,1.89,d-.144,0x73412a);
+         for(const y of [1.59,1.92])wall(u-.56,u+.56,y,y+.159,d-.151,0xffca69);
+         wall(u-.52,u+.52,2.22,2.32,d-.16,0xffe8ca);
+         wall(u-.19,u+.19,1.08,1.43,5.87,0x31383b)
+       }
+       for(const [l,r,t,e] of p.shelves.slice(1)){
+         flat(l+.47,r-.47,.796,t,e,0xe3bf87);
+         wall(l+.47,r-.47,.724,.796,t,0x91503e);
+         wall(l+1,r-1,0,.73,t+.49,0x534a41);
+         for(const [a,b] of [[l,l+.45],[r-.45,r]]){
+           wall(a,b,.03,.46,t,0x9a392b);flat(a,b,.46,t,e,0xd5943d);
+           edge(a===l?a:b,.02,.87,t,e,0x9a392b)
+         }
+       }
+       return
+     }
      if(p.hall){
        const wood=p.hall===2,frame=wood?0x693929:0x3e595c,trim=wood?0xc6944d:0x8fb6b2;
        const shade=wood?0x4c4a47:0x365455;

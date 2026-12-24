@@ -85,8 +85,11 @@
      g.quad(P(-w,-d),P(w,-d),P(w,d),P(-w,d),0xafa99e,-16)
    }
    function pave(g,b,loops,lod){
-     if(lod<2)return false;
-     const skirt=margin(b);if(!skirt)return false;
+     // Ground-level plazas continue into the mall and the apartment lobbies.
+     // Reuse the hazard clipping, without enabling old courtyard furniture.
+     const frontage=b.timesMall||b.residence&&(b.campusView||lod>=2);
+     if(lod<2&&!frontage)return false;
+     const skirt=frontage?(b.timesMall?24.8:4.19):margin(b);if(!skirt)return false;
      // A rectangle or compact polygon needs only two triangles. For
      // deep U/L-shaped blocks follow the outside faces and inner returns.
      if(!b.rings||max(b.w,b.d)<21){

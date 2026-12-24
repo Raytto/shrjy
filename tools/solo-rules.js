@@ -179,6 +179,17 @@ function racketRules(){
    addShuttle(-57.98+u*c-v*s,-59.96+v*c+u*s,.051)
  }
  for(const b of [-1,1])for(const x of [61.88,68.96,76.04,83.12])addShuttle(x,13.7+b*46.48,0);
+ // Keep the original 41 addresses. Qingshuihe follows with twelve
+ // tennis courts, then six rows of six badminton courts.
+ for(const [x,z,n,m,w,d,a,shuttle] of [[546,-933,4,3,18.7,34,-.669,false],[665,-780,6,6,9.6,17.4,-.659,true]]){
+   const angle=.63162426511,c=cos(angle),s=sin(angle),b=angle+a;
+   for(let i=0;i<n;i++)for(let j=0;j<m;j++){
+     const u=w*(i-(n-1)/2),v=d*(j-(m-1)/2);
+     sites.push({id:sites.length,table:false,shuttle,a:-b,
+       x:-14130.8629+x*c-z*s+u*cos(b)-v*sin(b),
+       z:-22637.3328+z*c+x*s+v*cos(b)+u*sin(b)})
+   }
+ }
  function inside(c,p,tol=0){
    if(!c||!(abs(p.y)<=.94+tol))return false;
    const dx=p.x-c.x,dz=p.z-c.z;
@@ -1671,6 +1682,33 @@ function classroomLayout(){
  // block. Keep its filled return clear of the classrooms and doorways.
  wing(68,2,-53.3,-22.53,68.88,11.86,5,.045,2.43,0,5,5.22);
  wing(68,3,-54.63,16.14,38.02,12.81,6,PI+.043,2.43,0,3);
+ // The three linked courts at Pinxue have two halls on each gallery.
+ // Desks rise with their tread. Each pair has its own aisle on both ends.
+ const lectures=[];
+ function auditorium(part,u,v,width,levels){
+   const turn=PI/4,angle=.63162426511,nx=cos(angle+turn),nz=sin(angle+turn),a=atan2(-nx,nz);
+   const X=-14130.8629+u*cos(angle)-v*sin(angle);
+   const Z=-22637.3328+u*sin(angle)+v*cos(angle);
+   const key='a83'+part,mid=width/2-7.55,rise=4.45;
+   for(let k=0;k<levels;k++)for(let j=0;j<2;j++){
+     const l=j?6.5:-28,r=l+21.5,y=.15+k*rise,id=830000+100*part+10*k+j;
+     const pt=(x,z,h=0)=>({x:X+nx*x-nz*z,y:y+h,z:Z+nz*x+nx*z});
+     const board={...pt(l+.2395,mid,1.81),w:4.98,h:1.66,nx,nz,rx:nz,rz:-nx,support:pt(l,mid,1.81)};
+     const room={school:83,lecture:true,id,key,k,j,l,r,w:21.5,d:14.84,rise,a,...pt(l+10.75,mid),mid,board,
+       doors:[pt(l+1.9,mid-7.42),pt(l+1.9,mid+7.42)],approach:pt(l+1.88,mid+1.23),seats:[]};
+     for(let row=0;row<10;row++)for(let col=0;col<8;col++){
+       const axis=mid+(Math.floor(col/2)-1.5)*3.19,side=col%2?1:-1;
+       const x=l+4.87+row*1.48,z=axis+side*.447,h=row*.15;
+       const exits=[0,-.35,.35].map(dx=>({...pt(x+.275+dx,axis+side*1.516,h),a}));
+       room.seats.push({...pt(x+.275,z,h),id:row*8+col,row,col,a,seatY:y+h+.474,
+         support:pt(x,axis,h),exit:exits[0],exits,u:x,v:axis,h})
+     }
+     lectures.push(room);byId.set(id,room)
+   }
+ }
+ auditorium(16,51.81,-750.44,71.31,4);
+ auditorium(17,134.88,-666.89,71.38,4);
+ auditorium(18,160.31,-774.69,74.51,5);
  // The interaction probes and server audience checks run across the whole
  // city. Include the rotated corners and stop before any per-room work.
  let west=Infinity,east=-Infinity,north=Infinity,south=-Infinity;
@@ -1680,16 +1718,17 @@ function classroomLayout(){
    north=Math.min(north,r.z-radius);south=Math.max(south,r.z+radius)
  }
  function at(p){
-   if(!p||p.x<west||p.x>east||p.z<north||p.z>south||
-      !Number.isFinite(p.y)||!Number.isFinite(p.x)||!Number.isFinite(p.z))return null;
-   for(const r of rooms){
+   if(!p||!Number.isFinite(p.y)||!Number.isFinite(p.x)||!Number.isFinite(p.z))return null;
+   const campus=p.x> -13780&&p.x< -13420&&p.z> -23380&&p.z< -22910;
+   if(!campus&&(p.x<west||p.x>east||p.z<north||p.z>south))return null;
+   for(const r of campus?lectures:rooms){
      if(p.y<r.y-.24||p.y>r.y+r.rise-.24)continue;
      const x=p.x-r.x,z=p.z-r.z,{nx,nz}=r.board;
      if(Math.abs(x*nx+z*nz)<r.w*.5&&Math.abs(x*nz-z*nx)<r.d*.5)return r
    }
    return null
  }
- return {rooms,byId,at,wings}
+ return {rooms,lectures,byId,at,wings}
 }
 function skateSpots(){
  return [

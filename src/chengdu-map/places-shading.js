@@ -68,6 +68,41 @@
      varying vec3 at;
      varying vec2 st;
      flat varying vec4 paint;
+     // Fan-shaped fallen leaves on ground materials only. The same
+     // metre phase is retained across lawn tiles, paving and curbs.
+     vec3 fallenFans(vec3 base,vec2 world,float d,bool grass){
+       vec2 q=world+vec2(14130.8629,22637.3328);
+       q=mat2(.80706952,-.59045643,.59045643,.80706952)*q;
+       vec2 delta=abs(q-vec2(4.,-95.));
+       if(delta.x>373.||delta.y>499.)return base;
+       float bank=abs(abs(q.x-97.)-5.9);
+       float east=(1.-smoothstep(1.,7.5,bank))*step(-528.,q.y)*step(q.y,10.);
+       float grove=1.-smoothstep(36.,142.,abs(q.x));
+       float school=step(-85.,q.y)*step(q.y,22.)*step(48.,abs(q.x))*step(abs(q.x),125.);
+       float gold=grass?.22+.35*grove+.22*school:.025+grove*.056;
+       gold+=east*(grass?.31:.68);
+       gold+=.07*sin(q.x*1.7+sin(.75*q.y))+.1*cos(.84*q.y+.55*q.x);
+       float fade=smoothstep(12.,42.,d);
+       float amount=clamp(gold,.0,.92);
+       vec3 leaf=mix(vec3(.88,.52,.068),vec3(1.,.823,.142),.5+.27*sin(q.x*3.1)+.2*sin(q.y*1.68));
+       vec3 farColor=mix(base,leaf,.49*amount);
+       if(d>42.||amount<.012)return farColor;
+       vec2 g=q*4.01;
+       vec3 rnd=fract(floor(g).xyx*vec3(.1031,.11369,.13787));
+       rnd+=dot(rnd,rnd.yzx+19.19);
+       vec3 dice=fract((rnd.xxy+rnd.yzz)*rnd.zyx);
+       vec2 uv=fract(g)-.5+(dice.xy-.5)*.147;
+       float theta=dice.z*6.28318531;
+       vec2 dir=vec2(cos(theta),sin(theta));
+       vec2 v=vec2(abs(dot(uv,vec2(-dir.y,dir.x))),dot(uv,dir)+.177);
+       float lip=.53+.024*sin(v.x*48.)-.084*(1.-smoothstep(.0,.066,v.x));
+       float edge=max(length(v)-lip,v.x-.91*v.y);
+       float stem=max(v.x-.017,abs(v.y+.103)-.134);
+       float aa=.013+.0036*d;
+       float fan=(1.-smoothstep(-aa,aa,min(edge,stem)))*step(dice.x,amount);
+       leaf=mix(leaf,vec3(1.,.919,.474),dice.y*.33);
+       return mix(mix(mix(base,leaf,.27*amount),leaf,fan),farColor,fade);
+     }
      float bandLine(float v,float w){
        float aa=min(.48,max(.001,fwidth(v)));
        return 1.-smoothstep(w,w+aa,abs(fract(v)-.5));
@@ -79,6 +114,8 @@
        vec3 rd=at/max(d,.001),ref=reflect(rd,n);
        float day=cycle.x,night=cycle.z,f=paint.a;
        vec3 base=paint.rgb;
+       if((f==7.||f==10.)&&p.y<.14&&p.x< -13100.&&p.x> -15180.&&p.z< -22000.&&p.z> -23600.)
+         base=fallenFans(base,p.xz,d,f==10.);
        float inlay=0.;
        vec3 poolLight=vec3(0.);
        if(f==14.){
@@ -252,18 +289,45 @@
        // Diffuse bounce only on the occupied side of the walls, floor
        // and ceiling. A window's street side and the adjacent classrooms
        // keep their normal dusk lighting. No extra draw or shadow passes.
-       if(classCenter.w>.5&&d<31.){
+       if(classCenter.w>.5&&d<(classCenter.w>6.?86.:32.)){
          vec2 delta=p.xz-classCenter.xy;
-         vec2 coord=abs(vec2(dot(delta,classAxis.xy),dot(delta,vec2(-classAxis.y,classAxis.x))));
+         vec2 localXZ=vec2(dot(delta,classAxis.xy),dot(delta,vec2(-classAxis.y,classAxis.x)));
+         vec2 coord=abs(localXZ);
          float height=p.y-classCenter.z;
-         if(height>=-.012&&height<3.45&&all(lessThan(coord,classAxis.zw-.021))){
+         if(height>=-.012&&height<(classCenter.w>2.?classCenter.w:3.45)&&all(lessThan(coord,classAxis.zw-.021))){
            vec2 falloff=coord/classAxis.zw;
            float balance=.96-.105*dot(falloff,falloff)+.07*n.y;
            float bounce=.85+.18*max(0.,n.y)+.08*smoothstep(.8,2.8,height);
            vec3 local=base*vec3(1.,.991,.96)*balance*bounce;
+           if(classCenter.w>2.){
+             vec2 gap=classAxis.zw-coord;
+             float pool=.5+.5*cos(localXZ.x*1.49+.2)*cos(localXZ.y*1.27);
+             float nearEdge=1.-smoothstep(.02,.83,min(gap.x,gap.y));
+             float above=smoothstep(.01,.38,height);
+             float turn=dot(n.xz,vec2(.55,.835));
+             float light=.72+.13*n.y+.075*turn+.044*day+.083*pool;
+             light*=1.-.112*nearEdge-.137*(1.-above)*(1.-abs(n.y));
+             local=base*vec3(1.,.984,.948)*light;
+             if(f==1.||f==2.||f==240.){
+               float blue=smoothstep(.91,3.67,height);
+               local=mix(local,vec3(.59,.771,.858)*(.6+.47*blue),.64*day);
+             }else if(f==7.&&abs(n.y)>.88){
+               vec2 tile=fract(localXZ*(n.y>.0?1.28:1.58));
+               vec2 edge=min(tile,1.-tile);
+               float t=min(edge.x,edge.y);
+               float seam=1.-smoothstep(.002,.009+d*.0018,t);
+               float gloss=cos(localXZ.x*1.51)*cos(localXZ.y*1.22);
+               local*=1.-(n.y>.0?.166:.254)*seam*(1.-smoothstep(9.,29.,d));
+               local+=vec3(.045,.04,.031)*max(0.,gloss)*fresnel;
+             }else if(f==0.&&base.r-base.b>.19){
+               float grain=sin(localXZ.x*53.+sin(localXZ.y*6.)*3.+height*55.);
+               local*=.985+.044*grain*(1.-smoothstep(3.,13.,d));
+             }
+           }
            if(f==7.)local*=mix(.93,1.,smoothstep(.02,.09,min(st.x,st.y)));
            if(f==1.||f==2.)local*=.73;
            if(f==251.)c=vec3(1.,1.,.973);
+           else if(classCenter.w>2.&&f<16.)c=mix(local,max(c,local*.67),f==1.||f==2.?.29:.14);
            else c=max(c,local);
          }
        }

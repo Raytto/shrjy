@@ -133,7 +133,7 @@
        const strand=(q,r,y)=>P(rim+r*cos(q),y,r*sin(q));
        const end=strand(b+.65,.143,2.79);
        rod(strand(b,.24,3.15),end,.012,ivory,0,3);
-       if(model.avenue===69){
+       if(model.avenue===69||model.avenue===83){
          // A cross-linked net is visible from the basketball sideline.
          // Keep it in the rim's own damage span, including the bottom tie.
          rod(strand(b+PI*.5,.24,3.15),end,.009,ivory,0,3);
@@ -150,12 +150,12 @@
    return {x:X,z:Z,y:height,s:-dir,pole,bx,bz,radius:(inner+outer)*.5}
  }
  function basketArea(x,z,a,length,hoops){
-   if(model.avenue!==69||hoops.some(h=>!h))return;
+   if(model.avenue!==69&&model.avenue!==83||hoops.some(h=>!h))return;
    const [X,Z]=world(x,z),axisX=-sin(model.angle+a),axisZ=cos(model.angle+a);
    const list=model.basketCourts??=[],number=1+list.filter(c=>c.hoops.length===hoops.length).length;
-   const title='四中 · '+number+(hoops.length===1?' 号半场':' 号全场');
+   const title=(model.avenue===83?'清水河 · ':'四中 · ')+number+(hoops.length===1?' 号半场':' 号全场');
    for(const h of hoops)h.back=h.bx*axisX+h.bz*axisZ;
-   list.push({x:X,z:Z,title,hoops,axisX,axisZ,halfWidth:6.48,halfLength:length/2,courtY:.18,three:5.625})
+   list.push({x:X,z:Z,title,hoops,uestc:model.avenue===83?number:0,axisX,axisZ,halfWidth:6.48,halfLength:length/2,courtY:.18,three:5.625})
  }
  function halfCourt(x,z,b,tone=0x609ea8){
    const at=d=>z+d*b;

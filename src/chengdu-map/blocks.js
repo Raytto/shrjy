@@ -218,7 +218,7 @@
    for(const b of t.lots){
      const {x,z,w,d,h,c,a,office}=b;
      b.begin=b.end=0;
-     if(lod===1&&h<24)continue;
+     if(lod===1&&h<(b.campusView?6.1:b.pidu?10:24))continue;
      if(b.factory&&typeof eastFactory==='function'){
        b.begin=g.xyz.length;eastFactory(g,b,lod);b.end=g.xyz.length;continue
      }

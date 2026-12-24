@@ -45,7 +45,7 @@ const walls=(()=>{
    if(now<refresh&&lastRoom===here)return;
    lastRoom=here;refresh=now+180;
    const candidates=[];
-   for(const room of Online.active?(here?[here]:[]):SchoolRooms.rooms){
+   for(const room of Online.active?(here?[here]:[]):here?.lecture?SchoolRooms.lectures:SchoolRooms.rooms){
      const b=room.board,x=player.x-b.x,z=player.z-b.z,d2=x*x+z*z;
      if(room!==here&&(d2>28*28||Math.abs(player.y-room.y)>3.4||x*b.nx+z*b.nz<=0))continue;
      if(!SchoolRooms.live(room,b))continue;

@@ -9,6 +9,7 @@ const SchoolChalk=(()=>{
    if(!guard||!player||guard.awaitStart||guard.ended||director||viewer||
       typeof SchoolRooms==='undefined'||!Online.chalk||Online.arena||
       Online.active&&(!Online.connected||!Online.me?.hp))return false;
+   if(SchoolRooms.lectures?.length&&Math.abs(player.x+13600)<210&&Math.abs(player.z+23145)<260)return true;
    if(!bounds){
      const rooms=SchoolRooms.rooms;
      if(!rooms.length)return false;

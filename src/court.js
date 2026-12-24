@@ -87,6 +87,9 @@ function hangCourts(){
  if(typeof CDPlaces!=='undefined')for(const s of CDPlaces.sites)if(s.basketCourts){
    for(const c of s.basketCourts)courts.push({...c,high:0})
  }
+ if(typeof CDPlaces!=='undefined'&&typeof Tennis!=='undefined')for(const s of CDPlaces.sites){
+   for(const c of s.tennisCourts||[])Tennis.add(c.x,c.z,c.a,'电子科大清水河',c.net).floorY=.108
+ }
  if(typeof startPitchPlay==='function')startPitchPlay();
  if(typeof shotReset==='function')shotReset()
 }

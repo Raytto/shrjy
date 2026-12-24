@@ -2,7 +2,7 @@ const editor=(()=>{
  let active=null;
  const palette=[['白','White'],['黄','Yellow'],['粉','Pink'],['蓝','Blue'],['橙','Orange'],['绿','Green']];
  function markup(room){
-   const title=room.school===69?tr('四中 · 教室黑板','No. 4 · Blackboard'):tr('十四中 · 教室黑板','No. 14 · Blackboard');
+   const title=room.school===83?tr('品学楼 · 阶梯教室黑板','Pinxue · Lecture hall board'):room.school===69?tr('四中 · 教室黑板','No. 4 · Blackboard'):tr('十四中 · 教室黑板','No. 14 · Blackboard');
    const type=tr('写一句话，最多 30 字','Write up to 30 characters');
    return '<section id="chalkPanel" translate="no" role="dialog" aria-modal="true" aria-labelledby="chalkTitle">'+
      '<header><div><h2 id="chalkTitle">'+title+'</h2><small>'+tr('每笔保留 15 分钟','Each mark lasts 15 minutes')+'</small></div>'+

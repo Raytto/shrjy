@@ -94,6 +94,7 @@
  }
  // Academic annexes retain the heights and axes of their survey strips.
  function college(x,z,w,d,h=19,a=0,c=ivory,m=marble){
+   if(model.avenue===83&&w>=23&&d>=9&&h>7)return institute(x,z,w,d,h,a,c);
    block(x,z,w,d,0,h,c,m,a);
    box(x,z,w+.78,d+.78,h-.65,h,ledge,0,a);
    patch(x,z,w-1,d-1,h+.025,0x97948a,0,a);

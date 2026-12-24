@@ -42,7 +42,9 @@ const CDRoads=(()=>{
  /* @include chengdu-map/footprints-data.js */
  /* @include chengdu-map/reclaimed-data.js */
  /* @include chengdu-map/west-buildings-data.js */
+ /* @include chengdu-map/pidu-buildings-data.js */
  /* @include chengdu-map/reclaimed.js */
+ /* @include chengdu-map/residences.js */
  /* @include chengdu-map/footprints.js */
  /* @include chengdu-map/old-homes.js */
  /* @include chengdu-map/old-shops.js */
@@ -85,7 +87,16 @@ const CDRoads=(()=>{
      yield* campusRoads();
      yield* westRoads();
      yield* huayangRoads();
-     yield* swufeRoads()
+     yield* swufeRoads();
+     // Append only after the last published network slot. Old doors still
+     // choose their historical frontage at the edge of the survey.
+     if(CDData.pidu)for(const river of [false,true]){
+       const rows=river?CDData.pidu.rivers:CDData.pidu.roads;
+       for(const r of rows){
+         connect({...r,id:(river?74000:70000)+r.id,postSurvey:true},river);
+         if((r.id&63)===63)yield
+       }
+     }
    }
    yield* finishJoints();
    yield* buildSurvey();

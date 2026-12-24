@@ -14,7 +14,30 @@ function mapPreparation(steps){
 // The 2 m software park and Xiling keep their exact metre grids.
 // Longquan is an inland relief tile, with flat land on all four sides.
 const CDTerrain=(()=>{
- const left=-17200,top=-30500,right=37800,bottom=south;
+ /* @include chengdu-map/pidu-ground.js */
+ // Soft ground cover only. The roadway and all contact queries still
+ // use their surveyed geometry. A single sample colours an entire block.
+ function westCover(){
+   // RGB channels mix pavement, darker foliage and dry earth. The
+   // alpha value is constant so linear mip filtering also works at dusk.
+   const tones=[[0,0,0],[7,45,145],[0,84,22],[0,177,0],[84,9,172],
+     [94,68,21],[128,32,8],[130,92,16],[172,34,15],[162,111,19],
+     [168,37,34],[184,67,12],[204,79,15]];
+   const data=atob(piduGround),pixels=new ImageData(1024,1024);
+   const view=new Uint32Array(pixels.data.buffer);
+   const colors=tones.map(rgb=>new Uint32Array(new Uint8Array([...rgb,255]).buffer)[0]);
+   let n=0;
+   for(let j=0;j<data.length;j++){
+     const key=data.charCodeAt(j),length=(key&15)||16+data.charCodeAt(++j);
+     view.fill(colors[key>>4],n,n+length);
+     n+=length
+   }
+   if(n!==view.length)throw Error('Invalid Pidu ground grid');
+   const cover=new T.CanvasTexture(pixels);
+   cover.colorSpace=T.NoColorSpace;cover.flipY=false;
+   return cover
+ }
+ const left=-24100,top=-32500,right=37800,bottom=south;
  const foot=19744,passZ=-1395,ridgeEast=24544,ridgeNorth=-2688,ridgeSouth=1152;
  const inBounds=(x,z,r=0)=>x>=left+r&&x<=right-r&&z>=top+r&&z<=bottom-r;
  // The western mountain and its two timed routes share a separate
@@ -111,7 +134,7 @@ const CDTerrain=(()=>{
    const geo=new T.BufferGeometry();
    geo.setAttribute('position',new T.BufferAttribute(new Float32Array(a),3));geo.setIndex(index);
    const material=new T.ShaderMaterial({
-     uniforms:{...uniforms,...CDRoads.uniforms},
+     uniforms:{...uniforms,...CDRoads.uniforms,westSoil:{value:westCover()}},
      // Match the road and plaza vertex path. Multiplying the full view
      // matrix first loses several cm of depth in the northern districts.
      vertexShader:`varying vec3 p;void main(){
@@ -120,6 +143,7 @@ const CDTerrain=(()=>{
      fragmentShader:sampleShadow+glnoise+foothillBlend+`
        varying vec3 p;
        uniform float clock;
+       uniform sampler2D westSoil;
        ${CDRoads.holes}
        void main(){
          if(metroOpening(p)||cdCut(p.xz)||cdExcavated(p,true))discard;
@@ -145,6 +169,17 @@ const CDTerrain=(()=>{
          float lawn=noise(p.xz*.0136)*.4+swath*.6;
          float fade=change*(1.-smoothstep(90.,1880.,d));
          c*=mix(vec3(1.),mix(vec3(.685,.821,.856),vec3(1.03,.977,.933),lawn),fade);
+         vec2 district=(p.xz+vec2(24576.,32768.))*(1./16384.);
+         if(p.y>-.005 && max(abs(district.x-.5),abs(district.y-.5))<.5){
+           vec3 cover=texture2D(westSoil,district).rgb;
+           float canopy=cover.g*(.63+.46*swath);
+           vec3 surface=mix(vec3(.47,.48,.471),vec3(.67,.598,.485),cover.b);
+           surface=(.88+.18*lawn)*surface*(ambientColor()+sunColor()*(day*sh*.9)+lamps);
+           float farMix=.38+.62*smoothstep(24.,260.,d);
+           float air=cityAir(d);
+           c=mix(c,mix(surface,haze,air),farMix*cover.r);
+           c*=1.-canopy*vec3(.79,.52,.39)*(1.-air);
+         }
          if(p.y<-.005&&p.z<17000.){
            // Stone retaining wall, high-water stripe and darker gravel bed.
            float k=noise(p.xz*.32+p.y*.04);
@@ -172,4 +207,5 @@ const CDTerrain=(()=>{
 /* @include chengdu-map/lake-data.js */
 /* @include chengdu-map/places-peoples-park-water.js */
 /* @include chengdu-map/dayuan-water.js */
+/* @include chengdu-map/qingshui-water.js */
 /* @include chengdu-map/lakes.js */

@@ -1,5 +1,20 @@
 // English UI · places
 lex(`
+西源大道2006号 · 从南门看主楼，沿银杏大道到图书馆|2006 Xiyuan Ave · Face the main building at the south gate and follow Ginkgo Avenue to the library.
+电子科大西侧 · 从临街入口进入餐厅|West of UESTC · Enter the restaurant from the street.
+老郫县 · 从望丛中路穿过城区|Old Pixian · Cross town along Wangcong Middle Road.
+成都西北 · 从城西进出郫筒|Northwest Chengdu · Enter or leave Pitong on the west side.
+电子科大西侧 · 沿天润路逛商业街|West of UESTC · Explore the shops along Tianrun Road.
+主楼东侧 · 沿金色树冠走到时间广场|East of the main building · Walk under the golden canopy to Time Square.
+B 区 102 · 从门口进阶梯教室，靠近座位坐下|Wing B, Room 102 · Step into the lecture hall and approach a seat to sit.
+从正门上楼 · 走廊两侧是四人间和阳台|Go upstairs from the main entrance. Four-bed rooms with balconies line both sides of the hall.
+时间广场西侧 · 登上水池之间的台阶进入阅览厅|West of Time Square · Take the steps between the pools to the reading room.
+沿银杏大道转入湖边树林 · 看天鹅游过小岛|Turn off Ginkgo Avenue into the lakeside woods to watch the swans swim past the island.
+社团活动和成电舞台 · 北侧是成电会堂|Student clubs and a stage · The auditorium is just to the north.
+生活区东侧 · 到取餐窗口和长桌间逛逛|East of the student village · Explore the food counters and long dining tables.
+生活区西侧 · 学知苑与学生活动中心之间|West of the student village · Between the dorms and the Student Activity Center.
+东区运动场 · 进场按提示开局|East sports grounds · Step onto a court to start a game.
+博物馆南侧 · 在湖边找黑天鹅|South of the museum · Look for black swans along the shore.
 温江 · 东门吃蛋烘糕，沿柳林路进校园|Wenjiang · Try an egg cake at the east gate, then follow Liulin Road into campus.
 从临街门廊抬头看，浅色竖框一直伸到玻璃塔冠。|Look up from the street entrance. Pale fins rise all the way to a glass crown.
 人民南路西边的白色门诊楼，玻璃转角朝向华西坝。|The white clinic west of 人民南路 has a glass corner facing 华西坝.

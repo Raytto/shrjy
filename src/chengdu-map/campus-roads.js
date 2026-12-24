@@ -17,7 +17,8 @@ function* campusRoads(){
    east,[-14676.4,-22574.1],[-14649.9,-22550.7],[-14388.6,-22329.9],[-14372.7,-22316.4],
    [-14361.8,-22309.2],[-14349.4,-22301.1],[-14321.8,-22284.4],[-14284,-22264.7],[-14000.3,-22145.1]
  ]);
- // Local turning apron at the new end of the survey, not a real junction.
+ // The extension now continues along Xiyuan. Keep these fourteen retired
+ // slots in the handoff table without drawing the old turning apron.
  const loop=[],cx=(west[0]+east[0])*.5,cz=(west[1]+east[1])*.5;
  for(let j=0;j<=14;j++){
    const a=Math.PI*j/14,c=Math.cos(a),s=Math.sin(a);

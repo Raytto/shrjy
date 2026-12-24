@@ -8,6 +8,16 @@
 
 `CDRoads` 先载入原有道路、河流和上一版接线，再加入 `south-data.js` 的道路与河网。运行时扩展编号从 40000 开始，新增河渠从 60000 开始。附加的 50001 为大安桥路，50002、50003 为极地公园南侧便道和回转道。上述三处接线以及海风之门到普通入海口的末段见 `src/chengdu-map/connections.js`。公园南侧落客点、边界回转和西岭山脚路均为通行需要而调校，西岭山脚路只追加在旧 `RoadReal` 街图末尾。CDR1 压缩流不含这些运行时改造。扩展版 G318 向东接观景回转道，龙泉山入口改在江家立交东南。
 
+## 郫都与清水河
+
+`pidu-data.js` 另存一条 CDR1 数据流，运行时追加 2,942 条道路和步道、43 条水系。新增道路编号从 70000 开始，水系从 74000 开始。电子科大校内步行线由校园单独维护。地表分区由同一批 OSM 地块和[建筑轮廓](footprints.md)归纳而来，用于远景色调。格网从游戏坐标 (-24576, -32768) 起，16 米一格，横轴向东、纵轴向南。每格一个分类编号，按行排列。编号 0 保留原地表，其余含按建筑类型推定的院落，不作为实测用地边界。`qingshui-water.js` 保留东湖、西湖和三个岛的环、地面与水面三角形。模型按游戏的道路宽度、桥梁净空和通行要求调整。
+
+```shell
+node tools/chengdu/extract.mjs src/chengdu-map/pidu-data.js pidu.json
+node tools/chengdu/extract.mjs src/chengdu-map/qingshui-water.js qingshui.json
+node tools/chengdu/extract.mjs src/chengdu-map/pidu-ground.js pidu-ground.json
+```
+
 ## 归属与授权
 
 道路、步道与水系数据库 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，采用 [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/)，保留相同许可。原始地图经裁剪、拼接和投影，并按游戏场景调整高程和道路连接。

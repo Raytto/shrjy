@@ -19,11 +19,14 @@ const SouthLakes=(()=>{
  const regions=southLakeGeometry.map(region);
  const park=typeof peoplesParkWater!=='undefined'?region(peoplesParkWater):null;
  const dayuan=typeof dayuanWater!=='undefined'?region(dayuanWater):null;
- const downtown=park?[park]:[],westLakes=dayuan?[dayuan]:[],all=regions.concat(downtown,westLakes);
+ // Both northern cuts share one terrain sheet. Keep the site order by
+ // increasing Z so the rectangles between cuts never cover either lake.
+ const campus=typeof qingshuiWater!=='undefined'?region(qingshuiWater):null;
+ const downtown=[campus,park].filter(Boolean),westLakes=dayuan?[dayuan]:[],all=regions.concat(downtown,westLakes);
  function at(x,z){
-   const local=z< -4800?park:dayuan;
+   const local=z< -20000?campus:z< -4800?park:dayuan;
    if(z<4100?(!local||z<local.z||z>local.Z||x<local.x||x>local.X):z>16630||x< -3020||x>2600)return null;
-   for(const l of z<4100?(local===park?downtown:westLakes):regions){
+   for(const l of z<4100?(local===dayuan?westLakes:downtown):regions){
      if(x<l.x||x>l.X||z<l.z||z>l.Z)continue;
      const row=l.rows[floor((z-l.z)/32)];if(!row)return null;
      let inside=false;
@@ -124,7 +127,7 @@ const SouthLakes=(()=>{
          gl_FragColor=vec4(underwater(c,p,dir,d,clock),1.);
        }`
    });
-   const mesh=new T.Mesh(geo,material);mesh.name=central==='dayuan'?dayuan.name:central?park.name:'南湖 · 麓湖 · 秦皇湖 · 兴隆湖';
+   const mesh=new T.Mesh(geo,material);mesh.name=central==='dayuan'?dayuan.name:central?downtown.map(l=>l.name).join(' · '):'南湖 · 麓湖 · 秦皇湖 · 兴隆湖';
    scene.add(mesh);fxLayers.push(mesh)
  }
  return {regions,at,has,near,build,draw}

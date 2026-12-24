@@ -15,24 +15,48 @@ export async function extract(input) {
   }
   const extra = /const extension='([A-Za-z0-9+/=]+)'/.exec(source)?.[1];
   const main = /const payload='([A-Za-z0-9+/=]+)'/.exec(source)?.[1];
-  const payload = main || extra, extension = main && extra;
+  const pidu = /const piduData='([A-Za-z0-9+/=]+)'/.exec(source)?.[1];
+  const payload = main || extra || pidu, extension = main && extra;
   // The uncompressed shoreline table is an array literal. Decode only
   // its numeric arrays and quoted names, without running any input code.
   const mesh = /const southLakeGeometry=(\[[^;]+\]);/.exec(source)?.[1];
   const lakes = mesh ? JSON.parse(mesh.replace(/,\s*]/g, ']')).map(
     ([name, bounds, vertices, rings, water, land]) => ({name, bounds, vertices, rings, water, land})
   ) : [];
-  if (!payload && !mesh) throw new Error('Missing CDR1 stream or lake table');
+  const campus = /const qingshuiWater=(\[[^;]+\]);/.exec(source)?.[1];
+  if (campus) {
+    const [name,bounds,vertices,rings,water,land]=JSON.parse(campus);
+    lakes.push({name,bounds,vertices,rings,water,land});
+  }
+  const cover = /const piduGround='([A-Za-z0-9+/=]+)'/.exec(source)?.[1];
+  let ground;
+  if (cover) {
+    const bytes = Buffer.from(cover,'base64'), cells = Buffer.alloc(1024*1024);
+    let n=0;
+    for (let i=0;i<bytes.length;i++) {
+      const key = bytes[i], count = (key&15) || 16+bytes[++i];
+      if (key>>4>12 || !count || n+count>cells.length) throw Error('Invalid ground cover');
+      cells.fill(key>>4,n,n+count);
+      n+=count;
+    }
+    if (n!==cells.length) throw Error('Incomplete ground cover');
+    ground = {x:-24576,z:-32768,cellMetres:16,width:1024,height:1024,
+      attribution:'© OpenStreetMap contributors, Shi et al. via Overture Maps, CMAB v2 and CBMF v2. Modified for the game. See tools/chengdu/footprints.md.',
+      codes:['unchanged','fields','grass','parks','construction','residential','school',
+        'low-rise','commercial','apartments','industrial','office or retail roof','factory roof'],
+      cells:Array.from(cells)};
+  }
+  if (!payload && !lakes.length && !ground) throw new Error('Missing CDR1 stream, ground grid or lake table');
   const decoder = readFileSync(new URL('../../src/cddata.js', import.meta.url), 'utf8');
   const map = new Script(decoder + '\nCDData').runInNewContext({
-    payload, extension, atob, Blob, DecompressionStream, Response, TextDecoder
+    payload, extension, piduData: main && pidu, atob, Blob, DecompressionStream, Response, TextDecoder
   });
   if (payload) await map.load();
   return {
     attribution: '© OpenStreetMap contributors, https://www.openstreetmap.org/copyright',
     license: 'ODbL 1.0, https://opendatacommons.org/licenses/odbl/1-0/',
     coordinates: 'x=(WGS84.lon-104.073)*95540, z=(30.5425-WGS84.lat)*109600. Metres. Roads [x,z,model height], rivers [x,z,full width].',
-    roads: map.roads || [], rivers: map.rivers || [], lakes
+    roads: map.roads.concat(map.pidu.roads), rivers: map.rivers.concat(map.pidu.rivers), lakes, ...(ground?{ground}:{})
   };
 }
 

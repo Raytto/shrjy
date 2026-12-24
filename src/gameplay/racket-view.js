@@ -24,7 +24,7 @@
  }));
  const axis=V(0,1,0),dir=V(),mid=V(),scale=V(),q=new T.Quaternion(),matrix=M(),center=V();
  const world=(x,y,z,out=V())=>{
-    const c=game.c;return out.set(c.x+x*c.C+z*c.S,y,c.z+z*c.C-x*c.S)
+    const c=game.c;return out.set(c.x+x*c.C+z*c.S,y+(c.floorY||0),c.z+z*c.C-x*c.S)
  };
  function beam(a,b,w,color,id=4){
     dir.subVectors(b,a);const d=dir.length();if(d<.0001)return;
@@ -124,7 +124,7 @@
    for(const [i,p] of s.p.entries()){
      const a=world(p.x,0,p.side*d.base),o=m.bodies[i],h=r.head(s,p);
      if(!o)continue;
-     Object.assign(o,{x:a.x,y:0,z:a.z,a:c.a+(p.side===1?PI:0)-atan2(p.v*p.side,16)+h.turn*(p.swing?.86:.2),
+     Object.assign(o,{x:a.x,y:c.floorY||0,z:a.z,a:c.a+(p.side===1?PI:0)-atan2(p.v*p.side,16)+h.turn*(p.swing?.86:.2),
         step:p.step,speed:abs(p.v),racket:p});
      personMesh(o);
      wheel.add(trs(matrix,a.x,.018,a.z,.78,.016,.442,c.a),0x293c50)

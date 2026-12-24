@@ -16,8 +16,9 @@
  function water(x,z){
    if(!ready||!CDTerrain.plain(x,z))return false;
    const q=fine.get(cell(x,z)),lake=SouthLakes.has(x,z);
-   if(!q)return lake;
+   if(!q)return lake&&!CDData.campusDeck?.(x,z);
    if(lake||q.water.some(s=>nearCurve(s,x,z,-.28))){
+     if(CDData.campusDeck?.(x,z))return false;
      // An untagged small crossing is a causeway, never a break in a street.
      for(const l of q.ways)if(nearCurve(l,x,z,.34)&&abs(height(l,x,z))<.28)return false;
      return true

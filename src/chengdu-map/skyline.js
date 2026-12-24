@@ -6,14 +6,14 @@
    function read(t){
      const shapes=[];
      function collect(b){
-       if(b.h<25||b.down||min(b.w,b.d)<2)return;
+       if(b.h<(b.campusView?7:b.pidu?10:25)||b.down||min(b.w,b.d)<2)return;
        const k=b.key??'l'+floor(b.x/32)+'.'+floor(b.z/32);
        const scale=b.rings?.78:.985;
        const m=trs(M(),b.x,b.h*.5,b.z,2*b.w*scale,b.h,2*b.d*scale,-b.a);
        const c=b.c,home=!b.office;
        // Existing facades have mipmaps. Keep their mean tone, window
        // density and night lights as the visible frontage gets smaller.
-       shapes.push({k,h:b.h,e:m.elements,c:[(c>>16)/255,(c>>8&255)/255,(c&255)/255],
+       shapes.push({k,h:b.h,close:b.campusView,pidu:b.pidu,e:m.elements,c:[(c>>16)/255,(c>>8&255)/255,(c&255)/255],
          t:home?436:184,u:2*b.w/(home?14:16),v:b.h/(home?12.64:15.4),m:1})
      }
      if(t.footprints)Survey.decode(t.footprints,collect);
@@ -68,7 +68,10 @@
        if(t.level)continue;
        const a=cache.get(t);if(!a)continue;
        const height=25+d*(tier===0?1.07e-6:7.2e-7);
-       for(const r of a)if(r.h>=height&&!RubbleNet.lotDown(r.k)){
+       // Low apartment and workshop blocks form the middle distance
+       // beyond the school. Cap these silhouettes before the outer ring.
+       const west=d<6000**2?9+d*(tier===0?5.8e-7:3.25e-7):Infinity;
+       for(const r of a)if((r.h>=height||r.close&&d<3160**2&&r.h>=7+d*3.3e-7||r.pidu&&r.h>=west)&&!RubbleNet.lotDown(r.k)){
          if(drawn>=room)return;
          push(r);drawn++
        }

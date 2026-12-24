@@ -197,7 +197,7 @@
      if(len<.1)return;
      const x=(a[0]+b[0])*.5,z=(a[1]+b[1])*.5;
      const prior=r.id<51000||river&&r.id<61000;
-     const retire=prior&&(formerEnds.has(r.id)||inNewRange(a)||inNewRange(b));
+     const retire=(!river&&r.id===51402)||prior&&(formerEnds.has(r.id)||inNewRange(a)||inNewRange(b));
      // The upper Xiaojia stream originally ended at the mountain mask.
      // Its downstream reaches have new, appended addresses in westRoads.
      if(prior&&river&&x>=worldLeft&&x<west&&z>=CDTerrain.westJoin&&z<coast){last=null;return}

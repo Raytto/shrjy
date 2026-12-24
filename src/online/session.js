@@ -45,7 +45,7 @@
    const x=u/10,y=v/10,z=w/10,a=r/100,t=performance.now(),speed=p.ride?190:42;
    // An overview may itself carry the previous five-second checkpoint.
    const age=clamp((netNow()-base.t)*.001+5.25,.1,11);
-   if(x< -17200||x>37800||z< -30500||z>20500||y< -250||y>5000||abs(a)>100000||
+   if(x< -24100||x>37800||z< -32500||z>20500||y< -250||y>5000||abs(a)>100000||
       hypot(x-base.x,z-base.z)>12+speed*age||abs(y-base.y)>16+190*age||
       prior&&(hypot(x-prior.x,z-prior.z)>10+speed*(t-prior.t)/1000||
               abs(y-prior.y)>16+.19*(t-prior.t)))return;

@@ -3,7 +3,8 @@
 const CDData=(()=>{
  /* @include chengdu-map/data-v1.js */
  /* @include chengdu-map/south-data.js */
- const roads=[],rivers=[];
+ /* @include chengdu-map/pidu-data.js */
+ const roads=[],rivers=[],pidu={roads:[],rivers:[]};
  const kinds=['motorway','trunk','primary','secondary','tertiary','unclassified','residential','service','living_street','pedestrian'];
  const channels=['river','canal','stream'];
  const lon0=104.073,lat0=30.5425,east=95540,north=109600;
@@ -14,7 +15,8 @@ const CDData=(()=>{
    const tail=atob(data.slice(-8)),p=tail.length-4;
    return (tail.charCodeAt(p)|tail.charCodeAt(p+1)<<8|tail.charCodeAt(p+2)<<16|tail.charCodeAt(p+3)<<24)>>>0
  }
- async function unpack(data,inflate,size,prior,total){
+ async function unpack(data,inflate,size,prior,total,output){
+   const {roads,rivers}=output;
    const raw=atob(data),zip=new Uint8Array(raw.length);
    for(let i=0;i<raw.length;i++)zip[i]=raw.charCodeAt(i);
    const stream=new Blob([zip]).stream().pipeThrough(new DecompressionStream('gzip'));
@@ -56,14 +58,42 @@ const CDData=(()=>{
  }
  async function decode(inflate){
    const base=unpackedLength(payload),south=extension?unpackedLength(extension):0;
-   await unpack(payload,inflate,base,0,base+south);
+   const northwest=typeof piduData==='string'?unpackedLength(piduData):0;
+   const total=base+south+northwest,old={roads,rivers};
+   await unpack(payload,inflate,base,0,total,old);
    baseRoads=roads.length;baseRivers=rivers.length;
-   if(extension)await unpack(extension,inflate,south,base,base+south);
+   if(extension)await unpack(extension,inflate,south,base,total,old);
+   if(northwest)await unpack(piduData,inflate,northwest,base+south,total,pidu);
    return roads
  }
  function load(inflate){
    if(!pending)pending=decode(inflate);
    return pending
  }
- return {load,roads,rivers,xy,lonlat,get baseRoads(){return baseRoads},get baseRivers(){return baseRivers}}
+ // Four short spans over the Zouma. Deck vertices and the water query
+ // share these local centre lines, including the two oblique approaches.
+ const campusSpans=[
+   [40.79,-598.21,34,10.9,Math.PI/4],
+   [78.4,-598,34.7,5.63,Math.atan2(-30,36)],
+   [425.22,-498.19,26.8,6.74,Math.atan2(-74,24)],
+   [-300.7,46.91,26.4,9.74,Math.atan2(10,58)]
+ ].map(([u,v,w,d,a])=>({u,v,w,d,a,c:Math.cos(a),s:Math.sin(a)}));
+ // The west lake boardwalk crosses the shore twice and lands on an
+ // island in between. Reuse its centre line in collision and rendering.
+ const qBoardwalk=[[-381,-232],[-340,-247],[-302,-281],[-275,-289],[-253,-312],[-228,-312]];
+ const qDecks=qBoardwalk.slice(1).map(([x,z],i)=>{
+   const [X,Z]=qBoardwalk[i],a=Math.atan2(z-Z,x-X);
+   return {u:(X+x)*.5,v:(Z+z)*.5,w:Math.hypot(x-X,z-Z)+.98,d:4.19,a,c:Math.cos(a),s:Math.sin(a)}
+ });
+ const allSpans=campusSpans.concat(qDecks);
+ function campusDeck(x,z){
+   const X=x+14130.8629,Z=z+22637.3328;
+   if(Math.abs(X)>860||Math.abs(Z)>860)return false;
+   const u=X*.807069515574+Z*.590456431103,v=Z*.807069515574-X*.590456431103;
+   return allSpans.some(o=>{
+     const a=u-o.u,b=v-o.v;
+     return Math.abs(a*o.c+b*o.s)<=o.w*.5+.05&&Math.abs(b*o.c-a*o.s)<=o.d*.5+.05
+   })
+ }
+ return {load,roads,rivers,pidu,campusSpans,qBoardwalk,qDecks,campusDeck,xy,lonlat,get baseRoads(){return baseRoads},get baseRivers(){return baseRivers}}
 })();

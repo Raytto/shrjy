@@ -21,12 +21,12 @@ const ClassroomSeats=(()=>{
    const r=SchoolRooms.at(player);
    if(!r||!player.ground||player.stool||player.fly||player.swim||player.down||stun>0||
       gate||paused||hudPause||!ready())return;
-   if(abs(r.y-player.y)>.31||(touchUI||padActive)&&typeof SchoolChalk!=='undefined'&&SchoolChalk.near(r))return;
+   if(!r.lecture&&abs(r.y-player.y)>.31||(touchUI||padActive)&&typeof SchoolChalk!=='undefined'&&SchoolChalk.near(r))return;
    const X=sin(player.a),Z=-cos(player.a);
    let best,high=-Infinity;
    for(const s of r.seats){
      const x=player.x-s.x,z=player.z-s.z,d=hypot(x,z);
-     if(d>=1.59||abs(x*r.board.nx+z*r.board.nz)>.74||
+     if(abs(s.y-player.y)>.31||d>=1.59||abs(x*r.board.nx+z*r.board.nz)>.74||
         x*(s.exit.x-s.x)+z*(s.exit.z-s.z)<.49)continue;
      const dot=-(x*X+z*Z)/d,score=dot*2.3-d;
      if(dot<.32||score<high||!SchoolRooms.live(r,s))continue;
@@ -51,6 +51,7 @@ const ClassroomSeats=(()=>{
  }
  function location(q){
    const {school,k}=q.p.room;
+   if(school===83)return text('品学楼 · '+(k+1)+'楼','Pinxue · Floor '+(k+1));
    return text((school===69?'四中':'十四中')+' · '+(k+1)+'楼',
      'No. '+(school===69?4:14)+' · Floor '+(k+1))
  }

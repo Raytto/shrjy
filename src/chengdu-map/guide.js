@@ -161,6 +161,8 @@
    const en=!!globalThis.parkLanguage?.en;
    if(y<18&&p.u>=82&&p.u<=112&&p.v>=-526&&p.v<=10)
      return en?'Qingshuihe · Ginkgo Avenue':'清水河校区 · 银杏大道';
+   if(p.v< -605&&p.v> -836&&p.u>1&&p.u<220)return en?'Qingshuihe · Pinxue Hall':'清水河校区 · 品学楼';
+   if(p.v< -897&&p.v> -1210&&p.u> -200&&p.u<222)return en?'Qingshuihe · Student Village':'清水河校区 · 学生生活区';
    return en?'UESTC · Qingshuihe':'电子科技大学 · 清水河'
  }
  function where(x,z,y=0,heading){
@@ -172,6 +174,7 @@
    let spot=null,d=178;
    for(const m of places().marks){
      const v=hypot(m.x-x,m.z-z);
+     if(m.id>=1780&&m.id<=1789)continue;
      if(m.id===1647&&v<295&&y>-.36&&y<31&&!inTube(x,y,z)&&inWenmiao(x,z))return m.short;
      if(m.id===1682&&v<1650&&y>-.36&&y<60&&!inTube(x,y,z)){
        const label=qingshuiLabel(x,z,y);
@@ -184,7 +187,7 @@
    if(bank)return bank;
    if(water(x,z)&&y<.15&&!inTube(x,y,z))return SouthLakes.at(x,z)?.name||'成都 · 滨水绿道';
    const p=nearest(x,z,y>46?null:y,124,s=>!!s.r.name);
-   if(!p)return x>12400?'龙泉驿 · 城东':z< -20000?'城北 · 成都平原':'成都 · 城区';
+   if(!p)return x< -10600&&z< -17500?'郫都 · 成都西北':x>12400?'龙泉驿 · 城东':z< -20000?'城北 · 成都平原':'成都 · 城区';
    const tunnel=inTube(x,y,z)&&!p.s.r.name.includes('隧道')&&!p.s.r.name.includes('地下')&&!p.s.r.name.includes('下穿');
    return displayName(p.s.r.name)+(tunnel?' · 下穿':'')+(p.s.r.link&&!p.s.r.name.includes('匝道')?' · 匝道':'')
  }
@@ -215,7 +218,10 @@
     ['龙泉湖立交 · 厦蓉高速','G76 · 经龙泉湖连接线前往成简快速通道',27641,3050,/厦蓉高速/,590,0,1],
     ['洛带古镇 · 三峨街','由成洛路转入槐树北街，经玉带街抵达古镇南口',23512,-10789,/三峨街/,450,0],
     ['龙泉驿 · 车城东七路','沿汽车产业园向南，经成龙大道前往新兴',16322,4,/车城东七路/,620,0],
-    ['龙泉山北麓 · 沿山街','公园路二段以东的山脚老店',21210,-3020,/沿山街/,340,0]
+    ['龙泉山北麓 · 沿山街','公园路二段以东的山脚老店',21210,-3020,/沿山街/,340,0],
+    ['郫都 · 郫筒','老郫县 · 从望丛中路穿过城区',-17251,-28085,/望丛中路/,490,0],
+    ['郫县西站 · 成灌西路','成都西北 · 从城西进出郫筒',-18595,-31110,/成灌西路/,460,0],
+    ['龙湖时代天街 · 天润路','电子科大西侧 · 沿天润路逛商业街',-14609,-23248,/天润路/,410,0]
    ];
    // The first collision query for a site also populates its surrounding
    // lots. Budget one site at a time and publish a complete set of stops.

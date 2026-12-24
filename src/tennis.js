@@ -44,7 +44,7 @@ const Tennis=(()=>{
      const d=blip(player,c);if(d>28||!alive(c))continue;
      const side=(player.x-c.x)*c.S+(player.z-c.z)*c.C>0?1:-1;
      const z=side*10.4;
-     InteractFX.spot(c.x+c.S*z,.01,c.z+c.C*z,-c.a+(side===1?0:PI),.83,focus===c,clamp((28-d)/7))
+     InteractFX.spot(c.x+c.S*z,.01+(c.floorY||0),c.z+c.C*z,-c.a+(side===1?0:PI),.83,focus===c,clamp((28-d)/7))
    }
  }
  // Keep the ball and its tap target on the exact surface that owns E.
@@ -61,7 +61,7 @@ const Tennis=(()=>{
    }
    if(!r.inside(c,player)||!stop&&!alive(c))return null;
    const S=sin(c.a),C=cos(c.a),side=(player.x-c.x)*S+(player.z-c.z)*C<0?-1:1;
-   const at=(u,y,v,r)=>({x:c.x+C*u+S*v,y,z:c.z-S*u+C*v,r});
+   const at=(u,y,v,r)=>({x:c.x+C*u+S*v,y:y+(c.floorY||0),z:c.z-S*u+C*v,r});
    const kind=q?'shuttle':stop?'ping':'tennis';
    const title=q?tr('打羽毛球','Play badminton'):stop?tr('打乒乓球','Play table tennis'):tr('打网球','Play tennis');
    const points=[];
@@ -73,10 +73,10 @@ const Tennis=(()=>{
      // spare on either sideline so a right-handed HUD cannot cover both.
      for(const edge of [-1,1]){
        const p=at(edge*2.26*side,q?.257:.079,(q?3.6:3.84)*side,.15);
-       points.push({...p,spare:true,ringY:q?.169:.01,ringR:.46});
-       if(!q)points.push({...at(edge*2.26*side,.079,10.46*side,.15),spare:true,ringY:.01,ringR:.46})
+       points.push({...p,spare:true,ringY:q?.169:.01+(c.floorY||0),ringR:.46});
+       if(!q)points.push({...at(edge*2.26*side,.079,10.46*side,.15),spare:true,ringY:.01+(c.floorY||0),ringR:.46})
      }
-     if(!q)points.push({...at(0,.046,10.4*side,.1),ringY:.01,ringR:.83})
+     if(!q)points.push({...at(0,.046,10.4*side,.1),ringY:.01+(c.floorY||0),ringR:.83})
    }
    const id='racket-'+c.id;
    function act(){

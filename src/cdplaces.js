@@ -50,7 +50,7 @@ const CDPlaces=(()=>{
      /* @include chengdu-map/places-schools-link.js */
      /* @include chengdu-map/places-schools-street.js */
      /* @include chengdu-map/places-schools-shuhua.js */
-     return {sections:schoolSteps,heji,replaced,campusLot:key=>replaces.has(key),campusCount:replaces.size,drawMap,patch,trim,shadeTree,classroomStep,roofShape,tileRoof,fixture,doorman}
+     return {sections:schoolSteps,heji,replaced,campusLot:key=>replaces.has(key),campusCount:replaces.size,drawMap,patch,trim,shadeTree,classroomStep,roofShape,tileRoof,fixture,fittedShuttle,basketball,doorman}
    })();
    const wen=(()=>{
      /* @include chengdu-map/places-wen.js */
@@ -72,10 +72,21 @@ const CDPlaces=(()=>{
      /* @include chengdu-map/places-campus-uestc-halls.js */
      /* @include chengdu-map/places-campus-uestc-commons.js */
      /* @include chengdu-map/places-campus-uestc-shahe.js */
+     /* @include chengdu-map/places-campus-uestc-interiors.js */
+     /* @include chengdu-map/places-campus-uestc-dorms.js */
+     /* @include chengdu-map/places-campus-uestc-architecture.js */
+     /* @include chengdu-map/places-campus-uestc-community.js */
+     /* @include chengdu-map/places-campus-uestc-pinxue.js */
+     /* @include chengdu-map/places-campus-uestc-woodland.js */
+     /* @include chengdu-map/places-campus-uestc-forest.js */
+     /* @include chengdu-map/places-campus-uestc-paths.js */
+     /* @include chengdu-map/places-campus-uestc-lawn.js */
      /* @include chengdu-map/places-campus-uestc-qingshui.js */
      /* @include chengdu-map/places-campus-uestc-lakes.js */
+     /* @include chengdu-map/places-campus-uestc-xuanbang.js */
+     /* @include chengdu-map/places-campus-uestc-sports.js */
      /* @include chengdu-map/places-campus-uestc-district.js */
-     return {sections,replaced,drawMap,walkLinks}
+     return {sections,replaced,drawMap,walkLinks,interiors,dormitories,commons}
    })();
    const scu=(()=>{
      /* @include chengdu-map/places-campus-scu.js */
@@ -113,7 +124,7 @@ const CDPlaces=(()=>{
         luhuHomes,lakeside,gardenStops,conventionDistrict]){create();yield}
      yield* tianfuSpine();
    }
-   return {sections,segment,link,plots,schools,park,wen,estate,extras}
+   return {sections,segment,link,plots,schools,park,wen,estate,extras,uestc}
  })();
  const homes=(()=>{
    /* @include chengdu-map/places-homes.js */
@@ -142,6 +153,10 @@ const CDPlaces=(()=>{
      minX=Math.min(minX,s.x-s.rx);maxX=Math.max(maxX,s.x+s.rx);
      minZ=Math.min(minZ,s.z-s.rz);maxZ=Math.max(maxZ,s.z+s.rz);
      s.base=attach(s.base,s.name);
+     const groves=s.uestc?.groves;
+     if(groves)for(let j=0;j<groves.length;j++){
+       groves[j]=attach(groves[j],'清水河 · 林地');if(j%4===3)yield
+     }
      s.detail=detailMesh(s);Avenue.link(s);indexContacts(s);yield
    }
    model=target=null;contactReady=true;
@@ -167,10 +182,15 @@ const CDPlaces=(()=>{
  function update(x,z,y=0,managed=false){
    let made=0;
    Avenue.schools.classroomStep(x,z,y);
+   Avenue.uestc.interiors.show(x,z,y);
    if(material&&typeof inGameTime==='function')material.uniforms.cityHour.value=inGameTime();
    for(const s of sites){
      const d2=(x-s.x)**2+(z-s.z)**2+Math.max(0,y-s.h)**2;
      s.base.visible=d2<s.far*s.far;
+     if(s.uestc?.groves)for(const m of s.uestc.groves){
+       const {center,radius}=m.geometry.boundingSphere;
+       m.visible=s.base.visible&&(x-center.x)**2+(z-center.z)**2<(1750+radius)**2
+     }
      const far=!s.base.visible&&d2<9070**2&&(s.h>=34||s.h>=16&&Math.max(s.w,s.d)>75);
      if(far&&!s.outline&&made++<2)silhouette(s);
      if(s.outline)s.outline.visible=far;
@@ -309,7 +329,8 @@ const CDPlaces=(()=>{
      const a=x-s.x,b=z-s.z;
      if(Math.abs(a)>s.rx+r||Math.abs(b)>s.rz+r)continue;
      const u=a*s.c+b*s.t,v=b*s.c-a*s.t;
-     const boxes=indexed&&s.contactCells?s.contactCells.get(contactKey(u,v,24))||emptyContacts:s.hit;
+     let boxes=indexed&&s.contactCells?s.contactCells.get(contactKey(u,v,24))||emptyContacts:s.hit;
+     if(s.avenue===83)boxes=Avenue.uestc.interiors.contact(boxes,u,v,y,r,obstacle?h:.48);
      for(const o of boxes){
        if(o.unseated||o.parcel?.down||o.accessory?.dead)continue;
        const holes=o.parcel?.ruptures;
@@ -348,7 +369,13 @@ const CDPlaces=(()=>{
      if(Math.abs(a*d.z-b*d.x)>s.rx*Math.abs(d.z)+s.rz*Math.abs(d.x))continue;
      const x=a*s.c+b*s.t,z=b*s.c-a*s.t,dx=d.x*s.c+d.z*s.t,dz=d.z*s.c-d.x*s.t;
      const flat=dx*dx+dz*dz;
-     for(const q of s.hit){
+     // A short eye or tool ray fits into the same padded cell as feet.
+     let boxes=s.hit;
+     if(s.avenue===83){
+       if(s.contactCells&&limit<=contactPad)boxes=s.contactCells.get(contactKey(x,z,24))||emptyContacts;
+       boxes=Avenue.uestc.interiors.ray(boxes,x,z,o.y,dx,dz,d.y,limit)
+     }
+     for(const q of boxes){
        if(q.unseated||q.parcel?.down||q.accessory?.dead)continue;
        let lo=0,hi=limit,nx=0,ny=0,nz=0;
        if(Math.abs(d.y)<1e-9){
