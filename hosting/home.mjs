@@ -49,7 +49,7 @@ export function homePages(version){
       lang:en?'en':'zh-CN', title:en?'Tianfu GTA':'天府 GTA', name:en?'Tianfu':'天府',
       toggle:en?'简体中文':'English', other:en?'zh-CN':'en', url:en?'/':'/?lang=en', launch:en?'/?play=1&amp;lang=en':'/?play=1',
       get:en?'Download for PC':'PC版下载', recommend:en?'Recommended':'推荐', version,
-      play:en?'Play online':'在线游玩', web:en?'In your browser':'浏览器直接玩',
+      play:en?'Play online':'网页直接玩', web:en?'In your browser':'无需安装',
       groupCode:'/'+group.file,join:en?'WeChat':'加玩家群',groupTitle:en?'WeChat group':'微信玩家群',
       scan:en?'Scan to join our new player group':'扫码加入新玩家群',close:en?'Close':'关闭',
       gallery:en?'Game screenshots':'游戏截图',prev:en?'Previous screenshot':'上一张',
