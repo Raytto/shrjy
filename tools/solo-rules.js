@@ -1829,7 +1829,7 @@ function parkWater(){
 }
 function driverPrice(metres){
  const km=metres*1.25/1000,minutes=km*60/25;
- return 5*Math.round(11.35+1.05*Math.max(0,km-3.5)+.15*Math.max(0,minutes-12)
+ return 50*Math.round(11.35+1.05*Math.max(0,km-3.5)+.15*Math.max(0,minutes-12)
     +.41*Math.max(0,Math.min(km,30)-15))
 }
 function nearbyRides(stops,me,makeId,random=Math.random){
@@ -1849,29 +1849,18 @@ function nearbyRides(stops,me,makeId,random=Math.random){
    for(let j=1;j<near.length;j++)if(Math.abs(near[j].gap-radius)<Math.abs(near[pick].gap-radius))pick=j;
    const from=near[pick].p;
    if(near.length>1)near.splice(pick,1);
-   // 15% short, 70% usual, 12% cross-town, 3% open-ended including the foothills.
-   const roll=random(),draw=random();
-   const [lo,hi]=roll<.15?[100,1500]:roll<.85?[1500,10000]:roll<.97?[10000,18000]:[18000,Infinity];
-   const target=hi===Infinity?lo:lo+(hi-lo)*draw;
-   const far=[],mountain=[];
+   // Draw mostly local trips. Even sparse curbs must respect the 3 km limit.
+   const roll=random();
+   const [lo,hi]=roll<.025?[100,500]:roll<.975?[500,2000]:[2000,3000];
+   const target=lo+(hi-lo)*random();
    let to=null,best=Infinity,matched=false;
    for(const p of stops){
      const d=squared(from,p);
-     if(d<100**2||used.has(p))continue;
-     if(hi===Infinity&&d>=lo**2){
-       far.push(p);
-       if(p.name.startsWith('龙泉山'))mountain.push(p);
-       continue
-     }
-     // Fall back to the nearest available band only when a sparse area lacks one.
-     const inside=d>=lo**2&&d<hi**2;
+     if(d<100**2||d>3000**2||used.has(p))continue;
+     const inside=d>=lo**2&&d<=hi**2;
      if(matched&&!inside)continue;
      const score=Math.abs(Math.sqrt(d)-target);
      if(inside&&!matched||score<best){to=p;best=score;matched=inside}
-   }
-   if(far.length){
-     const pool=roll>=.99&&mountain.length?mountain:far;
-     to=pool[Math.floor(draw*pool.length)]
    }
    if(to){
      used.add(to);
