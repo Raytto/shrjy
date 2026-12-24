@@ -96,6 +96,36 @@ for(const id of ['mobTalk','talk','fireTouch']){
     if(type==='pointerup')releaseBall(shootout.hold);else cancelCourtCharge()
  },true)
 }
+// A secondary finger delivers pointer events but may never generate a click.
+// Reuse the normal buttons so slot rules and camera actions stay identical.
+function bindSightTaps(root){
+ const targets='#camToggle,#belt button,#akBelt button,#equipment,#akAmmo,#wearOpen,button[data-tool]';
+ let tap=null,handled=null;
+ root.addEventListener('pointerdown',e=>{
+   handled=null;
+   if(e.pointerType!=='touch'||e.isPrimary||!leftSight.held()||tap||gate||paused)return;
+   const button=e.target.closest(targets);
+   if(!button||button.disabled)return;
+   e.preventDefault();
+   tap={id:e.pointerId,button};
+   try{button.setPointerCapture(e.pointerId)}catch{}
+ });
+ function finish(e){
+   if(!tap||e.pointerId!==tap.id)return;
+   const {button,id}=tap;tap=null;
+   if(e.type!=='pointerup'||gate||paused||!button.contains(document.elementFromPoint(e.clientX,e.clientY)))return;
+   e.preventDefault();
+   handled={button,id,at:e.timeStamp};
+   button.click()
+ }
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])root.addEventListener(name,finish);
+ root.addEventListener('click',e=>{
+   if(!handled||!e.detail||!handled.button.contains(e.target)||e.timeStamp-handled.at>500)return;
+   if(e.pointerType&&e.pointerId!==handled.id)return;
+   handled=null;e.preventDefault();e.stopImmediatePropagation()
+ },true)
+}
+bindSightTaps($('battle'));bindSightTaps($('tools'));
 function bind(id,fn){
  const matchAllowed=['menu','audio','camToggle','modeButton','helpGuard'].includes(id);
  const take=id==='mobBoard'||id==='interact',use=id==='mobTalk'||id==='talk';

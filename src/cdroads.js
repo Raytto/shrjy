@@ -135,7 +135,7 @@ const CDRoads=(()=>{
  }
  return {init,nearLots,segments,surveyed,clearSupport,slipJoins,surveyedRoad,axes,tiles,tileSpan,id,marks,brtStops,deck,ground,onRoad,wheelSurface,inTube,support,embedded,embeddedStreet,intersectsOldRoad,blocked,water,roadWet,lotFloor,lotHit,ray,
    initAsync,streetSpace,gardenAt,walkUps:WalkUps,infill:InfillDraw,footprintCenter,update,stats,traffic,showStatic,oldCuts,clearVerge,uniforms:cutUniforms,holes,drawMap,trimInk,names,where,displayName,nearest,signedTurns,drivingSnap,accessPoints,roadLevels,
-   roofRoom:WalkUpPlan.plan,roomBelow:LotRupture.roomBelow,
+   roofRoom:WalkUpPlan.plan,roomBelow:LotRupture.roomBelow,lawnClear,courtMargin:OldCourts.margin,
    vista:Vista,earth,plan,pump,detail,contactDue,vergeSteps,get priority(){return priority},get queued(){return queue.length},
    pavement:()=>cityMaterial,get active(){return active}};
 })();

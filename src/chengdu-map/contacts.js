@@ -99,6 +99,24 @@
  // Same physical layers and widths as groundWalk/footStrips. A junction
  // cuts the footway, so never return a walk until all carriageways have
  // been tested. The classification is independent of rendering distance.
+ function footWidth(s){
+   if(s.r.kind==='pedestrian')return 0;
+   if(s.laneWalk||s.k<=4&&!s.r.link&&min(s.y,s.y+s.dy)>=-.01&&max(s.y,s.y+s.dy)<=.07)
+     return s.walkWidth??(s.k<2?.92:s.k===5?1.74:1.92);
+   return 0
+ }
+ // Grass follows the actual footway, without the furniture clearance
+ // on paths, ramps and streets where no sidewalk was built.
+ function lawnClear(x,z,r){
+   if(!ready||tianfuYardArea(x,z,r))return false;
+   for(let a=floor((x-r)/step);a<=floor((x+r)/step);a++)
+     for(let b=floor((z-r)/step);b<=floor((z+r)/step);b++){
+       const q=fine.get(id(a,b));if(!q)continue;
+       for(const s of q.ways)if(nearCurve(s,x,z,r+footWidth(s)))return false;
+       for(const s of q.water)if(nearCurve(s,x,z,r+2.1))return false
+     }
+   return true
+ }
  function wheelSurface(x,z,y){
    if(!ready)return null;
    const q=fine.get(cell(x,z));
@@ -109,8 +127,7 @@
      if(s.r.kind==='pedestrian'){
        if(nearCurve(s,x,z,.04))walk='stone';
      }else if(nearCurve(s,x,z,.04))return 'asphalt';
-     else if(!walk&&(s.laneWalk||s.k<=4&&!s.r.link&&min(s.y,s.y+s.dy)>=-.01&&max(s.y,s.y+s.dy)<=.07)&&
-       nearCurve(s,x,z,s.walkWidth??(s.k<2?.92:s.k===5?1.74:1.92)))walk=s.laneWalk?'stone':'concrete';
+     else if(!walk&&nearCurve(s,x,z,footWidth(s)))walk=s.laneWalk?'stone':'concrete';
    }
    return walk
  }

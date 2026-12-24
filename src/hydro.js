@@ -32,10 +32,18 @@ void main(){
 `;
 // Share the city channel colour with the last part of the detailed
 // Jinjiang so the two water meshes meet at the same colour and level.
+uniforms.waterReach={value:60};
 const cdRiverTint=`
+uniform float waterReach;
 void riverTint(vec3 at,vec3 dir,float clock,out vec3 tex,out vec3 emit){
   float ripple=noise(at.xz*vec2(.53,2.)+clock*.23);
-  float glint=pow(max(0.,dot(reflect(dir,normalize(vec3(.08*ripple,1.,ripple*.16-.08))),solar)),24.);
+  float nearBank=1.-smoothstep(.48*waterReach,waterReach,length(at-cameraPosition));
+  float wave=0.;
+  if(nearBank>0.){
+    wave=(noise(at.xz*vec2(.19,.57)+clock*vec2(-.11,.34))-.5)*nearBank;
+    ripple+=.46*wave;
+  }
+  float glint=pow(max(0.,dot(reflect(dir,normalize(vec3(.08*ripple+.14*wave,1.,ripple*.16-.08))),solar)),24.);
   tex=mix(vec3(.087,.35,.39),vec3(.356,.555,.609),ripple*.44+pow(1.-abs(dir.y),4.)*.6);
   emit=vec3(.66,.53,.32)*glint*cycle.x+.065*ripple*cycle.z*vec3(.5,.8,.95);
 }
@@ -62,10 +70,19 @@ void main(){
  vec2 p=jet?vec2(v.x*1.31,(v.z-v.y*.49)*.273-clock*3.12):v.xz*vec2(.85,.55)-clock*vec2(.083,.63);
  // Average waves smaller than a pixel before they disturb the reflection.
  float width=max(length(dx),length(dy));
+ // Keep the short ripples filtered. At a grazing angle, transition to
+ // larger moving waves instead of a flat reflection or sub-pixel noise.
+ float reach=1.-smoothstep(.55*waterReach,waterReach,length(toWater));
  float detail=jet?1.:1.-smoothstep(.043,.54,width);
  float ripple=jet?1.:1.-smoothstep(.084,1.26,width);
  float q=mix(.49,fb(p*1.83+.46*detail*noise(p*4.)),ripple);
  float r=mix(.5,noise(p*vec2(2.,5.3)+clock*.38),detail);
+ float swell=reach*(1.-detail)*(1.-smoothstep(2.,6.,width));
+ if(swell>.001){
+   vec2 broad=p*.29;
+   q+=.58*swell*(noise(broad)-.5);
+   r+=.48*swell*(noise(broad.yx+clock*.13)-.5);
+ }
  vec3 n=normalize(cross(dx,dy));
  if(n.y<0.)n=-n;
  n=normalize(n+vec3((r-.5)*.24,0.,(q-.49)*.46));
@@ -98,7 +115,7 @@ void main(){
  vec3 reflected=hazeColor(reflectDir);
  base*=ambientColor();
  if(!jet&&v.y<6.){
-   float rough=.48+1.12*(1.-detail)+.64*(1.-ripple);
+   float rough=.48+1.12*(1.-detail)+.64*(1.-ripple)-.65*swell;
    reflected=sceneReflection(v,n.xz*.24,reflected,rough);
  }
  vec3 c=mix(base,reflected,jet?.055:.19+.58*fres);

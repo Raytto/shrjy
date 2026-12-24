@@ -19,6 +19,8 @@ leftSight=(()=>{
  }
  function sync(){
    const show=enabled();
+   // Switching to construction also ends an existing mouse or pad aim.
+   if(!vehicle&&tool===2)aiming=false;
    if(!show&&held()){
      reset();
      if(!handFire)aiming=false

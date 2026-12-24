@@ -4,15 +4,23 @@ const planarView=(()=>{
  const level=uniforms.mirrorLevel={value:0};
  const aim=V(),axis=V(),basis=new T.Quaternion(),look=new T.Quaternion();
  let ready=false,px=NaN,pz=NaN,plane=0;
- function localLevel(p){
+ function localLevel(p,reach){
    if(CDTerrain.sea(p.x,p.z))return seaDatum;
-   let d2=54*54;
+   let d2=reach*reach;
    const ox=floor(p.x/8)*8,oz=floor(p.z/8)*8;
    for(let z=oz-48;z<=oz+56;z+=8)for(let x=ox-48;x<=ox+56;x+=8){
      const sq=(x-p.x)**2+(z-p.z)**2;
      if(sq<d2&&isRiver(x,z))d2=sq
    }
-   const t=clamp((sqrt(d2)-14)/40);
+   // Search the outer band at a lower density only on the approach.
+   if(d2>48*48&&reach>54){
+     const extent=ceil(reach/16)*16;
+     for(let z=oz-extent;z<=oz+extent;z+=16)for(let x=ox-extent;x<=ox+extent;x+=16){
+       const sq=(x-p.x)**2+(z-p.z)**2;
+       if(sq<d2&&sq>48*48&&isRiver(x,z))d2=sq
+     }
+   }
+   const t=clamp((sqrt(d2)-reach*.36)/(reach*.64));
    return mix(CDTerrain.plain(p.x,p.z)?CDRoads.roadWet.h:channelLevel(p.z),Angling.pondLevel(p.x,p.z),t*t*(3-2*t))
  }
  function prepare(h,hold){
@@ -49,11 +57,13 @@ const planarView=(()=>{
  }
  function draw(){
    const p=camera.position;
+   const reach=compactScene?54+6*budget.tier:60+14*budget.tier;
    // Look input, breathing and wing strokes change the view but leave this
    // XZ sample intact. Recompute the plane only after a horizontal move.
-   if(quality>0&&(p.x!==px||p.z!==pz)){
-     plane=localLevel(p);px=p.x;pz=p.z
+   if(quality>0&&(p.x!==px||p.z!==pz||uniforms.waterReach.value!==reach)){
+     plane=localLevel(p,reach);px=p.x;pz=p.z
    }
+   uniforms.waterReach.value=reach;
    const h=plane;
    uniforms.mirrorOn.value=0;
    if(!quality||p.y-h<=.042||uniforms.immersion.value.x>.02){ready=false;return}

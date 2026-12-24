@@ -147,6 +147,9 @@ const PropDebris=(()=>{
  // even when the curb is too short to count as a vehicle obstacle.
  function surface(b){
    let base=groundAt(b.x,b.z,b.y+.43);
+   // Settle into the exposed bed only. Decks and other fragments still
+   // support the full hull, including when a pit is repaired.
+   if(b.soilInset&&base<0)base-=b.soilInset;
    if(b.y>.23){
      const deck=bridgeTop(b.x,b.z,b.y+.43);
      if(deck>0)base=max(base,deck)

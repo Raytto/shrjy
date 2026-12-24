@@ -29,7 +29,12 @@ const Soil=(()=>{
      const o={type:'rock',fracture:'stone',draw:[row]},e=row.m.elements;
      const j=site||RubbleNet.looseSite({type:'soil',x:e[12],y:e[13],z:e[14],vol:SourceCut.volume(row)},p,r);
      SourceCut.row(o,row,p,amp*.82,false,false,false,sections,b=>{
-       b.earth=true;if(j)b.workSite=j;count++
+       b.earth=true;if(j)b.workSite=j;
+       // Flat courses break into four pieces each. On loose ground their
+       // overlapping faces would all settle at exactly the same height.
+       // Stagger compaction by a few millimetres without consuming RNG.
+       if(row.B===bed)b.soilInset=.003*((count*5)%17);
+       count++
      })
    }
    function tetra(P,Q,R,S,color,id){

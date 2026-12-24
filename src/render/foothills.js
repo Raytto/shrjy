@@ -29,7 +29,7 @@ const foothillBlend=`
       float roots=mix(mix(rootCell(cell),rootCell(cell+ivec2(1,0)),t.x),
                       mix(rootCell(cell+ivec2(0,1)),rootCell(cell+ivec2(1)),t.x),t.y);
       float fleck=noise(at*8.4);
-      float soil=roots*smoothstep(.36,.68,fleck)*(1.-smoothstep(2.,7.,reach));
+      float soil=roots*(.76+.24*smoothstep(.36,.68,fleck))*(1.-smoothstep(3.,7.,reach));
       turf=mix(turf,vec3(.686,.51,.257)*(.84+.27*fleck),soil);
     }
     vec3 sunlitTurf=turf*(ambientColor()*(.751+.16*normal.y+.061*normal.z)+sunlit*sunColor()+lamps);

@@ -4,7 +4,7 @@ const LawnGrass=(()=>{
  const step=.5,radius=.34,radii={value:new T.Vector4()};
  // Keep the same fifteen blades in each patch. Only their joint and
  // the extent of the surrounding meadow depend on the rendering budget.
- const levels=[[6,19],[8,25],[10,30]];
+ const levels=compactScene?[[6,19],[8,25],[10,30]]:[[6,19],[9,30],[12,39]];
  const [maxNear,maxRange]=levels[levels.length-1];
  const material=new T.ShaderMaterial({
    uniforms:{...uniforms,grassRadii:radii},side:T.DoubleSide,

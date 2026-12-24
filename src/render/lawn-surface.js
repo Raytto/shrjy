@@ -66,8 +66,7 @@ const LawnSurface=(()=>{
      if(covered)return;
      const a=x-b.x,d=z-b.z,u=abs(a*b.co+d*b.si),v=abs(d*b.co-a*b.si);
      // The ground batch also carries a paved forecourt around walk-ups.
-     const walkup=!b.office&&!b.factory&&!b.cottage&&b.h>=2.4&&b.h<=27&&(!b.survey||b.variant<=2);
-     const pad=walkup&&!garden?8.6:b.survey?1.96:0;
+     const pad=max(garden?0:CDRoads.courtMargin(b),b.survey?1.96:0);
      const w=b.survey?b.w+pad:max(b.w+pad,min(14.6,b.w+(b.office?5.85:4.95)));
      const depth=b.survey?b.d+pad:max(b.d+pad,min(14.6,b.d+4.76));
      if(u<=w+r&&v<=depth+r)covered=!b.rings||max(b.w,b.d)<21||b.distance(x,z)<=r+pad
@@ -88,8 +87,7 @@ const LawnSurface=(()=>{
  }
  function sample(x,z,r=.28,out){
    if(!Number.isFinite(x)||!Number.isFinite(z)||!(r>=0)||z+r>=seaStart||!CDTerrain.inBounds(x,z,r))return null;
-   // streetSpace already contains a .72 m shoulder, sidewalks reach 1.92 m.
-   if(!CDRoads.streetSpace(x,z,r+1.2)||!(core(x,z)?district(x,z,r):outer(x,z,r)))return null;
+   if(!CDRoads.lawnClear(x,z,r)||!(core(x,z)?district(x,z,r):outer(x,z,r)))return null;
    if(Angling.pondLevel(x,z)>.06||MetroMap.reserved(x,z,r,true)||SportsHalls.near(x,z,r)||StreetPlay.reserved(x,z,r))return null;
    for(const c of courts)if(abs(x-c.x)<(c.vertical?10:16.8)+r&&abs(z-c.z)<(c.vertical?16.8:10)+r)return null;
    for(const c of Tennis.courts){
