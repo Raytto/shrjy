@@ -457,7 +457,9 @@ const ParkRadio=(()=>{
      const time=t+e.t;
      s.buffer=buffer;s.playbackRate.value=rate;
      const d=min(e.d,buffer.duration/rate);
-     g.gain.value=e.v;g.gain.setValueAtTime(e.v,time+d);
+     // Trim the sub-bass independently of the drums and the music slider.
+     const gain=e.k==='sub'?e.v*.25:e.v;
+     g.gain.value=gain;g.gain.setValueAtTime(gain,time+d);
      g.gain.linearRampToValueAtTime(.000001,time+d+e.fade);
      s.connect(g);g.connect(lane.pan.get(id));
      s.start(time);s.stop(time+d+e.fade+.007)
