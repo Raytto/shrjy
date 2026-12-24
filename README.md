@@ -4,6 +4,10 @@
 
 [进入游戏](https://tfgta.com/) · [Windows 版](docs/windows.md) · [游玩指南](docs/play.md) · [驾驶与赛道](驾驶与赛道指南.md) · [版本沿革](HISTORY.md)
 
+[![天府 GTA 实机宣传片](docs/media/trailer-poster.jpg)](docs/media/trailer.mp4)
+
+点上图观看 63 秒实机宣传片：骑龙、赛车、搓麻将、打怪和全城破坏。素材来源与授权见[宣传片说明](docs/media/README.md)。
+
 从天府软件园 D4 出发，沿天府大道开车进城，换乘地铁去公园逛逛，或者骑龙从空中俯瞰街区。成都的道路、水系和地标构成了这座城市。建筑内部、地形比例和车辆按游戏需要做了调整。
 
 [天府 GTA 主页](https://tfgta.com/)可以先看实景截图。点「在线游玩」后才加载游戏，在浏览器里可以选 Online 或单人爽打。在 Windows 电脑上点「PC版下载」可取得 Windows x64 安装包。
