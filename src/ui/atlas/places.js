@@ -173,7 +173,7 @@ const AtlasPlaces=(()=>{
      const original=districts.find(d=>(d.id===21||d.sportsSpot)&&hypot(d.x-c.x,d.z-c.z)<.5);
      if(original){add(original,'basket',c.x,c.z,alive);return}
      const name=c.title+(c.title==='菁蓉运动场'?' '+(++repeated)+' 号场':'');
-     extra(c.uestc?1815+c.uestc:1200+i,'basket',name+' · 篮球',name,c.x,c.z,c.x,c.z+2,'场内开球 · 完成五球挑战',alive)
+     extra(c.uestc>34?1980+c.uestc-35:c.uestc?1815+c.uestc:1200+i,'basket',name+' · 篮球',name,c.x,c.z,c.x,c.z+2,'场内开球 · 完成五球挑战',alive)
    });
    const waterStreet=extra(1890,'landmark','铁像寺水街','铁像寺水街',-2475.6,-1914.3,-2475.6,-1914.3,
      window.parkLanguage.en?'West bank shops · walk south to 盛邦街':'沿西岸逛水街，往南走到盛邦街');

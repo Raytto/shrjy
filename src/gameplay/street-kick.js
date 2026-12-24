@@ -32,6 +32,11 @@ kicks=(()=>{
    // The sport lines and track are drawn above the ground mesh. Keep the
    // ball on the paint, without creating a floor over terrain damage.
    if(h>=-.01&&r>=.145&&school)h=max(h,trackHeight(x,z));
+   if(h>=-.01&&r>=.145)for(const p of fieldPlay){
+     if(!p.turf||abs(x-p.x)>86||abs(z-p.z)>86)continue;
+     const dx=x-p.x,dz=z-p.z;
+     if(abs(dx*p.u+dz*p.v)<p.L+1.98&&abs(dz*p.u-dx*p.v)<p.w+.54)h=max(h,p.turf)
+   }
    const prop=StreetImpacts.propAt(x,y-r-.126,z,r,.21);
    if(prop){
      const top=prop.y+prop.h*.5;

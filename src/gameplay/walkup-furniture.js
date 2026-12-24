@@ -32,6 +32,7 @@ function furniture(room){
  return group
 }
 function intact(item){
+ if(item?.bunkLift)return bunkIntact(item);
  return item&&CDRoads.walkUps.intact(item.o,item.x,item.base,item.z,item.offset)
 }
 function zone(room){
@@ -42,6 +43,8 @@ function zone(room){
  return (side<unit.edge)===unit.mirror?'bedroom':null
 }
 function find(o,extend=0,occupied){
+ const bed=typeof dormSeat==='function'&&dormSeat(o,extend,occupied);
+ if(bed)return bed;
  const room=CDRoads.walkUps.flat(o);
  if(!room||abs(o.y-room.floor.base)>.29)return;
  const where=zone(room);if(!where)return;
@@ -61,8 +64,9 @@ function find(o,extend=0,occupied){
 }
 function peer(o,kind){
  if(kind!=='sofa'&&kind!=='bed')return;
- const room=CDRoads.walkUps.flat(o);if(!room)return;
- const p=furniture(room)[kind];
+ const bed=kind==='bed'&&typeof dormSeat==='function'&&dormSeat(o,0,null,true);
+ const room=!bed&&CDRoads.walkUps.flat(o);if(!room&&!bed)return;
+ const p=bed||furniture(room)[kind];
  if(!intact(p)||abs(o.y-p.base)>.42||blip(o,p)>.82)return;
  const {x,z,base:y,face}=p;
  return {x,y,z,a:face,stool:{p,x,z,base:y,face,mode:'bench',age:sim,phase:0,speed:0,stroke:0}}

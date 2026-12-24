@@ -30,9 +30,9 @@
    for(const f of [-1,1]){
      wall(f*(L-.17),0,.34,d,h-.06,h+.631,tone);
      wall(0,f*(D-.16),w-.68,.32,h-.06,h+.631,tone);
-     face(f*(L+1.7)/2,D+.044,L-1.7,.14,.635,0x9c968b)
+     face(f*(L+1.7)/2,D+.112,L-1.7,.14,.635,0x9c968b)
    }
-   for(let i=1;i<levels;i++)bar(0,D+.064,w,.163,i*rise-.16,i*rise+.04,shade);
+   for(let i=1;i<levels;i++)bar(0,D+.126,w,.32,i*rise-.16,i*rise+.04,shade);
    // Large-scale strips survive the aerial view. Nearer each opening
    // receives its own recessed glazing, sill, transom and shade.
    const n=max(2,round(L/4.03)),pitch=L/n;
@@ -40,11 +40,11 @@
      for(let j=0;j<n;j++){
        const u=side*(j+.5)*pitch;
        if(!j)continue;
-       face(u,D+.034,pitch*.715,.89,h-.97,0x425763,pane);
-       bar(u+side*pitch*.381,D+.091,.216,.201,.84,h-.57,0xe8ddc4)
+       face(u,D+.137,pitch*.715,.89,h-.97,0x425763,pane);
+       bar(u+side*pitch*.381,D+.127,.216,.281,.84,h-.57,0xe8ddc4)
      }
    }
-   face(0,D+.049,pitch*1.53,rise+.66,h-.87,0x4b6977,pane);
+   face(0,D+.137,pitch*1.53,rise+.66,h-.87,0x4b6977,pane);
    for(const f of [-1,1])bar(f*pitch*.79,D+.175,.3,.414,0,h-.21,ivory);
    for(const f of [-1,1])bar(f*(L-.175),0,.412,d+.27,0,h-.23,0xd2c4ab,lattice);
    interiors.add(owner,...pos(0,D-depth*.5),2*r,depth,a,Y,high-Y,'学院 · 门厅',
@@ -56,10 +56,10 @@
          if(!j&&!k)continue;
          const u=side*(j+.5)*pitch;
          part(u,D+.17,pitch*.82,.36,y+.7,y+.886,0xd8cab3);
-         panel(u,D+.08,pitch*.749,y+.01,y+.698,0xbbb3a6);
-         panel(u,D+.086,pitch*.74,y+rise-.66,y+rise-.09,tone);
-         panel(u,D+.103,pitch*.73,y+rise-1.24,y+rise-1.16,0xe1d9c8);
-         for(const f of [-1,1])panel(u+f*pitch*.119,D+.117,.082,y+.842,y+rise-.566,0xb3b5aa);
+         panel(u,D+.203,pitch*.749,y+.01,y+.698,0xbbb3a6);
+         panel(u,D+.205,pitch*.74,y+rise-.66,y+rise-.09,tone);
+         panel(u,D+.221,pitch*.73,y+rise-1.24,y+rise-1.16,0xe1d9c8);
+         for(const f of [-1,1])panel(u+f*pitch*.119,D+.251,.082,y+.842,y+rise-.566,0xb3b5aa);
          if(k===0&&j*side<0)panel(u,D-.391,pitch*.698,.964,high-.39,0x7197a2,pane,PI)
        }
      }

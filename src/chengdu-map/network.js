@@ -186,6 +186,7 @@
    // Reserve the median for a pair of parallel stair flights at Rennan
    // and use the narrower footway profile in constrained bridge approaches.
    const customWidth=sectionWidths[r.id];
+   const shore=river&&typeof SouthLakes!=='undefined'&&SouthLakes.replacesRiver(r.id);
    let last=null,off=0;
    const side=river?0:r.id===15107?1:r.id===14867?-1:0,landing=side?new Map():null;
    function add(a,b){
@@ -215,6 +216,12 @@
         x1:-si,z1:co,x2:-si,z2:co,prev:null,next:null,j0:false,j1:false,piers:null};
      if(retire){
        s.netIndex=segments.length;s.retired=k;s.k=-2;segments.push(s);
+       off+=len;last=null;return
+     }
+     // Keep the original unrideable river addresses for saved lane indices.
+     // The baked shoreline owns the entire reach including bends and mouths.
+     if(shore){
+       s.netIndex=segments.length;s.shore=true;segments.push(s);
        off+=len;last=null;return
      }
      const at=tile(x,z);

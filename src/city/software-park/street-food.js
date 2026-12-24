@@ -132,7 +132,10 @@
      if(amount)floatLabel({x:p.x,y:1.71,z:p.z},'+'+amount+' 生命','#84ffd1',1.262)
    }
    const cost=online?'−¥'+p.price:'−'+p.price+' 金币';
-   if((p.laneSite||p.heji)&&window.parkLanguage.en){
+   if(p.burger){
+     toast(window.parkLanguage.en?'Double burger　'+(online?'−¥8':'−8 coins')+'　Fullness +8　Energy +2':
+       '双层牛肉堡　'+cost+'　饱腹 +8　精力 +2',2.75)
+   }else if((p.laneSite||p.heji)&&window.parkLanguage.en){
      const price=online?'−¥'+p.price:'−'+p.price+' coins';
      toast((p.english||p.title)+'  '+price+(amount?'  HP +'+amount:'')+'  Energy +'+p.energy+' ('+guard.energy+')',2.75)
    }else toast(p.title+'　'+cost+(amount?'　生命 +'+amount:'')+(extra?'　'+extra:'')+'　精力 +'+(p.energy||1)+(p.laneSite?'（'+guard.energy+'）':''),2.75);

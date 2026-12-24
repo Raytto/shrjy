@@ -4,10 +4,10 @@
    const bins=new Map(),hot=new Set(),drawn=new Set(),all=[],fronts=[];
    const key=(x,z)=>Math.floor(x/32)*256+Math.floor(z/32);
    let site;
-   function add(owner,x,z,w,d,a,y,h,title,recipe,range=8){
+   function add(owner,x,z,w,d,a,y,h,title,recipe,range=8,stack=null){
      site=model;
      const c=cos(a),s=sin(a),rx=.5*(abs(c)*w+abs(s)*d),rz=.5*(abs(s)*w+abs(c)*d);
-     const room={owner,x,z,w:w/2,d:d/2,c,s,a,rx,rz,y,h,title,recipe,range};
+     const room={owner,x,z,w:w/2,d:d/2,c,s,a,rx,rz,y,h,title,recipe,range,stack};
      all.push(room);
      for(let i=Math.floor((x-rx-28)/32);i<=Math.floor((x+rx+28)/32);i++)
        for(let j=Math.floor((z-rz-28)/32);j<=Math.floor((z+rz+28)/32);j++){
@@ -105,18 +105,27 @@
        if(r.owner.parcel?.down||r.meshRev!==(r.owner.parcel?.cutRev||0)||d>r.range+(r.outer?22:4)||dy>(r.outer?60:4.8))drop(r);
        else r.mesh.visible=d<=r.range+1&&dy<=(r.outer?46:2.4)
      }
+     // Keep both flights lit on a shared landing. Approach light depends
+     // on signed distance, also when walking backwards or teleporting.
+     let room=null,gain=0;
      for(const r of near||[]){
        if(r.owner.parcel?.down)continue;
        const d=distance(r,x,z),dy=max(0,r.y-y,y-r.y-r.h);
-       if(d<0&&dy<.014){
-         const centre=material.uniforms.classCenter?.value,axis=material.uniforms.classAxis?.value;
-         if(centre&&axis){
-           centre[0]=site.x+site.c*r.x-site.t*r.z;centre[1]=site.z+site.t*r.x+site.c*r.z;
-           centre[2]=r.y;centre[3]=r.h;
-           axis[0]=site.c*r.c-site.t*r.s;axis[1]=site.t*r.c+site.c*r.s;axis[2]=r.w;axis[3]=r.d
-         }
+       const edge=min(r.range-.25,r.h>6?13:4.8);
+       if(d<edge&&dy<2){
+         const blend=min(1,(edge-d)/(edge+.42),1-dy*.5);
+         if(blend>gain){gain=blend;room=r}
        }
        if(!r.mesh&&d<=r.range&&dy<=2.4)queue.push([max(0,d)+dy*9,r])
+     }
+     const {classCenter,classAxis,roomBlend}=material.uniforms;
+     if(room&&classCenter&&classAxis&&roomBlend){
+       const r=room,centre=classCenter.value,axis=classAxis.value;
+       centre[0]=site.x+site.c*r.x-site.t*r.z;centre[1]=site.z+site.t*r.x+site.c*r.z;
+       centre[2]=r.stack?.base??r.y;centre[3]=r.h;
+       axis[0]=site.c*r.c-site.t*r.s;axis[1]=site.t*r.c+site.c*r.s;axis[2]=r.w;axis[3]=r.d;
+       roomBlend.value[0]=gain*gain*(3-2*gain);
+       roomBlend.value[1]=r.stack?.levels??1
      }
      if(y<87)for(const r of fronts){
        if(r.mesh||r.owner.parcel?.down)continue;

@@ -421,17 +421,20 @@ const fieldPlay=[],ballMaterial=new T.ShaderMaterial({
  gl_FragColor=vec4(mix(vec3(.99,.995,.939),vec3(.097,.153,.233),mark)*light,1.);
  }`
 });
-const fieldMeshes=Array.from({length:3},()=>{let m=new T.Mesh(new T.SphereGeometry(.151,20,14),ballMaterial);m.visible=false;scene.add(m);return m});
+const fieldMeshes=Array.from({length:7},()=>{let m=new T.Mesh(new T.SphereGeometry(.151,20,14),ballMaterial);m.visible=false;scene.add(m);return m});
 function startPitchPlay(){
  fieldPlay.length=0;
- const add=(ends,horiz,w,tag)=>{
+ const add=(ends,horiz,w,tag,turf=0)=>{
    const x=(ends[0].x+ends[1].x)/2,z=(ends[0].z+ends[1].z)/2;
    const L=max(.1,hypot(ends[0].x-x,ends[0].z-z)),u=ends[0].s*(ends[0].x-x)/L,v=ends[0].s*(ends[0].z-z)/L;
-   fieldPlay.push({x,z,u,v,L,ends,horiz,w,tag,scored:0,tries:0,dist:0,b:{x,z,y:.151,vx:0,vy:0,vz:0,spin:0,reset:0,cool:0,live:false}})
+   fieldPlay.push({x,z,u,v,L,ends,horiz,w,tag,turf,scored:0,tries:0,dist:0,b:{x,z,y:.151+turf,vx:0,vy:0,vz:0,spin:0,reset:0,cool:0,live:false}})
  };
  if(typeof sportsGrounds!=='undefined'&&sportsGrounds.length)add(sportsGrounds[0].ends,false,31.19,'天府五街');
  if(extraGoalEnds.length===2)add(extraGoalEnds,true,11.84,'菁蓉运动场');
- if(guiGoalEnds.length===2)add(guiGoalEnds,true,21.5,'桂溪运动场')
+ if(guiGoalEnds.length===2)add(guiGoalEnds,true,21.5,'桂溪运动场');
+ // Append after all original IDs so shared football addresses stay stable.
+ if(typeof CDPlaces!=='undefined')for(const s of CDPlaces.sites)for(const [i,p] of (s.uestc?.pitches||[]).entries())
+   add(p.ends,false,p.width,'清水河 · '+(i+1)+'号足球场',i<2?.145:.09)
 }
 function nearPitchBall(){
  if(!guard||guard.ended||shootout||player.fly||player.stool||player.swim||vehicle||race)return;
@@ -461,7 +464,7 @@ function stepPitchBall(t){
   const b=active||p.b,c=vehicle||player;
   if(b.reset>0){
      b.reset-=t;
-     if(b.reset<=0)Object.assign(b,{x:p.x,z:p.z,y:.151,vx:0,vy:0,vz:0,spin:0,reset:0,cool:.353,age:0,live:false});
+     if(b.reset<=0)Object.assign(b,{x:p.x,z:p.z,y:.151+p.turf,vx:0,vy:0,vz:0,spin:0,reset:0,cool:.353,age:0,live:false});
      continue
   }
   if(!b.live&&(abs(c.x-b.x)>86||abs(c.z-b.z)>86))continue;
@@ -476,7 +479,7 @@ function stepPitchBall(t){
   if(active||!b.live)continue;
   const ox=b.x,oz=b.z;
   b.age+=t;b.vy-=10.281*t;b.x+=b.vx*t;b.z+=b.vz*t;b.y+=b.vy*t;
-  const base=groundAt(b.x,b.z,b.y+.4)+.151;
+  const base=groundAt(b.x,b.z,b.y+.4)+.151+(p.turf||0);
   let drag=.191;
   if(b.y<=base){
      b.y=base;b.vy=b.vy<-.768?-b.vy*.526:0;
@@ -520,7 +523,7 @@ function drawPitchBall(){
    const p=fieldPlay[i],m=fieldMeshes[i];
    if(!p||StreetKick.activePitch(p)||blip(camera.position,p)>154){m.visible=false;continue}
    const b=p.b;
-   m.visible=true;m.position.set(b.x,b.y,b.z);m.rotation.set(b.spin*.63,b.spin*.42,b.spin);
+   m.visible=!b.reset;m.position.set(b.x,b.y,b.z);m.rotation.set(b.spin*.63,b.spin*.42,b.spin);
    if(!b.reset&&b.y<.4&&guard&&blip(player,b)<34)ringFloorCross(b)
  }
 }

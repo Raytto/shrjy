@@ -22,6 +22,9 @@ const SouthLakes=(()=>{
  // Both northern cuts share one terrain sheet. Keep the site order by
  // increasing Z so the rectangles between cuts never cover either lake.
  const campus=typeof qingshuiWater!=='undefined'?region(qingshuiWater):null;
+ // These base reaches are already included in the triangulated lake.
+ // Both the street server's fishing grid and client skip the old ribbons.
+ const replacesRiver=id=>!!campus&&(id===75||id===78||id===79||id===80||id===84);
  const downtown=[campus,park].filter(Boolean),westLakes=dayuan?[dayuan]:[],all=regions.concat(downtown,westLakes);
  function at(x,z){
    const local=z< -20000?campus:z< -4800?park:dayuan;
@@ -145,5 +148,5 @@ const SouthLakes=(()=>{
    const mesh=new T.Mesh(geo,material);mesh.name=central==='dayuan'?dayuan.name:central?park.name:'南湖 · 麓湖 · 秦皇湖 · 兴隆湖';
    scene.add(mesh);fxLayers.push(mesh)
  }
- return {regions,at,has,near,build,draw}
+ return {regions,at,has,near,build,draw,replacesRiver}
 })();

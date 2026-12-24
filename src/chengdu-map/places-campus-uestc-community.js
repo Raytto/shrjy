@@ -85,6 +85,33 @@
    wall(0,0,w+.06,d,5.18,h,ivory,office);
    bar(0,0,w+.61,d+.54,h,h+.29,base);
    bar(0,0,w-2,d-2,h+.29,h+.44,0x897f72);
+   if(stalls.includes('学子餐厅')){
+     // East end of the south frontage. The outdoor window and the hall
+     // have one structural owner, including its service counter.
+     const u=34,red=0xb12627;
+     patch(...pos(25.1,D+4.14),51.73,8.22,.129,0xceb899,paver,a);
+     patch(...pos(25.1,D+8.03),51.73,.286,.148,0xefe2b9,paver,a);
+     wall(u,D+2.14,7.72,1.06,0,1.02,0x70362a);
+     bar(u,D+2.14,7.93,1.19,1.02,1.136,0xede4ce);
+     bar(u,D+1.53,8.41,3.19,3.04,3.21,0xbd9b6f);
+     bar(u,D+2.848,8.5,.73,3.21,4.81,red);
+     label('麦当劳',u+.3,D+3.228,3.28,3.92,1.11,0xfff5d9);
+     label('M',u-2.75,D+3.229,1.51,3.97,1.46,0xffc329);
+     label('学生餐',u+3.012,D+3.229,1.45,3.88,.424,0xffd452);
+     for(const f of [-1,1]){
+       wall(u+f*3.84,D+1.42,.23,2.79,0,3.06,red);
+       bar(u+f*2.24,D+2.14,1.2,.89,1.14,1.23,0x31373c);
+       bar(u+f*2.24,D+2.19,.79,.21,1.23,1.758,0x27323a);
+       label(f===1?'取餐':'点单',u+f*2.24,D+2.31,.592,1.48,.287,0xffebc2);
+       for(let j=0;j<4;j++){
+         const x=u+f*(.83+j*.79);
+         bar(x,D+.22,.73,.27,1.51,2.84,j%2?0xebe4ce:red);
+         label(['牛肉堡','麦辣鸡腿堡','薯条','可乐'][j],x,D+.37,.637,1.88,.151,j%2?0x52281a:0xfaf1da);
+         bar(x,D+.42,.39,.092,2.1,2.48,j===3?0xf5f4ef:0xf1a630);
+         if(j<2)bar(x,D+.48,.41,.043,2.24,2.319,0x7b3422)
+       }
+     }
+   }
    const info={pos,title,a,w,d,owner,stalls,kind};
    commons.push(info);
    for(const f of [-1,1])for(let n=0;n<stalls.length;n++){

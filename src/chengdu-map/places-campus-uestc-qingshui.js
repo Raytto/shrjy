@@ -9,32 +9,73 @@
      for(let i=-1;i<=1;i++)trim(x+i*w*.26,z+3.76,.17,1.21,2.2,0xbab49d)
    }
    for(const x of [-15.45,2.49])block(x,343.29,5.68,7.42,3.86,4.19,0x365967);
-   block(22,344.62,24.3,2.01,0,3.24,0xc2ae98);
+   block(22,344.62,24.3,2.01,0,3.24,0xe4d4b9);
    box(22,344.62,24.71,2.12,3,3.42,ledge);
-   sign('电子科技大学',20.11,1.96,345.68,15.8,1.89,0x213f39);
-   sign('清水河校区',30.48,1.67,345.68,4.23,.9,0x674835);
+   sign('电子科技大学',19.53,1.87,345.68,15.38,1.95,0x142e28);
+   sign('清水河校区',30.43,1.72,345.68,5.12,1.15,0x3e2818);
    for(let i=0;i<=9;i++)trim(10.65+i*2.54,345.64,.027,.38,2.42,0x8e7d69)
  }
- function flowerIsland(){
-   // Tiered beds leave the through-walk east of the circle unobstructed.
-   for(let j=0;j<36;j++){
-     const a=twice*(j+.5)/36,c=cos(a),s=sin(a),x=-4+c*10.92,z=121+s*10.92;
-     const first=target.i.length,tone=j%6===0?0xdea630:0x66902e;
-     drum(x,z,.13,.41,1.35,1.14,0x4f6f31,0,6,1,false);
-     drum(x,z,.41,.63,1.14,.73,tone,0,6);
-     for(let k=-1;k<=1;k++){
-       const u=x+1.18*c-k*.54*s,v=z+1.18*s+k*.54*c;
-       drum(u,v,.14,.35,.34,.38,0xffb02b,0,4,1,false);
-       patch(u,v,.57,.57,.355,k?0xf5bb20:0xffd841,0,a)
-     }
-     if(typeof CityProps!=='undefined'){
-       const [X,Z]=world(x,z);
-       CityProps.tag(target,first,'hedge',X,.13,Z,2.24,.52,tone)
-     }
+ function qFence(){
+   for(const [i,[x,X]] of [[-174.5,-23.31],[34.15,85.2]].entries()){
+     campusPart(10+i,8,()=>{
+       const span=X-x,count=ceil(span/5.2),width=span/count,mid=(x+X)*.5,z=344.53;
+       block(mid,z,span,.54,0,.79,0xb7a58b);
+       hit(mid,z,span,.25,.79,2.28);
+       box(mid,z,span,.64,.79,.96,0xe2cfaf);
+       for(const y of [1.09,2.09])box(mid,z,span,.119,y,y+.079,0x374640);
+       for(let j=0;j<=count;j++){
+         const u=x+j*width;
+         block(u,z,.594,.72,.95,2.42,0xc6b9a3);
+         box(u,z,.736,.86,2.42,2.57,ledge);
+         if(j%3===1)box(u,z,.38,.38,2.57,2.89,0xffe9ad,251);
+         if(j===count)break;
+         for(let k=1;k<15;k++)box(u+width*k/15,z,.056,.058,.96,2.29,0x364942)
+       }
+     })
    }
-   for(const k of [-1,1])for(let j=0;j<7;j++){
-     const a=.69*j+.3,u=-4+cos(a)*4.1*k,v=121+sin(a)*4.1;
-     ring(u,v,.152,0,1.56,j%2?0xa7af37:0x717c2b,grass,9)
+ }
+ // Keep the canal and the gate clear without changing the woodland seed.
+ function westClear(x,z){
+   if(x> -344||z> -373||z< -1032)return false;
+   if(abs(z+725)<11&&x< -370||abs(z+912)<5&&x> -522&&x< -454||
+      abs(x+515)<5&&z> -918&&z< -844||abs(z+847)<6&&x> -583&&x< -473)return true;
+   for(let j=1;j<westChannel.length;j++){
+     const [u,v]=westChannel[j-1],[X,Z]=westChannel[j];
+     if(v-7<z&&z<Z+7&&abs(x-u-(X-u)*(z-v)/(Z-v))<10.51)return true
+   }
+   return false
+ }
+ function qWestGate(){
+   campusPart(14,10,()=>{
+     const {wall,bar,face,label}=campusFrame(-609,-725,half);
+     wall(-13.97,0,15.67,1.65,0,2.62,0xc6b99f);
+     bar(-13.97,0,15.84,1.73,2.52,2.71,ledge);
+     label('电子科技大学',-15.44,.891,11.23,1.54,1.42,0x26483e);
+     label('西门',-8.13,.896,2.19,1.49,.844,0x785541);
+     wall(9.27,0,5.63,4.34,.04,3.423,0xcbbfa7);
+     for(const f of [-1,1]){
+       face(9.27,f*2.21,5.05,1.05,3.18,0x355569,pane,f<0?PI:0);
+       for(let j=-1;j<=1;j++)bar(9.27+j*1.37,f*2.28,.094,.11,1.02,3.23,ivory);
+       face(9.27+f*2.853,0,3.82,1.05,3.18,0x315364,pane,-f*half);
+       wall(f*5.81,0,.693,1.84,.04,1.28,0xb3aa96);
+       bar(f*5.81,0,.81,1.94,1.27,1.47,0xffefbc,251);
+       for(let j=0;j<6;j++)bar(f*5.69,-.55,.21,.213,1.37+j*.49,1.88+j*.49,j%2?0xfae9c7:0xc83f33)
+     }
+     bar(9.27,0,6.64,5.34,3.35,3.76,ink);
+     bar(9.27,0,6.88,5.62,3.72,3.92,ledge);
+     label('门　卫',9.27,2.711,3.17,3.54,.41,0xffe39b);
+     for(const s of [-1,1]){
+       wall(s*29.95,0,16.36,.48,.03,1.46,0xb6ab96);
+       bar(s*29.95,0,16.61,.58,1.43,1.56,ledge)
+     }
+     wall(17,0,10.04,.48,.04,1.46,0xb6ab96);
+     bar(17,0,10.07,.58,1.43,1.56,ledge)
+   });
+   path([[-628,-725],[-619,-725]],10.38,0x8b8982,.093);
+   for(const side of [-1,1]){
+     const strand=westChannel.map(([x,z])=>[x+side*8.36,z]);
+     for(const [a,b] of [[0,2],[4,6],[8,11]])path(strand.slice(a,b+1),2.41,0xc0b090,.067);
+     for(let i=0;i<19;i++)lampPost(-597+i*7.32,-725+side*6.29,4.13)
    }
  }
  // Poppies at the Qingshuihe forecourt. Irregular warm and ivory
@@ -62,7 +103,7 @@
    patch(-6,348,91,41,.067,0xc8ba9e,paver);
    path([[-7,369],[-7,344],[-7,323],[-5,181]],9.18,0x858476,.091);
    for(const k of [-1,1])patch(-5.94+k*.17,251.22,.103,139,.103,0xe3be62,0,.0141);
-   parcel(6,qGate);blossoms(21.6,346.93,22.7,1.51,0xb02929);yield;
+   parcel(6,qGate);qFence();blossoms(21.6,346.93,22.7,1.51,0xb02929);yield;
    // Axial approach, yellow ginkgo canopy and a low round parterre.
    for(const k of [-1,1]){
      const X=-4+k*8.8;
@@ -77,10 +118,30 @@
    ring(-4,99,.073,0,78.71,0xc6baa2,paver,48);
    ring(-4,100,.084,66.34,74.93,0x9e9a88,paver,48);
    ring(-4,100,.093,21.1,24.41,0xe2dac1,paver,40);
-   ring(-4,121,.127,0,12.38,0xdcb130,grass,36);
-   ring(-4,121,.135,6.88,9.8,0x87a641,grass,32);
-   ring(-4,121,.143,0,3.96,0x9a3724,grass,28);
-   mast(-4,120.13,21.1);flowerIsland();yield;
+   // Clipped parterres around the flag. A clear pedestrian bypass east
+   // of the central bed connects the south gate to the entrance steps.
+   patch(-4,119,24.8,30.6,.131,0x789e3d,grass);
+   for(const f of [-1,1]){
+     for(const j of [0,1]){
+       const d=j?9.81:12.11,w=j?1.22:.846,c=j?0x8b3b32:0xb1bc35;
+       verge(-4+f*d,119,w,j?24.4:30.7,c);
+       verge(-4,119+f*(d+2.81),2*d-w,w,c)
+     }
+     for(const s of [-1,1]){
+       const x=-4+f*6.14,z=119+s*8.42;
+       verge(x,z,5.72,.846,0xbac83e);
+       verge(x+f*2.24,119+s*6.13,.89,4.22,0x9fae2e);
+       drum(x,z,.15,1.57,1.06,1.13,0x486932,0,8);
+       drum(x,z,1.56,1.98,1.13,.74,0x658137,0,8)
+     }
+     for(let i=1;i<=8;i++){
+       const x=-4+f*(18.1+i*4.46);
+       drum(x,150,.083,.259,.331,.412,granite,0,8);
+       drum(x,150,.24,.69,.412,.251,0xbeb5a5,0,8)
+     }
+   }
+   for(let j=0;j<3;j++)box(-4,119,4.6-.55*j,4.6-.55*j,.143+.19*j,.333+.19*j,j===0?granite:ledge);
+   mast(-4,119,25.39);yield;
    for(const k of [-1,1]){
      for(const j of [0,1]){
        const z=100.11+j*41.61;

@@ -1,12 +1,3 @@
- // Shore rims follow the wet polygons cut into the terrain sheet.
- function pond({pts,shape}){
-   let offset=0;
-   for(const n of shape){
-     const loop=pts.slice(offset,offset+n);
-     ribbonWalk(loop.concat([loop[0]]),1.56,0xa99c71,.122,0x93a267,.99);
-     offset+=n
-   }
- }
  // Reuse one analytic roof contact for all the facets of each cone or
  // pyramid. The broad phase stays coarse and the top test uses each slope.
  function slope(x,z,y,r,h,R,tone,n=16,a=0){
@@ -156,7 +147,7 @@
      patch(-4+cos(a)*21,-389+sin(a)*21,2.11,.37,.128,0x705b3f,0,a)
    }
    plaque(21,-357,'时间广场',-half);
-   for(const p of ponds)pond(p);yield;
+   qPromenade();yield;
    row(-254,-433,-.52,8.99,8,21,true);
    row(-239,-336,-.24,6.21,8,19,true);
    row(-199,-282,7.75,-.24,4,22,true);
@@ -168,10 +159,14 @@
    row(287,-409,6.75,.13,5,17.5,true);
    row(212,-121,9.22,2.71,9,16,true);
    for(const z of [-454,-300])row(-91,z,24.62,0,7,13.6);
-   path(CDData.qBoardwalk,4.19,0xb38453,.214);
-   for(const {u,v,w,d,a} of CDData.qDecks){
+   for(const [i,deck] of CDData.qDecks.entries()){
+     const {u,v,w,d,a}=deck;
+     deck.support=campusPart(i+1,6,()=>{
      const {wall,bar}=campusFrame(u,v,a);
-     wall(0,0,w,d,-.16,.199,0x856442);
+     const top=deck.top;
+     wall(0,0,w,d,-.28,top,0xa46a40,paver);
+     const boards=ceil(w/.74);
+     for(let j=1;j<boards;j++)bar(w*(j/boards-.5),0,.027,d-.16,top,top+.007,0x684127);
      for(const f of [-1,1]){
        const z=f*(d/2-.138);
        wall(0,z,w-.66,.118,.19,1.13,0x755034);
@@ -184,6 +179,7 @@
          if(j%2===0)bar(x,z,.43,.37,-3.67,-.149,0x795c43)
        }
      }
+     })
    }
    path([[-168,-312],[-120,-312],[-43,-312],[-4,-312],[-4,-389]],5.4);
    path([[97,-389],[-4,-389],[-78,-389]],9.13);

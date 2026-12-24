@@ -10,16 +10,20 @@ const Heap=(()=>{
  // the next cell. Re-sample at most once per affected draw, never per ray.
  function underlay(){bedRevision++;cache.valid=false}
  function soilAt(x,z,deck){
+   // Broken bridge debris rests on the lake bed. A street-height
+   // foundation here would form a second, invisible walkable span.
+   if(!deck&&typeof SouthLakes!=='undefined'&&SouthLakes.has?.(x,z))return -3.65;
    if(deck===-1)return (CDRoads.ground(x,z,-24)??deck)-deck;
    if(typeof CDRoads!=='undefined'&&CDRoads.earth?.active&&CDTerrain.plain(x,z))
      return CDRoads.ground(x,z,.02)??0;
    return paving.get(gkey(x,z))?.dead?max(-4,Peak.ground(x,z)):0
  }
  function bedding(q){
+   if(q.bedRevision===bedRevision)return q.bed;
    const low=q.deck===-1&&typeof CDRoads!=='undefined'&&CDRoads.earth?.active&&
      (CDTerrain.plain(q.x,q.z)||CDRoads.embedded(q.x,q.z));
-   if(!low&&(q.deck||(!network||!paving.size)&&!(typeof CDRoads!=='undefined'&&CDRoads.earth?.active)))return null;
-   if(q.bedRevision===bedRevision)return q.bed;
+   const lake=q.lake??=(!q.deck&&typeof SouthLakes!=='undefined'&&!!SouthLakes.near?.(q.x,q.z,SIZE*1.42));
+   if(!lake&&!low&&(q.deck||(!network||!paving.size)&&!(typeof CDRoads!=='undefined'&&CDRoads.earth?.active)))return null;
    q.bedRevision=bedRevision;
    const {x,z,deck}=q,a=soilAt(x,z,deck),b=soilAt(x+SIZE,z,deck),c=soilAt(x,z+SIZE,deck),d=soilAt(x+SIZE,z+SIZE,deck);
    return q.bed=a||b||c||d?[a,b,c,d]:null

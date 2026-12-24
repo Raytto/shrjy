@@ -2,7 +2,26 @@
  const moss=0x74984f,brickPath=0xc5b69b,loam=0x9b865e,sward=0x81a45c,teal=0x356860;
  function lawnPatch(x,z,w,d,a=0,tone=moss){patch(x,z,w,d,.041,tone,grass,a)}
  function path(points,w=7,col=brickPath,y=.076){
-   ribbonWalk(points,w,col,y,0xe5d9bf,.21)
+   // Separate approaches from the destructible spans. No hidden
+   // paving should survive a loss of the deck above a water cut.
+   let strip=[points[0]];
+   for(let i=1;i<points.length;i++){
+     const [x,z]=points[i-1],[X,Z]=points[i],dx=X-x,dz=Z-z;
+     for(const {u,v,c,s,w:span} of model.avenue===83?CDData.campusSpans||[]:[]){
+       const len=dx*c+dz*s,off=(u-x)*c+(v-z)*s;
+       if(abs(len)<span-.02||abs(dx*s-dz*c)>.17||abs((u-x)*s-(v-z)*c)>.46)continue;
+       const a=off/len-(span*.5-.33)/abs(len),b=off/len+(span*.5-.33)/abs(len);
+       if(a<=0||b>=1)continue;
+       strip.push([x+a*dx,z+a*dz]);
+       inkWalk(strip,w);
+       ribbonWalk(strip,w,col,y,0xe5d9bf,.21);
+       strip=[[x+b*dx,z+b*dz]];
+       break
+     }
+     strip.push(points[i])
+   }
+   inkWalk(strip,w);
+   ribbonWalk(strip,w,col,y,0xe5d9bf,.21)
  }
  // Large mature trees form two golden corridors with varied silhouette.
  // All component indices stay in a single buffer span so damage has no

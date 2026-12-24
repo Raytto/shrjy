@@ -53,9 +53,10 @@ const CityLife=(()=>{
  /* @include gameplay/city-life/pets-art.js */
  /* @include gameplay/city-life/pets.js */
  /* @include gameplay/city-life/street-alarm.js */
+ /* @include gameplay/city-life/campus.js */
  function reset(){
    StreetAlarm.reset();AlarmVoice.reset();
-   StreetPets.reset();
+   StreetPets.reset();CampusLife.reset();
    if(typeof StreetImpacts!=='undefined')StreetImpacts.reset();
    StreetCast.reset();StreetActors.reset();MarketTalk.clear();MarketMoves.reset();Sugar.reset();
    endPan();clearSpots();resetDialogue();NeighTalk.reset();StreetTalk.reset();DistrictTalk.reset();Diner.reset();ChengduStalls.reset();
@@ -106,7 +107,7 @@ const CityLife=(()=>{
    return !!(near(Diner.person())||near(BottleWitness.person())||StreetActors.near(x,y,z,r)||
      typeof StreetImpacts!=='undefined'&&StreetImpacts.occupiedAt(x,y,z,r))
  }
- return {tick,draw,reset,cheer,near,use,market:MarketMoves,npcs:StreetActors,paint(){paint();Sugar.paint();MarketTalk.paint();StreetResponse.paint();AlarmVoice.paint()},gesture,shadows,inspect,anchor,pinSpeech:pin,shuffle,canShuffle,watching,lowerHands,stallSite,curbReserved,curbFloor,hawker,
+ return {tick,draw,campus:CampusLife,reset,cheer,near,use,market:MarketMoves,npcs:StreetActors,paint(){paint();Sugar.paint();MarketTalk.paint();StreetResponse.paint();AlarmVoice.paint()},gesture,shadows,inspect,anchor,pinSpeech:pin,shuffle,canShuffle,watching,lowerHands,stallSite,curbReserved,curbFloor,hawker,
    alarm:AlarmVoice.start,alarmRay:StreetAlarm.ray,alarmHit:StreetAlarm.hit,alarmNoise:StreetAlarm.noise,
    encounter(n,pair){return alive()&&speak(n,pair,'play',2)},
    playGroups:()=>groups,playBusy:()=>!!busyScene||!!Sugar.site||!!Sugar.held,

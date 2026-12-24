@@ -70,30 +70,38 @@ const CDData=(()=>{
    if(!pending)pending=decode(inflate);
    return pending
  }
- // Four short spans over the Zouma. Deck vertices and the water query
- // share these local centre lines, including the two oblique approaches.
+ // Stream crossings and short links between the campus paths.
+ // Keep the same support and elevation for tyres, feet and water queries.
  const campusSpans=[
    [40.79,-598.21,34,10.9,Math.PI/4],
    [78.4,-598,34.7,5.63,Math.atan2(-30,36)],
    [425.22,-498.19,26.8,6.74,Math.atan2(-74,24)],
-   [-300.7,46.91,26.4,9.74,Math.atan2(10,58)]
- ].map(([u,v,w,d,a])=>({u,v,w,d,a,c:Math.cos(a),s:Math.sin(a)}));
+   [-300.7,46.91,26.4,9.74,Math.atan2(10,58)],
+   [-434,-725,26.4,11.48,0],
+   [-485,-912,24.8,3.76,0]
+ ].map(([u,v,w,d,a])=>({u,v,w,d,a,c:Math.cos(a),s:Math.sin(a),top:.152}));
  // The west lake boardwalk crosses the shore twice and lands on an
  // island in between. Reuse its centre line in collision and rendering.
  const qBoardwalk=[[-381,-232],[-340,-247],[-302,-281],[-275,-289],[-253,-312],[-228,-312]];
  const qDecks=qBoardwalk.slice(1).map(([x,z],i)=>{
    const [X,Z]=qBoardwalk[i],a=Math.atan2(z-Z,x-X);
-   return {u:(X+x)*.5,v:(Z+z)*.5,w:Math.hypot(x-X,z-Z)+.98,d:4.19,a,c:Math.cos(a),s:Math.sin(a)}
+   return {u:(X+x)*.5,v:(Z+z)*.5,w:Math.hypot(x-X,z-Z)+.98,d:4.19,a,c:Math.cos(a),s:Math.sin(a),top:.202+(i%2)*.019}
  });
  const allSpans=campusSpans.concat(qDecks);
- function campusDeck(x,z){
+ function campusTop(x,z,limit=1e4){
    const X=x+14130.8629,Z=z+22637.3328;
-   if(Math.abs(X)>860||Math.abs(Z)>860)return false;
+   if(Math.abs(X)>1140||Math.abs(Z)>1190||limit<.145)return null;
    const u=X*.807069515574+Z*.590456431103,v=Z*.807069515574-X*.590456431103;
-   return allSpans.some(o=>{
+   let top=null;
+   for(const o of allSpans){
      const a=u-o.u,b=v-o.v;
-     return Math.abs(a*o.c+b*o.s)<=o.w*.5+.05&&Math.abs(b*o.c-a*o.s)<=o.d*.5+.05
-   })
+     const lot=o.support;
+     if(Math.abs(a*o.c+b*o.s)>o.w*.5+.05||Math.abs(b*o.c-a*o.s)>o.d*.5+.05)continue;
+     if(o.top>limit+.004||lot?.down||lot?.ruptures?.some(h=>Math.abs(h.x-x)<h.r&&Math.abs(h.z-z)<h.r&&Math.abs(h.y-o.top)<h.r))continue;
+     top=Math.max(o.top,top||0)
+   }
+   return top
  }
- return {load,roads,rivers,pidu,campusSpans,qBoardwalk,qDecks,campusDeck,xy,lonlat,get baseRoads(){return baseRoads},get baseRivers(){return baseRivers}}
+ const campusDeck=(x,z)=>campusTop(x,z)!==null;
+ return {load,roads,rivers,pidu,campusSpans,qBoardwalk,qDecks,campusDeck,campusTop,xy,lonlat,get baseRoads(){return baseRoads},get baseRivers(){return baseRivers}}
 })();

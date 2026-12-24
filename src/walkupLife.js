@@ -4,6 +4,8 @@ const WalkupLife=(()=>{
  const text=(cn,en)=>window.parkLanguage.en?en:cn;
  const online=()=>!Online.active||Online.connected&&Online.me?.hp>0&&!Online.me.ride&&!Online.me.activity;
  const tvVerb=p=>Online.homeRest.television(p.id)?text('关闭电视','TV off'):text('打开电视','TV on');
+ /* @include gameplay/dorm-bunks.js */
+ /* @include gameplay/dorm-seat.js */
  /* @include gameplay/walkup-furniture.js */
  function near(extend=0){
    if(!guard||guard.ended||guard.awaitStart||guard.hp<=0||Online.arena||!online()||
@@ -114,7 +116,7 @@ const WalkupLife=(()=>{
  function snore(q){
    const beat=(q.age-.86)%3.6;
    if(q.age<.86||beat>2.32||gate||viewer||mutedUI)return hide();
-   const head=projected(q.x-sin(q.face)*.67,q.base+1.23,q.z-cos(q.face)*.67);
+   const head=projected(q.x-sin(q.face)*.67,q.base+(q.p.bunkLift||0)+1.23,q.z-cos(q.face)*.67);
    const at=head.in;
    const x=at?clamp(head.x-12,54,W-55):W*.55,y=at?clamp(head.y-6,111,H-91):H*.42;
    if(!bubble){
@@ -127,7 +129,7 @@ const WalkupLife=(()=>{
  }
  function status(q){
    const tv=remote(q),btn=$('fireTouch');
-   const name=q.p.sofa?text('沙发','Sofa'):text('卧室','Bedroom');
+   const name=q.p.bunkLift?q.p.title:q.p.sofa?text('沙发','Sofa'):text('卧室','Bedroom');
    put('leisureName',name);
    if(tv){
      const verb=tvVerb(tv),key=padActive?'RT':touchUI?'':SceneKeys.label('flatTV','F');

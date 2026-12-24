@@ -2,6 +2,7 @@
 // plane independent of look direction. A shore blends over a few car lengths.
 const planarView=(()=>{
  const level=uniforms.mirrorLevel={value:0};
+ const origin=uniforms.mirrorOrigin={value:V()},rotation=M();
  const aim=V(),axis=V(),basis=new T.Quaternion(),look=new T.Quaternion();
  let ready=false,px=NaN,pz=NaN,plane=0;
  function localLevel(p,reach){
@@ -31,7 +32,8 @@ const planarView=(()=>{
    mirror.copy(camera);
    mirror.position.y=2*h-camera.position.y;
    if(hold){
-     mirror.fov=oldFov;mirror.quaternion.copy(basis)
+     // Keep the last eye as well as its basis while the player breathes.
+     mirror.position.copy(origin.value);mirror.fov=oldFov;mirror.quaternion.copy(basis)
    }else{
      look.copy(camera.quaternion);
      camera.getWorldDirection(aim);aim.y=-aim.y;
@@ -52,7 +54,9 @@ const planarView=(()=>{
    const s=2/reach;
    b[2]=s*a[1];b[6]=s*a[5];b[10]=1+s*a[9];b[14]=s*w;
    mirror.projectionMatrixInverse.copy(mirror.projectionMatrix).invert();
-   uniforms.mirrorM.value.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
+   origin.value.copy(mirror.position);
+   rotation.copy(mirror.matrixWorldInverse).setPosition(0,0,0);
+   uniforms.mirrorM.value.multiplyMatrices(mirror.projectionMatrix,rotation);
    return true
  }
  function draw(){
@@ -79,7 +83,7 @@ const planarView=(()=>{
    const turned=abs(look.dot(camera.quaternion))<cos(.5*limit)||
      abs(camera.fov-mirror.fov)>.48||camera.aspect!==mirror.aspect;
    if(!ready||reflectDirty||moved||turned||frame%budget.mirrorEvery===0||vehicle&&frame%2===0||director){
-     ready=prepare(h,ready&&!turned&&!moved);
+     ready=prepare(h,ready&&!turned&&!moved&&abs(h-level.value)<.002);
      if(!ready)return;
      for(const f of fxLayers)f.visible=false;
      for(const b of groups)b.mesh.visible=b.mirror;
@@ -98,13 +102,16 @@ const planarView=(()=>{
 // with the mouse and can drag a distant silhouette across a stationary pond.
 const reflectionGLSL=`
 uniform float mirrorOn,mirrorLevel;
+uniform vec3 mirrorOrigin;
 uniform mat4 mirrorM;
 uniform sampler2D reflMap;
 vec3 sceneReflection(vec3 p,vec2 slope,vec3 skyColour,float blur){
  if(mirrorOn<=0. || p.y>=cameraPosition.y)return skyColour;
  vec3 eyeRay=p-cameraPosition;
  vec3 d=vec3(-eyeRay.y*slope.x,-dot(eyeRay.xz,slope),-eyeRay.y*slope.y);
- vec4 clip=mirrorM*vec4(vec3(p.x,2.*mirrorLevel-p.y,p.z)+d,1.);
+ vec3 relative=p-mirrorOrigin;
+ relative.y=2.*mirrorLevel-p.y-mirrorOrigin.y;
+ vec4 clip=mirrorM*vec4(relative+d,1.);
  if(clip.w<=.01)return skyColour;
  vec2 uv=clip.xy/clip.w*.5+.5;
  vec2 edge=min(uv,1.-uv);

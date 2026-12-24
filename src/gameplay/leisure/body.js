@@ -57,7 +57,7 @@
      grip=drinkPose(q.age);head=-.41*grip.tilt-.094*grip.raise+.14*(1-grip.raise);
      bend=.073*(1-grip.raise)
    }
-   trs(poseFrame,q.x,q.base,q.z,1,1,1,q.face,q.trainPitch||0,q.trainBank||0);
+   trs(poseFrame,q.x,q.base+(q.p.bunkLift||0),q.z,1,1,1,q.face,q.trainPitch||0,q.trainBank||0);
    const matrix=baseMat.multiplyMatrices(poseFrame,trs(localFrame,0,h,z,1,1,1,0,bend));
    return {matrix,h,z,bend,head,depth,grip,q}
  }
@@ -138,6 +138,20 @@
      if(s===-1&&!q.cooking){
        const {y,z}=grip,w=half*2*shrink;
        if(lane)ChengduStalls.serving(poseFrame,q,grip);
+       else if(q.p.burger){
+         const size=.269*(1-.124*q.mouth);
+         // Two toasted patties, cheese corners and an offset top bun.
+         for(const [dy,r,t,tone] of [[-.011,.98,.044,0xd6802f],[.017,1.04,.021,0x88b741],[.039,1,.026,0x73341f],
+           [.061,.98,.019,0xffce47],[.079,1,.023,0x953b21],[.098,1.01,.015,0xe6452c],
+           [.124,1,.04,0xffb23b],[.15,.87,.024,0xffb84f],[.168,.66,.014,0xffc160]]){
+           model(poseFrame,0,y+dy,z,size*r,t,size*r,tone,0,0,0,0,wheel)
+         }
+         model(poseFrame,0,y+.054,z,.86*size,.009,.86*size,0xffc832,0,.47);
+         for(let i=0;i<9;i++){
+           const r=(.31-.05*(i%3))*size;
+           model(poseFrame,sin(i*2.13)*r,y+.177,z+cos(i*2.13)*r,.024,.004,.009,0xffefac,0,i)
+         }
+       }
        else if(bun){
          model(poseFrame,0,y+.017,z,w,.041,.165,0xed9d41);
          model(poseFrame,0,y+.053,z,w+.014,.025,.169,q.dish===1?0x7d341c:0xfff5d6);

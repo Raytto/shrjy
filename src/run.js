@@ -156,7 +156,7 @@ function populateView(t,managed=false){
  if(typeof fountainsDraw==="function")fountainsDraw();
  if(typeof northGateDraw==="function")northGateDraw();
  Interior.draw();Angling.draw();OrbTeam.draw();InteractFX.draw();Online.draw();RaceProtection.draw();
- ClothesMarket.draw();CityLife.draw();MatchCorner.draw();BottleFlip.draw();CakeCart.draw();PebbleSpots.draw();
+ ClothesMarket.draw();CityLife.draw();CityLife.campus.draw();MatchCorner.draw();BottleFlip.draw();CakeCart.draw();PebbleSpots.draw();
  if(typeof StreetPlay!=='undefined')StreetPlay.draw();
  if(typeof SchoolChalk!=='undefined')SchoolChalk.draw();
  EarCare.draw();

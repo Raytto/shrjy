@@ -90,7 +90,7 @@
    // trapezoid panels. Discard trim and horizontal caps from the shell.
    if(model.capture&&target===model.base&&d&&(model.raked||a[0]===b[0]&&a[2]===b[2]&&c[0]===d[0]&&c[2]===d[2])){
      const w=Math.hypot(a[0]-d[0],a[2]-d[2]),h0=b[1]-a[1],h1=c[1]-d[1];
-     if(w>=(model.raked?.31:2.25)&&Math.min(h0,h1)>1.98)
+     if(w>=(model.raked?.31:2.25)&&Math.min(h0,h1)>(model.shortPanels?.25:1.98))
        model.capture.push({offset:start*3,w,h0,h1,tint,m})
    }
    vertex(a,tint,m);vertex(b,tint,m,255);vertex(c,tint,m,255,255);

@@ -16,7 +16,7 @@
  function campus(border,track,ponds=[]){
    const s=model,fields=[];
    s.infill=true;
-   s.uestc={border,track,ponds,fields};
+   s.uestc={border,track,ponds,fields,walks:new Map()};
    s.detailReserve=(x,z,r)=>{
      const u=(x-s.x)*s.c+(z-s.z)*s.t,v=(z-s.z)*s.c-(x-s.x)*s.t;
      for(const [a,b,c,t,w,d] of fields)
@@ -25,11 +25,29 @@
    };
    sitesHere.push(s)
  }
+ // Cartography follows the *split* walks. Neither the line behind a
+ // missing span nor a pre-trimmed shoreline reappears on the radar.
+ function inkWalk(line,w){
+   if(typeof Path2D==='undefined'||line.length<2)return;
+   const layer=model.uestc.walks;
+   const width=w<4?2.84:w<8?5.86:9.82;
+   if(!layer.has(width))layer.set(width,new Path2D());
+   const p=layer.get(width);p.moveTo(...line[0]);
+   for(let i=1;i<line.length;i++)p.lineTo(...line[i])
+ }
  function ballField(x,z,w,d,a=0){model.uestc.fields.push([x,z,cos(a),sin(a),w*.5,d*.5])}
  function* sections(){
    for(const build of [qingshui,shahe]){
      yield* build();
-     model.uestc.ink=model.hit.filter(o=>o.parcel&&o.w*o.d>5&&o.top-o.base>=2.1&&!o.roof);
+     const ink=model.uestc.ink=model.hit.filter(o=>o.parcel&&o.w*o.d>5&&o.top-o.base>=2.1&&!o.roof);
+     if(model.avenue===83){
+       // Open dormitories have no solid core. Use the envelope of each
+       // wing instead of enlarging individual balcony rails on the map.
+       for(const {x,z,w,d,a,owner} of dormitories)
+         ink.push({x,z,w:w/2,d:d/2,c:cos(a),t:sin(a),parcel:owner.parcel});
+       for(const {u,v,w,d,a,support} of CDData.qDecks.concat(CDData.campusSpans))
+         ink.push({x:u,z:v,w:w/2,d:d/2,c:cos(a),t:sin(a),parcel:support})
+     }
      yield
    }
  }
@@ -41,6 +59,14 @@
      g.save();g.globalAlpha*=alpha;g.translate(site.x,site.z);g.rotate(site.angle);
      g.beginPath();for(const p of border)g.lineTo(...p);g.closePath();
      g.fillStyle='rgba(89,145,89,.42)';g.fill();g.lineWidth=1.2;g.strokeStyle='#77bd90';g.stroke();
+     for(const [w,p] of site.uestc.walks){
+       g.lineWidth=w;g.lineJoin=g.lineCap='round';
+       g.strokeStyle=w>=8?'#a7ad8c':w>4?'#7c9986':'#5e806b';g.stroke(p)
+     }
+     for(const [x,z,c,t,w,d] of site.uestc.fields){
+       g.save();g.translate(x,z);g.rotate(atan2(t,c));
+       g.fillStyle='#529574';g.fillRect(-w,-d,w*2,d*2);g.restore()
+     }
      for(const {pts,shape} of ponds){
        g.beginPath();let ofs=0;
        for(const n of shape){
@@ -83,7 +109,8 @@
        [[97,-389],[128,-389],[137,-427],[139,-449]],
        [[99,86],[158,86],[216,108],[267,104],[287,97]],
        [[158,86],[154,236],[187,270],[242,261],[339,231],[393,168],[427,115],[505,112],[537,97],[530,45]],
-       [[339,231],[337,162]],...innerPaths
+      [[339,231],[337,162]],...innerPaths,
+      [[-14201.9,-23587.9,0],[-619,-725]]
      );
      else add(
        [[2466.7,-14585.4,0],[-7.59,116.59],[-8,105],[-8,92],[0,59.32],[0,43.9]],

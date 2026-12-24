@@ -1695,7 +1695,8 @@ function classroomLayout(){
      const pt=(x,z,h=0)=>({x:X+nx*x-nz*z,y:y+h,z:Z+nz*x+nx*z});
      const board={...pt(l+.2395,mid,1.81),w:4.98,h:1.66,nx,nz,rx:nz,rz:-nx,support:pt(l,mid,1.81)};
      const room={school:83,lecture:true,id,key,k,j,l,r,w:21.5,d:14.84,rise,a,...pt(l+10.75,mid),mid,board,
-       doors:[pt(l+1.9,mid-7.42),pt(l+1.9,mid+7.42)],approach:pt(l+1.88,mid+1.23),seats:[]};
+       doors:[pt(l+1.9,mid-7.42),pt(l+20.08,mid-7.42)],approach:pt(l+1.88,mid+1.23),seats:[]};
+     if(!k)room.doors.push(pt(l+1.9,mid+7.42));
      for(let row=0;row<10;row++)for(let col=0;col<8;col++){
        const axis=mid+(Math.floor(col/2)-1.5)*3.19,side=col%2?1:-1;
        const x=l+4.87+row*1.48,z=axis+side*.447,h=row*.15;

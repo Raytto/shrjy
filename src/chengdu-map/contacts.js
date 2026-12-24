@@ -3,6 +3,9 @@
  // snap upwards when the deck tile becomes visible.
  function deck(x,z,limit=1e4){
    if(!ready||limit<0)return null;
+   // A campus crossing does not require a neighbouring street tile.
+   const campus=CDData.campusTop?.(x,z,limit);
+   if(campus!=null)return campus;
    const q=fine.get(cell(x,z));if(!q)return null;
    let best=null,edge=1e7;
    for(const s of q.ways){
@@ -43,6 +46,10 @@
  // to it. A crossing above (or below) the travel band remains independent.
  function support(x,z,y,rise,wheel=false){
    if(!ready||!CDTerrain.plain(x,z)&&!embedded(x,z))return null;
+   if(wheel&&y>-.61){
+     const top=CDData.campusTop?.(x,z,y+rise);
+     if(top!=null)return top
+   }
    const q=fine.get(cell(x,z));if(!q)return null;
    let best=null,score=1e5;
    for(const s of q.ways){
@@ -73,7 +80,7 @@
  function ground(x,z,limit=1e4){
    const old=!CDTerrain.plain(x,z);
    if(!ready||old&&!embedded(x,z))return null;
-   const q=fine.get(cell(x,z));if(!q)return old?null:SouthLakes.has(x,z)?-3.65:earth.floorY(x,z,0);
+   const q=fine.get(cell(x,z));if(!q)return old?null:SouthLakes.has(x,z)?(CDData.campusTop?.(x,z,limit)??-3.65):earth.floorY(x,z,0);
    let hit=null,edge=1e7;
    for(const s of q.ways){
      if(s.y>=0&&s.dy>=0||!nearCurve(s,x,z,.15))continue;

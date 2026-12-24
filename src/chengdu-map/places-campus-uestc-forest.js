@@ -14,12 +14,19 @@
      const line=[];
      for(let j=1;j<row.length;j+=2)line.push([row[j]*.25,row[j+1]*.25]);
      const w=row[0]?6.46:2.58;
-     ribbonWalk(line,w+.47,0xd3c6ae,row[0]?.063:.049,0,0);
-     ribbonWalk(line,w,row[0]?0x888881:0xbaa780,row[0]?.071:.057,0,0);
+     for(const segment of dryWalks[i]||[line]){
+       inkWalk(segment,w);
+       ribbonWalk(segment,w+.47,0xd3c6ae,row[0]?.063:.049,0,0);
+       ribbonWalk(segment,w,row[0]?0x888881:0xbaa780,row[0]?.071:.057,0,0)
+     }
      if(i%68===67)yield
    }
    for(const b of woodland){
      const x=(b&2047)-768,z=(b>>11&2047)-1450,key=(x>>8)*16+(z>>8);
+    // Keep the paved approach to the north court and the hospital clear.
+    const u=(x-51.81+z+750.44)*.70710678-59.574,v=(z+750.44-x+51.81)*.70710678;
+    if(abs(u)<25&&v>9&&v<74||abs(u)<14&&v>=74&&v<99||
+       abs(x+559)<23&&z>-871&&z< -819||westClear(x,z))continue;
      if(!cells.has(key))cells.set(key,[]);
      cells.get(key).push(b)
    }

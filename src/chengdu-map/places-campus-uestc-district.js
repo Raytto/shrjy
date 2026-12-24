@@ -27,19 +27,20 @@
    const x=505.34,z=20.13,a=-.783,c=cos(a),s=sin(a);
    const p=(u,v)=>[x+side*u*c-v*s,z+side*u*s+v*c];
    for(let j=0;j<8;j++){
-     const h=3.5+j*.81,u=51.72+j*2.97;
+     const h=3.5+j*.81,u=(side<0?51.72:66.06)+j*2.97;
      block(...p(u,0),2.97,90,0,h,ivory,0,a);
      box(...p(u,0),2.97,87.4,h,h+.13,j<4?0x3069a3:0xc24533,seat,a)
    }
-   for(let j=-2;j<=2;j++)block(...p(71,j*20),.56,1.32,8.44,17.92,0x78858a,0,a);
-   block(...p(63,0),24.72,93.21,17.92,18.46,0xd9dacf,0,a);
-   for(let j=-4;j<=4;j++)box(...p(63,j*10),24.77,.42,18.45,18.76,chalk,0,a)
+   for(let j=-2;j<=2;j++)block(...p(side<0?71:85.34,j*20),.56,1.32,8.44,17.92,0x78858a,0,a);
+   block(...p(side<0?63:77.34,0),24.72,93.21,17.92,18.46,0xd9dacf,0,a);
+   for(let j=-4;j<=4;j++)box(...p(side<0?63:77.34,j*10),24.77,.42,18.45,18.76,chalk,0,a)
  }
  function* qSports(){
    ring(242,195,.055,0,67,0xc3ba9e,paver);
    ring(337,103,.057,0,55,0xccc2aa,paver);
    ring(505,20,.081,0,106.4,0xe1d5c0,paver);
    athletic(505.34,20.13,-.783,34,39.5);
+   qGoals(505.34,20.13,-.783,51.6,33.1);
    parcel(11,()=>dome(242,195,58.8,17.61,.99,'体育馆'));
    parcel(12,()=>dome(337,103,47.21,13.22,.952,'游泳馆'));
    for(const side of [-1,1])parcel(side<0?13:14,()=>grandstand(side));
@@ -51,10 +52,22 @@
    row(342,226,6.21,-8,8,11.58);yield;
    // Sports fields north-east of the compact campus core.
    athletic(427,-1010,-.67,33.86,39.22,7);
+   qGoals(427,-1010,-.67,51.6,32.96);
    yield* qCourts();
+   // Preserve the 34 original court numbers. The extra courts are between
+   // lane eight and the east grandstand, with two cross aisles.
+   const field=campusFrame(505.34,20.13,-.783);
+   for(let j=0;j<4;j++){
+     const [x,z]=field.pos(54.46,(j-1.5)*29.04);
+     ballField(x,z,17.74,28.87,-.783);
+     patch(x,z,17.74,28.87,.109,0x507361,0,-.783);
+     schools.basketball(x,z,-.783,j%2?0x398c7c:0x427f89);
+     yield
+   }
    for(const [x,z,a] of [[601,-555,-.67],[556,-709,-.665]]){
      ballField(x,z,72.9,112.2,a);
      lawnPatch(x,z,72.9,112.2,a,0x468458);
+     qGoals(x,z,a,53,34);
      for(const side of [-1,1]){
        patch(x+side*34*cos(a),z+side*34*sin(a),.17,106,.091,ivory,0,a);
        patch(x-side*53*sin(a),z+side*53*cos(a),68,.17,.091,ivory,0,a)
@@ -67,6 +80,30 @@
      block(x,z,146,75,0,13.11,0x6594a2,office,a);
      for(let j=0;j<4;j++)block(x,z,146.67,75.67-14*j,13.11+j*1.7,14.81+j*1.7,chalk,0,a)
    });yield
+ }
+ function qHospital(){
+   // The outpatient foyer belongs to the existing west-side wing. Keep
+   // the central opening and the approach clear even under the canopy.
+   const {wall,bar,label}=campusFrame(-559,-895,0),green=0x146365,white=0xfff4de;
+   const D=32.5;
+   bar(0,D+.451,29.26,.73,4.08,6.99,green);
+   label('电子科技大学医院',0,D+.856,21,5.51,1.86,white);
+   bar(0,D+1.89,15.15,4.82,3.61,4.08,ivory);
+   bar(0,D+4.31,15.27,.18,3.37,4.12,green);
+   label('清水河校区　门急诊',0,D+4.427,7.8,3.731,.546,white);
+   for(const f of [-1,1]){
+     wall(6.77*f,D+3.06,.56,.56,0,3.61,ivory);
+     bar(6.77*f,D+3.06,.777,.777,0,.86,green);
+     bar(3.5*f,D+3.26,4.4,.32,3.46,3.589,0xe5fafe,251);
+     bar(11.71*f,D+.869,.39,.086,4.63,6.44,white);
+     bar(11.71*f,D+.871,1.81,.091,5.34,5.73,white)
+   }
+   wall(9.97,D+6.98,2.72,.63,.04,3.56,green);
+   label('校医院',9.97,D+7.322,2.37,2.72,.668,white);
+   label('急诊　←',9.97,D+7.322,2.05,1.66,.474,white);
+   label('门诊　←',9.97,D+7.322,2.05,.911,.474,white);
+   patch(-559,-854,46.38,17.1,.096,0xd4cbb7,paver);
+   path([[-559,-847],[-559,-836],[-471,-836],[-413,-832]],5.97,0xc2b6a1,.098)
  }
  function quadCourt(x,z,w,d,r,h,a=0,tone=ivory){
    const c=cos(a),s=sin(a),p=(u,v)=>[x+c*u-s*v,z+s*u+c*v];
@@ -174,7 +211,11 @@
      10:['清水河商业街',2,['文印','生活超市','书店']]
    };
    for(let j=0;j<west.length;j++){
-     parcel(36+j,()=>halls[j]?commonsHall(west[j],...halls[j]):college(...west[j]));
+     parcel(36+j,()=>{
+       if(halls[j])return commonsHall(west[j],...halls[j]);
+       college(...west[j]);
+       if(j===7)qHospital()
+     });
      if(j%5===0||halls[j])yield
    }
    parcel(48,()=>{
@@ -183,15 +224,22 @@
      bar(0,20.35,26.6,2.17,6.51,8.96,0x543a36);
      label('成电会堂',0,21.48,8.52,7.73,1.61,gold)
    });
+  qWestGate();yield;
    path([[-643,-327],[-443,-325],[-383,-219],[-335,-96],[-335,41],[-277,51],[-232,100],[-173,100],[-99,86]],9.45);
-   path([[-439,-326],[-453,-557],[-413,-832],[-322,-851]],6.47);
+  path([[-439,-326],[-453,-557],[-450,-645],[-481,-725]],6.47);
+  path([[-381,-725],[-381,-685],[-368,-606],[-360,-603]],5.8);
    path([[-21,-873],[-78,-855],[-322,-851]],7.26);
    row(-413,-221,-5.18,-11.62,8,17.63,true);
    row(-301,-842,14.82,-.04,18,15.2);
    yield;
    // Compact outer dormitory wings. Each pair shares one address.
+   // Keep the original address on the first wing. A second building has
+   // independent supports so a strike next door cannot drop both blocks.
    for(let i=0;i<dormRows.length;i++){
-     parcel(50+i,()=>dormRows[i].forEach((row,j)=>dormWing(row,i,j)));
+     for(const [j,row] of dormRows[i].entries()){
+       if(!j)parcel(50+i,()=>dormWing(row,i,j));
+      else parcel(7300+i+50*(j-1),()=>dormWing(row,i,j))
+     }
      yield
    }
  }

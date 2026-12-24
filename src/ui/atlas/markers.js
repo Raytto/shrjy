@@ -19,6 +19,7 @@ const AtlasMarks=(()=>{
    hotpot:'M4 10H20V14Q20 19 15 19H9Q4 19 4 14ZM2 12H4M20 12H22M7 21H17M7 7Q4 5 7 3M12 7Q9 5 12 3M17 7Q14 5 17 3',
    gym:'M1 12H3M3 9V15M6 6V18M6 12H18M18 6V18M21 9V15M21 12H23',
    dance:'M11 3A9.8 9.8 0 1 0 21.5 12M10 15V8L18 5V13M10 15A2.3 2 0 1 1 5.4 15A2.3 2 0 1 1 10 15M18 13A2.3 2 0 1 1 13.4 13A2.3 2 0 1 1 18 13M15.8 1V3M20 3L22 1',
+   burger:'M3 10Q4 3 12 3Q20 3 21 10ZM3 14H21M4 18Q4 21 8 21H16Q20 21 20 18Z',
    food:'M3 12H21Q20 20 12 20Q4 20 3 12ZM8 21H16M6 9L18 2M9 10L21 5M11 7V11M14 5V11',
    clothes:'M8 3Q12 9 16 3L22 6L20 12L17 10V21H7V10L4 12L2 6ZM13 11H15',
    pool:'M21 12A9 9 0 1 1 3 12A9 9 0 0 1 21 12ZM14.6 9.6A2.6 2.4 0 1 1 9.4 9.6A2.6 2.4 0 1 1 14.6 9.6ZM15 14.5A3 2.5 0 1 1 9 14.5A3 2.5 0 1 1 15 14.5Z',
@@ -59,7 +60,7 @@ const AtlasMarks=(()=>{
    }
    circle(g,0,1,r+2.3,'#041323db');circle(g,0,0,r,tint);
    g.lineJoin=g.lineCap='round';g.strokeStyle='#082031';g.lineWidth=mini?2.65:2.22;
-   g.save();g.scale(r/14,r/14);g.translate(-12,-12);g.stroke(paths[k]||paths.other);g.restore();
+   g.save();g.scale(r/14,r/14);g.translate(-12,-12);g.stroke(p.d.counter?.burger?paths.burger:paths[k]||paths.other);g.restore();
    if(count>1){
       const v=r*.85,w=r*.62;
       circle(g,v,-v,w+1.1,tint);circle(g,v,-v,w,'#0b1d2e');

@@ -18,21 +18,27 @@
    const seed=index*71+side*11;
    const info={x,z,w,d,a,title,pos,count,width,back,rise,rooms:count*4*6};
    dormitories.push(info);
-   // The outside reveals form full-height stacks. The storeys share
-   // party walls, a central covered entry and an open-ended passage.
+   // Two long-side entry halls face the first flight across the transverse
+   // corridor. Each half of the core has its own return flight and landing.
    for(const f of [-1,1]){
-     for(const t of [-1,1])wall(f*(L-.085),t*(D+1.26)/2,.17,D-1.26,0,H,color);
-     wall(f*(L-.085),0,.17,2.52,2.68,H,color,lattice);
-     wall(f*(C-1.53),-D+.115,3.06,.23,0,H,color);
+     const u=f*1.18,v=f*(D-.115),turn=f<0?PI:0;
+     wall(f*(L-.085),0,.17,d,0,H,color);
      wall(f*(C-.077),-(D+1.27)/2,.154,D-1.27,0,H,ivory);
-     wall(f*(C-.077),(D+1.27)/2,.154,D-1.27,0,H,ivory)
+     wall(f*(C-.077),(D+1.27)/2,.154,D-1.27,0,H,ivory);
+     for(const t of [-1,1]){
+       const edge=u+t*1.09;
+       wall((edge+t*C)*.5,v,C-t*edge,.23,0,2.7,color);
+       bar(u+t*1.154,f*(D+.08),.131,.28,0,2.7,0x425553)
+     }
+     wall(0,v,2*C,.23,2.7,H,color);
+     wall(0,f*(D+1.34)*.5,.16,D-1.34,0,H,0xede4d1);
+     bar(u,f*(D+.138),4.19,.301,2.7,3.45,0x305453);
+     label(title,u,f*(D+.314),3.96,3.067,.526,0xffedcd,turn);
+     bar(u,f*(D+.703),5.12,1.84,3.45,3.67,ledge);
+     bar(u,f*(D+.913),2.5,.28,3.403,3.45,0xfff3c2,251);
+     label('学生公寓',-f*1.96,f*(D+.034),1.83,1.94,.312,0x553c2e,turn);
+     label('楼层索引',-f*1.96,f*(D+.034),1.43,1.42,.246,0x553c2e,turn)
    }
-   wall(0,-D+.115,2*C-6.12,.23,2.66,H,0x496477,office);
-   wall(0,4.16,2*C,.22,0,H,ivory);
-   wall(0,D-.14,2*C,.28,0,H,color,lattice);
-   bar(0,-D-.043,5.24,.29,2.68,3.54,0x42605b);
-   label(title,0,-D-.207,4.69,3.11,.598,0xffedcd,PI);
-   bar(0,-D-.596,6.3,1.76,3.54,3.77,ledge);
    const owner=model.hit.at(-1);
    info.owner=owner;
    // Parapets and service blocks are visible from above. Each closer
@@ -43,13 +49,8 @@
      wall(0,f*(D+.09),w+.32,.19,H+.16,H+.65,0xc5b9a5);
      wall(f*(L+.06),0,.2,d+.16,H+.16,H+.65,0xc5b9a5);
      bar(f*(L-.27),0,.53,d+.41,H-.82,H-.45,ivory);
-     bar(f*1.84,-D-.116,.48,.408,0,2.71,0x695f59);
-     bar(f*1.84,-D-.177,.257,.352,.259,2.59,0xc8aa86);
      wall(f*(L*.51),.63,4.96,2.18,H+.17,H+.8,0x667b80)
    }
-   bar(0,-D-.818,2.48,.41,3.419,3.54,0xffedbb,251);
-   label('学生公寓',-2.91,-D-.027,1.76,1.74,.291,0x553c2e,PI);
-   label('楼层索引',3.06,-D-.028,1.19,1.98,.242,0x503727,PI);
    wall(0,0,w+.52,d+.51,H-.17,H+.19,0x827973);
    wall(-.29,.2,8.61,3.74,H+.15,H+1.41,color);
    wall(-.29,.2,9.12,4.04,H+1.37,H+1.68,ledge);
@@ -66,16 +67,25 @@
        }
      }
    }
-   for(let k=0;k<6;k++){
-     const y=.15+k*rise;
-     bar(0,-D-.119,2.76,.086,y+2.38,y+2.59,ledge);
-     // The opening is six metres long. At each end a full-depth landing
-     // leads back to the corridor so climbing several storeys is possible.
-     if(!k)wall(0,0,w-.12,d-.12,-.034,y,0xc6b292,paver);
-     else{
-       for(const f of [-1,1])wall(f*(L+2.94)*.5,0,L-2.94,d-.12,y-.169,y,0xc7b89d,paver);
-       wall(0,(1.32-D+.06)/2,5.88,D+1.26,y-.169,y,0xc7b89d,paver)
-     }
+   const stack={base:.15,levels:6};
+   // The paint atlas is sealed before the first interior streams in.
+   if(dormitories.length===1)for(let level=1;level<=stack.levels;level++){
+     const name=level+'F';
+     if(!signs.includes(name))signs.push(name);
+     if(level>1&&!signs.includes(name+'  →'))signs.push(name+'  →')
+   }
+   for(let k=0;k<stack.levels;k++){
+     const y=stack.base+k*rise;
+      if(!k)wall(0,0,w-.12,d-.12,-.034,y,0xc6b292,paver);
+      else{
+        // Split slabs at the two opposed stair wells. The full width of
+        // the through corridor stays usable at both ends of each climb.
+        wall(0,0,w-.12,2.68,y-.169,y,0xc7b89d,paver);
+        for(const f of [-1,1]){
+          wall(f*(L-.06)*.5,f*(D+1.28)*.5,L-.06,D-1.4,y-.169,y,0xc7b89d,paver);
+          wall(-f*(L+4.36)*.5,f*(D+1.28)*.5,L-4.48,D-1.4,y-.169,y,0xc7b89d,paver)
+        }
+      }
      for(const f of [-1,1]){
        const v=f*(D-.111);
        for(const t of [-1,1]){
@@ -85,54 +95,64 @@
        }
      }
      interiors.add(owner,x,z,w,d,a,y,rise,title,
-        (solid,piece,plane,word,draw)=>dormFloor(solid,piece,plane,word,draw,info,k,seed),5.6)
+        (solid,piece,plane,word,draw)=>dormFloor(solid,piece,plane,word,draw,info,k,seed),5.6,stack)
    }
  }
  function dormFloor(wall,bar,face,label,draw,plan,k,seed){
    const {w,d,width,count,back,rise}=plan,D=d/2,L=w/2;
    const beige=0xede4d1,wood=0xb38a5a,frame=0x51646a,iron=0x35434b;
    const h=rise-.17,colors=[0x6296ac,0xc87866,0x5b8781,0x788cc2,0xc99c44,0x757777];
-   if(draw){
-     const y=.15+k*rise;
-     // A continuous sloping handrail, wall-side stringer and landing light.
+   const p=(u,m,z)=>{const [X,Z]=plan.pos(u,z);return [X,.15+k*rise+m,Z]};
+   for(const f of [-1,1]){
+     // Looking in from f*D the near flight goes away from the entrance.
+     const start=1.34,run=3.78,end=start+run,n=9,step=run/n;
      if(k<5){
-       const p=(u,m,z)=>{const [X,Z]=plan.pos(u,z);return [X,y+m,Z]};
-       for(const v of [1.43,3.87]){
-         rod(p(-2.94,1.024,v),p(2.94,rise+1.024,v),.053,0x69482c,0,6);
-         rod(p(-2.94,-.041,v),p(2.94,rise-.041,v),.087,0xad9e89);
-         for(let n=0;n<9;n++){
-           const u=-2.94+n*.735,l=rise*n/8;
-           bar(u,v,.063,.061,l,l+1.03,frame)
+       for(let leg=0;leg<2;leg++){
+         const u=f*(1.18+2.16*leg),sign=leg?-1:1,v=leg?end:start;
+         for(let j=0;j<n;j++){
+           const l=rise*(leg+(j+1)/n)*.5,z=-f*(v+sign*(j+.5)*step);
+           wall(u,z,2.16,step,l-.226,l,0xc3b7a5);
+           bar(u,z+f*sign*.17,2.134,.07,l+.001,l+.012,0x977a55)
+         }
+         if(draw)for(const edge of [u-f*1.01,u+f*1.01]){
+           const high=rise*leg*.5+1.048;
+           rod(p(edge,high,-f*v),p(edge,high+rise*.5,-f*(v+sign*run)),.043,0x8e5e36,0,6);
+           for(let j=0;j<n;j+=2){
+             const l=rise*(leg+(j+.5)/n)*.5;
+             bar(edge,-f*(v+sign*(j+.5)*step),.052,.045,l,l+1.055,iron)
+           }
          }
        }
-     }
-     bar(0,3.947,2.78,.071,1.38,2.9,0x7aa0ad,pane);
-     for(const u of [-1.4,-.47,.47,1.4])bar(u,3.888,.062,.096,1.33,2.95,0xf2ebd9);
-     bar(0,3.874,2.84,.086,2.47,2.56,ivory);
-     for(const f of [-1,1]){
-       bar(f*4.444,-2.42,.11,1.29,.99,2.14,0x94795c);
-       bar(f*4.375,-2.42,.034,1.18,1.05,2.08,teal);
-       for(let j=-1;j<=1;j++)bar(f*4.34,-2.42+j*.34,.021,.285,1.27+j*.08,1.84+j*.08,j?0xf6e9d9:0xedbe77)
-     }
-     if(!k){
-       // Cubby holes and mail trays flanking the covered entry.
-       for(const f of [-1,1])for(let i=-2;i<=2;i++){
-         bar(f*4.38,-5.1+i*.59,.25,.57,.24,2.08,0x5f787a);
-         for(let j=0;j<5;j++)bar(f*4.24,-5.1+i*.59,.043,.48,.36+j*.342,.637+j*.342,0x9eb4b3)
+       wall(f*2.26,-f*(D+end-.12)*.5,4.32,D-end-.12,rise*.5-.219,rise*.5,0xd2c5ac);
+       if(draw){
+         bar(f*2.25,-f*(D-.26),3.68,.047,rise*.5+.63,rise*.5+2.21,0x6790a0,pane);
+         for(let j=1;j<=3;j++)bar(f*1.12*j,-f*(D-.32),.058,.054,rise*.5+.59,rise*.5+2.29,ivory);
+         bar(f*2.25,-f*(D-.32),3.71,.055,rise*.5+1.69,rise*.5+1.747,ivory);
+         bar(f*2.25,-f*(D-.35),3.84,.21,rise*.5+.55,rise*.5+.635,ivory);
+         const at=-f*(D+end-.12)*.5,y=rise*.5+1.617;
+         bar(f*4.385,at,.067,1.63,y-.379,y+.379,teal);
+         bar(f*4.334,at-f*.72,.022,.05,y-.321,y+.321,0xf8c451);
+         label((k+2)+'F  →',f*4.326,at+f*.05,1.11,y,.481,0xffefcd,f*PI*.5);
+         bar(f*2.26,-f*6.21,2.18,.223,rise+.78,rise+.856,0xfff5d3,251)
        }
+     }else{
+       wall(f*1.18,-f*start,2.16,.124,0,1.03,teal);
+       bar(f*1.18,-f*start,2.19,.161,1.03,1.112,wood)
+     }
+     if(!draw)continue;
+     bar(f*1.19,f*3.68,1.58,.212,h-.119,h-.054,0xfff1c1,251);
+     bar(f*3.39,f*1.945,1.74,.109,1.16,2.25,wood);
+     bar(f*3.39,f*1.88,1.66,.031,1.2,2.19,teal);
+     for(let j=-1;j<=1;j++)bar(f*3.39+j*.49,f*1.85,.404,.022,1.43+j*.081,2+j*.081,j?0xf6e9d9:0xedbe77);
+     bar(f*.099,-f*2.17,.057,1.42,1.51,2.34,teal);
+     label((k+1)+'F',f*.15,-f*2.17,.862,1.93,.556,0xffe9ca,-f*PI*.5);
+     bar(f*3.39,f*1.89,.846,.068,2.338,2.797,teal);
+     label((k+1)+'F',f*3.39,f*1.836,.52,2.568,.336,0xffedb5,f===1?PI:0);
+     if(!k)for(let i=-2;i<=2;i++){
+       bar(f*4.28,f*(5.12+i*.59),.25,.57,.24,2.08,0x5f787a);
+       for(let j=0;j<5;j++)bar(f*4.14,f*(5.12+i*.59),.043,.48,.36+j*.342,.637+j*.342,0x9eb4b3)
      }
    }
-   if(k<5){
-     for(let i=0;i<16;i++){
-       const y=rise*(i+1)/16,x=-2.94+(i+.5)*5.88/16;
-       wall(x,2.645,.3675,2.65,y-.233,y,i%2?0xa39584:0xc5b5a2);
-       bar(x,2.665,.366,2.561,y-.021,y+.006,0xdecbb0)
-     }
-   }
-   wall(0,1.312,5.898,.095,0,1.03,0x8bafa9);
-   bar(0,1.312,5.94,.145,1.03,1.111,iron);
-   bar(0,-1.721,1.61,.214,h-.087,h,0xfff1c1,251);
-   if(k)wall(0,-3.31,9,.15,0,h,beige);
    for(const side of [-1,1])for(const direction of [-1,1])for(let j=0;j<count;j++){
      const u=direction*(4.58+width*(j+.5)),v=side*1.281,gap=1.35;
      const n=seed+37*k+19*j+(side>0?9:0)+(direction>0?4:0);
@@ -174,19 +194,20 @@
          }
          bar(x+f*.136,z+side*.26,.827,1.317,.705,.788,wood);
          bar(x+f*.212,z-side*.712,.717,.489,0,1.69,0xb6c5b2);
-         bar(x+f*.354,z+side*.245,.081,.674,.902,1.357,iron);
-         bar(x+f*.308,z+side*.245,.015,.568,.932,1.314,pick%3?0x426476:0x345988);
-         if(pick%3===0){
-           bar(x+f*.292,z+side*.246,.01,.52,1.264,1.291,0x93cdca);
-           bar(x+f*.291,z+side*.15,.011,.231,1.148,1.192,0xe1c39a)
-         }
-         bar(x-f*.158,z+side*.15,.235,.49,.789,.825,0x48565d);
+         // One open notebook per desk. The display pivots at the back of
+         // the same deck as the keyboard, palm rest and recessed trackpad.
+         const laptop=z+side*.204,alloy=[0xc0c7ca,0x627482,0xacb7bc,0x6f8088][pick%4];
+         bar(x,laptop,.332,.47,.788,.813,alloy);
+         bar(x+f*.04,laptop,.142,.423,.813,.818,0x263339);
+         bar(x-f*.094,laptop,.078,.151,.813,.817,0x96a0a6);
+         bar(x+f*.149,laptop,.032,.372,.812,.842,iron);
+         bar(x+f*.162,laptop,.021,.47,.824,1.121,0x243038);
+         bar(x+f*.148,laptop,.008,.443,.843,1.1,pick%3?0x417b97:0x365083);
+         bar(x+f*.142,laptop-.048,.005,.28,.879,1.059,pick%3?0xbee3e5:0x95a2ac);
          bar(x-f*.355,z+side*.184,.434,.473,.393,.468,0x47666a);
          bar(x-f*.355,z+side*.184,.119,.109,.013,.394,iron);
          for(let i=0;i<5;i++)bar(x-f*.547,z-side*.741,.06,.405,.28+i*.305,.331+i*.305,0x859093);
          bar(x-f*.539,z-side*.528,.061,.067,0,1.751,frame);
-         bar(x+f*.327,z+.11*side,.12,.81,.777,.848,0x5d6771);
-         bar(x+f*.321,z+.28*side,.064,.063,.827,.972,frame);
          bar(x+f*.537,z+side*.247,.107,1.35,1.449,1.501,wood);
          for(let m=0;m<5;m++){
            bar(x+f*.462,z+side*(.381+m*.097),.169,.079,1.5,1.64+.046*(m%2),colors[(pick+m)%6])

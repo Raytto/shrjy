@@ -86,7 +86,7 @@ const CDPlaces=(()=>{
      /* @include chengdu-map/places-campus-uestc-xuanbang.js */
      /* @include chengdu-map/places-campus-uestc-sports.js */
      /* @include chengdu-map/places-campus-uestc-district.js */
-     return {sections,replaced,drawMap,walkLinks,interiors,dormitories,commons}
+     return {sections,replaced,drawMap,walkLinks,interiors,dormitories,commons,campusTrips}
    })();
    const scu=(()=>{
      /* @include chengdu-map/places-campus-scu.js */

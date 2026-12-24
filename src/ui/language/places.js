@@ -2,6 +2,9 @@
 lex(`
 西源大道2006号 · 从南门看主楼，沿银杏大道到图书馆|2006 Xiyuan Ave · Face the main building at the south gate and follow Ginkgo Avenue to the library.
 电子科大西侧 · 从临街入口进入餐厅|West of UESTC · Enter the restaurant from the street.
+西门内 · 从学生活动中心往西到门急诊|Inside the west gate · West of the Student Activity Center.
+操场中圈有足球 · 对准球门起脚|Find the ball at midfield and aim for the goal.
+天润路 · 过桥进入校内，北侧小桥可步行和骑车|Tianrun Rd · Cross the road bridge, or take the foot and bicycle bridge to the north.
 老郫县 · 从望丛中路穿过城区|Old Pixian · Cross town along Wangcong Middle Road.
 成都西北 · 从城西进出郫筒|Northwest Chengdu · Enter or leave Pitong on the west side.
 电子科大西侧 · 沿天润路逛商业街|West of UESTC · Explore the shops along Tianrun Road.

@@ -108,15 +108,17 @@ void main(){
  float speed=info.z>10.?info.z-10.:info.z;
  float froth=.39*q+.31*r+.30*mix(.5,noise(p*3.5+q*6.),detail);
  float foam=jet?smoothstep(.51,.822,froth+.14*info.x):smoothstep(.43,.891,froth*.63+info.y*.33+.129*speed);
- float shade=shadow(v,n);
+ float shade=mix(1.,shadow(v,n),.18+.82*cycle.x);
  vec3 base=mix(vec3(.025,.396,.55),vec3(.11,.715,.766),q*.71+speed*.38);
  if(jet)base=mix(vec3(.046,.436,.61),vec3(.41,.831,.90),q);
  vec3 sight=-toView;
  vec3 reflected=hazeColor(reflectDir);
  base*=ambientColor();
  if(!jet&&v.y<6.){
-   float rough=.48+1.12*(1.-detail)+.64*(1.-ripple)-.65*swell;
-   reflected=sceneReflection(v,n.xz*.24,reflected,rough);
+   // Low-pass grazing normals across the mirror refresh interval.
+   float grazing=1.-smoothstep(.07,.49,abs(toView.y));
+   float rough=.88+1.12*(1.-detail)+.64*(1.-ripple)-.5*swell+.51*grazing;
+   reflected=sceneReflection(v,n.xz*mix(.218,.145,grazing),reflected,rough);
  }
  vec3 c=mix(base,reflected,jet?.055:.19+.58*fres);
  c=mix(c,vec3(.903,.988,1.)*(.38+.62*ambientColor()),foam*(jet?.83:.84));

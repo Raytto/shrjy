@@ -160,5 +160,5 @@ const ClassroomSeats=(()=>{
    const q=player?.stool;
    if(q?.p?.kind==='classSeat'&&q.online){q.online=false;standUp(true)}
  }
- return {near,sceneKeys,prompt,hint,location,visibleDrop,start,step,leave,receive,peer,reset}
+ return {occupied:o=>taken.has(o)||player.stool?.p?.o===o,near,sceneKeys,prompt,hint,location,visibleDrop,start,step,leave,receive,peer,reset}
 })();

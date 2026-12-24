@@ -3,7 +3,23 @@
  const {patch,trim}=schools;
  const chalk=0xf1ecdd,granite=0xab9f90,ivory=0xe7dfce,shade=0xb7af9d,
        ledge=0xf5efdc,lintel=0xd6cdb9,ink=0x35424a,sash=0x625e5a;
- function parcel(id,fn){section(fn,'a'+(model.avenue*100+id))}
+ function parcel(id,fn){
+   const key='a'+(model.avenue*100+id);
+   section(fn,key);
+   const b=plots.get(key)?.lots[0];
+   if(model.avenue===83&&b)b.limit=min(26,12+round(b.area/1730))
+ }
+ // Individually repairable low structures use a separate address range.
+ // Keep their decks, rails and collision bodies in the same cut span.
+ function campusPart(id,limit,build){
+   const key='a'+(15500+id);
+   model.shortPanels=true;
+   try{section(build,key)}finally{model.shortPanels=false}
+   const b=plots.get(key)?.lots[0];
+   if(!b)throw Error('Missing campus structure '+key);
+   b.limit=limit;
+   return b
+ }
  function reveal(x,z,y,w,h,side,arch=false,bars=1,bay=0x445864){
    const r=arch?w/2:0,b=y+h-r;
    trim(x,z,w,y,b-y,bay,pane);
@@ -72,24 +88,96 @@
  }
  // Qingshuihe B2 rises to an open gallery. Five doors on the upper
  // south landing and the pool-side ground floor stand on different datums.
+ // The main internal stair shares the outside landing datum. Reserve
+ // the same well through all nine flights, the cornice and the roof.
+ function qMainStair(x){
+   const low=4.12,top=41.68,rise=(top-low)/9;
+   block(x,36.5,7.24,40,0,low,0xc7baa5,paver);
+   block(x,26.67,7.24,20.34,low,37.77,chalk);
+   for(const f of [-1,1]){
+     block(x+f*2.636,56.174,1.968,.652,low,8.3,ivory);
+     block(x+f*2.43,52.92,1.29,.64,low,5.1,0x7e5b45);
+     box(x+f*2.43,52.92,1.41,.714,5.04,5.19,0xbb8d61);
+     box(x+f*2.49,52.57,2.17,.13,4.16,7.25,0x93765a);
+     box(x+f*2.49,52.66,2.02,.106,5.21,7.06,0xe3d8b9);
+     for(let k=0;k<3;k++)trim(x+f*2.49,52.746,1.56,5.52+k*.193,.067,0x857658);
+     sign(f<0?'楼层索引':'主楼服务台',x+f*2.49,6.44,52.754,1.63,.31,0x564732)
+   }
+   block(x,56.174,7.24,.652,8.3,37.75,chalk);
+   block(x,26.82,7.24,20.91,37.72,41.01,ivory);
+   block(x,52.28,7.24,7.91,37.72,41.01,ivory);
+   for(let j=0;j<9;j++){
+     const y=low+rise*j;
+     if(j)block(x,50.522,7.24,10.686,y-.204,y,0xd6c5aa,paver);
+     block(x,38.21,7.24,2.74,y+rise/2-.232,y+rise/2,0xcdbda4,paver);
+     block(x,42.38,.156,5.58,y,y+rise-.05,0xcabda8);
+     for(const f of [-1,1]){
+       block(x+f*3.38,42.38,.48,5.6,y,y+rise,ivory);
+       for(let i=0;i<12;i++){
+         const h=y+rise*((f===1?12:0)+i+1)/24;
+         const z=42.38+f*(i-5.5)*5.6/12;
+         block(x+f*1.63,z,3.1,5.6/12,h-.226,h,i%2?0xbcafa1:0xcec3b0);
+         fine(()=>patch(x+f*1.63,z-f*.192,3.05,.063,h+.009,0xf1e6c6))
+       }
+       const base=y+(f===1?rise*.5:0);
+       rod([x+3.02*f,base+.911,42.38-2.8*f],
+           [x+3.02*f,base+rise*.5+.911,42.38+2.8*f],.062,0x886141,0,6)
+     }
+     box(x,46.54,4.46,.324,y+rise-.335,y+rise-.22,0xfff5d5,251);
+     box(x,36.906,3.13,.1,y+rise*.5+1.12,y+rise*.5+1.94,0x325854);
+     sign('主楼　'+(j+1)+' → '+(j===8?'天台':(j+2)+'F'),x,y+rise*.5+1.52,36.997,2.56,.487,0xffebc3);
+     if(j===0){
+       box(x-1.53,45.33,2.12,.13,7.018,8.05,0x325854);
+       sign('上楼 ↑',x-1.53,7.44,45.446,1.43,.436,0xffefd0)
+     }
+   }
+   // Rooftop access hut. Exit the last return into daylight, not a cap.
+   block(x,26.93,7.24,20.69,41.008,top,ledge);
+   block(x,50.58,7.24,10.8,41.008,top,0x9d998e);
+   for(const f of [-1,1]){
+     block(x+f*3.79,42.96,.42,11.82,37.72,45.26,ivory);
+     block(x+f*2.611,48.71,2.1,.383,41.68,45.26,ivory);
+     for(let j=0;j<3;j++){
+       const z=39.5+j*3.15;
+       box(x+4.046*f,z,.132,1.947,42.48,44.73,0x405968,pane);
+       box(x+4.159*f,z,.143,.116,42.46,44.74,ivory)
+     }
+   }
+   block(x,37.08,7.61,.39,41.67,45.26,ivory);
+   block(x,48.71,3.3,.381,44.5,45.26,ivory);
+   block(x,42.96,8.9,12.64,45.24,45.69,ledge);
+   box(x,42.96,8.48,12.35,45.68,45.79,0x9a998e);
+   sign('天台',x,44.88,48.954,1.32,.477,0x345465)
+ }
  function qFront(face){
    const x=-1.5,z=36.5+20*face,base=face>0?4.12:.19,v=z+face*.075;
    const cap=base+8.46,frontEdge=z+5.86*face;
    for(let i=-2;i<=2;i++){
      const u=x+8.22*i;
-     reveal(u,v,base+.06,5.78,7.57,face,true,3);
+     const entry=!i&&face>0,h=entry?3.93:0;
+     reveal(u,v,base+.06+h,5.78,7.57-h,face,true,3);
      if(i===0){
-       trim(u,v+face*.088,5.83,base,4.65,0x682d21);
-       for(let j=-1.5;j<=1.5;j++)trim(u+1.36*j,v+face*.11,1.16,base+.48,3.69,ink,pane)
-     }else{
+       trim(u,v+face*.088,5.83,base+3.97,.68,0x682d21);
+       for(let j=-1.5;j<=1.5;j++){
+         if(entry&&abs(j)<1)continue;
+         trim(u+1.36*j,v+face*.114,1.16,base+.29,3.69,ink,pane)
+       }
+       if(entry){
+         for(const k of [-1,1]){
+           box(u+1.63*k,z+.19,.198,.53,base,base+4.27,0x6b4835);
+           box(u+1.557*k,z-.835,.135,1.73,base+.02,base+3.78,0x613e2f);
+           box(u+1.476*k,z-.835,.046,1.37,base+.38,base+3.71,0x446174,pane)
+         }
+         sign('主　楼',u,base+4.326,z+.263,2.31,.543,0xffdf95)
+       }
        trim(u,v+face*.13,6,base+3.21,1.42,ivory);
        trim(u,v+face*.14,.59,base,3.36,ivory)
      }
    }
    for(let i=-2.5;i<=2.5;i++){
      const u=x+i*8.22;
-     colonnade(u,frontEdge,base,8.46,.55);
-     if(abs(i)>2)colonnade(u+1.65*Math.sign(i),frontEdge,base,8.46,.55)
+     colonnade(u,frontEdge,base,8.46,.663);
+     if(abs(i)>2)colonnade(u+1.65*Math.sign(i),frontEdge,base,8.46,.598)
    }
    block(x,z+face*3.44,46.69,7.43,cap,cap+1.18,ivory);
    box(x,z+face*3.51,47.24,7.78,cap+.19,cap+.38,shade);
@@ -143,7 +231,12 @@
        box(u,v,1.28,1.81,40.69,41.01,ledge)
      })
    }
-   for(let j=-1.5;j<=1.5;j++)trim(x+j*1.35,z-.27*face,1.08,38.45,1.73,ink,pane);
+   // Each face follows the corresponding end wall of the stairwell.
+   const outside=face>0?56.235:16.365;
+   for(let j=-1.5;j<=1.5;j++){
+     trim(x+j*1.35,outside+.112*face,1.08,38.45,1.73,ink,pane);
+     box(x+j*1.35,outside+.11*face,1.21,.28,38.33,38.45,ledge)
+   }
    box(x,z+face*.23,73.29,1.17,40.77,41.08,shade);
    box(x,z+face*.31,73.85,1.39,41.38,41.68,ledge);
    fine(()=>{
@@ -155,21 +248,49 @@
      for(const i of [-1.5,-.5,.5,1.5])for(let j=0;j<5;j++)
        trim(x+1.16*i,v+.18*face,.124,14.17+4.35*j,3.5,ivory)
    });
-   balusters(x,z,71,41.65,.85)
+   for(let i=-4;i<=4;i++){
+     const X=x+i*8.03;
+     box(X,z+face*.24,1.78,1.62,41.63,42.682,ivory);
+     box(X,z+face*.24,1.89,1.75,42.637,42.799,ledge);
+     if(i===4)continue;
+     balusters(X+4.015,z+face*.24,6.43,41.686,.945)
+   }
  }
  function qCenter(){
    const x=-1.5,z=36.5;
-   block(x,z,72,40,0,37.69,chalk);
-   cornice(x,z,72,40,37.72);
-   block(x,z,23.7,39.3,37.72,41.01,ivory);
-   function roof(u,v,w,d){
-     block(u,v,w,d,41.01,41.68,ledge);
-     patch(u,v,w-.48,d-.48,41.705,0x959087)
-   }
-   roof(x,z,24.3,34.2);
+   qMainStair(x);
    for(const s of [-1,1]){
-     roof(x+s*34.56,z,2.88,34.2);
-     roof(x,z+s*18.55,72,2.9)
+     const X=x+s*19.81;
+     block(X,z,32.38,40,0,37.69,chalk);
+     box(X,z,32.39,40.71,36.82,37.1,shade);
+     block(X+s*.26,z,32.9,41.15,37.1,37.72,ledge);
+     block(X,z,32.35,39.94,37.72,37.839,0x96938c);
+     block(x+s*7.735,z,8.23,39.3,37.72,41.01,ivory);
+     block(x+s*7.885,z,8.53,34.12,41.01,41.68,ledge);
+     patch(x+7.85*s,z,8.01,33.76,41.729,0x959087);
+     block(x+s*34.56,z,2.88,34.16,41.01,41.68,ledge);
+     for(const f of [-1,1]){
+       block(x+19.81*s,z+f*18.55,32.38,2.9,41.01,41.68,ledge);
+       if(f===1)for(let i=0;i<7;i++){
+         const z1=22.2+i*4.76;
+         block(x+s*35.48,z1,1.04,.83,37.78,41.08,ivory);
+         if(i<6)box(x+s*35.51,z1+2.39,1.21,4.92,40.87,41.14,ledge)
+       }
+     }
+     for(const f of [-1,1]){
+       const u=x+s*8.72,v=z+f*9.8;
+       block(u,v,4.41,4.2,41.681,43.946,0xcfc8b5);
+       box(u,v,4.72,4.64,43.902,44.158,ledge);
+       for(let k=0;k<9;k++)trim(u,v+2.14,3.93,42.07+k*.17,.106,0x617078)
+     }
+     box(x+s*35.85,z,.566,39.95,42.44,42.63,ledge);
+     for(let j=0;j<9;j++)box(x+s*35.85,18.1+j*4.57,.78,.74,41.62,42.76,ivory)
+   }
+   block(x,18,7.24,3,41.01,41.68,ledge);
+   block(x,56.21,7.24,.58,41.01,41.68,ledge);
+   for(const f of [-1,1]){
+     box(x,z+f*20.17,72.97,.631,36.83,37.1,shade);
+     box(x,z+f*20.19,72.93,.753,37.12,37.72,ledge)
    }
    for(const f of [-1,1])qFront(f);
    fine(()=>{
@@ -195,23 +316,39 @@
      cornice(side*152.32,-43.38,62.86,26.96,h)
    }else{
      // Real pedestrian portals through B1/A3 and B3/C1.
-     block(side*99.14,z,10.38,22.2,6.34,23.36,0x576e80,office);
-     box(side*99.14,z,10.38,22.69,6.34,6.78,ivory);
-     box(side*99.14,z,10.38,22.69,22.98,23.44,ivory)
+     const u=side*99.14;
+     block(u,z,10.38,22.69,6.34,6.78,ivory);
+     block(u,z,10.38,22.2,6.78,22.98,0x576e80,office);
+     block(u,z,10.38,22.69,22.98,23.44,ivory);
+     for(const lane of [-1,1])for(let i=-1;i<=1;i++){
+       box(u+lane*3.1,z+i*6.48,.48,3.03,6.237,6.34,0x505358);
+       box(u+lane*3.1,z+i*6.48,.34,2.85,6.21,6.237,0xffecc9,251)
+     }
    }
    for(const f of [-1,1]){
      const v=z+f*(d/2+.082),n=outer?18:14,dx=(w-1.7)/n;
      for(let j=0;j<k;j++)for(let i=0;i<n;i++){
        const u=x+dx*(i-(n-1)/2);
        const y=1.14+4.23*j;
-       trim(u,v,2.14,y,2.63,0x415667,pane);
+       const arch=f===1&&j===k-2&&i%6>1&&i%6<5;
+       if(arch)reveal(u,v,y,2.07,2.84,f,true,1);
+       else trim(u,v,2.035,y,2.57,0x3a5261,pane);
        fine(()=>{
-         trim(u,v+.056*f,.092,y,2.63,lintel);
-         trim(u,v+.059*f,2.16,y+1.93,.103,lintel);
-         trim(u,v+.07*f,2.44,y-.19,.19,shade)
+         if(!arch){
+           trim(u,v+.067*f,.092,y,2.57,lintel);
+           trim(u,v+.062*f,2.06,y+1.93,.093,lintel);
+           box(u,v+.088*f,2.44,.42,y-.19,y,shade)
+         }
+         for(const side of [-1,1])box(u+side*1.126,v+.11*f,.176,.389,y-.059,y+2.62,0xd5cab5)
        });
-       if(f===1&&j===k-2&&i%6>1&&i%6<5)fine(()=>reveal(u,v+f*.036,1.14+4.23*j,2.23,2.92,f,true,1))
+
      }
+     for(let j=0;j<n;j+=3){
+       const X=x+dx*(j+1.5-n/2);
+       box(X,v-f*.24,1.02,.99,h-.143,h+.949,ivory);
+       box(X,v-f*.24,1.18,1.21,h+.885,h+1.069,ledge)
+     }
+     balusters(x,v-f*.24,w,h+.114,.764);
      fine(()=>{
        for(let i=1;i<n;i++){
          if(i%6===1||i%6===5)continue;

@@ -51,6 +51,12 @@ const AtlasFood=(()=>{
    const shop=Daylife.heji?.shop;
    if(shop)counter(shop,1961,text('贺记蛋烘糕','Heji Egg Cake'),text('贺记蛋烘糕','Heji'),
      price(shop)+text(' · 文庙西街 1 号 · 店主现烘',' · 1 Wenmiao West St · Baked to order'));
+   const burger=Daylife.heji?.burger;
+   if(burger){
+     const d=counter(burger,1984,text('麦当劳 · 清水河学子餐厅','McDonald’s · Qingshuihe'),text('麦当劳','McDonald’s'),
+       price(burger)+text(' · 双层牛肉堡 · 饱腹 +8 精力 +2',' · Double burger · Fullness +8 Energy +2'));
+     if(d)d.aliases=['电子科大麦当劳','成电麦当劳','学子餐厅麦当劳','汉堡','双层牛肉堡','Campus McDonalds']
+   }
    const swufe=Daylife.heji?.swufe;
    if(swufe){
      const d=counter(swufe,1968,text(swufe.title,swufe.english),text('东门蛋烘糕','East Gate Cake'),

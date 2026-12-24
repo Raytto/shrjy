@@ -9,7 +9,7 @@
    const g=atlas.getContext('2d');g.scale(scale,scale);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
    // The historic vertical name uses six separate atlas rows. The two
    // long plaques read right to left. Keep modern signs in their own script.
-   const inscriptions=new Set(['學','室石翁文漢','堂講翁文']);
+  const inscriptions=new Set(['學','室石翁文漢','堂講翁文','求實求真','大氣大為']);
    const wenmiao=new Set([...'成都石室中','成都石室中学','室石翁文',
      '文庙前街93号','古今一校　扬辉千秋','季羡林','体育馆','逸夫演讲楼']);
    for(let j=0;j<signs.length;j++){
@@ -26,7 +26,7 @@
    const tex=new T.CanvasTexture(atlas);tex.anisotropy=2;
    const cuts=typeof CDRoads==='undefined'?null:CDRoads.earth;
    const vars=Object.assign({},uniforms,cuts?.uniforms,{lettering:{value:tex},signGrid:{value:[1024/width,rows]},cityHour:{value:14},
-     classCenter:{value:[0,0,0,0]},classAxis:{value:[0,0,0,0]}});
+     classCenter:{value:[0,0,0,0]},classAxis:{value:[0,0,0,0]},roomBlend:{value:[1,1]}});
    return new T.ShaderMaterial({uniforms:vars,side:T.DoubleSide,
     vertexShader:`
      attribute vec4 ink;
@@ -63,7 +63,7 @@
     fragmentShader:sampleShadow+windowClock+(cuts?.shader||'')+`
      uniform sampler2D lettering;
      uniform float clock,cityHour;
-     uniform vec2 signGrid;
+     uniform vec2 signGrid,roomBlend;
      uniform vec4 classCenter,classAxis;
      varying vec3 at;
      varying vec2 st;
@@ -289,12 +289,16 @@
        // Diffuse bounce only on the occupied side of the walls, floor
        // and ceiling. A window's street side and the adjacent classrooms
        // keep their normal dusk lighting. No extra draw or shadow passes.
-       if(classCenter.w>.5&&d<(classCenter.w>6.?86.:32.)){
+       float bounceRange=classCenter.w>6.?86.:32.;
+       if(classCenter.w>.5&&d<bounceRange){
          vec2 delta=p.xz-classCenter.xy;
          vec2 localXZ=vec2(dot(delta,classAxis.xy),dot(delta,vec2(-classAxis.y,classAxis.x)));
          vec2 coord=abs(localXZ);
          float height=p.y-classCenter.z;
-         if(height>=-.012&&height<(classCenter.w>2.?classCenter.w:3.45)&&all(lessThan(coord,classAxis.zw-.021))){
+         float span=classCenter.w>2.?classCenter.w*roomBlend.y:3.45;
+         if(height>=-.012&&height<span&&all(lessThan(coord,classAxis.zw-.021))){
+           vec3 daylight=c;
+           if(classCenter.w>2.&&roomBlend.y>1.)height=mod(max(0.,height),classCenter.w);
            vec2 falloff=coord/classAxis.zw;
            float balance=.96-.105*dot(falloff,falloff)+.07*n.y;
            float bounce=.85+.18*max(0.,n.y)+.08*smoothstep(.8,2.8,height);
@@ -329,6 +333,7 @@
            if(f==251.)c=vec3(1.,1.,.973);
            else if(classCenter.w>2.&&f<16.)c=mix(local,max(c,local*.67),f==1.||f==2.?.29:.14);
            else c=max(c,local);
+           if(classCenter.w>2.)c=mix(daylight,c,roomBlend.x*(1.-smoothstep(.74*bounceRange,bounceRange,d)));
          }
        }
        // Raised paving, its edging, and court lines cover the same 2 m cells

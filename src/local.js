@@ -54,7 +54,7 @@ function streetClear(){
 }
 function streetStart(g){
  g.espresso=0;g.paidLeave=0;g.drink=0;g.stamps=0;g.fixes=0;
- g.mood=g.fitness=g.energy=g.emptyBottles=0;
+ g.mood=g.fitness=g.energy=g.fullness=g.emptyBottles=0;
  // No item id is shared with a helicopter. A physical scooter is found at a curb, like the other parked cars.
  for(let [x,z,a] of [[-16.4,18,-.03],[-46.2,4.41,.03],[-9.26,-28.99,-1.59],[MX(410),MZ(453),.04],[MX(420),MZ(763),HPI],[...gp(52,1007,1021),PI],[MX(417),MZ(88),0],[MX(383),MZ(308),PI]]){
    let [X,Z]=openParking(x,z,a,16);
