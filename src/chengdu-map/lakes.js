@@ -78,6 +78,20 @@ const SouthLakes=(()=>{
      }
    }
  }
+ // Keep the island cuts and bed, but feed the campus surface to the
+ // Jinjiang material. No ribbon overscan, channel clipping or estuary fade.
+ // A separate mesh keeps its bounds local when the camera returns downtown.
+ function campusSurface(l){
+   const geometry=new T.BufferGeometry(),vertices=new Float32Array(l.v.length/2*3),wave=new Float32Array(vertices.length);
+   for(let i=0,j=0;i<l.v.length;i+=2,j+=3){
+     vertices[j]=l.v[i];vertices[j+1]=seaDatum;vertices[j+2]=l.v[i+1];
+     wave[j]=2.11;wave[j+1]=.05;wave[j+2]=.08
+   }
+   geometry.setAttribute('position',new T.BufferAttribute(vertices,3));
+   geometry.setAttribute('wave',new T.BufferAttribute(wave,3));geometry.setIndex(l.wet);
+   const mesh=new T.Mesh(geometry,waterMat);
+   mesh.name=l.name;mesh.renderOrder=2;scene.add(mesh);fxLayers.push(mesh)
+ }
  function build(a,index,rect,lft,top,rgt,end,central=false){
    const sheet=[],idx=[];let cursor=top;
    for(const l of central==='dayuan'?westLakes:central?downtown:regions){
@@ -85,10 +99,11 @@ const SouthLakes=(()=>{
      // Each dry mesh exactly complements a lake group and all its islands.
      // No dynamic cut textures are needed even in high-altitude flight.
      for(let i=0;i<v.length;i+=2){
-       a.push(v[i],0,v[i+1]);sheet.push(v[i],seaDatum,v[i+1])
+       a.push(v[i],0,v[i+1]);if(l!==campus)sheet.push(v[i],seaDatum,v[i+1])
      }
      for(const i of l.dry)index.push(land+i);
-     for(const i of l.wet)idx.push(water+i);
+     if(l===campus)campusSurface(l);
+     else for(const i of l.wet)idx.push(water+i);
      const base=a.length/3;
      for(let i=0;i<v.length;i+=2)a.push(v[i],-3.65,v[i+1]);
      for(const i of l.wet)index.push(base+i);
@@ -127,7 +142,7 @@ const SouthLakes=(()=>{
          gl_FragColor=vec4(underwater(c,p,dir,d,clock),1.);
        }`
    });
-   const mesh=new T.Mesh(geo,material);mesh.name=central==='dayuan'?dayuan.name:central?downtown.map(l=>l.name).join(' · '):'南湖 · 麓湖 · 秦皇湖 · 兴隆湖';
+   const mesh=new T.Mesh(geo,material);mesh.name=central==='dayuan'?dayuan.name:central?park.name:'南湖 · 麓湖 · 秦皇湖 · 兴隆湖';
    scene.add(mesh);fxLayers.push(mesh)
  }
  return {regions,at,has,near,build,draw}

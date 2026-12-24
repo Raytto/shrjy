@@ -72,14 +72,14 @@
    const c=cos(a),s=sin(a),p=(u,v)=>[x+c*u-s*v,z+s*u+c*v];
    college(...p(0,-(d-r)/2),w,r,h,a,tone,lattice);
    for(const side of [-1,1]){
-     block(...p((w-r)*side/2,0),r,d-2*r,0,h,tone,lattice,a);
-     box(...p((w-r)*side/2,0),r+.5,d-2*r+.33,h-.47,h,ledge,0,a);
+     block(...p((w-r)*side/2,0),r,d-2*r,0,h-.31,tone,lattice,a);
+     block(...p((w-r)*side/2,0),r+.5,d-2*r+.33,h-.47,h,ledge,0,a);
      const b=(w-13.81)/2;
      college(...p((b+13.81)*side/2,(d-r)/2),b,r,h,a,tone,lattice);
      block(...p(6.17*side,(d-r)*.5),1.48,r+.27,0,h+.5,ivory,0,a)
    }
-   block(...p(0,(d-r)/2),10.86,r,9.32,h,0x7c8586,office,a);
-   box(...p(0,(d-r)/2),10.87,r+.51,h-.44,h,ledge,0,a);
+   block(...p(0,(d-r)/2),10.86,r,9.32,h-.28,0x7c8586,office,a);
+   block(...p(0,(d-r)/2),10.87,r+.51,h-.44,h,ledge,0,a);
    lawnPatch(x,z,w-2*r-2,d-2*r-2,a,sward)
  }
  const dormRows=[

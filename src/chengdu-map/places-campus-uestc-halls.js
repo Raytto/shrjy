@@ -59,7 +59,7 @@
  function cornice(x,z,w,d,h,tone=ledge){
    box(x,z,w+.71,d+.71,h-.9,h-.62,shade);
    block(x,z,w+1.15,d+1.15,h-.62,h,tone);
-   patch(x,z,w-.92,d-.92,h+.027,0x96938c)
+   block(x,z,w-.92,d-.92,h-.05,h+.119,0x96938c)
  }
  function mast(x,z,h){
    const first=target.i.length;
@@ -185,12 +185,12 @@
  function qWing(side,outer){
    const z=36.03,d=26.58,w=outer?79.5:side>0?59.5:56.5;
    const x=side*(outer?144:94-w/2),h=outer?23.16:31.55,k=outer?5:7;
-   block(x,z,w,d,0,h,ivory);
+   block(x,z,w,d,0,h-.44,ivory);
    cornice(x,z,w,d,h);
    for(const y of [4.16,8.24,h-1.45])box(x,z,w+.39,d+.74,y,y+.33,ledge);
    if(outer){
-     block(side*175.44,-3.68,16.61,53,0,h,ivory,lattice);
-     block(side*152.32,-43.38,62.86,26.96,0,h,ivory,lattice);
+     block(side*175.44,-3.68,16.61,53,0,h-.44,ivory,lattice);
+     block(side*152.32,-43.38,62.86,26.96,0,h-.44,ivory,lattice);
      cornice(side*175.44,-3.68,16.61,53,h);
      cornice(side*152.32,-43.38,62.86,26.96,h)
    }else{

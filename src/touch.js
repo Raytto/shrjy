@@ -52,9 +52,10 @@ function toggleFlight(){
  if(playing(guard)&&!guard.rushMode){toast('挑战中按 G 调度飞行载具');return}
 
  if(vehicle)return toast('下车后可以飞行');
- player.fly=!player.fly;player.vy=0;
+ if(player.swim&&canFreeFly()){leaveWaterByAir(player);return}
+ player.fly=!player.fly;player.waterLift=null;player.vy=0;
  lastJump=-10;
- if(player.fly){player.y+=.61;player.ground=false;grace=0}
+ if(player.fly){player.y=flyCeiling(player,player.y,player.y+.61);player.ground=false;grace=0}
  flightNotice();
 }
 function audioToggle(){

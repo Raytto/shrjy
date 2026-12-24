@@ -98,12 +98,14 @@ function swimmingHint(){
  // Report the swimmer's depth, not that of a raised chase camera.
  const d=max(0,currentAt(player.x,player.z).h-player.y-1.015);
  const label=d<.085?(en?'Surface':'水面'):(en?'Depth ':'潜深 ')+d.toFixed(1)+' m';
- if(touchUI&&!padActive)return label+(d<.085?(en?' · Hold Rise near shore':' · 近岸按住上浮'):(en?' · Release to hover':' · 松开悬停'));
+ const free=canFreeFly();
+ if(touchUI&&!padActive)return label+(d<.085?(en?' · Rise at shore':' · 近岸上浮'):(en?' · Release to hover':' · 松开悬停'))+(free?(en?' · Tap Rise twice to fly':' · 双击上浮起飞'):'');
  // Brackets keep the pad's X button distinct from the keyboard X
  // shortcut, which PadHud normally translates to the right stick.
- if(padActive)return label+(en?' · [B] Dive  [X] Rise':'　[B] 下潜　[X] 上浮');
- if(d<.085)return label+(en?' · C dive  Space at shore':'　C 下潜　按住空格上岸');
- return label+(en?' · C dive  Space rise  Release to hover':'　C 下潜　空格上浮　松开悬停')
+ if(padActive)return label+(en?' · [B] Dive  [X] Rise':'　[B] 下潜　[X] 上浮')+(free?(en?'  Double [X] to fly':'　双击 [X] 起飞'):'');
+ const lift=free?(en?'  Double Space to fly':'　双击空格起飞'):'';
+ if(d<.085)return label+(en?' · C dive  Space at shore':'　C 下潜　近岸空格上岸')+lift;
+ return label+(en?' · C dive  Space rise  Release to hover':'　C 下潜　空格上浮　松开悬停')+lift
 }
 function resetDiving(){
  const v=diveState;

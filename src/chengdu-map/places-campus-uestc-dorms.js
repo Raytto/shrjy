@@ -40,19 +40,19 @@
    interiors.decorate(owner,x,z,w,d,a,H,title+' · 阳台',
      (solid,piece,plane)=>balconyStacks(piece,plane,info,seed),75);
    for(const f of [-1,1]){
-     bar(0,f*(D+.09),w+.32,.19,H+.19,H+.65,0xc5b9a5);
-     bar(f*(L+.06),0,.2,d+.16,H+.19,H+.65,0xc5b9a5);
+     wall(0,f*(D+.09),w+.32,.19,H+.16,H+.65,0xc5b9a5);
+     wall(f*(L+.06),0,.2,d+.16,H+.16,H+.65,0xc5b9a5);
      bar(f*(L-.27),0,.53,d+.41,H-.82,H-.45,ivory);
      bar(f*1.84,-D-.116,.48,.408,0,2.71,0x695f59);
      bar(f*1.84,-D-.177,.257,.352,.259,2.59,0xc8aa86);
-     bar(f*(L*.51),.63,4.96,2.18,H+.2,H+.8,0x667b80)
+     wall(f*(L*.51),.63,4.96,2.18,H+.17,H+.8,0x667b80)
    }
    bar(0,-D-.818,2.48,.41,3.419,3.54,0xffedbb,251);
    label('学生公寓',-2.91,-D-.027,1.76,1.74,.291,0x553c2e,PI);
    label('楼层索引',3.06,-D-.028,1.19,1.98,.242,0x503727,PI);
    wall(0,0,w+.52,d+.51,H-.17,H+.19,0x827973);
-   bar(-.29,.2,8.61,3.74,H+.19,H+1.44,color);
-   bar(-.29,.2,9.12,4.04,H+1.44,H+1.68,ledge);
+   wall(-.29,.2,8.61,3.74,H+.15,H+1.41,color);
+   wall(-.29,.2,9.12,4.04,H+1.37,H+1.68,ledge);
    for(const f of [-1,1]){
      // Cut an actual balcony doorway at each stack. The window below
      // the lintel shares its centre line with the desk inside.

@@ -95,9 +95,9 @@
  // Academic annexes retain the heights and axes of their survey strips.
  function college(x,z,w,d,h=19,a=0,c=ivory,m=marble){
    if(model.avenue===83&&w>=23&&d>=9&&h>7)return institute(x,z,w,d,h,a,c);
-   block(x,z,w,d,0,h,c,m,a);
-   box(x,z,w+.78,d+.78,h-.65,h,ledge,0,a);
-   patch(x,z,w-1,d-1,h+.025,0x97948a,0,a);
+   block(x,z,w,d,0,h-.38,c,m,a);
+   block(x,z,w+.78,d+.78,h-.65,h,ledge,0,a);
+   block(x,z,w-1,d-1,h-.04,h+.13,0x97948a,0,a);
    if(w<23||d<9)return;
    const u=x-sin(a)*(d/2+.06),v=z+cos(a)*(d/2+.06);
    trim(u,v,8.23,.06,4.63,ink,pane,a);
@@ -164,7 +164,7 @@
  // is a union of strips, with no invisible square at the chamfered corners.
  function octagon(x,z,r,h,c=chalk,m=lattice){
    const R=r/cos(PI/8);
-   drum(x,z,0,h,R,R,c,m,8,1,true,PI/8);
+   drum(x,z,0,h-.32,R,R,c,m,8,1,false,PI/8);
    drum(x,z,h-.56,h,R+.72,R+.72,ivory,0,8,1,true,PI/8);
    const t=2*r*(Math.SQRT2-1);
    for(let j=0;j<4;j++)hit(x,z,r*2,t,0,h,j*PI/4)

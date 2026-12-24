@@ -4,29 +4,32 @@
    const {pos,wall,bar,face}=campusFrame(x,z,a);
    const L=w*.5,D=d*.5,r=min(13.63,L-1.19),depth=min(d-1.4,9.58),Y=.146;
    const levels=max(2,round(h/4.03)),rise=h/levels,high=rise-.21;
-   wall(0,-depth/2,w,d-depth,0,h,tone,lattice);
+   // The wall ends inside the eave. Exactly one outer top at each
+   // height, including the lift enclosure, is visible and walkable.
+   const stop=h-.29;
+   wall(0,-depth/2,w,d-depth,0,stop,tone,lattice);
    const owner=model.hit.at(-1);
    for(const f of [-1,1]){
-     wall(f*(L+r)/2,D-depth*.5,L-r,depth,0,h,tone);
+     wall(f*(L+r)/2,D-depth*.5,L-r,depth,0,stop,tone);
      wall(f*(r+1.69)/2,D-.182,r-1.69,.364,0,high,tone);
      bar(f*1.61,D-.07,.17,.62,.146,high,0x354951);
      bar(f*1.49,D-.641,.079,1.36,.146,2.85,0x618696,pane);
      bar(f*1.425,D-.999,.063,.066,1.04,1.69,0xe6d6b9);
      bar(f*1.98,D+.18,.41,.43,.1,high,0x9d9381)
    }
-   wall(0,D-depth/2,2*r,depth,high,h,tone);
+   wall(0,D-depth/2,2*r,depth,high,stop,tone);
    wall(0,D-depth/2,2*r,depth,-.035,Y,0xc4b096,paver);
    wall(0,D-.18,3.4,.36,2.87,high,0x52737c,pane);
    bar(0,D+.76,8.27,2.78,high-.39,high-.092,0x837964);
    bar(0,D+.77,8.56,2.91,high-.102,high+.017,ivory);
    bar(0,D+.78,4.23,.337,high-.45,high-.39,0xfbeab8,251);
-   bar(0,0,w+.72,d+.67,h-.382,h,ledge);
-   bar(0,0,w-1,d-1,h,h+.166,0x909089);
-   bar(-w*.206,0,w*.188,d*.46,h+.166,h+1.323,0xc3bbaa);
-   bar(-w*.206,0,w*.188+.44,d*.46+.59,h+1.323,h+1.497,0x817e77);
+   wall(0,0,w+.72,d+.67,h-.382,h,ledge);
+   wall(0,0,w-1,d-1,h-.04,h+.166,0x909089);
+   wall(-w*.206,0,w*.188,d*.46,h+.13,h+1.28,0xc3bbaa);
+   wall(-w*.206,0,w*.188+.44,d*.46+.59,h+1.235,h+1.497,0x817e77);
    for(const f of [-1,1]){
-     bar(f*(L-.17),0,.34,d,h+.17,h+.631,tone);
-     bar(0,f*(D-.16),w-.61,.32,h+.17,h+.631,tone);
+     wall(f*(L-.17),0,.34,d,h-.06,h+.631,tone);
+     wall(0,f*(D-.16),w-.68,.32,h-.06,h+.631,tone);
      face(f*(L+1.7)/2,D+.044,L-1.7,.14,.635,0x9c968b)
    }
    for(let i=1;i<levels;i++)bar(0,D+.064,w,.163,i*rise-.16,i*rise+.04,shade);
@@ -43,7 +46,7 @@
    }
    face(0,D+.049,pitch*1.53,rise+.66,h-.87,0x4b6977,pane);
    for(const f of [-1,1])bar(f*pitch*.79,D+.175,.3,.414,0,h-.21,ivory);
-   for(const f of [-1,1])bar(f*(L-.175),0,.412,d+.27,0,h,0xd2c4ab,lattice);
+   for(const f of [-1,1])bar(f*(L-.175),0,.412,d+.27,0,h-.23,0xd2c4ab,lattice);
    interiors.add(owner,...pos(0,D-depth*.5),2*r,depth,a,Y,high-Y,'学院 · 门厅',
      (solid,part,panel,word,draw)=>workroom(solid,part,panel,draw,r,depth,high-Y),11);
    interiors.decorate(owner,x,z,w,d,a,h,'学院 · 窗廊',(solid,part,panel)=>{

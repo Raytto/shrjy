@@ -72,16 +72,16 @@
  // Return bays and dark roof pans break up the repeating window grid
  // in low oblique views without crossing the lecture-room thresholds.
  function pinxueEnds(x,z,outer,front,H,levels){
-   const a=PI/4,{pos,bar,face}=campusFrame(x,z,a),iron=0x637078;
+   const a=PI/4,{pos,bar,face,wall}=campusFrame(x,z,a),iron=0x637078;
    const start=-outer+14,end=front-18.23,mid=(start+end)*.5,span=end-start;
    for(const f of [-1,1]){
      const u=f*(outer-6.52);
-     bar(u,mid,12.59,span-.23,H+.05,H+.139,0x7e807b);
-     for(const s of [-1,1])bar(u+s*6.34,mid,.211,span,H+.04,H+.57,0xd3c9b5);
+     wall(u,mid,12.59,span-.23,H-.08,H+.169,0x7e807b);
+     for(const s of [-1,1])wall(u+s*6.34,mid,.211,span,H,H+.57,0xd3c9b5);
      for(let i=0;i<5;i++){
        const v=start+(i+.54)*span/5;
-       bar(u-2.1*f,v,5.7,4.8,H+.139,H+.292,0xa5a49a);
-       bar(u-2.1*f,v,4.96,4.24,H+.292,H+.39,iron);
+       wall(u-2.1*f,v,5.7,4.8,H+.139,H+.292,0xa5a49a);
+       wall(u-2.1*f,v,4.96,4.24,H+.274,H+.39,iron);
        bar(u-2.1*f,v,.181,4.24,H+.39,H+.43,0xc8c7bb)
      }
      for(const side of [-1,1]){
@@ -131,8 +131,8 @@
    college(...pos(0,7-outer),width,14,H,a,ivory,lattice);
    for(const k of [-1,1]){
      const d=width-14-18.3;
-     wall(k*(outer-6.52),-2.15,13.04,d,0,H,ivory,lattice);
-     bar(k*(outer-6.52),-2.15,13.42,d+.1,H-.36,H+.04,ledge);
+     wall(k*(outer-6.52),-2.15,13.04,d,0,H-.24,ivory,lattice);
+     wall(k*(outer-6.52),-2.15,13.42,d+.1,H-.36,H+.04,ledge);
      wall(k*6.12,mid,.76,14.98,0,H,ivory);
      wall(k*outer,mid,.24,14.95,0,H,ivory,lattice);
      for(let i=0;i<4;i++)wall(k*(7.18+6.68*i),rear-3.17,.54,.5,0,H,ivory)
@@ -146,25 +146,25 @@
    const owner=model.hit.at(-1);
    // The passage under the connecting wing remains open. Students can
    // cross from either stair to either lecture hall on the upper gallery.
-   bar(0,mid-.06,10.94,15.22,8.66,9.15,ivory);
-   bar(0,mid-.06,7.71,15.29,8.52,8.68,0xaaa18e);
+   wall(0,mid-.06,10.94,15.22,8.66,9.15,ivory);
+   wall(0,mid-.06,7.71,15.29,8.52,8.68,0xaaa18e);
    bar(0,0,width-29,6.52,.059,.08,0xd6c7af,paver);
    bar(0,mid-3.54,10.67,34.51,.083,.098,0xd4c3a9,paver);
    for(const t of [-1,1]){
-     bar(t*5.45,mid,.56,15.31,0,H,0xb5ad9b);
+     wall(t*5.45,mid,.56,15.31,0,H-.11,0xb5ad9b);
      bar(t*5.43,front+.38,.91,.89,.07,8.58,ivory);
      bar(t*5.43,front+.38,1.22,1.19,.08,.77,granite);
      bar(t*5.43,front+.38,1.31,1.31,7.93,8.51,ledge);
-     bar(t*17.25,mid,21,.31,H+.14,H+.56,0xb9b1a7);
-     bar(t*18.61,mid-2.39,6.84,3.74,H+.13,H+1.35,0xc6bca7);
-     bar(t*18.61,mid-2.39,7.17,4.16,H+1.35,H+1.57,0x878078);
+     wall(t*17.25,mid,21,.31,H+.1,H+.56,0xb9b1a7);
+     wall(t*18.61,mid-2.39,6.84,3.74,H+.11,H+1.35,0xc6bca7);
+     wall(t*18.61,mid-2.39,7.17,4.16,H+1.32,H+1.57,0x878078);
      for(const u of [28.13,outer-1])bar(t*u,front+.26,.61,.61,0,H,ivory);
      for(const u of [6.16,27.91]){
        bar(t*u,front+.43,.89,1.16,.07,.66,granite);
        bar(t*u,front+.43,.69,.9,.66,H-.86,0xe4d7c2)
      }
    }
-   bar(0,mid-1.58,width-1,17.58,H+.13,H+.19,0x948f85);
+   wall(0,mid-1.58,width-1,17.58,H+.08,H+.276,0x948f85);
    interiors.decorate(owner,x,z,width,width,a,H,'品学楼 · 回廊',
      (solid,part,panel)=>galleryDetail(part,panel,levels,rise,outer,mid,rear,front),136);
    for(let k=0;k<levels;k++){

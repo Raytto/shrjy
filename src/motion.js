@@ -168,19 +168,70 @@ function parkDoorStride(o,dx,dz){
 function inBreak(o){
  return !vehicle&&!o.swim&&!o.fly&&o.y<-.73&&!CDTerrain.plain(o.x,o.z)&&!CDRoads.inTube(o.x,o.y,o.z)&&!Arcades.inside(o.x,o.z)&&!D4Access.inside(o.x,o.z)&&o.z<coast&&!overWater(o.x,o.z)&&o.y<(tunnelLevel(o.x,o.z)??0)-.73
 }
+// Personal flight uses the same intact walls, doorways and holes as
+// walking. At 78 m/s the body can cross an entire room in one frame.
+// Keep each trial shorter than a shoulder radius and slide along faces.
+function flyAcross(o,x,z){
+ const dx=x-o.x,dz=z-o.z;
+ const n=ceil(hypot(dx,dz)/.28);
+ if(!n)return;
+ const u=dx/n,v=dz/n;
+ const free=(a,b)=>!obAt(a,o.y,b,.305,1.78,.045);
+ for(let i=0;i<n;i++){
+   const a=o.x+u,b=o.z+v;
+   if(free(a,b)){o.x=a;o.z=b;continue}
+   if(u&&free(a,o.z))o.x=a;
+   else if(v&&free(o.x,b))o.z=b;
+   else break
+ }
+}
+// Probe the entire head sweep, not just the last position. Ground contact
+// handles the other direction. Respect the underside of elevated walkways.
+function flyCeiling(o,from,to){
+ if(to<=from)return to;
+ const feet=from,blocked=y=>obAt(o.x,feet,o.z,.305,1.78+y-feet,.045);
+ if(!blocked(to))return to;
+ // Do not imprison an avatar restored just inside a repaired trim piece.
+ if(blocked(from)&&!obAt(o.x,to,o.z,.305,1.78,.045))return to;
+ for(let i=0;i<8;i++){
+   const mid=(from+to)*.5;
+   if(blocked(mid))to=mid;
+   else from=mid
+ }
+ o.vy=0;o.waterLift=null;
+ return from
+}
+function canFreeFly(){
+ return !Online.active&&!Online.arena&&(!guard||!playing(guard))
+}
+// A low edge can put both feet on land between the two presses. Keep
+// that brief gesture across the transition, but never through a warp.
+function waterDoubleTap(o){
+ const hit=o.swimTap;
+ return hit&&now>=hit.at&&now-hit.at<.335&&(o.x-hit.x)**2+(o.z-hit.z)**2<11
+}
+function leaveWaterByAir(o){
+ const level=o.swimTap?.level??currentAt(o.x,o.z).h;
+ o.swim=false;o.fly=true;o.ground=false;o.depth=null;o.bankKick=null;o.bankPress=0;
+ o.swimTap=null;o.swimExit=0;o.swimDip=o.swimPose=o.swimDrive=0;
+ // Finish clearing a normal quay even when the second tap was brief.
+ o.waterLift=Math.max(o.y+.61,level+1.72);
+ o.vy=7.85;grace=0;lastJump=-10;flightNotice()
+}
 function jump(){
  if(player?.skate)return;
  if(vehicle||paused)return;
  if(Takeover.active())Takeover.cancel(true);
  if(player.stool)standUp(true);
+ if(!player.fly&&waterDoubleTap(player)&&canFreeFly()){leaveWaterByAir(player);return}
  if(player.swim){
-   // A press under water starts a gentle ascent. Holding the control
-   // keeps rising, then the bank step below handles the final climb.
    lastJump=-10;
+   player.swimTap=canFreeFly()?{at:now,x:player.x,z:player.z,level:currentAt(player.x,player.z).h}:null;
+   player.bankPress=.37;
    if(player.depth!=null)player.depth=min(currentAt(player.x,player.z).h-.79,player.y+.21);
    return
  }
- if(!Online.active&&!Online.arena&&(!guard||!playing(guard))&&now-lastJump<.335){player.fly=!player.fly;player.vy=0;flightNotice();lastJump=-2;sfx('click');return}
+ if(canFreeFly()&&now-lastJump<.335){player.fly=!player.fly;player.waterLift=null;player.vy=0;flightNotice();lastJump=-2;sfx('click');return}
  lastJump=now;if(player.fly)return;
  if(player.ground||grace>0){
    sfx('jump');player.vy=7.85;
@@ -262,7 +313,41 @@ const SwimMotion=(()=>{
    if((o.depth!=null||o.vy>0)&&t>0&&abs(o.vy*t)>abs(target-o.y)&&o.vy*(target-o.y)>0)o.vy=(target-o.y)/t;
    return o.depth==null&&o.y>=surface-.11?max(ground,surface):ground
  }
- return {stroke,buoyancy}
+ // A short kick toward an exposed bank. Test at feet and at standing
+ // height so a railing or a house across the water is never a target.
+ // The launch and landing are resolved by normal physics, including in
+ // a street room. A tap without a direction favours the facing bank.
+ function bank(o,w,dx,dz,t){
+   const tap=o.bankPress>0;
+   o.bankPress=max(0,(o.bankPress||0)-t);
+   const walking=hypot(dx,dz)>.24;
+   if(o.bankKick){
+     const k=o.bankKick;
+     if(o.fly||o.ground||o.y<k.water-1.34||o.y>k.water+3||(k.left-=t)<=0||
+        (o.x-k.x)**2+(o.z-k.z)**2>9)o.bankKick=null;
+     else if(!walking){o.vx=k.vx;o.vz=k.vz}
+     return
+   }
+   if(!o.swim||!w.city||o.y<w.h-1.015||o.vy< -2.5||o.vy>3.9||
+      isDown('KeyC','ControlLeft')||!walking&&!tap||o.depth!=null&&!isDown('Space')&&!tap)return;
+   const rise=tap||isDown('Space'),distance=rise?1.95:1.43;
+   const look=walking?atan2(dx,-dz):o.a;
+   for(let j=0;j<(walking?1:12);j++){
+     const a=look+(j%2?1:-1)*ceil(j*.5)*PI/6,u=sin(a),v=-cos(a);
+     const X=o.x+distance*u,Z=o.z+distance*v;
+     if(overWater(X,Z))continue;
+     const floor=floorAt(X,w.h+1.77,Z,.299);
+     if(floor<w.h-.04||floor>w.h+1.78||obAt(X,floor+.024,Z,.32,1.78,.07)||
+        obAt(o.x,floor+.024,o.z,.303,1.78,.07))continue;
+     o.depth=null;o.ground=false;o.bankPress=0;
+     // Compensate for semi-implicit gravity (21 m/s²), even at 20 Hz.
+     o.vy=sqrt(42*(floor-o.y+.325))+10.5*t+.1;
+     o.bankKick={x:o.x,z:o.z,water:w.h,left:.58,vx:4.16*u,vz:4.16*v};
+     if(!walking){o.vx=4.16*u;o.vz=4.16*v}
+     return
+   }
+ }
+ return {stroke,buoyancy,bank}
 })();
 function controlHero(t){
  const o=player;
@@ -286,6 +371,9 @@ function controlHero(t){
  o.walking=!m;
  // On the bank the camera rises with the swimmer straightening up,
  // instead of snapping from horizontal to standing eye height.
+ if(!o.fly)o.waterLift=null;
+ if(o.swimTap&&(o.fly||!waterDoubleTap(o)||!canFreeFly()))o.swimTap=null;
+ if(!o.swim)o.bankPress=0;
  if(o.swim||o.fly)o.swimExit=0;
  else if(wasSwimming)o.swimExit=o.swimPose??1;
  else if(o.swimExit)o.swimExit=o.swimExit>.001?damp(o.swimExit,0,9,t):0;
@@ -314,18 +402,23 @@ function controlHero(t){
    o.vx=damp(o.vx,dx+w.vx*wind,drag,t);o.vz=damp(o.vz,dz+w.vz*wind,drag,t);
  }
  if(o.fly){
-   const vertical=(isDown('Space')?1:0)-(isDown('KeyC','ControlLeft')?1:0);
+   const descending=isDown('KeyC','ControlLeft');
+   if(descending||!soloFlight||o.waterLift!=null&&o.y>=o.waterLift)o.waterLift=null;
+   const vertical=(isDown('Space')||o.waterLift!=null?1:0)-(descending?1:0);
    o.vy=damp(o.vy,vertical*(vertical<0?cruise:speed),12,t);
-   o.x=clamp(o.x+o.vx*t,CDTerrain.left,CDTerrain.right);o.z=clamp(o.z+o.vz*t,CDTerrain.top,CDTerrain.bottom);
+   const X=clamp(o.x+o.vx*t,CDTerrain.left,CDTerrain.right),Z=clamp(o.z+o.vz*t,CDTerrain.top,CDTerrain.bottom);
+   if(soloFlight)flyAcross(o,X,Z);
+   else{o.x=X;o.z=Z}
    const minY=max(groundAt(o.x,o.z)+.04,Peak.floorY+.12);
    // Sweep the feet from the previous height. This also catches a thin deck
    // during a fast descent. Only still-standing parts participate in region().
-   const from=o.y,contact=o.vy<=0?max(minY,floorAt(o.x,from,o.z)):minY;
+   const from=o.y,contact=o.vy<=0?max(minY,floorAt(o.x,from,o.z,soloFlight?.305:.29)):minY;
    // Taking off from a taller roof or reloading above the new ceiling
    // must never snap the player down through the structure.
    const ceiling=soloFlight?max(515*2/3,from):515;
    let to=clamp(from+o.vy*t,contact,max(contact,ceiling));
-   if(o.vy>0){
+   if(o.vy>0&&soloFlight)to=flyCeiling(o,from,to);
+   else if(o.vy>0){
      region(o.x,o.z,.45,part=>{
        if(!part.solid||part.type!=='floor')return;
        const face=part.y-part.h*.5-1.74;
@@ -339,6 +432,7 @@ function controlHero(t){
    if(o.ground){o.fly=false;o.vy=0;grace=.11;lastJump=-10;o.walking=!footRun(pressed,pad);flightNotice()}
    return;
  }
+ if(o.swim||o.bankKick)SwimMotion.bank(o,w,dx,dz,t);
  releaseHedge(o);
  const beforeX=o.x,beforeZ=o.z;
  kickSafeStep(o,o.vx*t,o.vz*t);

@@ -106,6 +106,9 @@
    model.rz=Math.max(model.rz,Math.abs(z*model.c+x*model.t)+Math.abs(model.t)*rx+Math.abs(model.c)*rz)
  }
  function diskHit(x,z,r,lo,hi){hit(x,z,r*2,r*2,lo,hi,0,true)}
+ // 240–243 describe repeated facade bays. A horizontal slab never
+ // inherits the vertical window grid or its night emission.
+ function slabInk(m){return m>=240&&m<=243?0:m}
  function box(x,z,w,d,lo,hi,c,m=0,a=0,solid=false){
    if(target.plan){
      if(solid)hit(x,z,w,d,lo,hi,a);
@@ -115,7 +118,8 @@
    const p=[x-u+r,lo,z-v-s],q=[x+u+r,lo,z+v-s],f=[x+u-r,lo,z+v+s],g=[x-u-r,lo,z-v+s];
    const P=[p[0],hi,p[2]],Q=[q[0],hi,q[2]],F=[f[0],hi,f[2]],G=[g[0],hi,g[2]];
    quad(p,P,Q,q,c,m);quad(q,Q,F,f,c,m);quad(f,F,G,g,c,m);quad(g,G,P,p,c,m);
-   quad(P,G,F,Q,c,m);if(lo>.08)quad(p,q,f,g,c,m);
+   const cap=slabInk(m);
+   quad(P,G,F,Q,c,cap);if(lo>.08)quad(p,q,f,g,c,cap);
    if(solid)hit(x,z,w,d,lo,hi,a)
  }
  function block(x,z,w,d,lo,hi,c,m=0,a=0){box(x,z,w,d,lo,hi,c,m,a,true)}
@@ -126,7 +130,7 @@
    for(let i=1;i<=n;i++){
      const a=phase+twice*i/n,P=pt(x,z,r,y,a,scale),Q=pt(x,z,R,h,a,scale);
      quad(p,q,Q,P,c,m);
-     if(cap){quad(q,[x,h,z],Q,null,c,m);if(y>.05)quad(p,P,[x,y,z],null,c,m)}
+     if(cap){const k=slabInk(m);quad(q,[x,h,z],Q,null,c,k);if(y>.05)quad(p,P,[x,y,z],null,c,k)}
      p=P;q=Q
    }
  }
