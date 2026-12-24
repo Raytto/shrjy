@@ -139,6 +139,19 @@ const DriveTone=(()=>{
    set(pass.gain,loud*(c?.091:.222),t,.137);set(pass.rate,1+.133*shift,t,.063);set(pass.filter.frequency,band+155*shift+230*loud,t,.113);
    if(pass.p)set(pass.p,pan,t,.102)
  }
+ // Street bikes keep their rack ID when claimed online. For unnumbered
+ // bikes sample the stand or first position only once, never per pedal stroke.
+ const chainNoise=new WeakMap();
+ function rattles(c){
+   if(!chainNoise.has(c)){
+     const rack=c.originRack??c;
+     const key=String(c.motorId??c.streetId??(typeof rack==='string'?rack:rack.x+','+rack.z));
+     let hash=0;
+     for(let i=0;i<key.length;i++)hash=(Math.imul(hash,31)+key.charCodeAt(i))>>>0;
+     chainNoise.set(c,hash%3===0)
+   }
+   return chainNoise.get(c)
+ }
  function update(c,t,wet){
    if(!ac||!master||!motor)return;
    if(ctx!==ac)setup();
@@ -159,7 +172,7 @@ const DriveTone=(()=>{
       if([8,9,10,11,14].includes(p.id)&&loaded>4&&p.speed<4&&t>brakeAt){
          hiss(1993,1221,.73,.136,.012,true);brakeAt=t+1.48
       }
-      if(p.id===15&&p.speed>1.84&&t>brakeAt){
+      if(p.id===15&&p.speed>1.84&&t>brakeAt&&rattles(c)){
          hiss(2537,1347,.104,.067,0,true);tone(495,376,.061,.022,'triangle');brakeAt=t+max(.105,1.42/p.speed)
       }
       const bump=abs(c.heave||0);
