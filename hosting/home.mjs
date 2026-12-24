@@ -45,10 +45,12 @@ export function homePages(version){
       return '<p>'+phrases+'</p>'
     }
     const gallery=scenes.map((row,i)=>['/'+files[i].file,row[1+en],'/'+small[i].file]);
+    const platform='Windows 10 / 11 · x64';
     const labels={
       lang:en?'en':'zh-CN', title:en?'Tianfu GTA':'天府 GTA', name:en?'Tianfu':'天府',
       toggle:en?'简体中文':'English', other:en?'zh-CN':'en', url:en?'/':'/?lang=en', launch:en?'/?play=1&amp;lang=en':'/?play=1',
       get:en?'Download for PC':'PC版下载', recommend:en?'Recommended':'推荐', version,
+      platform,pcSubtitle:en?platform:'性能最佳，运行稳定',
       play:en?'Play online':'网页直接玩', web:en?'In your browser':'无需安装',
       groupCode:'/'+group.file,join:en?'WeChat':'加玩家群',groupTitle:en?'WeChat group':'微信玩家群',
       scan:en?'Scan to join our new player group':'扫码加入新玩家群',close:en?'Close':'关闭',
