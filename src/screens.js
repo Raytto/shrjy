@@ -163,6 +163,7 @@ $('sheet').addEventListener('click',e=>{
    }
    usingHud=!touchUI
  }
+ if(action==='credits')return StreetStart.showCredits(button);
  if(button.classList.contains('modeEntry'))return StreetStart.chooseMode(button,()=>{
    if(action==='resume')resumeGame();
    else Online.login(action==='arena')

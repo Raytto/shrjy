@@ -8,8 +8,9 @@ body.padMode #sheet .padFocus,body.padMode #panel .padFocus{
 body.padMode #sheet .padFocus:is([data-card],[data-tile]){
  outline-color:#ffcb43!important;box-shadow:0 0 0 5px #102031!important
 }
-.padMode #sheet.pause{padding-bottom:47px}
-.padMode .pausePanel{max-height:calc(100dvh - 61px)}
+/* The initial picker has no controller footer. Keep targets still on pointerdown. */
+.padMode:where(:not(.inTransit)) #sheet.pause{padding-bottom:47px}
+.padMode:where(:not(.inTransit)) .pausePanel{max-height:calc(100dvh - 61px)}
 .padMode .pausePanel kbd:empty,.padMode #belt>button>b,.padMode #sheet kbd:not([data-kb]){display:none}
 .padMode #playNow kbd{background:#153d36;color:#baffd9;width:32px;height:32px;display:grid;place-items:center;line-height:1;font-size:18px;border:1px solid #c2ffdf;border-radius:50%}
 .padMode .controlList section div b{color:#9ceee1}

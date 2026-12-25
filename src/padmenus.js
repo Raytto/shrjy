@@ -141,7 +141,11 @@ const PadMenu=(()=>{
  }
  function frame(s){
    const {h,tap,r,step,dt}=s,table=gate==='mahjong'||gate==='landlord';
-   if(document.querySelector('dialog[open]'))return;
+   const dialog=document.querySelector('dialog[open]');
+   if(dialog){
+     if(dialog.id==='modeCredits'&&(tap(0)||tap(1)||tap(9)))dialog.close();
+     return
+   }
    const matchMenu=gate==='auth'&&Online.arena&&($('arLocker')||$('arHistory')||$('arScores'));
    if(matchMenu||gate==='arenaKit')PadHud.hide();else PadHud.menuHint();
    if(matchMenu){

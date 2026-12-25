@@ -28,7 +28,26 @@
        mode('joinOnline','online','Online','<circle cx="9" cy="8" r="3.4"/><path d="M2.5 20v-1.4a6.5 5 0 0 1 13 0V20M15 5a3.2 3.2 0 0 1 0 6m2 3q5 1 4.5 6"/>')+
        mode('playNow','resume','单人爽打','<circle cx="12" cy="12" r="9"/><path d="m16 8-2.4 5.6L8 16l2.4-5.6Z"/>')+
        (listArena?mode('joinArena','arena','吃鸡战场','<path d="M2 12a10 10 0 0 1 20 0M2 12q2.5-2 5 0 5-2 10 0 2.5-2 5 0l-8 8h-4l-8-8m5 0 3 8m7-8-3 8M7 12Q8 4 12 2q4 2 5 10"/>'):'')+
-       '</div>'+settings+download+document.querySelector('#splash [data-language]').outerHTML+'</div>'
+       '</div>'+settings+download+
+       '<button type="button" data-go="credits" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21 3.8 13C-2 6.6 6.4.3 12 6.5 17.6.3 26 6.6 20.2 13Z"/></svg>贡献者名单</button>'+
+       document.querySelector('#splash [data-language]').outerHTML+'</div>'
+ }
+ function showCredits(trigger){
+  const dialog=document.createElement('dialog');
+  dialog.id='modeCredits';
+  dialog.setAttribute('aria-labelledby','creditsTitle');
+  dialog.innerHTML='<h2 id="creditsTitle">贡献者名单</h2>'+
+   '<ul translate="no"><li>PP</li><li>DM</li><li>WH</li><li>Alan</li><li>海盗</li><li>LYH</li></ul>'+
+   '<button type="button" autofocus>返回模式选择</button>';
+  document.body.append(dialog);
+  if(window.parkLanguage.en)UI.refresh(dialog);
+  dialog.querySelector('button').onclick=()=>dialog.close();
+  dialog.onkeydown=e=>{
+   e.stopPropagation();
+   if(e.key==='Tab'||e.repeat)e.preventDefault()
+  };
+  dialog.onclose=()=>{dialog.remove();trigger.focus({preventScroll:true})};
+  dialog.showModal()
  }
  // No WebGL context, network admission or world exists at this point.
  // Keep this picker keyboard and controller accessible without the game loop.
@@ -90,6 +109,7 @@
    function choose(e){
     const b=e.target.closest('[data-go]');if(!b||!el.contains(b)||choice)return;
     e.preventDefault();
+    if(b.dataset.go==='credits')return showCredits(b);
     if(b.dataset.go==='page-settings'&&window.parkMobileDevice)return showSettings(true);
     if(inSettings){
      if(b.dataset.go==='page-main')return showSettings(false);
@@ -134,7 +154,11 @@
      const p=pads[i],press=k=>p.buttons[k]?.pressed;
      const dir=press(12)||press(14)||press(4)||p.axes[1]<-.6||p.axes[0]<-.6?-1:
       press(13)||press(15)||press(5)||p.axes[1]>.6||p.axes[0]>.6?1:0;
-     const back=inSettings&&press(1),act=press(0)||press(9);
+     const credits=$('modeCredits'),act=press(0)||press(9),back=press(1)&&(inSettings||credits);
+     if(credits){
+      if(!held&&(back||act))credits.close();
+      held=!!(act||dir||back);frame=requestAnimationFrame(pad);return
+     }
      if(!held&&back)showSettings(false);
      if(!held&&dir)move(dir);
      if(i!==padSlot||!held&&dir)markPad(i);
@@ -258,5 +282,5 @@
     if(!gate&&StreetStart.ready&&$('splash').dataset.stage==='street')entered()
   })
  }
- const api={inputPending,checkpoint,cityPass,entryProgress,onNetwork,report,get spawn(){return spawn},pick,takePad,picker,chooseMode,accountMenu,esc,names,colors,skins,avatar,cover,game,start,settings,yieldToUI,settle,slice,rebuild,get built(){return built},builtCity,
+ const api={inputPending,checkpoint,cityPass,entryProgress,onNetwork,report,get spawn(){return spawn},pick,takePad,picker,showCredits,chooseMode,accountMenu,esc,names,colors,skins,avatar,cover,game,start,settings,yieldToUI,settle,slice,rebuild,get built(){return built},builtCity,
   begin(){constructing=true;if(hosted)for(const k of activeEvents)addEventListener(k,activeInput,{passive:true,capture:true})},get loading(){return constructing},get ready(){return baseReady},get mode(){return choice},get pending(){return !!nextMode}}
