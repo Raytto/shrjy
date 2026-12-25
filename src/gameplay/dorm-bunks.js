@@ -1,13 +1,23 @@
-// Pure geometry shared by the game and room. With [x,z,cos,sin,count,
-// width,back,rise], decode just one room, not a city-wide list of beds.
-// The first side of each floor is on the negative V side of the hall.
-function dormBeds([X,Z,c,s,count,width,back,rise],o,settled,visit){
+// Decode one room. For offset stairs the optional two small plans
+// list [bay centre, side] in door order at grade and upstairs.
+function dormBeds([X,Z,c,s,count,width,back,rise,rows],o,settled,visit){
  const dx=o.x-X,dz=o.z-Z,u=dx*c+dz*s,v=dz*c-dx*s;
- const n=Math.floor((Math.abs(u)-4.58)/width),k=Math.round((o.y-.15)/rise);
- if(!(n>=0&&n<count&&k>=0&&k<6&&Math.abs(v)>1.42&&Math.abs(v)<back&&
+ const k=Math.round((o.y-.15)/rise),side=v>0?1:-1;
+ if(!(k>=0&&k<6&&Math.abs(v)>1.42&&Math.abs(v)<back&&
       Math.abs(o.y-.15-k*rise)<.36))return;
- const side=v>0?1:-1,centre=Math.sign(u)*(4.58+width*(n+.5));
- const room=(k+1)*100+1+(side>0?2*count:0)+(u>0?count+n:count-1-n);
+ let centre,number;
+ if(rows){
+   const row=rows[k?1:0];
+   number=row.findIndex(([x,f])=>f===side&&Math.abs(u-x)<width*.5);
+   if(number<0)return;
+   centre=row[number][0]
+ }else{
+   const n=Math.floor((Math.abs(u)-4.58)/width);
+   if(!(n>=0&&n<count))return;
+   centre=Math.sign(u)*(4.58+width*(n+.5));
+   number=(side>0?2*count:0)+(u>0?count+n:count-1-n)
+ }
+ const room=(k+1)*100+1+number;
  for(let i=0;i<4;i++){
    const a=centre+(i<2?-1:1)*(width/2-.662),b=side*(2.69+2.088*(i%2));
    const gap=Math.hypot(a-u,b-v);

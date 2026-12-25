@@ -7,6 +7,16 @@ function warnAt(n,x,y,z,r,t,damage,kind='impact',offset=0){
 function windUp(n,t){
  if(ac&&soundOn)TownSound.wind(n);n.windTotal=n.wind=t;n.atk++;n.act='wait';
 }
+// A warning can outlive the panel it hit. Both the bite and the flame
+// recheck the first lot on their original line at the time of impact.
+function creatureCoverStrike(origin,end,expected,power){
+  if(Online.active||!expected?.creatureCover||expected.down)return 0;
+  const v=V(end.x,end.y,end.z).sub(origin),d=v.length();
+  if(!(d>.04)||SchoolGuard.crossing(origin,end,0,1,null,expected))return 0;
+  const hit=scanRay(origin,v.normalize(),d+.18,false);
+  if(hit.o?.parcel!==expected)return 0;
+  return RubbleNet.lotHit(expected,hit.p,power)
+}
 // Resolve the actual first solid in reach. A wind-up belongs to that
 // member, even if another attacker opens the way before contact.
 function strikeObstacle(n,c,low=false,dash=false){
@@ -19,7 +29,9 @@ function strikeObstacle(n,c,low=false,dash=false){
  aim.multiplyScalar(1/d);
  const h=scanRay(origin,aim,min(reach,d+.035),false,true,
    o=>o.falling||o.deck||o.type==='pave'||!o.draw.length||!(o.solid||o.lowSolid||o.roadLow));
- if(!h.o||h.o.terrain||h.o.type==='pave'||h.o.deck)return false;
+ // Campus walls come from the terrain ray, even above the ground.
+ const coverLot=n.kind==='web'&&!Online.active&&h.o?.parcel?.creatureCover?h.o.parcel:null;
+ if(!h.o||h.o.terrain&&!coverLot||h.o.type==='pave'||h.o.deck)return false;
  const r=clamp(.245*n.height+.263*n.radius,.49,6.2);
  const t=dash?.083:clamp(.39+.12*r,.44,1.07);
  if(dash)n.turn=0;
@@ -27,7 +39,7 @@ function strikeObstacle(n,c,low=false,dash=false){
  windUp(n,t);n.act='bash';n.timer=t+.88+min(.85,r*.17);
  n.tx=h.p.x;n.tz=h.p.z;
  warnAt(n,h.p.x,h.p.y-.4,h.p.z,r,t,0,'bite');
- Object.assign(hazards.at(-1),{block:h.o,contact:{origin,aim,d:h.d,x:n.x,y:n.y,z:n.z}});
+ Object.assign(hazards.at(-1),{block:h.o,coverLot,contact:{origin,aim,d:h.d,x:n.x,y:n.y,z:n.z}});
  return true
 }
 function beginAttack(n,c){
@@ -80,22 +92,25 @@ function tickHazards(t,c){
      SchoolGuard.crossing(h.src||h.n,h,0,1,null,h.block)){
    hazards.splice(i,1);continue
   }
-  h.left-=t;if(h.left>0)continue;
+  h.left-=t;
+  if(h.kind==='breath')Emberwing.sweep(h);
+  if(h.left>0)continue;
   const air=h.y>max(currentAt(h.x,h.z).h,groundAt(h.x,h.z))+2.16,p=V(h.x,h.y+.4,h.z);
   if(h.block){
     const q=h.contact,n=h.n;
     if(!h.block.dead&&!h.block.falling&&!n.dead&&n.frozen<=0&&n.act==='bash'&&
        hypot(n.x-q.x,n.z-q.z,n.y-q.y)<max(.95,n.radius*.58)&&
-       scanRay(q.origin,q.aim,q.d+.04,false,true,o=>o!==h.block).o===h.block){
+       (h.coverLot||scanRay(q.origin,q.aim,q.d+.04,false,true,o=>o!==h.block).o===h.block)){
       // A small bite chips one panel. Intact load-bearing posts take
       // repeated blows, so a spider cannot remove an entire pier at once.
       const b=h.block,post=b.type==='core'&&h.r<1.02;
       const held=post&&(b.battering=(b.battering||0)+h.r)<clamp(min(b.w,b.d)*1.74,1.15,5);
-      const num=held?0:h.r<1.02?smallHit(b,p,h.r):monsterStrike(p,h.r,clamp(3.1+1.88*h.r,4,13));
+      const num=h.coverLot?creatureCoverStrike(q.origin,p,h.coverLot,clamp(round(h.r*1.17),1,7)):
+          held?0:h.r<1.02?smallHit(b,p,h.r):monsterStrike(p,h.r,clamp(3.1+1.88*h.r,4,13));
       if(held||num){
         guard.enemyBreak+=num;ring(p,1.79*h.r,h.c,.22);
         for(let v=0;v<min(13,4+2*h.r);v++)spark(p,rr(1.2,4),h.c);
-        TownSound.material?.(h.block,4+h.r,PropDebris.material(h.block))
+        TownSound.material?.(h.coverLot?p:h.block,4+h.r,h.coverLot?'stone':PropDebris.material(h.block))
       }
     }
     hazards.splice(i,1);continue
@@ -106,7 +121,9 @@ function tickHazards(t,c){
    const strike=h.kind!=='bite'||!!h.n.quarry?.wall||k!=='web'&&rnd()<.45;
    if(strike){
     const r=h.boss?min(6.34,h.r*.84):h.r*.59;
-    guard.enemyBreak+=monsterStrike(p,r,h.boss?12:5)
+    if(h.coverLot){
+      guard.enemyBreak+=creatureCoverStrike(h.src,p,h.coverLot,h.boss?7:4)
+    }else guard.enemyBreak+=monsterStrike(p,r,h.boss?12:5)
    }
    if(!air)hurtPeople(h.x,h.z,h.r,h.damage);
   }

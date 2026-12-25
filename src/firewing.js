@@ -65,10 +65,12 @@ const Emberwing=(()=>{
      let x=c.x+cos(f)*offset+sin(f)*along,z=c.z-sin(f)*offset+cos(f)*along;
      const y=max(terrainDeck(x,z),c.y-.08),v=V(x,y+.34,z).sub(p),len=v.length();
      const block=scanRay(p,v.normalize(),len,false);
-     const cover=block.d<len-2.3&&block.o?.b;
+     const lot=!Online.active&&block.o?.parcel?.creatureCover?block.o.parcel:null;
+     const cover=block.d<len-2.3&&(block.o?.b||lot);
      if(cover){x=block.p.x;z=block.p.z}
      warnAt(n,x,cover?max(0,block.p.y-.37):y,z,(charged?3.13:2.91)+wide,delay,charged?18:15,'breath',interval*j);
-     const h=hazards[hazards.length-1];h.src=p;h.c=0xff6729;h.j=j;h.cover=!!cover
+     const h=hazards[hazards.length-1];h.src=p;h.c=0xff6729;h.j=j;h.cover=!!cover;
+     if(cover&&lot)h.coverLot=lot
    }
    g.alarm=across?'龙息横扫':'俯冲灼痕';g.alarmDetail=across?'沿火线前后移动，离开落点':'向两侧让开火线';g.alarmTime=1.13;
    tone(127,396,1.18,.102,'triangle');hiss(186,1876,1.3,.33)
@@ -173,13 +175,41 @@ const Emberwing=(()=>{
    glow(p,7.85,0xffbe57,.31);if(h.j%2===1&&!overWater(p.x,p.z))kindle(p,true);
    for(let k=0;k<5;k++)smoke(p.x+rr(-1,1),p.y+.83,p.z+rr(-1,1),rr(-2,2),rr(2,7),rr(-2,2),rr(1.7,4.3),rr(.4,1.4),k<3?0xff8221:0x554753,.71,k===0?3:0)
  }
+ const flameFront=left=>clamp((1-left/.59)*1.77);
+ const flameY=(p,h,b)=>mix(p.y,h.y+.4,b)+2.4*sin(b*PI);
+ // Sweep just the advancing hot core. Use the same arc as the visible
+ // flame and stop at the first solid. Ground and facade hits stay on
+ // their existing warning timer and may never be applied by this pass.
+ function sweep(h){
+   if(Online.active||h.left>.59||h.n.frozen>0||h.n.dead||h.scanned>=8)return;
+   const last=floor(flameFront(h.left)*8);
+   if(last<=(h.scanned||0))return;
+   const p=mouth(h.n);
+   if(SchoolGuard.crossing(p,h)){h.scanned=8;return}
+   const at=b=>V(mix(p.x,h.x,b),flameY(p,h,b),mix(p.z,h.z,b));
+   let from=at((h.scanned||0)/8);
+   for(let i=(h.scanned||0)+1;i<=last;i++){
+     const to=at(i/8),d=to.clone().sub(from),length=d.length();
+     const hit=length>.045&&scanRay(from,d.normalize(),length+.045,false);
+     if(hit.o){
+       h.scanned=8;
+       if(hit.o.type==='tree'&&!hit.o.dead&&!RaceProtection.absorb(hit.p,0)){
+         explodePiece(hit.o,hit.p,12,false,false,true);
+         if(hit.o.dead)guard.enemyBreak++
+       }
+       return
+     }
+     from=to
+   }
+   h.scanned=last
+ }
  function stream(h,u){
    if(h.left>.59)return;
-   const p=mouth(h.n),f=clamp(1-h.left/.59),end=clamp(f*1.77),start=max(0,(f-.62)*2.33);
+   const p=mouth(h.n),f=clamp(1-h.left/.59),end=flameFront(h.left),start=max(0,(f-.62)*2.33);
    const key=h.j*1.41;
    for(let j=0;j<=27;j++){
      const b=mix(start,end,j/27),s=(.47+b*1.13)*(.82+.28*cos(j*7+sim*23)),w=j/27*PI;
-     const x=mix(p.x,h.x,b)+sin(w)*cos(sim*8+b*9+key)*s*.41,y=mix(p.y,h.y+.4,b)+2.4*sin(b*PI),z=mix(p.z,h.z,b)+sin(w)*sin(sim*9+b*9+key)*s*.45;
+     const x=mix(p.x,h.x,b)+sin(w)*cos(sim*8+b*9+key)*s*.41,y=flameY(p,h,b),z=mix(p.z,h.z,b)+sin(w)*sin(sim*9+b*9+key)*s*.45;
      const fade=clamp((hypot(x-camera.position.x,y-camera.position.y,z-camera.position.z)-.73)*.48);
      if(fade<.03)continue;
      const c=j%4===0?0xfffbad:j%2?0xff9631:0xff5622;
@@ -197,5 +227,5 @@ const Emberwing=(()=>{
    }
    glow(p,33,0xffea92,.51);ring(p,71,0xff8a30,1.13);sfx('impact');sfx('fall',.82)
  }
- return {def,perch,wake,spawn,fly,stream,ignite,slain,breakShell}
+ return {def,perch,wake,spawn,fly,stream,sweep,ignite,slain,breakShell}
 })();

@@ -114,7 +114,8 @@
        i===14?0x8b8982:0xc6ad8c,i===14?.099:.082)
    }
    for(const t of dormitories)for(const f of [-1,1]){
-     const end=t.pos(f*1.18,f*(t.d/2-.1)),start=t.pos(f*1.18,f*(t.d/2+5.96));
+     const u=f*1.18+(f>0&&t.east||0);
+     const end=t.pos(u,f*(t.d/2-.1)),start=t.pos(u,f*(t.d/2+5.96));
      path([start,end],2.91,0xc9b9a6,.09)
    }
    for(const t of commons)for(const side of [-1,1])path([t.pos(0,side*(t.d/2+6)),t.pos(0,side*t.d/2)],5.31,0xcbbba4,.089);

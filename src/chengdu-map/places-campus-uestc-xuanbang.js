@@ -1,9 +1,7 @@
- // East shore: the teaching block, a clock tower on the south corner
- // and the darker eighteen-storey north tower share a repair address.
+ // East shore. Each independent structure owns its own mesh and hit boxes.
  function xuanbang(){
    const a=1.64,h=34.63,{bar,wall,pos,label}=campusFrame(455,-315,a);
    college(455,-315,99,41,h,a,ivory,lattice);
-   college(449,-237,51,13.77,31.75,1.641);
    // The recessed entrance looks across the lake.
    for(const f of [-1,1]){
      wall(f*9.67,26.54,1.68,11.91,0,8.88,ivory);
@@ -26,6 +24,8 @@
      const x=f*(16.84+3.43*i);
      bar(x,20.78,.26,.491,1.25,h-1.47,0xf2dfc2)
    }
+ }
+ function xuanbangNorth(){
    // Dark curtain wall with different widths of fins around the corners.
    const north=campusFrame(458.66,-382.75,.068),H=71.28;
    north.wall(0,0,32.28,31.37,0,H,0x253a55,office);
@@ -40,6 +40,8 @@
      }
      for(let k=1;k<18;k++)frame.bar(0,V+.117,2*U,.27,k*3.96-.19,k*3.96+.08,0x344a65)
    }
+ }
+ function xuanbangClock(){
    // Masonry corner lantern, inset clock faces and a ribbed finial.
    const x=435.74,z=-225.9,Hc=45.48;
    const tower=campusFrame(x,z,.071);

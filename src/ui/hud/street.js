@@ -276,9 +276,9 @@ const StreetHud=(()=>{
    if(!best)return hide(shore)||eventKey||!!watching;
    let {x,y,id,key,verb}=best;
    const main=id==='main'||id==='classSeat';
-   // Some food counters regenerate their descriptors on every query.
-   // SceneKeys checks their stable identity. Cars have stable references.
-   activeTarget=id==='classSeat'?stop.o:main?(basket||(stop?.kind==='flatSeat'?stop:null)):c;
+   // Bunks are decoded afresh for each query. Compare their stable
+   // address on touch too, so a turn to another bed invalidates a tap.
+   activeTarget=id==='classSeat'?stop.o:main?(basket||(stop?.kind==='flatSeat'?(stop.id??stop):null)):c;
    activeVerb=verb;
    if(node.hidden)node.hidden=false;
    if(node.dataset.key!==key)node.dataset.key=key;

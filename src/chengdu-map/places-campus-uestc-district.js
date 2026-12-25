@@ -188,6 +188,12 @@
    });
    parcel(25,()=>quadCourt(317,-676,128,102,19,25.63,-.035));
    parcel(26,xuanbang);
+   // The wing, high-rise and clock can be struck and repaired separately.
+   // Keep the teaching block's existing address for old street visits.
+   plots.get('a8326').lots[0].creatureCover=true;
+   campusPart(15,16,()=>college(449,-237,51,13.77,31.75,1.641)).creatureCover=true;
+   campusPart(16,21,xuanbangNorth).creatureCover=true;
+   campusPart(17,15,xuanbangClock).creatureCover=true;
    yield;
    path([[-20,-667],[-21,-873]],7.44);
    path([[58,-581],[274,-581],[342,-530],[389,-492],[416,-397],[414,-257],[405,-131],[417,-61]],8.26);

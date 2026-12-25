@@ -43,12 +43,12 @@ const CampusLife=(()=>{
  }
  const cameraArms=posed(0,-.41,-1.45,-1.21,-.24),cast=posed(0,-.32,-.75,-.77,-.29);
  const reading=posed(0,-.18,-.64,-1.06,-.09),phone=posed(-1,-.24,-.88,-1.44,-.27);
- function person(id,x,z,a,speed=0,y=.107,extra){
-   if(!nearby(x,z)||dyn.mesh.count>dyn.cap-372)return;
+ function person(id,x,z,a,speed=0,y=.107,extra,aboard=false){
+   if(!aboard&&(!nearby(x,z)||dyn.mesh.count>dyn.cap-372))return;
    const n=actor(id);
    Object.assign(n,{x:ox+c*x-s*z,z:oz+s*x+c*z,a:a-rot,y,speed,step:time*(speed>2?10.47:5.65)+id*.36,
       playArms:null,courtSit:false,playPitch:0,stool:null,wave:0},extra);
-   if(!director&&abs(n.y-player.y)<1.9&&blip(n,player)<.81)return;
+   if(!aboard&&!director&&abs(n.y-player.y)<1.9&&blip(n,player)<.81)return;
    personMesh(n);number++;
    return n
  }
@@ -118,7 +118,7 @@ const CampusLife=(()=>{
    const at=(u,v)=>[505.34+q*u-p*v,20.13+p*u+q*v];
    // A pair warming up next to the bend. Leave all eight lanes open.
    const runner=person(380,...at(45.24,16.5),1.62-turn,0,.143,{wave:1});
-   say(runner,'门将去上课咯，快射！','The keeper went to class. Shoot!');
+   say(runner,'配速两分半？你又把手环戴狗腿上了？','Two and a half minutes per km? Is the dog wearing your watch again?');
    person(381,...at(45.39,-19.4),-HPI-turn,0,.115,
      {playPitch:.21+.14*sin(time*2.44),playArms:posed(0,0,-2.98,.05,.32+.24*sin(time*2.44))});
    person(382,...at(45.17,-17.78),-HPI-turn,0,.115,{playArms:phone});
@@ -189,18 +189,48 @@ const CampusLife=(()=>{
      if(k!==0||!nearby(d.x,d.z,31))continue;
      const v=d.d/2+1.5;
      for(const f of [-1,1]){
-       person(1130+2*j+(f>0?1:0),...d.pos(-.74*f,f*v),(f<0?PI:0)-d.a+.81,0,.111,
+       const hall=f>0&&d.east||0;
+       person(1130+2*j+(f>0?1:0),...d.pos(hall-.74*f,f*v),(f<0?PI:0)-d.a+.81,0,.111,
           {playPitch:.16,playArms:phone});
-       bike(360+2*j+(f>0?1:0),...d.pos(f*3.52,f*(v+.91)),.93+d.a+PI/2,0)
+       bike(360+2*j+(f>0?1:0),...d.pos(hall+f*3.52,f*(v+.91)),.93+d.a+PI/2,0)
      }
    }
  }
  function entrance(){
-   for(let j=0;j<6;j++){
-     const f=j%2?1:-1,z=256-f*(tau(34*j+time*4.33,132)-66);
-     bike(180+j,-6+f*2.9,z,f>0?0:PI,4.33);
-     person(44+j,-5+f*8.71,190+tau(time*1.32+21*j,131),0,1.32)
+   // Opposite lanes meet in turns so the people remain in view when
+   // you wait at either end of the avenue. The centreline slopes west.
+   const riders=budget.tier<2?6:14;
+   for(let j=0;j<riders;j++){
+     const [u,v,X,Z]=oval(3.36,64,j*(256+TAU*3.36)/riders+time*4.33);
+     const z=256-v;
+     bike(180+j,-5-(z-181)/71+u,z,atan2(X+Z/71,Z),4.33,j%4?0x4dbedc:0xf4ca36);
+     const [x,w,A,B]=oval(8.71,64,(j+.486)*(256+TAU*8.71)/riders+time*1.32);
+     person(44+j,-5+x,256+w,atan2(A,B),1.32)
    }
+   // Two smooth circuits on the unplanted paving. The arcs keep clear
+   // of the flag, the transverse road and the flower strips at either end.
+   for(const f of [-1,1]){
+     const count=budget.tier<2?1:3;
+     for(let j=0;j<count;j++){
+       const phase=time*.41+TAU*j/count+f*.62;
+       const x=-4+f*(31.7+14.74*cos(phase)),z=122+11.52*sin(phase);
+       const a=rot+atan2(-f*14.74*sin(phase),-11.52*cos(phase));
+       const skate={a,speed:5.4,push:tau(time*.82+j*.45,1),turn:-f*.29,seed:6+j};
+       person(1250+(f>0?3:0)+j,x,z,PI+rot-a,5.4,.119,{skate})
+     }
+     for(let j=0;j<7;j++){
+       const phase=time*.084+TAU*(j+.51)/7,c=cos(phase),s=sin(phase);
+       const dx=-f*18.14*s,dz=15.32*c;
+       person(1260+(f>0?7:0)+j,-4+f*(31.7+18.14*c),122+15.32*s,
+         atan2(dx,dz),hypot(dx,dz)*.084,.105)
+     }
+   }
+   const across=budget.tier<2?6:14;
+   for(let j=0;j<across;j++){
+     const [u,v,X,Z]=oval(3.52,77,j*(308+TAU*3.52)/across+time*4.12);
+     bike(213+j,-4+v,86+u,atan2(Z,-X),4.12)
+   }
+   person(60,-10.95,339.03,.48,0,.123,{palette:0x24364b,wave:1});
    person(61,5.23,348.45,-.82,0,.123,{palette:0x274459,wave:1});
    person(62,11.22,350.25,2.02,0,.135,{palette:0xd39b3c});
    portrait(64,26.38,354.97,2.97);
@@ -310,7 +340,7 @@ const CampusLife=(()=>{
        Object.assign(n,{x:r.x+b.nx*u-b.nz*v,z:r.z+b.nz*u+b.nx*v,y:yy+.166,a:atan2(b.nx,b.nz)+.22*sin(time*2),
          speed:abs(.817*cos(.83*time)),step:time*4.52,palette:0x43455d,hair:0x383637,wave:sin(2*time)>-.4?1:0});
        if(blip(n,player)>.68){
-         personMesh(n);number++;say(n,'同学们，这个极限，真不是我的极限。','This is a limit. It is not my limit.')
+         personMesh(n);number++;say(n,'两份作业排成两行，秩是 1，挂了俩。','Two assignments, two rows, rank one. Two fails.')
        }
      }
      for(let j=0;j<count;j++){
@@ -337,29 +367,49 @@ const CampusLife=(()=>{
      }
    }
  }
- function lake(){
-   // A tandem boat follows a quiet circuit, with alternating paddle strokes.
+ // Keep the hands and the two blades on the same moving shaft.
+ function paddle(){
+   const grip=V(),A=V(),B=V(),C=V();
+   function arms(f,m,art,style,lod){
+     A.set(.354*f,.358,0);
+     C.set(f*grip.x,.489+f*grip.y,.32+f*grip.z);
+     B.lerpVectors(A,C,.5);B.x+=f*.125;B.y-=.113;B.z-=.064;
+     art.arm(style,m,f,A,B,C,lod);
+     return true
+   }
+   return {grip,arms}
+ }
+ const paddles=[paddle(),paddle()];
+ function tandem(){
+   // Cull the crew and hull as one, including at the edge of the
+   // mobile draw range and when a swimmer passes under a seat.
    const t=.18*time+(scene.kayak||0),x=185+10.3*sin(t),z=-356+5.81*cos(t);
+   if(!nearby(x,z,reach+14)||dyn.mesh.count>dyn.cap-840)return;
    const a=atan2(10.3*cos(t),-5.81*sin(t)),h=seaDatum+.20+.024*sin(3*time);
-   const [X,Z]=xz(x,z),m=trs(prop,X,h,Z,1,1,1,a-rot,.013*cos(1.71*time),.034*sin(3*time));
+   const [X,Z]=xz(x,z),m=trs(prop,X,h,Z,1,1,1,a-rot);
    model(m,0,-.042,0,.899,.286,3.72,0xf8831a);
    for(const f of [-1,1]){
      model(m,0,.048,2.045*f,.757,.242,.863,0xfca634,0,0,-f*.14);
      model(m,0,.127,2.587*f,.441,.215,.449,0xffca43,0,0,-f*.16);
      model(m,.411*f,.116,0,.091,.145,3.48,0xffc237);
      model(m,0,.121,.914*f,.703,.052,1.19,0x242e38);
-     const b=3.67*time+f*.33,roll=.679*cos(b);
-     model(m,0,.751,.914*f+.33,.057,.057,2.6,0x414145,0,HPI,roll);
+     const b=3.67*time+f*.33,roll=.803*cos(b),yaw=.32*sin(b);
+     const dx=cos(yaw)*cos(roll),dy=-sin(roll),dz=-sin(yaw)*cos(roll),seat=.914*f+.32;
+     paddles[f>0?0:1].grip.set(.337*dx,.337*dy,.337*dz);
+     model(m,0,.67,seat,2.6,.047,.048,0x414145,0,yaw,0,-roll);
      for(const g of [-1,1]){
-       model(m,1.166*g*cos(roll),.751-1.166*g*sin(roll),.914*f+.33,.43,.048,.178,0x258dbb,0,0,0,-roll);
+       model(m,1.166*g*dx,.67+1.166*g*dy,seat+1.166*g*dz,.43,.059,.185,0x258dbb,0,yaw,0,-roll);
        model(m,.55*g,.012,-1.63*f,.061,.032,1.42,0xa4e2e8,0,-g*.21,0,0,drops)
      }
    }
    for(const f of [-1,1]){
      const v=.914*f;
      person(f>0?300:301,x+sin(a)*v,z+cos(a)*v,a,0,h-.407,
-       {courtSit:true,palette:f<0?0xf54329:0xffb93a,playArms:cast,playPitch:.06*sin(3*time)})
+       {courtSit:true,palette:f<0?0xf54329:0xffb93a,playArms:paddles[f>0?0:1].arms,playPitch:.06*sin(3*time)},true)
    }
+ }
+ function lake(){
+   tandem();
    const n=person(302,171.23,-373.99,.419,0,.107,{hair:0xd6d2c5,variant:3,playArms:cast,palette:0x794a30});
    if(n){
      const m=frame(n),pitch=1.31+.042*sin(time*2.23);

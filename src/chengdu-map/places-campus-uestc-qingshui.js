@@ -118,8 +118,8 @@
    ring(-4,99,.073,0,78.71,0xc6baa2,paver,48);
    ring(-4,100,.084,66.34,74.93,0x9e9a88,paver,48);
    ring(-4,100,.093,21.1,24.41,0xe2dac1,paver,40);
-   // Clipped parterres around the flag. A clear pedestrian bypass east
-   // of the central bed connects the south gate to the entrance steps.
+   // From the gate the round flower bed is in front of the flag.
+   // Leave the diagonal path on the east and the cross drive clear.
    patch(-4,119,24.8,30.6,.131,0x789e3d,grass);
    for(const f of [-1,1]){
      for(const j of [0,1]){
@@ -140,8 +140,11 @@
        drum(x,150,.24,.69,.412,.251,0xbeb5a5,0,8)
      }
    }
-   for(let j=0;j<3;j++)box(-4,119,4.6-.55*j,4.6-.55*j,.143+.19*j,.333+.19*j,j===0?granite:ledge);
-   mast(-4,119,25.39);yield;
+   for(const [r,R,color] of [[0,3.71,0x528d38],[3.71,4.9,0xecbb34],[4.9,5.83,0xb53c29],[5.83,6.24,0x4e7132]])
+     ring(-4,119,.172,r,R,color,grass,40);
+   const flagZ=95.5;
+   for(let j=0;j<3;j++)box(-4,flagZ,4.6-.55*j,4.6-.55*j,.095+.19*j,.285+.19*j,j===0?granite:ledge);
+   mast(-4,flagZ,25.39);yield;
    for(const k of [-1,1]){
      for(const j of [0,1]){
        const z=100.11+j*41.61;

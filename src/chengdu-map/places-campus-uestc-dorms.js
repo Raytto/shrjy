@@ -7,6 +7,18 @@
    '硕14 硕20','学18','硕19','博1 博3','硕18 硕17','博5 博6','留2 博7','硕16','博2 博4',
    '硕30 硕31','硕33 硕32','博9'];
  const dormitories=[];
+ // In No. 24 the east doorway sits below a bedroom. The opposite
+ // ground-floor bay is shared circulation space upstairs. Reading the
+ // front row from the left at the landing, then returning on the back
+ // row, gives both the door plate and the bed address.
+ function eastDormRows(count,width){
+   const outward=Array.from({length:count},(_,j)=>4.58+width*(j+.5));
+   const west=outward.slice().reverse(),east=outward.map(x=>-x);
+   return [0,1].map(upper=>[
+     ...[...west,2.29,...east.slice(upper?0:1)].map(u=>[u,1]),
+     ...[...east.slice(1).reverse(),...(upper?[]:[2.29]),...outward].map(u=>[u,-1])
+   ])
+ }
  function dormWing(row,index,side){
    const [x,z,w,depth,,angle]=row,d=max(15.6,depth),a=angle+(cos(angle)>0?PI:0);
    const {pos,wall,bar,face,label}=campusFrame(x,z,a);
@@ -17,27 +29,41 @@
    const color=[0xd6b597,0xc1826b,0xe1c3a1,0xca9380][index%4];
    const seed=index*71+side*11;
    const info={x,z,w,d,a,title,pos,count,width,back,rise,rooms:count*4*6};
+   const offset=title==='学知苑24栋'?-(C+width*.5+2.26):0;
+   if(offset){
+     info.east=offset;
+     info.rows=eastDormRows(count,width)
+   }
    dormitories.push(info);
    // Two long-side entry halls face the first flight across the transverse
    // corridor. Each half of the core has its own return flight and landing.
    for(const f of [-1,1]){
-     const u=f*1.18,v=f*(D-.115),turn=f<0?PI:0;
+     const origin=f>0?offset:0,u=origin+f*1.18,v=f*(D-.115),turn=f<0?PI:0;
      wall(f*(L-.085),0,.17,d,0,H,color);
-     wall(f*(C-.077),-(D+1.27)/2,.154,D-1.27,0,H,ivory);
-     wall(f*(C-.077),(D+1.27)/2,.154,D-1.27,0,H,ivory);
+     const left=offset?-C-width:-C,right=offset?0:C;
+     const outer=f<0?left+.077:right-.077;
+     wall(outer,-(D+1.27)/2,.154,D-1.27,0,H,ivory);
+     wall(outer,(D+1.27)/2,.154,D-1.27,0,H,ivory);
+     const seam=offset?-C:0;
+     const lo=f>0?left:seam,hi=f>0?seam:right;
      for(const t of [-1,1]){
-       const edge=u+t*1.09;
-       wall((edge+t*C)*.5,v,C-t*edge,.23,0,2.7,color);
+       const edge=u+t*1.09,bound=offset?(t<0?lo:hi):t*C;
+       wall((edge+bound)*.5,v,abs(bound-edge),.23,0,2.7,color);
        bar(u+t*1.154,f*(D+.08),.131,.28,0,2.7,0x425553)
      }
-     wall(0,v,2*C,.23,2.7,H,color);
-     wall(0,f*(D+1.34)*.5,.16,D-1.34,0,H,0xede4d1);
+     if(offset){
+       const core=f>0?-C/2:-C-width/2;
+       wall(core,v,f>0?C:width,.23,0,H,color);
+       wall((lo+hi)/2,v,hi-lo,.23,2.7,f>0?rise+.15:H,color)
+     }else wall(0,v,2*C,.23,2.7,H,color);
+     wall(seam,f*(D+1.34)*.5,.16,D-1.34,0,H,0xede4d1);
      bar(u,f*(D+.138),4.19,.301,2.7,3.45,0x305453);
      label(title,u,f*(D+.314),3.96,3.067,.526,0xffedcd,turn);
-     bar(u,f*(D+.703),5.12,1.84,3.45,3.67,ledge);
-     bar(u,f*(D+.913),2.5,.28,3.403,3.45,0xfff3c2,251);
-     label('学生公寓',-f*1.96,f*(D+.034),1.83,1.94,.312,0x553c2e,turn);
-     label('楼层索引',-f*1.96,f*(D+.034),1.43,1.42,.246,0x553c2e,turn)
+     bar(u,f*(D+.703),5.12,1.84,offset?3.28:3.45,offset?3.43:3.67,ledge);
+     bar(u,f*(D+.913),2.5,.28,offset?3.233:3.403,offset?3.28:3.45,0xfff3c2,251);
+     const indexU=offset?(f>0?-C/2:-C-width/2):-f*1.96;
+     label('学生公寓',indexU,f*(D+.034),1.83,1.94,.312,0x553c2e,turn);
+     label('楼层索引',indexU,f*(D+.034),1.43,1.42,.246,0x553c2e,turn)
    }
    const owner=model.hit.at(-1);
    info.owner=owner;
@@ -55,16 +81,25 @@
    wall(-.29,.2,8.61,3.74,H+.15,H+1.41,color);
    wall(-.29,.2,9.12,4.04,H+1.37,H+1.68,ledge);
    for(const f of [-1,1]){
-     // Cut an actual balcony doorway at each stack. The window below
-     // the lintel shares its centre line with the desk inside.
+
+     // Keep the sight line from the upstairs balcony. At grade, stop
+     // the dividing wall and landing rail at the entrance, not across it.
      for(const t of [-1,1]){
-       for(let j=0;j<count;j++){
+       for(let j=offset&&t<0?1:0;j<count;j++){
          const u=t*(C+(j+.5)*width);
-         if(j)wall(t*(C+j*width),f*(D+1.26)/2,.122,D-1.26,0,H,0xd4b99d);
-         const wide=(width-1.39)*.5;
-         for(const g of [-1,1])wall(u+g*(width-wide)/2,f*back,wide,.137,0,H,
-           g===f?0x587688:ivory,g===f?lattice:0)
+         if(j&&!(offset&&t<0&&j===1))wall(t*(C+j*width),f*(D+1.26)/2,.122,D-1.26,0,H,0xd4b99d);
+         rear(u,0)
        }
+     }
+     if(offset){
+       wall(C+.02,f*(D+1.26)/2,.122,D-1.26,0,H,0xd4b99d);
+       rear(C/2,0);
+       if(f>0)rear(-C-width*.5,rise+.15)
+     }
+     function rear(u,y){
+       const wide=(width-1.39)*.5;
+       for(const g of [-1,1])wall(u+g*(width-wide)/2,f*back,wide,.137,y,H,
+         g===f?0x587688:ivory,g===f?lattice:0)
      }
    }
    const stack={base:.15,levels:6};
@@ -82,16 +117,25 @@
         // the through corridor stays usable at both ends of each climb.
         wall(0,0,w-.12,2.68,y-.169,y,0xc7b89d,paver);
         for(const f of [-1,1]){
-          wall(f*(L-.06)*.5,f*(D+1.28)*.5,L-.06,D-1.4,y-.169,y,0xc7b89d,paver);
-          wall(-f*(L+4.36)*.5,f*(D+1.28)*.5,L-4.48,D-1.4,y-.169,y,0xc7b89d,paver)
+          if(offset){
+            const centre=f>0?-C/2:-C-width/2;
+            for(const t of [-1,1]){
+              const end=t*(L-.06),edge=centre+t*2.21;
+              wall((end+edge)*.5,f*(D+1.28)*.5,abs(end-edge),D-1.4,y-.169,y,0xc7b89d,paver)
+            }
+          }else{
+             wall(f*(L-.06)*.5,f*(D+1.28)*.5,L-.06,D-1.4,y-.169,y,0xc7b89d,paver);
+             wall(-f*(L+4.36)*.5,f*(D+1.28)*.5,L-4.48,D-1.4,y-.169,y,0xc7b89d,paver)
+          }
         }
       }
      for(const f of [-1,1]){
        const v=f*(D-.111);
        for(const t of [-1,1]){
-         const u=t*(C+span*.5);
-         wall(u,v,span,.151,y,y+.845,k?color:0x987b67);
-         bar(u,v,span,.228,y+.845,y+.948,ledge)
+         const a=!offset?C:t>0?0:f>0&&k?C:C+width;
+         const len=offset?L-.12-a:span,mid=t*(a+len*.5);
+         wall(mid,v,len,.151,y,y+.845,k?color:0x987b67);
+         bar(mid,v,len,.228,y+.845,y+.948,ledge)
        }
      }
      interiors.add(owner,x,z,w,d,a,y,rise,title,
@@ -104,11 +148,12 @@
    const h=rise-.17,colors=[0x6296ac,0xc87866,0x5b8781,0x788cc2,0xc99c44,0x757777];
    const p=(u,m,z)=>{const [X,Z]=plan.pos(u,z);return [X,.15+k*rise+m,Z]};
    for(const f of [-1,1]){
+     const off=f>0&&plan.east||0;
      // Looking in from f*D the near flight goes away from the entrance.
      const start=1.34,run=3.78,end=start+run,n=9,step=run/n;
      if(k<5){
        for(let leg=0;leg<2;leg++){
-         const u=f*(1.18+2.16*leg),sign=leg?-1:1,v=leg?end:start;
+         const u=off+f*(1.18+2.16*leg),sign=leg?-1:1,v=leg?end:start;
          for(let j=0;j<n;j++){
            const l=rise*(leg+(j+1)/n)*.5,z=-f*(v+sign*(j+.5)*step);
            wall(u,z,2.16,step,l-.226,l,0xc3b7a5);
@@ -123,38 +168,63 @@
            }
          }
        }
-       wall(f*2.26,-f*(D+end-.12)*.5,4.32,D-end-.12,rise*.5-.219,rise*.5,0xd2c5ac);
+       wall(off+f*2.26,-f*(D+end-.12)*.5,4.32,D-end-.12,rise*.5-.219,rise*.5,0xd2c5ac);
        if(draw){
-         bar(f*2.25,-f*(D-.26),3.68,.047,rise*.5+.63,rise*.5+2.21,0x6790a0,pane);
-         for(let j=1;j<=3;j++)bar(f*1.12*j,-f*(D-.32),.058,.054,rise*.5+.59,rise*.5+2.29,ivory);
-         bar(f*2.25,-f*(D-.32),3.71,.055,rise*.5+1.69,rise*.5+1.747,ivory);
-         bar(f*2.25,-f*(D-.35),3.84,.21,rise*.5+.55,rise*.5+.635,ivory);
+         bar(off+f*2.25,-f*(D-.26),3.68,.047,rise*.5+.63,rise*.5+2.21,0x6790a0,pane);
+         for(let j=1;j<=3;j++)bar(off+f*1.12*j,-f*(D-.32),.058,.054,rise*.5+.59,rise*.5+2.29,ivory);
+         bar(off+f*2.25,-f*(D-.32),3.71,.055,rise*.5+1.69,rise*.5+1.747,ivory);
+         bar(off+f*2.25,-f*(D-.35),3.84,.21,rise*.5+.55,rise*.5+.635,ivory);
          const at=-f*(D+end-.12)*.5,y=rise*.5+1.617;
-         bar(f*4.385,at,.067,1.63,y-.379,y+.379,teal);
-         bar(f*4.334,at-f*.72,.022,.05,y-.321,y+.321,0xf8c451);
-         label((k+2)+'F  →',f*4.326,at+f*.05,1.11,y,.481,0xffefcd,f*PI*.5);
-         bar(f*2.26,-f*6.21,2.18,.223,rise+.78,rise+.856,0xfff5d3,251)
+         bar(off+f*4.385,at,.067,1.63,y-.379,y+.379,teal);
+         bar(off+f*4.334,at-f*.72,.022,.05,y-.321,y+.321,0xf8c451);
+         label((k+2)+'F  →',off+f*4.326,at+f*.05,1.11,y,.481,0xffefcd,f*PI*.5);
+         bar(off+f*2.26,-f*6.21,2.18,.223,rise+.78,rise+.856,0xfff5d3,251)
        }
      }else{
-       wall(f*1.18,-f*start,2.16,.124,0,1.03,teal);
-       bar(f*1.18,-f*start,2.19,.161,1.03,1.112,wood)
+       wall(off+f*1.18,-f*start,2.16,.124,0,1.03,teal);
+       bar(off+f*1.18,-f*start,2.19,.161,1.03,1.112,wood)
      }
      if(!draw)continue;
-     bar(f*1.19,f*3.68,1.58,.212,h-.119,h-.054,0xfff1c1,251);
-     bar(f*3.39,f*1.945,1.74,.109,1.16,2.25,wood);
-     bar(f*3.39,f*1.88,1.66,.031,1.2,2.19,teal);
-     for(let j=-1;j<=1;j++)bar(f*3.39+j*.49,f*1.85,.404,.022,1.43+j*.081,2+j*.081,j?0xf6e9d9:0xedbe77);
-     bar(f*.099,-f*2.17,.057,1.42,1.51,2.34,teal);
-     label((k+1)+'F',f*.15,-f*2.17,.862,1.93,.556,0xffe9ca,-f*PI*.5);
-     bar(f*3.39,f*1.89,.846,.068,2.338,2.797,teal);
-     label((k+1)+'F',f*3.39,f*1.836,.52,2.568,.336,0xffedb5,f===1?PI:0);
+     // Above the east lobby there is a real doorway instead of a
+     // noticeboard. Keep the level visible beside the opening.
+     const facingRoom=off&&k;
+     if(!facingRoom){
+       bar(off+f*1.19,f*3.68,1.58,.212,h-.119,h-.054,0xfff1c1,251);
+       bar(off+f*3.39,f*1.945,1.74,.109,1.16,2.25,wood);
+       bar(off+f*3.39,f*1.88,1.66,.031,1.2,2.19,teal);
+       for(let j=-1;j<=1;j++)bar(off+f*3.39+j*.49,f*1.85,.404,.022,1.43+j*.081,2+j*.081,j?0xf6e9d9:0xedbe77);
+     }
+     bar(off+f*.099,-f*2.17,.057,1.42,1.51,2.34,teal);
+     label((k+1)+'F',off+f*.15,-f*2.17,.862,1.93,.556,0xffe9ca,-f*PI*.5);
+     const badge=facingRoom?off+3.81:off+f*3.39,atHall=facingRoom?1.147:f*1.89;
+     bar(badge,atHall,.846,.068,2.338,2.797,teal);
+     label((k+1)+'F',badge,atHall-f*.054,.52,2.568,.336,0xffedb5,f===1?PI:0);
      if(!k)for(let i=-2;i<=2;i++){
-       bar(f*4.28,f*(5.12+i*.59),.25,.57,.24,2.08,0x5f787a);
-       for(let j=0;j<5;j++)bar(f*4.14,f*(5.12+i*.59),.043,.48,.36+j*.342,.637+j*.342,0x9eb4b3)
+       bar(off+f*4.28,f*(5.12+i*.59),.25,.57,.24,2.08,0x5f787a);
+       for(let j=0;j<5;j++)bar(off+f*4.14,f*(5.12+i*.59),.043,.48,.36+j*.342,.637+j*.342,0x9eb4b3)
      }
    }
-   for(const side of [-1,1])for(const direction of [-1,1])for(let j=0;j<count;j++){
-     const u=direction*(4.58+width*(j+.5)),v=side*1.281,gap=1.35;
+   if(plan.rows&&k){
+     // Shared study niche off the back corridor, over the ground-floor room.
+     wall(2.29,-back,1.405,.14,0,h,0x64808c,pane);
+     wall(2.29,-4.99,3.37,.91,0,.79,wood);
+     bar(2.29,-4.99,3.42,.98,.79,.857,0xd6b485);
+     for(const u of [1.12,2.29,3.46]){
+       wall(u,-3.97,.48,.48,0,.45,teal);
+       bar(u,-3.76,.48,.064,.45,.91,teal);
+       bar(u,-4.88,.338,.252,.857,.9,ivory)
+     }
+     bar(2.29,-3.69,2.4,.28,h-.12,h-.02,0xfff6e0,251)
+   }
+   if(plan.rows){
+     const row=plan.rows[k?1:0];
+     row.forEach(([u,side],index)=>roomAt(u,side,Math.round((abs(u)-4.58)/width-.5),index+1))
+   }else for(const side of [-1,1])for(const direction of [-1,1])for(let j=0;j<count;j++){
+     const num=1+(side>0?count*2:0)+(direction>0?count+j:count-1-j);
+     roomAt(direction*(4.58+width*(j+.5)),side,j,num)
+   }
+   function roomAt(u,side,j,num){
+     const direction=u>0?1:-1,v=side*1.281,gap=1.35;
      const n=seed+37*k+19*j+(side>0?9:0)+(direction>0?4:0);
      for(const f of [-1,1]){
        wall(u+f*(width+gap)*.25,v,(width-gap)*.5,.135,0,h,beige);
@@ -162,16 +232,21 @@
      }
      wall(u,v,gap,.137,2.38,h,beige);
      wall(u,side*back,1.394,.136,2.38,h,beige);
-     bar(u-.643,v+side*.531,.07,1.12,0,2.36,0x745141);
-     bar(u-.643,v+side*.63,.084,.75,1.25,2.08,0x8caeb1,pane);
-     bar(u-.622,v+side*.98,.184,.055,1.006,1.077,0xd7b276);
+     if(plan.rows&&side>0&&num===8&&k){
+       // Swing the leaf back against the bedroom wall. The short aisle
+       // between the door and the first ladder stays usable.
+       bar(u-1.223,v+.133,1.16,.07,0,2.36,0x745141);
+       bar(u-1.291,v+.133,.756,.084,1.25,2.08,0x8caeb1,pane);
+       bar(u-1.646,v+.146,.055,.184,1.006,1.077,0xd7b276)
+     }else{
+       bar(u-.643,v+side*.531,.07,1.12,0,2.36,0x745141);
+       bar(u-.643,v+side*.63,.084,.75,1.25,2.08,0x8caeb1,pane);
+       bar(u-.622,v+side*.98,.184,.055,1.006,1.077,0xd7b276)
+     }
      for(const f of [-1,1])bar(u+f*.715,side*1.204,.092,.073,0,2.41,0x795643);
      bar(u,side*1.205,1.52,.071,2.378,2.448,0x8a694e);
      bar(u,side*1.198,1.26,.036,2.52,2.94,0x356161);
-     if(draw){
-       const num=1+(side>0?count*2:0)+(direction>0?count+j:count-1-j);
-       digits(bar,u,side*1.17,2.73,(k+1)*100+num,side>0?-1:1)
-     }
+     if(draw)digits(bar,u,side*1.17,2.73,(k+1)*100+num,side>0?-1:1)
      if(side>0)bar(u,0,1.3,.275,h-.077,h,0xffedcd,251);
      bar(u,side*3.55,1.23,.24,h-.115,h-.028,0xfffad9,251);
      for(const f of [-1,1]){
@@ -262,16 +337,20 @@
    const rail=0x675f56,cream=0xe9dec9,trim=0xbcb19f;
    for(const side of [-1,1]){
      const angle=side<0?PI:0,v=side*(D+.03);
+
      for(const f of [-1,1]){
-       const mid=f*(L+4.58)*.5,span=L-4.58;
-       bar(f*4.29,v,.176,.22,0,19.95,cream);
-       for(let j=0;j<count;j++){
-         const u=f*(4.58+width*(j+.5));
-         bar(u+f*width*.482,v,.131,.151,0,19.95,trim);
+       const begin=t.east?(f>0?-1:side>0?0:1):0;
+       const limit=t.east?(f>0?0:4.58+width):4.58;
+       bar(f*(limit-.29),v,.176,.22,0,19.95,cream);
+       for(let j=begin;j<count;j++){
+         const u=j<0?2.29:f*(4.58+width*(j+.5));
+         const bottom=t.east&&f<0&&j===0?1:0;
+         bar(u+f*width*.482,v,.131,.151,bottom*rise,19.95,trim);
          if(j%2)bar(u-f*(width*.5-.126),v,.091,.114,0,19.81,0x8c7864);
-         for(let k=0;k<6;k++){
+         for(let k=bottom;k<6;k++){
            const y=.15+k*rise;
            for(const m of [-1,0,1])face(u+m*width*.326,side*(D-.112),.051,y+.921,y+1.261,rail,0,angle);
+           if(t.east&&j<0&&side<0&&k)continue;
            const x=u-side*(width*.5-.71),q=side*(D-.162);
            face(x,q,1.25,y+.951,y+2.46,0xb8cdcf,pane,angle);
            face(x,side*(D-.147),1.25,y+2.08,y+2.16,cream,0,angle);
@@ -290,17 +369,20 @@
        }
        for(let k=0;k<6;k++){
          const y=.15+k*rise;
+         const edge=t.east&&f<0&&side>0&&k?4.58:limit;
+         const mid=f*(L+edge)*.5,span=L-edge;
          bar(mid,side*(D-.111),span,.076,y+1.221,y+1.272,rail);
          bar(mid,v,span,.095,y-.089,y+.046,cream)
        }
-       bar(f*1.91,side*D,.13,.094,3.81,19.83,cream)
+       if(!t.east)bar(f*1.91,side*D,.13,.094,3.81,19.83,cream)
      }
+     const centre=t.east?(side>0?-2.26:t.east+2.26):0;
      for(let k=1;k<6;k++){
        const y=.15+k*rise;
-       face(0,v,3.04,y+.8,y+2.66,0x527481,pane,angle);
-       bar(0,v,3.39,.31,y+.68,y+.82,cream);
-       bar(0,v,3.34,.24,y+2.6,y+2.73,cream);
-       for(let m=-1;m<=1;m++)bar(m*.7,v,.065,.108,y+.76,y+2.63,trim)
+       face(centre,v,3.04,y+.8,y+2.66,0x527481,pane,angle);
+       bar(centre,v,3.39,.31,y+.68,y+.82,cream);
+       bar(centre,v,3.34,.24,y+2.6,y+2.73,cream);
+       for(let m=-1;m<=1;m++)bar(centre+m*.7,v,.065,.108,y+.76,y+2.63,trim)
      }
    }
  }

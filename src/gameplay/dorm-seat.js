@@ -9,7 +9,7 @@ function dormSeat(o,extend=0,occupied,settled=false){
    if(!all?.length)return;
    wings=all.map(t=>{
      const x=site.x+site.c*t.x-site.t*t.z,z=site.z+site.t*t.x+site.c*t.z,a=site.angle+t.a;
-     return {x,z,a,t,d:[x,z,cos(a),sin(a),t.count,t.width,t.back,t.rise]}
+     return {x,z,a,t,d:[x,z,cos(a),sin(a),t.count,t.width,t.back,t.rise,t.rows]}
    });
    dormPlans.set(site,wings)
  }
