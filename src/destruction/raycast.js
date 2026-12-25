@@ -56,7 +56,7 @@ function scanRay(origin,direction,dist=150,actors=true,world=true,skip=null,clea
     // A high placement sightline may cross more cells than a normal interaction.
     const end=dist>1500?max(574,ceil(dist*(abs(direction.x)+abs(direction.z))*.25)+3):574;
     for(let steps=0;steps<end;steps++){
-      const list=grid.get(cellID(i,j));
+      const key=cellID(i,j),list=grid.read?grid.read(key):grid.get(key);
       if(list)for(let k=0;k<list.length;k++)if(!list[k].falling)visit(list[k]);
       if(min(tx,tz)>dist||!(di||dj))break;
       if(tx<tz){i+=di;tx+=dtX}else{j+=dj;tz+=dtZ}

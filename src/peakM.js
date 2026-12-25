@@ -11,7 +11,23 @@ const Peak=(()=>{
  const inWorld=(x,z)=>x>=west&&x<maxX&&z>=minZ&&z<maxZ||CDTerrain.xiling(x,z);
  const idx=(i,j)=>i<0||i>=NX||j<0||j>=NZ?-1:i+j*NX;
  const chunkID=(i,j)=>floor(i/sz)+floor(j/sz)*nx;
- const shores=new Uint8Array(span),top=new Float32Array(N),cap=new Uint8Array(N),bandMap=new Uint8Array(N),ramp=[],cuts=new Map(),supports=new Map();
+ const shores=new Uint8Array(span),ramp=[],cuts=new Map(),supports=new Map();
+ // Keep the original cell keys for tunnels, supports and replicated cuts.
+ // Dry, unmodified subsoil shares a single read-only page on mobile.
+ const pageBits=globalThis.parkMobileDevice?7:25,pageMask=(1<<pageBits)-1;
+ function bedPage(n){return {top:new Float32Array(n),cap:new Uint8Array(n),band:new Uint8Array(n)}}
+ const flat=bedPage(min(N,pageMask+1)),bed=new Array(ceil(N/(pageMask+1))).fill(flat);
+ const bedTop=k=>bed[k>>>pageBits]?.top[k&pageMask],bedCap=k=>bed[k>>>pageBits]?.cap[k&pageMask],
+       bedKind=k=>bed[k>>>pageBits]?.band[k&pageMask];
+ function writeBed(k,h,layers,kind){
+   const i=k>>>pageBits,p=k&pageMask;
+   let b=bed[i];
+   if(b===flat&&bed.length>1){
+     b=bed[i]=bedPage(pageMask+1);
+     b.top.set(flat.top);b.cap.set(flat.cap);b.band.set(flat.band)
+   }
+   b.top[p]=h;b.cap[p]=layers;b.band[p]=kind
+ }
  const road=[],entryPose={x:offX-372,y:0,z:offZ-191.2,a:-PI/2},summit={x:offX-540,y:76,z:offZ-351,a:1.14},start={x:offX-379,z:offZ-180,y:0,a:-PI/2};
  const ROAD=1,LOT=2,ROOF=3,LOW=4,FLOOR=5,EARTH=6,GRAVEL=7,CROWN=8,BAY=9;
  const lookouts=[{name:'锦城弯',index:186},{name:'雪松坪',index:298}];

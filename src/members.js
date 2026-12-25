@@ -21,7 +21,7 @@ const Members=(()=>{
    }
    for(const q of o.draw){
      if(q.film||q.t!==5&&q.t!==4)continue;
-     const e=q.m.elements,x=e[12]-d.x,z=e[14]-d.z;
+     const e=originalElements(q),x=e[12]-d.x,z=e[14]-d.z;
      if(abs(si*x+co*z)>.29)continue;
      const w=abs(e[0]*co-e[2]*si)+abs(e[8]*co-e[10]*si),h=abs(e[5]);
      if(h>d.h*.49&&w<.28)split(u,x*co-z*si);
@@ -68,6 +68,7 @@ const Members=(()=>{
    for(let i=u;i<=v;i++)for(let j=a;j<=b;j++){
      if(i>=x0&&i<=x1&&j>=z0&&j<=z1)continue;
      const k=cellID(i,j);
+     if(grid.append){grid.append(k,o);continue}
      if(!grid.has(k))grid.set(k,[]);
      grid.get(k).push(o)
    }

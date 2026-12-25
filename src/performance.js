@@ -199,6 +199,7 @@ function windowLoad(fps,p90,cost,stalls,dt,cap){
  // A steady 30/40/50 Hz presentation can be the display's cadence, not load.
  const cadence=p90*fps;
  const steady=fps>=29&&fps<56.8&&cadence>=935&&cadence<=1060&&cost*fps<725;
+ if(typeof MobileScene!=='undefined')MobileScene?.sample(q,steady);
  updateAntiAlias(fps,p90,cost,stalls,dt,steady);
  updateRenderScale(fps,p90,cost,dt,steady);
  const heavy=!steady&&(fps<38||p90>36.7||cost>23);

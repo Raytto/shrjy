@@ -5,7 +5,9 @@
 const CDRoads=(()=>{
  const places=()=>CDPlaces;
  const tileSpan=448,step=64,slots=2048;
- const fine=new Map(),tiles=new Map(),knots=new Map(),segments=[],axes=[],marks=[];
+ /* @include chengdu-map/road-cells.js */
+ const fine=globalThis.parkMobileDevice?new RoadCells():new Map();
+ const tiles=new Map(),knots=new Map(),segments=[],axes=[],marks=[];
  const id=(i,j)=>i*slots+j,cell=(x,z)=>floor(x/step)*slots+floor(z/step);
  const grade=r=>r.kind==='motorway'?0:r.kind==='trunk'?1:r.kind==='primary'?2:r.kind==='secondary'?3:r.kind==='tertiary'?4:r.kind==='service'?6:5;
  const roadWet={h:-1.2,vx:.08,vz:.17,depth:2.4,city:true};
@@ -147,6 +149,7 @@ const CDRoads=(()=>{
  return {init,nearLots,segments,surveyed,clearSupport,slipJoins,surveyedRoad,axes,tiles,tileSpan,id,marks,brtStops,deck,ground,onRoad,wheelSurface,inTube,support,embedded,embeddedStreet,intersectsOldRoad,blocked,water,roadWet,lotFloor,lotHit,ray,
    initAsync,streetSpace,gardenAt,walkUps:WalkUps,infill:InfillDraw,footprintCenter,update,stats,traffic,showStatic,oldCuts,clearVerge,uniforms:cutUniforms,holes,drawMap,trimInk,names,where,displayName,nearest,signedTurns,drivingSnap,accessPoints,roadLevels,
    roofRoom:WalkUpPlan.plan,roomBelow:LotRupture.roomBelow,lawnClear,courtMargin:OldCourts.margin,
-   vista:Vista,earth,plan,pump,detail,contactDue,vergeSteps,get priority(){return priority},get queued(){return queue.length},
+   vista:Vista,earth,plan,pump,detail,contactDue,frontier,recycle,vergeSteps,
+   get priority(){return priority},get queued(){return queue.length},get retiring(){return outgoing.size},
    pavement:()=>cityMaterial,get active(){return active}};
 })();

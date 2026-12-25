@@ -43,6 +43,7 @@ if(typeof DecompressionStream==='undefined'){
 }
 const firstVisit=await StreetStart.pick();
 window.parkBeginScene?.();
+/* @include render/mobile-scene.js */
 // A phone with a trackpad can have a fine pointer. Its graphics memory
 // budget stays mobile even while the keyboard and pointer are in use.
 const lightScene=!!window.parkMemorySaver;
@@ -147,7 +148,7 @@ addEventListener('resize',()=>resize(StreetStart.ready));resize();
 /* @include render/batches.js */
 const stat=new DistrictBatch(cube,665000,214000),pillars=new DistrictBatch(barrel,28600,14000),greens=new DistrictBatch(orb,85000,29000,false,true,2),hills=new DistrictBatch(boulder,4500,3800,false,false,3),farfield=new DistrictBatch(cube,45000,16600,false,false,3),street=new DistrictBatch(cube,214000,47600,false,false,false,1);
 // Eight bytes per visible block, not per panel in permanent city storage.
-stat.lots=new T.InstancedBufferAttribute(new Int16Array(stat.maxKeep*4),4).setUsage(T.DynamicDrawUsage);
+stat.lots=new T.InstancedBufferAttribute(new Int16Array(stat.drawn.instanceMatrix.count*4),4).setUsage(T.DynamicDrawUsage);
 stat.g.setAttribute('lotData',stat.lots);
 
 const dyn=new Batch(cube,23000,true),wheel=new Batch(barrel,1200,true),frag=new Batch(orb,2600,true),loose=new Batch(boulder,2400,true),drops=new Batch(cube,6200,true,false,false);

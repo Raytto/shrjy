@@ -205,7 +205,7 @@ function loop(stamp){
  if(!capturing)Controller.poll(t);
  if(!capturing)guardStreetCurtains();
  if(!capturing)reconcileCapture();
- if(gate||paused||!vehicle)WorldStream.pause();
+ if(gate||paused||!vehicle)WorldStream.pause(!!(gate||paused));
  if(gate!=='pebble')PebbleGame.reset();
  if(gate!=='hotpot'&&typeof Hotpot!=='undefined')Hotpot.reset();
  if(gate!=='malt'&&typeof MaltCandy!=='undefined')MaltCandy.reset();
@@ -272,22 +272,32 @@ let primedAt=null;
 async function primeArrival(){
  const focus=StreetStart.spawn||player;
  if(primedAt&&primedAt.x===focus.x&&primedAt.z===focus.z&&primedAt.y===focus.y)return;
- const {x,y,z}=focus;
+ const {x,y,z}=focus,first=!primedAt;
  if(!CDTerrain.inBounds(x,z))return;
  primedAt={x,y,z};
  Longquan.prepare?.(x,z,true);
  Peak.prepare?.(x,z);
  floorAt(x,y+.2,z);
  obAt(x,y+.06,z,.32,1.7);
- const n=CDRoads.plan(x,z,y+1.73,true);
+ const mobile=!!window.parkMobileDevice;
+ const n=CDRoads.plan(x,z,y+1.73,true)+CDPlaces.arrival(x,z,0,mobile);
+ const nearby=left=>{
+   const part=(n-left)+' / '+n;
+   StreetStart.checkpoint(11,part);
+   if(first&&mobile&&n)window.siegeBoot(95.9+.1*(n-left)/n,'准备出生点附近 '+part)
+ };
  while(CDRoads.priority){
    const left=CDRoads.pump(performance.now()+6,true);
-   StreetStart.checkpoint(11,(n-left)+' / '+n);
+   nearby(left+CDPlaces.arrival(x,z,0,mobile));
    await StreetStart.yieldToUI()
  }
- while(Horizon.needed?.(x,z)){Horizon.pump(performance.now()+6,x,z);await StreetStart.yieldToUI()}
- while(CDPlaces.arrival(x,z,performance.now()+5))await StreetStart.yieldToUI();
- CDRoads.update(x,z,y+1.73,true);CDPlaces.update(x,z,y+1.73)
+ while(!mobile&&Horizon.needed?.(x,z)){Horizon.pump(performance.now()+6,x,z);await StreetStart.yieldToUI()}
+ let left;
+ while((left=CDPlaces.arrival(x,z,performance.now()+5,mobile))){
+   nearby(left);await StreetStart.yieldToUI()
+ }
+ if(n)nearby(0);
+ CDRoads.update(x,z,y+1.73,true);CDPlaces.update(x,z,y+1.73,mobile)
  if(GaragePlus.prepareBodies)await StreetStart.slice(GaragePlus.prepareBodies(x,y+1.73,z))
 }
 await primeArrival();await StreetStart.yieldToUI();

@@ -25,10 +25,10 @@
          for(let c=0;c<4;c++){
             const a=i-(c>1?1:0),b=j-(c===1||c===2?1:0);
             if(a<0||b<0||b>=NZ)continue;
-            const k=a+b*NX,m=bandMap[k];
-            sum+=top[k];num++;
+            const k=a+b*NX,m=bedKind(k);
+            sum+=bedTop(k);num++;
             const rank=m===LOT||m===CROWN?3:m===BAY?2:m===ROAD?1:0;
-            if(rank>locked){locked=rank;level=ramp[k]?ramp[k].y[c]:top[k]}
+            if(rank>locked){locked=rank;level=ramp[k]?ramp[k].y[c]:bedTop(k)}
          }
          y[u]=locked?level:sum/num
       }
@@ -55,9 +55,9 @@
          const k=i+j*NX;
          fourHeights(k,ramp[k]?.y||h);
          const a=ramp[k]?.y||h;
-         top[k]=(a[0]+a[2])*.5;
          const layers=floor(min(a[0],a[1],a[2],a[3])-floorY-.49)+1;
-         stock+=layers-cap[k];cap[k]=layers;
+         stock+=layers-bedCap(k);
+         writeBed(k,(a[0]+a[2])*.5,layers,bedKind(k));
          highest=max(highest,a[0],a[1],a[2],a[3])
       }
     }

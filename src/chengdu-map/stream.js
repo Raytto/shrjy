@@ -1,4 +1,5 @@
- const live=new Set();
+ const live=new Set(),outgoing=new Set();
+ let previousView=null;
  let lastX=1e8,lastZ=1e8,lastY=0,queue=[],pending=0,served=0,priority=0;
  function retire(t){
    if(t.mesh){InfillDraw.retire(t);WalkUps.retire(t)}
@@ -54,18 +55,21 @@
  function plan(x,z,y,force=false){
    if(!ready)return 0;
    const jump=abs(lastX-x)+abs(lastZ-z)>610;
-   if(force||jump||abs(lastX-x)+abs(lastZ-z)>56||abs(lastY-y)>130){
+   const view=typeof MobileScene==='undefined'?null:MobileScene?.view;
+   if(force||jump||previousView!==view||abs(lastX-x)+abs(lastZ-z)>56||abs(lastY-y)>130){
+     if(view&&previousView!==view)fine.trim?.((view.radius-8)*512);
+     previousView=view;
      lastX=x;lastZ=z;lastY=y;
      const staged=new Map(queue.filter(o=>o.step).map(o=>[o.t,o]));
      priority=0;
      const jobs=[],tier=budget?.tier??2,wide=tier>=3&&!isTouch,
-       reach=isTouch?1830:wide?2810:2390;
+       reach=view?.roads??(isTouch?1830:wide?2810:2390);
      const i=floor(x/tileSpan),j=floor(z/tileSpan),n=ceil(reach/tileSpan)+1;
      for(let a=i-n;a<=i+n;a++)for(let b=j-n;b<=j+n;b++){
        const t=tiles.get(id(a,b));if(!t)continue;
        const d=hypot(x-t.x,z-t.z,max(0,y)*.53);
        const level=d<(wide?654:541)+(t.level===3?76:0)?3:
-        d<(wide?1380:1150)+(t.level===2?95:0)?2:d<reach?1:0;
+        d<(view?.blocks??(wide?1380:1150))+(t.level===2?95:0)?2:d<reach?1:0;
        if(!level||t.level===level)continue;
        // Measure from the actual tile edge, especially near a corner.
        // Descending flyers must acquire the ground before touching it.
@@ -74,24 +78,59 @@
        if(near)priority++;
        jobs.push({t,d,level,near,edge,step:prior?.level===level?prior.step:null})
      }
-     for(const t of live)if((x-t.x)**2+(z-t.z)**2>(reach+161)**2)retire(t);
-     for(const t of blocks)if(!t.level&&(x-t.x)**2+(z-t.z)**2>(reach+200)**2)freeLots(t);
+     // The avatar can reverse or jump again before the next idle slice.
+     // Replace the list rather than retiring an obsolete destination.
+     outgoing.clear();
+     for(const t of live)if((x-t.x)**2+(z-t.z)**2>(reach+161)**2){
+       if(view)outgoing.add(t);else retire(t)
+     }
+     for(const t of blocks)if(!t.level&&(x-t.x)**2+(z-t.z)**2>(reach+200)**2){
+       if(view)outgoing.add(t);else freeLots(t)
+     }
      // pop() serves the tail, so true (contact work) must sort last.
      queue=jobs.sort((a,b)=>a.near-b.near||b.edge-a.edge||b.d-a.d);pending=queue.length
    }
    return priority
  }
+ function recycle(end){
+   if(!previousView)return;
+   const reach=previousView.roads;
+   for(const t of outgoing){
+     if(performance.now()>=end)return;
+     outgoing.delete(t);
+     const d=(lastX-t.x)**2+(lastZ-t.z)**2;
+     if(t.level&&d>(reach+161)**2){
+       retire(t);Vista.invalidate();shadowDirty=true
+     }
+     if(!t.level&&d>(reach+200)**2)freeLots(t)
+   }
+ }
+ function advance(job,i){
+   job.step??=stream(job.t,job.level);
+   if(!job.step.next().done)return false;
+   if(i===queue.length-1)queue.pop();else queue.splice(i,1);
+   if(job.near){priority--;if(!priority)shadowDirty=true}
+   if(!queue.length){Vista.invalidate();shadowDirty=true}
+   return true
+ }
  function pump(end,nearOnly=false,limit=Infinity){
    while(queue.length&&(!nearOnly||priority)&&performance.now()<end){
-     const job=queue.at(-1);
-     job.step??=stream(job.t,job.level);
-     if(!job.step.next().done)continue;
-     queue.pop();
-     if(job.near){priority--;if(!priority)shadowDirty=true}
-     if(!queue.length){Vista.invalidate();shadowDirty=true}
-     if(!--limit)break
+     if(advance(queue.at(-1),queue.length-1)&&!--limit)break
    }
    return priority
+ }
+ // On a phone only a tile at the actual contact boundary can hold local
+ // movement. Finish that tile even when the camera sorted another one first.
+ function frontier(x,z,pad,end=0){
+   let count=0;
+   const r=tileSpan/2+pad;
+   for(let i=queue.length-1;i>=queue.length-priority;i--){
+     const job=queue[i],t=job.t;
+     if(abs(t.x-x)>=r||abs(t.z-z)>=r)continue;
+     while(end&&performance.now()<end&&queue[i]===job)advance(job,i);
+     if(queue[i]===job)count++
+   }
+   return count
  }
  // Backstop for a very slow device crossing a tile boundary. The queue
  // starts hundreds of metres out; the player may never overtake it.
@@ -119,7 +158,7 @@
      while(jump&&queue.length&&queue.at(-1).d<860)pump(Infinity,false,1)
      pump(end)
    }
-   Vista.update(x,z);
+   Vista.update(x,z,managed);
    ShopTrim.update(x,z,y,managed);
    WalkUps.update(x,z,y,managed);
    InfillDraw.update(x,z,y);

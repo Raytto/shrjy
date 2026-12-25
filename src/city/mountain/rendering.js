@@ -194,7 +194,7 @@
    if(!initial)return;
    if(x-rx>seam+100||x+rx<minX||z-rz>maxZ||z+rz<CDTerrain.westJoin)return;
    contours??=contourInk(minX,CDTerrain.westJoin,seam,maxZ,(u,v)=>
-     top[min(mx-1,ix(u))+min(NZ-1,iz(v))*NX],100);
+     bedTop(min(mx-1,ix(u))+min(NZ-1,iz(v))*NX),100);
    const detailed=contours.draw(g,x,z,rx,rz);
    if(!detailed&&!relief){
      if(typeof document==='undefined')return;
@@ -202,8 +202,8 @@
      const ctx=canvas.getContext('2d'),c=ctx.createImageData(mx,NZ);
      for(let j=0;j<NZ;j++)for(let i=0;i<mx;i++){
        if(z0(j)<CDTerrain.westJoin)continue;
-       const id=i+NX*j,h=top[id],r=i+j*mx,k=r*4,v=h/99;
-       const dx=top[min(i+1,mx-1)+j*NX]-top[max(0,i-1)+j*NX],dz=top[i+max(0,j-1)*NX]-top[i+min(NZ-1,j+1)*NX];
+       const id=i+NX*j,h=bedTop(id),r=i+j*mx,k=r*4,v=h/99;
+       const dx=bedTop(min(i+1,mx-1)+j*NX)-bedTop(max(0,i-1)+j*NX),dz=bedTop(i+max(0,j-1)*NX)-bedTop(i+min(NZ-1,j+1)*NX);
        const a=clamp(1+.072*(dx+dz)+(round(h)%16===0&&h>8?.19:0),.57,1.37);
        c.data[k]=(29+v*85)*a;c.data[k+1]=(73+v*48)*a;c.data[k+2]=(68+v*49)*a;c.data[k+3]=255
      }

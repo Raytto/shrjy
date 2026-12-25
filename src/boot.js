@@ -12,6 +12,8 @@
  // limit, even for a game. Use manipulation on the root, then handle only
  // native zoom gestures. Never delay or replay a game button's click.
  const appleTouch=ipad||/iPhone|iPod|iPad/i.test(ua);
+ window.parkAppleMobile=appleTouch;
+ if(appleTouch&&!navigator.deviceMemory)window.parkMemorySaver=true;
  if(appleTouch){
    const root=document.documentElement,vv=window.visualViewport;
    const enlarged=()=>vv?.scale>1.015;
@@ -66,7 +68,7 @@
   '解压离线包':'Unpacking game','解压地图':'Unpacking map','定位城市地标':'Placing landmarks','生成地形':'Building terrain',
   '布置街道和码头':'Placing streets and docks','连接地铁与道路':'Linking roads and metro','布置沿街商铺':'Placing shops',
   '种植城市绿化':'Planting greenery','生成山地':'Building hills','整理场景物件':'Indexing scenery',
-  '准备场景材质':'Uploading textures','准备首帧':'Preparing first frame','绘制阴影':'Rendering shadows',
+  '准备出生点附近':'Preparing your neighbourhood','准备场景材质':'Uploading textures','准备首帧':'Preparing first frame','绘制阴影':'Rendering shadows',
   '绘制倒影':'Rendering reflections','绘制街区':'Rendering streets','准备界面和音效':'Setting up interface and sound',
   '无法解压游戏，请使用新版浏览器重新打开。':'Unpacking failed. Try a recent browser.',
   '重新下载':'Downloading again','更新游戏文件':'Downloading update','检查游戏文件':'Checking game files',

@@ -88,7 +88,7 @@ function sealRoadTrim(){
        if(lamp){const i=lamps.indexOf(lamp);if(i>=0)lamps.splice(i,1)}
        continue
      }
-     const a=first.m.elements,X=a[12],Z=a[14],u=(X-x)*co+(Z-z)*si,v=(Z-z)*co-(X-x)*si;
+     const a=originalElements(first),X=a[12],Z=a[14],u=(X-x)*co+(Z-z)*si,v=(Z-z)*co-(X-x)*si;
      const span=hypot(a[0],a[2]),width=hypot(a[8],a[10]);
      const pole=kind==='lamp',post=kind==='pillar',verge=kind==='hedge';
      const type=pole?'pole':post||verge?kind:'guardrail';
@@ -102,7 +102,7 @@ function sealRoadTrim(){
      if(kind==='rail'||kind==='median'){
        // Include the extra reflectors fitted after the concrete strip.
        for(const r of panel.draw){
-         const e=r.m.elements,d=(e[12]-x)*co+(e[14]-z)*si,h=e[13]-y-d*grade;
+         const e=originalElements(r),d=(e[12]-x)*co+(e[14]-z)*si,h=e[13]-y-d*grade;
          if(h<.14||h>1.23||abs((e[14]-z)*co-(e[12]-x)*si-v)>width*.5+.16)continue;
          if(!draw.includes(r))draw.push(r)
        }

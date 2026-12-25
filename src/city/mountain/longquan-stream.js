@@ -130,12 +130,12 @@
  // A cold trip can cross the entire pass in a single frame. Keep the
  // graded surface and nearby road paint behind the ordinary arrival mask.
  // Calling without a deadline is a query and cannot create a mesh.
- function arrival(x,z,end=0){
+ function arrival(x,z,end=0,local=false){
    if(!nearPass(x,z,910))return 0;
    let left=0;
    for(const tile of tiles){
      const d=distanceSq(tile,x,z),fine=d<158**2;
-     if(d>=910**2||tile.coarse&&(!fine||tile.fine))continue;
+     if(d>=(local?158:910)**2||tile.coarse&&(!fine||tile.fine))continue;
      if(end&&performance.now()<end)ensure(tile,fine);
      else left++
    }

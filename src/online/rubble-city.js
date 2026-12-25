@@ -13,7 +13,7 @@ function site(k,x,z){
    else if(k[0]==='s'){
      const bag=new Set();
      for(let i=0;i<3;i++)for(let l=0;l<3;l++){
-       const bucket=grid.get(cellID(ix*3+i,iz*3+l));
+       const key=cellID(ix*3+i,iz*3+l),bucket=grid.read?grid.read(key):grid.get(key);
        if(bucket)for(const a of bucket){
          if(a.cityProp||a.b||a.interior||roots.has(a)||floor(a.x/12)!==ix||floor(a.z/12)!==iz)continue;
          bag.add(a)

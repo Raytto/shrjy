@@ -213,7 +213,7 @@
     if(c.x<worldLeft-334&&(c.x<CDTerrain.xilingLeft-334||c.x>CDTerrain.xilingFoot+334||c.z<CDTerrain.westJoin-334))return;
     const x=floor(c.x/4),z=floor(c.z/4);
     for(let i=x-26;i<=x+26;i++)for(let j=z-26;j<=z+26;j++){
-       const ar=grid.get(cellID(i,j));if(!ar)continue;
+       const key=cellID(i,j),ar=grid.read?grid.read(key):grid.get(key);if(!ar)continue;
        for(let k=0;k<ar.length;k++){
           const o=ar[k];
           if((o.type==='tree'||o.type==='pole'||o.type==='lamp')&&floor(o.x/4)===i&&floor(o.z/4)===j)flora.push(o)

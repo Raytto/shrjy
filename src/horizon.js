@@ -421,23 +421,26 @@ const Horizon=(()=>{
  }
  const view=V();
  function draw(cam,tier,edge){
-    ensure(cam.position.x,cam.position.z);
-    // Drive up to a boundary before queuing its shaders. Approaching by
-    // road leaves ample time for the driver to link them in parallel.
     const p=cam.position;
-    if(fringe&&!coastLink.linked&&p.z>seaStart-2430)link(3);
-    for(let i=0;i<3;i++)if(!jobs[i].linked&&close(i,p.x,p.z)<9840)link(i);
+    // Live phone views receive both geometry and shader warm-up in idle
+    // slices. A postcard or director view has no following gameplay tick.
+    const background=globalThis.parkMobileDevice&&!capturing&&!director&&!viewer;
+    if(!background){
+      ensure(p.x,p.z);
+      if(fringe&&!coastLink.linked&&p.z>seaStart-2430)link(3);
+      for(let i=0;i<3;i++)if(!jobs[i].linked&&close(i,p.x,p.z)<9840)link(i)
+    }
     cam.getWorldDirection(view);
-    atSea=cam.position.z>seaStart-520&&view.z>-.788;
+    atSea=(!background||coastLink.linked)&&cam.position.z>seaStart-520&&view.z>-.788;
     // Compute the X interval of the four corner rays, including camera roll.
     // A fixed yaw cutoff drops visible peaks on panoramic and tall displays.
     const e=cam.matrixWorld.elements,m=cam.projectionMatrix.elements;
     const reach=abs(e[0]/m[0])+abs(e[4]/m[5])+.035;
     const southReach=abs(e[2]/m[0])+abs(e[6]/m[5])+.035;
-    want=view.x<reach&&cam.position.x-horizonWest<8350;
-    eastView=view.x> -reach&&horizonEast-cam.position.x<8350;
-    northView=view.z<southReach&&cam.position.z-horizonTop<8350;
-    tideView=reefRange(cam);
+    want=(!background||jobs[0].linked)&&view.x<reach&&cam.position.x-horizonWest<8350;
+    eastView=(!background||jobs[1].linked)&&view.x> -reach&&horizonEast-cam.position.x<8350;
+    northView=(!background||jobs[2].linked)&&view.z<southReach&&cam.position.z-horizonTop<8350;
+    tideView=(!background||coastLink.linked)&&reefRange(cam);
     westGrove?.draw(cam,want);eastGrove?.draw(cam,eastView)
  }
  // The far colour pass uses its own depth range. Replay only the depth of

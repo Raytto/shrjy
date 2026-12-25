@@ -208,7 +208,7 @@ const FallImpact=(()=>{
       let list=cells.get(id);
       if(!list){
         list=[];cells.set(id,list);
-        const cell=grid.get(id);if(!cell)continue;
+        const cell=grid.read?grid.read(id):grid.get(id);if(!cell)continue;
         for(const o of cell){
           if(o.b===a.b||o.dead||o.falling||o.deck||o.virtual||o.y<.36&&!o.b?.basement)continue;
           if(o.b?!members.has(o.type):o.type!=='tree'&&o.type!=='pole'&&o.type!=='hydrant'&&o.type!=='block')continue;

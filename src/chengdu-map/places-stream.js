@@ -2,7 +2,8 @@
  // once still creates every hit volume, map label, lot, UV address and
  // repair range before the first frame. No game callback is replayed.
  let recordDetails=false;
- const awaiting=new Set();
+ const awaiting=new Set(),residentDetails=new Set(),retiringDetails=new Set();
+ const phoneView=()=>typeof MobileScene==='undefined'?null:MobileScene?.view;
  const BOX=1,POST=2,RING=3,ROD=4,LETTER=5,FACE=6,TRIANGLE=7;
  function detailPlan(){return {plan:[],rows:0,v:{length:0},i:{length:0}}}
  function reserveDetail(quads,triangles,...row){
@@ -38,15 +39,19 @@
  function detailMesh(site){
    const plan=site.detail,mesh=attach(plan,site.name+' · 近景');
    if(!mesh||!plan.plan)return mesh;
-   const job=site.pending={site,mesh,plan,cursor:0};
+   queueDetail({site,mesh,plan});
+   return mesh
+ }
+ function queueDetail(job){
+   const {site,mesh}=job;
+   job.cursor=0;site.pending=job;
    awaiting.add(job);
    // A repair or a collapse can arrive before a remote detail is visible.
    // Keep the same mesh handle for the entire lifetime of the site. First
    // explicit geometry access commits its remaining rows before any edit.
    Object.defineProperty(mesh,'geometry',{configurable:true,get(){
      buildDetail(job,Infinity);return mesh.geometry
-   }});
-   return mesh
+   }})
  }
  function buildDetail(job,end){
    const {site,mesh,plan}=job,rows=plan.plan,n=plan.v.length/3;
@@ -66,17 +71,57 @@
        throw Error('Landmark detail span changed: '+site.name);
      const geo=geometry({v:target.v.data,c:target.c.data,uv:target.uv.data,i:target.i.data});
      Object.defineProperty(mesh,'geometry',{value:geo,writable:true,configurable:true});
-     awaiting.delete(job);site.pending=null;scene.add(mesh)
+     awaiting.delete(job);site.pending=null;scene.add(mesh);
+     if(phoneView()){job.buf=null;residentDetails.add(job)}
    }finally{model=previous;target=dest}
  }
  // Distance to the visibility threshold matters more than centre distance
  // for large campuses. Changing destination immediately changes priority.
  function distanceToDetail(s,x,z){return Math.hypot(s.x-x,s.z-z)-s.near}
+ // A tile jump cancels unfinished distant work as well as already drawn
+ // close-ups. Keep edited meshes (including remote multiplayer cuts) live.
+ let lastDetailX=Infinity,lastDetailZ=Infinity,lastView;
+ function trimDetails(x,z){
+   const view=phoneView();
+   if(!view||lastView===view&&Math.abs(x-lastDetailX)+Math.abs(z-lastDetailZ)<64)return;
+   lastDetailX=x;lastDetailZ=z;lastView=view;
+   SurfacePages.trim(x,z,view.retain);
+   retiringDetails.clear();
+   for(const job of awaiting)if(job.buf&&distanceToDetail(job.site,x,z)>view.retain)retiringDetails.add(job);
+   for(const job of residentDetails)if(distanceToDetail(job.site,x,z)>view.retain)retiringDetails.add(job)
+ }
+ // Marking old pages is cheap. Driver disposal and re-arming the lazy
+ // geometry getters belong after input, simulation and the visible draw.
+ function recycle(x,z,end){
+   const view=phoneView();
+   if(!view)return;
+   SurfacePages.recycle(x,z,view.retain,end);
+   for(const job of retiringDetails){
+     if(performance.now()>=end)return;
+     retiringDetails.delete(job);
+     if(distanceToDetail(job.site,x,z)<=view.retain)continue;
+     if(job.site.pending){job.buf=null;job.cursor=0;continue}
+     const mesh=job.mesh,geo=mesh.geometry;
+     if(SurfacePages.changed(mesh))continue;
+     mesh.visible=false;scene.remove(mesh);geo.dispose();
+     residentDetails.delete(job);queueDetail(job)
+   }
+ }
  function approaching(x,z,margin=48){
+   const view=phoneView();
+   if(view){
+     margin=Math.min(margin,view.prepare);
+     if(SurfacePages.needed(x,z,margin))return true
+   }
    for(const {site} of awaiting)if(distanceToDetail(site,x,z)<margin)return true;
    return false
  }
- function pump(x,z,end,margin=Infinity){
+ function pump(x,z,end,margin=Infinity,local=false){
+   const view=phoneView();
+   if(view){
+     margin=Math.min(margin,view.prepare);
+     if(SurfacePages.needed(x,z,margin,end,local))return
+   }
    while(awaiting.size&&performance.now()<end){
      let next=null,best=margin;
      for(const job of awaiting){
@@ -87,9 +132,11 @@
      buildDetail(next,end)
    }
  }
- function arrival(x,z,end=0){
-   if(end)pump(x,z,end,80);
-   let count=0;
-   for(const {site} of awaiting)if(distanceToDetail(site,x,z)<80)count++;
+ function arrival(x,z,end=0,local=false){
+   trimDetails(x,z);
+   const margin=local?0:80;
+   if(end)pump(x,z,end,margin,local);
+   let count=phoneView()?SurfacePages.needed(x,z,margin,0,local):0;
+   for(const {site} of awaiting)if(distanceToDetail(site,x,z)<margin)count++;
    return count
  }

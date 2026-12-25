@@ -49,10 +49,11 @@
    if(q[key]===vacantCellList)q[key]=[];
    return q[key]
  }
- function visit(x,z,w,h,fn){
+ function visit(x,z,w,h,fn,segment,embedded){
    for(let i=floor((x-w)/step),e=floor((x+w)/step);i<=e;i++)
     for(let j=floor((z-h)/step),f=floor((z+h)/step);j<=f;j++){
      const key=id(i,j);
+     if(segment){fine.add(key,segment,embedded);continue}
      let q=fine.get(key);if(!q)fine.set(key,q={ways:vacantCellList,water:vacantCellList,piers:vacantCellList,lots:vacantCellList});
      fn(q)
     }
@@ -245,7 +246,9 @@
      s.netIndex=segments.length;segments.push(s);at.lines.push(s);
      if(k>=0&&k<=3)axes.push(s);
      const m=half*1.5+5;
-     visit(x,z,abs(dx)*.5+m,abs(dz)*.5+m,v=>{cellList(v,river?'water':'ways').push(s);if(inside||a.tip||b.tip)v.embedded=true});
+     const embedded=inside||a.tip||b.tip;
+     if(fine.add)visit(x,z,abs(dx)*.5+m,abs(dz)*.5+m,null,s,embedded);
+     else visit(x,z,abs(dx)*.5+m,abs(dz)*.5+m,v=>{cellList(v,river?'water':'ways').push(s);if(embedded)v.embedded=true});
    }
    for(let i=1;i<road.length;i++){
      const a=road[i-1],b=road[i],dx=b[0]-a[0],dz=b[1]-a[1];

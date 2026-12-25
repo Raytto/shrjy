@@ -155,7 +155,7 @@
   retireSampler();
   const height=heights;sampled=!!height;heights=null;
   const plainLayers=floor(-1.11-floorY-.49)+1;
-  top.fill(-1.11);cap.fill(plainLayers);bandMap.fill(EARTH);
+  flat.top.fill(-1.11);flat.cap.fill(plainLayers);flat.band.fill(EARTH);
   stock=typeof riverBed==='function'?plainLayers*(NX-mx)*NZ:0;
   for(let j=0;j<NZ;j++){
     if(j%8===0)yield;
@@ -212,8 +212,9 @@
         if(z>maxZ-5&&kind===0)kind=GRAVEL;
         if(near>8&&i>=mx-4)h=minimum=0;
       }
-      top[k]=h;cap[k]=floor(minimum-floorY-.49)+1;bandMap[k]=kind;
-      stock+=cap[k];highest=max(highest,h)
+      const layers=floor(minimum-floorY-.49)+1;
+      writeBed(k,h,layers,kind);
+      stock+=layers;highest=max(highest,h)
     }
   }
   yield* joinSlopeSteps(yy);offsets=off;distances=arc;initial=true

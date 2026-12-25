@@ -9,13 +9,14 @@
      if(o.type==='lintel'||o.type==='wall'||o.type==='trim'||o.type==='wallInner'||o.type==='core')fitSolid(o);
      if(o.type==='floor'){
        const r=dims(o,b);if(!r)continue;
-       if(abs(sin(r.a*2))<.015&&abs(o.x-o.draw[0].m.elements[12])+abs(o.z-o.draw[0].m.elements[14])<.03){
+       const centre=originalElements(o.draw[0]);
+       if(abs(sin(r.a*2))<.015&&abs(o.x-centre[12])+abs(o.z-centre[14])<.03){
          o.oc=cos(b.rot+r.a);o.os=sin(b.rot+r.a);o.ow=r.w;o.od=r.d
        }
        // The ribbed cover sits a little above the supporting C-block roof.
        // It shares the parent's life and disappears with the breached tile.
        if(b.kind==='campusWing'&&o.y>b.H-1&&o.draw.length>1){
-         const m=o.draw[1].m.elements;
+         const m=originalElements(o.draw[1]);
          if(abs(m[1])+abs(m[9])<.02&&abs(m[5])<.52&&m[13]>r.y){
             o.cover={x:m[12],z:m[14],w:hypot(m[0],m[2]),d:hypot(m[8],m[10]),top:m[13]+abs(m[5])*.5}
          }

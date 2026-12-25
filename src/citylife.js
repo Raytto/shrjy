@@ -107,7 +107,8 @@ const CityLife=(()=>{
    return !!(near(Diner.person())||near(BottleWitness.person())||StreetActors.near(x,y,z,r)||
      typeof StreetImpacts!=='undefined'&&StreetImpacts.occupiedAt(x,y,z,r))
  }
- return {tick,draw,campus:CampusLife,reset,cheer,near,use,market:MarketMoves,npcs:StreetActors,paint(){paint();Sugar.paint();MarketTalk.paint();StreetResponse.paint();AlarmVoice.paint()},gesture,shadows,inspect,anchor,pinSpeech:pin,shuffle,canShuffle,watching,lowerHands,stallSite,curbReserved,curbFloor,hawker,
+ return {tick,draw,reset,cheer,near,use,market:MarketMoves,npcs:StreetActors,paint(){paint();Sugar.paint();MarketTalk.paint();StreetResponse.paint();AlarmVoice.paint()},gesture,shadows,inspect,anchor,pinSpeech:pin,shuffle,canShuffle,watching,lowerHands,stallSite,curbReserved,curbFloor,hawker,
+   campus:CampusLife,
    alarm:AlarmVoice.start,alarmRay:StreetAlarm.ray,alarmHit:StreetAlarm.hit,alarmNoise:StreetAlarm.noise,
    encounter(n,pair){return alive()&&speak(n,pair,'play',2)},
    playGroups:()=>groups,playBusy:()=>!!busyScene||!!Sugar.site||!!Sugar.held,

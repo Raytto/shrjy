@@ -164,7 +164,7 @@
      const Z=abs(p.uz)*w+abs(p.ux)*depth*.5+.54;
      for(let i=floor((x-X)/4);i<=floor((x+X)/4);i++)
       for(let j=floor((z-Z)/4);j<=floor((z+Z)/4);j++){
-       const list=grid.get(cellID(i,j));if(!list)continue;
+       const key=cellID(i,j),list=grid.read?grid.read(key):grid.get(key);if(!list)continue;
        for(const o of list){
          if(!o.cityProp||!o.solid||o.y-o.h*.5>.942||o.y+o.h*.5<0)continue;
          const u=abs(WalkUpPlan.U(p,o.x,o.z)),v=-WalkUpPlan.D(p,o.x,o.z);

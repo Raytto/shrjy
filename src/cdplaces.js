@@ -11,6 +11,7 @@ const CDPlaces=(()=>{
  /* @include chengdu-map/places-paving-height.js */
  /* @include chengdu-map/places-geometry.js */
  /* @include chengdu-map/places-stream.js */
+ /* @include chengdu-map/places-pages.js */
  /* @include chengdu-map/places-shading.js */
  /* @include chengdu-map/places-square.js */
  /* @include chengdu-map/places-towers.js */
@@ -157,7 +158,9 @@ const CDPlaces=(()=>{
      if(groves)for(let j=0;j<groves.length;j++){
        groves[j]=attach(groves[j],'清水河 · 林地');if(j%4===3)yield
      }
-     s.detail=detailMesh(s);Avenue.link(s);indexContacts(s);yield
+     s.detail=detailMesh(s);Avenue.link(s);
+     if(streamDetails&&phoneView())SurfacePages.track(s);
+     indexContacts(s);yield
    }
    model=target=null;contactReady=true;
  }
@@ -165,33 +168,45 @@ const CDPlaces=(()=>{
  // it is visible on the road. Queue just its shared material while road
  // geometry is still being indexed. Do not traverse the entire city again.
  function warm(){warmWorld(sites[0].base)}
- // Retain broad walls and roof planes, using the original vertex buffers.
- // Mutations such as missing wall sections propagate to both views.
- function silhouette(s){
-   const src=s.base.geometry,geo=new T.BufferGeometry(),a=src.attributes.position;
-   for(const k in src.attributes)geo.setAttribute(k,src.attributes[k]);
-   const I=src.index.array,kept=[],A=V(),B=V(),C=V();
+ // Keep the same broad walls and roof planes in both distant passes.
+ function hasOutline(s){return s.h>=34||s.h>=16&&Math.max(s.w,s.d)>75}
+ function broadFaces(src,kept){
+   const a=src.attributes.position,I=src.index.array,A=V(),B=V(),C=V();
    for(let j=0;j<I.length;j+=3){
      A.fromBufferAttribute(a,I[j]);B.fromBufferAttribute(a,I[j+1]);C.fromBufferAttribute(a,I[j+2]);
      if(Math.max(A.y,B.y,C.y)>5&&B.sub(A).cross(C.sub(A)).lengthSq()>=100)kept.push(I[j],I[j+1],I[j+2])
    }
-   geo.setIndex(kept);geo.boundingSphere=src.boundingSphere;
+ }
+ function silhouette(s){
+   let geo=s.distant;
+   if(!geo){
+     const src=s.base.geometry,kept=[];
+     geo=new T.BufferGeometry();
+     for(const k in src.attributes)geo.setAttribute(k,src.attributes[k]);
+     broadFaces(src,kept);
+     geo.setIndex(kept);geo.boundingSphere=src.boundingSphere
+   }
    const m=s.outline=new T.Mesh(geo,s.base.material);m.name=s.name+' · 远景';
    m.matrixAutoUpdate=false;scene.add(m)
  }
  function update(x,z,y=0,managed=false){
    let made=0;
+   trimDetails(x,z);
+   if(!managed&&phoneView())SurfacePages.needed(x,z,0,Infinity);
    Avenue.schools.classroomStep(x,z,y);
    Avenue.uestc.interiors.show(x,z,y);
    if(material&&typeof inGameTime==='function')material.uniforms.cityHour.value=inGameTime();
    for(const s of sites){
      const d2=(x-s.x)**2+(z-s.z)**2+Math.max(0,y-s.h)**2;
-     s.base.visible=d2<s.far*s.far;
+     // Keep the outline on screen until the complete mesh is attached.
+     // Crossing a distance threshold can outpace a background decode.
+     s.base.visible=d2<s.far*s.far&&(!s.distant||!!s.base.parent);
      if(s.uestc?.groves)for(const m of s.uestc.groves){
        const {center,radius}=m.geometry.boundingSphere;
        m.visible=s.base.visible&&(x-center.x)**2+(z-center.z)**2<(1750+radius)**2
      }
-     const far=!s.base.visible&&d2<9070**2&&(s.h>=34||s.h>=16&&Math.max(s.w,s.d)>75);
+     const far=!s.base.visible&&d2<9070**2&&hasOutline(s);
+     if(s.distant&&SurfacePages.changed(s.base))SurfacePages.discardOutline(s);
      if(far&&!s.outline&&made++<2)silhouette(s);
      if(s.outline)s.outline.visible=far;
      if(s.detail){
@@ -449,7 +464,8 @@ const CDPlaces=(()=>{
    return {locations:marks.length,sites:sites.length,frontages:Avenue.plots.size,hit,base,detail,visible,triangles}
  }
  return {init,initSteps,warm,update,blocked,floor,ray,distance,reserve,marks,sites,footpaths,stats,frontages:Avenue.plots,clearance,homes,
-   arrival,pump,approaching,get queued(){return awaiting.size},
+   arrival,pump,approaching,recycle,get queued(){return awaiting.size},
+   get retiring(){return retiringDetails.size+SurfacePages.retiring},
    pavingHeight:pavingHeight.at,pavingDecal:pavingHeight.decal,
    schools:Avenue.schools,heji:Avenue.schools.heji,extras:Avenue.extras,parkMap:Avenue.park.parkMap,wenMap:Avenue.wen.wenMap,
    parkLawn:Avenue.park.parkLawn,lawnSpace,coaster:Avenue.park.coaster,

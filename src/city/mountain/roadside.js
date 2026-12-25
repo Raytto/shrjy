@@ -241,8 +241,8 @@
      for(let i=0;i<mx;i+=6){
        const a=i+floor(hsh(i+221,j-371)*5),b=j+floor(hsh(i+87,j+96)*5);
        if(a>=mx-2||b>=NZ-3)continue;
-       const x=x0(a)+1,z=z0(b)+1,k=idx(a,b),h=top[k];
-       if(z<CDTerrain.westJoin+10||ramp[k]||h>87||bandMap[k]!==0||h<.01&&a>mx-13||z>maxZ-26||abs(z-summit.z)>460&&hsh(i,j)>.086+.082*hill(x,z,79)||
+       const x=x0(a)+1,z=z0(b)+1,k=idx(a,b),h=bedTop(k);
+       if(z<CDTerrain.westJoin+10||ramp[k]||h>87||bedKind(k)!==0||h<.01&&a>mx-13||z>maxZ-26||abs(z-summit.z)>460&&hsh(i,j)>.086+.082*hill(x,z,79)||
          hypot(x-summit.x,z-summit.z)<25||abs(x-start.x)<24&&abs(z-start.z)<19||hypot(x-offX+615,z-offZ+413)<8)continue;
        // Preserve the east-facing skyline from the terrace at (-522, -346).
        if(vistaGap(x,z,h))continue;

@@ -23,7 +23,7 @@
  function pocket(list){
    const lo=[1e5,1e5,1e5],hi=[-1e5,-1e5,-1e5];
    for(const r of list){
-      const e=r.m.elements;
+      const e=originalElements(r);
       for(let i=0;i<3;i++){
          const d=.5*(abs(e[i])+abs(e[i+4])+abs(e[i+8]));
          lo[i]=min(lo[i],e[12+i]-d);hi[i]=max(hi[i],e[12+i]+d)

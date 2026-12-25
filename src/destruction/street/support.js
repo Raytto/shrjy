@@ -18,7 +18,7 @@
  function take(parent,first,kind,material='metal'){
     const draw=parent.draw.splice(first);
     if(!draw.length)return;
-    const b=pocket(draw),lamp=kind==='lamp',m=draw[0].m.elements;
+    const b=pocket(draw),lamp=kind==='lamp',m=originalElements(draw[0]);
     const o=lamp?anchor(null,'pole',m[12],m[13],m[14],abs(m[0])+abs(m[8]),abs(m[5]),abs(m[2])+abs(m[10]),draw[0].c):
        anchor(null,'guardrail',b.x,b.y,b.z,b.w*2,b.h*2,b.d*2,draw[0].c);
     o.draw=draw;o.roadPiece=kind;o.fracture=material;

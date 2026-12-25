@@ -68,7 +68,7 @@ const PropDebris=(()=>{
    if(col)return col;
    col=pool[cells.size]??={decks:[],solid:[],low:[],high:[]};
    cells.set(k,col);
-   const a=grid.get(k);
+   const a=grid.read?grid.read(k):grid.get(k);
    if(a)for(const o of a){
      if(o.dead||o.falling)continue;
      if(o.type==='hedge'||o.roadLow||o.solid&&o.type==='floor')col.decks.push(o);
@@ -157,7 +157,7 @@ const PropDebris=(()=>{
    if(RubbleNet.any)base=RubbleNet.surface(b.x,b.z,b.y,base);
    if(!b.indoor&&(b.size<.2||b.y-base>b.extent+1.45))return base;
    const k=cellID(floor(b.x/4),floor(b.z/4));
-   const deck=hot?column(k).decks:grid.get(k);
+   const deck=hot?column(k).decks:grid.read?grid.read(k):grid.get(k);
    if(deck)for(const o of deck){
      if(o.dead||o.falling||o.type!=='hedge'&&!o.roadLow&&!(b.indoor&&o.solid&&o.type==='floor'))continue;
      const y=o.y+o.h*.5;

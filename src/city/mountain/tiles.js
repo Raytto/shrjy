@@ -49,7 +49,7 @@
   }
  }
  const c0=[0,3,0,1],c1=[1,2,3,2];
- const corner=(k,a)=>k===-1?floorY:k%NX<mx?crest[cellStart(k)+cornerIndex[a]]:ramp[k]?ramp[k].y[a]:top[k];
+ const corner=(k,a)=>k===-1?floorY:k%NX<mx?crest[cellStart(k)+cornerIndex[a]]:ramp[k]?ramp[k].y[a]:bedTop(k);
  function wallFace(g,k,m,x,z,q){
    const ht=corner(k,c0[q]),ht2=corner(k,c1[q]),ot=corner(m,c0[q^1]),ot2=corner(m,c1[q^1]);
    const own=cuts.get(k),other=cuts.get(m);
@@ -58,8 +58,8 @@
      return
    }
    for(let p=0,n=own?own.length:2;p<n;p+=2){
-     const lo=own?floorY+own[p]:floorY,up=own?own[p+1]:cap[k];
-     const hi=up===cap[k]?ht:floorY+up,hi2=up===cap[k]?ht2:floorY+up;
+     const lo=own?floorY+own[p]:floorY,up=own?own[p+1]:bedCap(k);
+     const hi=up===bedCap(k)?ht:floorY+up,hi2=up===bedCap(k)?ht2:floorY+up;
      if(!other){
        g.wall(x,z,q,2,max(lo,ot),max(lo,ot2),hi,hi2,ht,ht2);continue
      }
@@ -71,7 +71,7 @@
        }
        if(p2===other.length||to>=max(hi,hi2))break;
        const u=other[p2+1];
-       from=u===cap[m]?ot:floorY+u;from2=u===cap[m]?ot2:floorY+u
+       from=u===bedCap(m)?ot:floorY+u;from2=u===bedCap(m)?ot2:floorY+u
      }
    }
  }
@@ -80,11 +80,11 @@
    if(i<mx){
      const j=floor(k/NX);
      for(let c=0;c<4;c++){
-       terrainVertex(g,i+(c>1?1:0),j+(c===1||c===2?1:0),bandMap[k],a?.d?.[c],a?.s?.[c])
+       terrainVertex(g,i+(c>1?1:0),j+(c===1||c===2?1:0),bedKind(k),a?.d?.[c],a?.s?.[c])
      }
      g.finish4()
-   }else if(a)g.slant(x,z,2,2,a.y,bandMap[k],a.s,a.d);
-   else g.flat(x,z,2,2,top[k],bandMap[k])
+   }else if(a)g.slant(x,z,2,2,a.y,bedKind(k),a.s,a.d);
+   else g.flat(x,z,2,2,bedTop(k),bedKind(k))
  }
  function fineTile(key,g=new TileData()){
   const a=key%nx*sz,b=floor(key/nx)*sz;
@@ -96,18 +96,18 @@
   }
   if(!any){g.flat(x0(a),z0(b),2*(endX-a),2*(endZ-b),floorY,FLOOR);return g}
   for(let j=b;j<endZ;j++)for(let i=a;i<endX;i++){
-   const k=i+NX*j,x=x0(i),z=z0(j),p=i-a+(j-b)*sz,run=cuts.get(k),h=top[k],t=bandMap[k];
+   const k=i+NX*j,x=x0(i),z=z0(j),p=i-a+(j-b)*sz,run=cuts.get(k),h=bedTop(k),t=bedKind(k);
    if(run){
      if(!run.length||run[0]!==0)g.flat(x,z,2,2,floorY,FLOOR);
      for(let q=0;q<run.length;q+=2){
        if(run[q]>0)g.flat(x,z,2,2,floorY+run[q],ROOF,h,true);
-       if(run[q+1]===cap[k])horiz(g,x,z,k);
+       if(run[q+1]===bedCap(k))horiz(g,x,z,k);
        else g.flat(x,z,2,2,floorY+run[q+1],EARTH,h)
      }
    }else if(ramp[k]||i<mx)horiz(g,x,z,k);
    else if(!used[p]){
      let u=1,v=1;
-     const same=(l,r)=>!used[r]&&top[l]===h&&bandMap[l]===t&&!cuts.has(l);
+     const same=(l,r)=>!used[r]&&bedTop(l)===h&&bedKind(l)===t&&!cuts.has(l);
      while(i+u<endX&&same(k+u,p+u))u++;
      if(u>0){
        rows:while(j+v<endZ){for(let q=0;q<u;q++)if(!same(k+v*NX+q,p+v*sz+q))break rows;v++}
@@ -134,9 +134,9 @@
     const k=idx(i-(p>1?1:0),j-(p===1||p===2?1:0));
     if(k<0||urban!==(k%NX>=mx))continue;
     const run=alter?cuts.get(k):null;
-    const upper=run?run[run.length-1]||0:cap[k];
-    y+=upper===cap[k]?corner(k,p):floorY+upper;
-    n++;if(upper===cap[k]&&ramp[k])capH++
+    const upper=run?run[run.length-1]||0:bedCap(k);
+    y+=upper===bedCap(k)?corner(k,p):floorY+upper;
+    n++;if(upper===bedCap(k)&&ramp[k])capH++
   }
   const q=i+(mx+1)*j;
   return {y:y/max(1,n),s:urban?0:distances[q],d:urban?80:offsets[q],grade:capH}
@@ -158,12 +158,13 @@
    const a2=min(r,a+dx),b2=min(e,b+dx);
    const c=[sample(a,b),sample(a,b2),sample(a2,b2),sample(a2,b)];
    const near=c.some(p=>p.grade>0),k=idx(a+floor((a2-a)*.5),b+floor((b2-b)*.5));
-   let style=bandMap[k]===LOT||bandMap[k]===CROWN||bandMap[k]===GRAVEL?bandMap[k]:near?LOW:0;
-   if(bandMap[k]===BAY)style=GRAVEL;
+   const kind=bedKind(k);
+   let style=kind===LOT||kind===CROWN||kind===GRAVEL?kind:near?LOW:0;
+   if(kind===BAY)style=GRAVEL;
    if(alter){
      const cut=cuts.get(k);
      if(c.every(t=>t.y<floorY+.01))style=FLOOR;
-     else if(urban||cut&&cut[cut.length-1]!==cap[k])style=EARTH
+     else if(urban||cut&&cut[cut.length-1]!==bedCap(k))style=EARTH
    }
    g.slant(x0(a),z0(b),(a2-a)*2,(b2-b)*2,c.map(p=>p.y),style,c.map(p=>p.s),c.map(p=>p.d))
   }
@@ -180,7 +181,7 @@
       const X=vertical?edge:u,Z=vertical?u:edge;
       const m=vertical&&X===mx?-1:idx(X-(q===0?1:0),Z-(q===2?1:0));
       const run=alter?cuts.get(m):null;
-      const h=run&&run[run.length-1]!==cap[m]?floorY+(run[run.length-1]||0):null;
+      const h=run&&run[run.length-1]!==bedCap(m)?floorY+(run[run.length-1]||0):null;
       const l0=h??corner(m,c0[q^1]),l1=h??corner(m,c1[q^1]);
       const wx=urban?x0(X):slopeX(X);
       if(hi0>l0||hi1>l1)g.wall(wx,z0(Z),q,2,l0,l1,hi0,hi1,hi0,hi1);

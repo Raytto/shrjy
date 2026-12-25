@@ -1,5 +1,6 @@
 // ─── city.js ───
-const parts=[],houses=[],grid=new Map(),paving=new Map(),marks=[],track=[],solids=[];
+/* @include city/contact-grid.js */
+const parts=[],houses=[],grid=globalThis.parkMobileDevice?new ContactGrid():new Map(),paving=new Map(),marks=[],track=[],solids=[];
 // Z now spans over eight thousand 4 m cells. The old 4096 stride aliased
 // a distant block with a different road in the old district.
 const cellID=(a,b)=>a*65536+b;
@@ -15,7 +16,8 @@ function mapPart(o,remove=false){
    if(remove){
      const a=grid.get(k),n=a?.indexOf(o);
      if(n>=0){a.splice(n,1);if(!a.length)grid.delete(k)}
-   }else{
+   }else if(grid.append)grid.append(k,o);
+   else{
      if(!grid.has(k))grid.set(k,[]);
      grid.get(k).push(o)
    }
@@ -24,7 +26,8 @@ function mapPart(o,remove=false){
 function region(x,z,r,fn){
  const token=++pass,ix=floor((x+r)/4),iz=floor((z+r)/4);
  for(let i=floor((x-r)/4);i<=ix;i++)for(let j=floor((z-r)/4);j<=iz;j++){
-  const a=grid.get(cellID(i,j));if(a)for(let k=0;k<a.length;k++){
+  const key=cellID(i,j),a=grid.read?grid.read(key):grid.get(key);
+  if(a)for(let k=0;k<a.length;k++){
     const o=a[k];if(o.dead||o.falling||o.test===token)continue;
     o.test=token;fn(o);
   }
@@ -60,19 +63,26 @@ class CompactDraw{
    if(n>6){a[i+6]=e[2];a[i+7]=e[8]}
    if(n>8){a[i+8]=e[1];a[i+9]=e[4];a[i+10]=e[6];a[i+11]=e[9]}
  }
- restore(matrix){
+ write(e,p){
    const a=this.source,i=this.offset;
-   matrix.makeScale(a[i],a[i+1],a[i+2]).setPosition(a[i+3],a[i+4],a[i+5]);
-   const e=matrix.elements;
-   if(this.size>6){e[2]=a[i+6];e[8]=a[i+7]}
-   if(this.size>8){e[1]=a[i+8];e[4]=a[i+9];e[6]=a[i+10];e[9]=a[i+11]}
-   return matrix
+   e[p]=a[i];e[p+5]=a[i+1];e[p+10]=a[i+2];
+   e[p+12]=a[i+3];e[p+13]=a[i+4];e[p+14]=a[i+5];e[p+15]=1;
+   e[p+3]=e[p+7]=e[p+11]=0;
+   e[p+2]=this.size>6?a[i+6]:0;e[p+8]=this.size>6?a[i+7]:0;
+   if(this.size>8){e[p+1]=a[i+8];e[p+4]=a[i+9];e[p+6]=a[i+10];e[p+9]=a[i+11]}
+   else e[p+1]=e[p+4]=e[p+6]=e[p+9]=0
+ }
+ restore(matrix){this.write(matrix.elements,0);return matrix}
+ // A caller may edit the returned Matrix4 without committing it, or after
+ // a handle was reassigned. Detach only if we still own this render slot.
+ detach(){
+   if(this.B.frames?.[this.k]===this)this.write(this.B.frames[this.k]=new Float32Array(16),0)
  }
  get m(){
-   if(this.size){this.source=this.restore(M());this.size=0}
+   if(this.size){this.detach();this.source=this.restore(M());this.size=0}
    return this.source
  }
- set m(value){this.source=value;this.size=0}
+ set m(value){if(this.size)this.detach();this.source=value;this.size=0}
 }
 // Valid only for an immediate, read-only inspection during construction.
 function originalElements(row){
@@ -90,7 +100,7 @@ function form(o,x,y,z,w,h,d,c,t=0,ry=0,rx=0,rz=0,u=1,v=1,ao=1,B=stat){
    }else if(o.type==='floor'&&w>.65&&d>.65&&h<1.2)ao+=48
  }
  const mat=trs(m1,x,y,z,w,h,d,ry,rx,rz),leaf=o?.type==='tree',mul=o?.feature||o?.via==='jzHalo'||o?.via==='jinshang'?min(w,h,d)<.11?2:3:o?.type==='bridge'&&max(w,d)>2?3:o?.b?.kind==='frame'&&(o.type==='core'||o.type==='floor')?4:o?.b?.kind==='truss'?(max(w,d,h)>=1.37&&min(w,h,d)>.219?4:2):leaf?(o.draw.length===0?2:t===52?(o.draw.length===1||o.draw.length===9||w>=3.4?3:w>=1.8?2:1):0):o?.b&&!B.inside&&(o.type==='wall'&&max(w,d)*h>5||o.type==='floor'&&w*d>9&&o.l===o.b.levels-1||t>=64&&max(w,d)*h>=18&&min(h,max(w,d))>1)?4:0,k=B.add(mat,c,t,u,v,ao,mul);
- if(o&&k!==-1)o.draw.push(compactDraws?new CompactDraw(B,k,c,t,mat.elements):{B,k,m:mat.clone(),c,t});
+ if(o&&k!==-1)o.draw.push(B.frames?.[k]??(compactDraws?new CompactDraw(B,k,c,t,mat.elements):{B,k,m:mat.clone(),c,t}));
  return o;
 }
 function piece(b,type,x,y,z,w,h,d,c,t=0,l=0,rot=0,u=1,v=1,ao=1,B=stat){
@@ -169,6 +179,7 @@ function* citySteps(progress){
  if(typeof MaltCandy!=='undefined')MaltCandy.build();
  if(typeof EarCare!=='undefined')EarCare.build();
  if(typeof EnglandQuarter!=='undefined')yield* EnglandQuarter.finish();
+ grid.seal?.();
  shadowDirty=reflectDirty=true;
 }
 function roadDist(x){return abs(x-round(x/36)*36)}

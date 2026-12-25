@@ -53,7 +53,7 @@ function roomForBuild(n,batch=stat){
     let dest=new src.constructor(n*next);if(fill)dest.fill(fill);dest.set(src);return dest
   }
   // Never replace indirect render buffers. They remain paged by distance.
-  const storage=grow(batch.storage,16),paint=grow(batch.paint,3);
+  const storage=batch.frames?null:grow(batch.storage,16),paint=grow(batch.paint,3);
   const a=new T.InstancedBufferAttribute(grow(batch.a.array,4),4);
   Object.assign(batch,{storage,paint,a,map:grow(batch.map,1,-1),plot:grow(batch.plot,1),culled:grow(batch.culled,1),epoch:grow(batch.epoch,1),gids:grow(batch.gids,1),cap:next,changed:true});return true
 }
@@ -74,7 +74,7 @@ function freeParkSpace(){
  }
  for(const a of [playerSites,houses,parcels,indoorList])prune(a,b=>gone.has(b));
  prune(parts,own);prune(placards,q=>own(q[0]));prune(waterSteps,q=>own(q.o));
- for(const [key,a] of grid){prune(a,own);if(!a.length)grid.delete(key)}
+ for(const [key,a] of grid.editable?.()??grid){prune(a,own);if(!a.length)grid.delete(key)}
  if(typeof parkLifts!=='undefined'){
    prune(parkLifts,own);
    for(const [key,a] of parkLiftCells){prune(a,own);if(!a.length)parkLiftCells.delete(key)}

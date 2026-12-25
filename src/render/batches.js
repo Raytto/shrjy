@@ -26,13 +26,21 @@ class DistrictBatch {
  constructor(geometry,reserve,visibleMax,cast=true,mirror=true,style=0){
    this.dynamic=false;this.cast=cast;this.mirror=mirror;this.style=style;
    this.g=geometry.clone();this.cap=reserve;this.maxKeep=visibleMax;
-   const out=this.drawn=new T.InstancedMesh(this.g,solidMat,visibleMax);
+   // Do not allocate the CPU and GPU copies of an entire desktop view at
+   // startup. A dense mobile view can still grow to the same logical cap.
+   const initial=globalThis.parkMobileDevice?min(visibleMax,ceil(visibleMax*.4/4096)*4096):visibleMax;
+   const out=this.drawn=new T.InstancedMesh(this.g,solidMat,initial);
    out.count=0;out.frustumCulled=false;
-   out.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3*visibleMax),3);
-   this.detail=new T.InstancedBufferAttribute(new Float32Array(4*visibleMax),4);
+   out.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3*initial),3);
+   this.detail=new T.InstancedBufferAttribute(new Float32Array(4*initial),4);
    this.g.setAttribute('detail',this.detail);
    for(const attr of [out.instanceMatrix,out.instanceColor,this.detail])attr.setUsage(T.DynamicDrawUsage);
-   this.storage=new Float32Array(16*reserve);this.paint=new Float32Array(3*reserve);
+   // On phones the immutable repair transform is also the render source.
+   // Only the visible set needs full float matrices. A live edit detaches
+   // its slot, leaving the original intact for repair or slot recycling.
+   this.frames=globalThis.parkMobileDevice?[]:null;
+   this.storage=this.frames?null:new Float32Array(16*reserve);
+   this.paint=new Float32Array(3*reserve);
    this.a=new T.InstancedBufferAttribute(new Float32Array(4*reserve),4);
    this.map=new Int32Array(reserve).fill(-1);this.keys=new Int32Array(visibleMax);
    this.plot=new Uint16Array(reserve);this.culled=new Uint8Array(reserve);this.inside=false;this.gids=new Int32Array(reserve);this.epoch=new Uint16Array(reserve);
@@ -42,16 +50,43 @@ class DistrictBatch {
    this.shift=1;this.loss=0;this.truncated=0;
    const B=this;
    this.mesh={
-     get count(){return B.size},set count(n){B.size=n;if(!n){B.map.fill(-1);B.plot.fill(0);B.cells.clear();B.changed=true;B.loaded=0;B.epoch.fill(0);B.loss=B.truncated=0;B.sorted.length=0;B.returned=[]}},
+     get count(){return B.size},set count(n){B.size=n;if(!n){if(B.frames)B.frames.length=0;B.map.fill(-1);B.plot.fill(0);B.cells.clear();B.changed=true;B.loaded=0;B.epoch.fill(0);B.loss=B.truncated=0;B.sorted.length=0;B.returned=[]}},
      get visible(){return out.visible},set visible(v){out.visible=v},
-     setMatrixAt(i,m){m.toArray(B.storage,16*i);let a=B.map[i];if(a>=0){out.setMatrixAt(a,m);B.mark(a)}},
-     getMatrixAt(i,m){m.fromArray(B.storage,16*i)},
+     setMatrixAt(i,m){
+       if(B.frames){
+         let slot=B.frames[i];
+         if(!(slot instanceof Float32Array))slot=B.frames[i]=new Float32Array(16);
+         m.toArray(slot)
+       }else m.toArray(B.storage,16*i);
+       const a=B.map[i];if(a>=0){out.setMatrixAt(a,m);B.mark(a)}
+     },
+     getMatrixAt(i,m){
+       if(!B.frames){m.fromArray(B.storage,16*i);return}
+       const slot=B.frames[i];
+       if(slot instanceof Float32Array)m.fromArray(slot);
+       else {const temp=B.readback??=new Float32Array(16);slot.write(temp,0);m.fromArray(temp)}
+     },
      setColorAt(i,c){c.toArray(B.paint,3*i);let a=B.map[i];if(a>=0){out.setColorAt(a,c);B.mark(a)}},
      getColorAt(i,c){c.fromArray(B.paint,3*i)}
    };
    groups.push(this);scene.add(out)
  }
  mark(i){this.activeLo=min(i,this.activeLo);this.activeHi=max(i,this.activeHi);this.dirty=true}
+ growView(){
+   const out=this.drawn,count=min(this.maxKeep,out.instanceMatrix.count*2);
+   // WebGL buffers cannot resize in place. Release the old bindings while
+   // the old attributes are still attached. Keep the mesh and logical IDs.
+   out.dispose();this.g.dispose();
+   const grow=old=>{
+     const a=new old.array.constructor(count*old.itemSize);
+     a.set(old.array);
+     return new T.InstancedBufferAttribute(a,old.itemSize,old.normalized).setUsage(T.DynamicDrawUsage)
+   };
+   out.instanceMatrix=grow(out.instanceMatrix);
+   out.instanceColor=grow(out.instanceColor);
+   this.g.setAttribute('detail',this.detail=grow(this.detail));
+   if(this.lots)this.g.setAttribute('lotData',this.lots=grow(this.lots))
+ }
  zoomSize(a,i,r){
    let w=a[i]*a[i]+a[i+1]*a[i+1]+a[i+2]*a[i+2],d=a[i+8]*a[i+8]+a[i+9]*a[i+9]+a[i+10]*a[i+10],h=a[i+4]*a[i+4]+a[i+5]*a[i+5]+a[i+6]*a[i+6];
    let big=max(w,h,d),small=min(w,h,d),face=w+h+d-big-small;
@@ -67,7 +102,9 @@ class DistrictBatch {
    const bin=this.returned;
    if(!bin?.length&&this.size>=this.cap){this.loss++;return -1}
    const k=bin?.length?bin.pop():this.size++,e=m.elements;
-   m.toArray(this.storage,k*16);col.setHex(c,T.LinearSRGBColorSpace).toArray(this.paint,k*3);
+   if(this.frames)this.frames[k]=new CompactDraw(this,k,c,t,e);
+   else m.toArray(this.storage,k*16);
+   col.setHex(c,T.LinearSRGBColorSpace).toArray(this.paint,k*3);
    this.a.setXYZW(k,t,u,v,ao);this.culled[k]=this.inside?1:0;this.plot[k]=0;
    const x=floor(e[12]/72),z=floor(e[14]/72),tier=max(priority,this.zoomSize(e,0,t)),key=8192*x+z;
    let cell=this.cells.get(key);
@@ -116,17 +153,30 @@ class DistrictBatch {
    order.sort((a,b)=>a.dist-b.dist);
    for(let j=0;j<old;j++)this.map[this.keys[j]]=-1;
    let n=0;
-   const cover=Skyline.out,src=this.storage,c=this.paint,d=this.a.array,mat=this.drawn.instanceMatrix.array,clr=this.drawn.instanceColor.array,tex=this.detail.array;
-   const lots=this.lots?.array,plan=Skyline.plan;
+   const cover=Skyline.out,src=this.storage,c=this.paint,d=this.a.array,plan=Skyline.plan;
+   let mat=this.drawn.instanceMatrix.array,clr=this.drawn.instanceColor.array,tex=this.detail.array,lots=this.lots?.array;
    loop:for(const b of order){
      for(let l=4;l>=0&&b.dist<=paths[l];l--){
        const ids=b.tiers[l];
        for(let i=0;i<ids.length;i+=2){
          const k=ids[i];if(this.epoch[k]!==ids[i+1]||cover[this.plot[k]])continue;
-         if(this.culled[k]&&(b.dist>23104+Y*Y*.227||abs(p.y-src[k*16+13])>29))continue;
-         if(n>=this.maxKeep){this.truncated++;break loop}
+         const row=this.frames?.[k];
+         if(this.culled[k]){
+           if(b.dist>23104+Y*Y*.227)continue;
+           const height=row?.size?Math.fround(row.source[row.offset+4]):row?row[13]:src[k*16+13];
+           if(abs(p.y-height)>29)continue
+         }
+         if(n===this.drawn.instanceMatrix.count){
+           if(n>=this.maxKeep){this.truncated++;break loop}
+           this.growView();
+           mat=this.drawn.instanceMatrix.array;clr=this.drawn.instanceColor.array;
+           tex=this.detail.array;lots=this.lots?.array
+         }
          const a=k*16,off=n*16;
-         for(let j=0;j<16;j++)mat[off+j]=src[a+j];
+         if(row){
+           if(row.size)row.write(mat,off);
+           else mat.set(row,off)
+         }else for(let j=0;j<16;j++)mat[off+j]=src[a+j];
          for(let j=0;j<3;j++)clr[n*3+j]=c[3*k+j];
          for(let j=0;j<4;j++)tex[n*4+j]=d[4*k+j];
          if(lots){

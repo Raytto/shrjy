@@ -5,8 +5,17 @@ const WorldStream=(()=>{
  let focus=null,trip=null,mask=null,settled=false,lastFrame=0,lastCpu=0;
  let px=0,pz=0,velocity=0,triangles=0,queue=0;
  let healthy=0,limited=0,firstStep=true,detailTurn=0;
- const roadDelay=220;
+ const roadDelay=220,mobile=!!window.parkMobileDevice;
  const places=typeof CDPlaces!=='undefined'?CDPlaces:null;
+ // A spectator or an elevated camera can be kilometres from the avatar.
+ // Prepare visible landmark pages around the same point that retires them.
+ const landmarkFocus=o=>mobile?camera.position:o;
+ // In ordinary motion the full 176 m road queue is a preparation margin.
+ // Only the body plus a few frames of actual travel can stop a phone.
+ function safetyMargin(o){
+   if(vehicle)return min(38,7+abs(o.sp||0)*.14);
+   return min(20,2+Math.hypot(o.vx||0,o.vz||0)*.14)
+ }
  const en=()=>!!window.parkLanguage?.en;
  function hide(){
    if(mask)mask.hidden=true;
@@ -15,11 +24,10 @@ const WorldStream=(()=>{
  function show(done){
    const {total}=trip;
    trip.done=done;
-   // A driver can catch the next tile for a frame. Keep the last street
-   // visible while motion is held. Once only the draw passes remain, don't
-   // bring up a new full-screen panel just to report completion.
+   // Keep the old street visible across a brief landing. Do not bring up
+   // a completed progress card solely for shadow and reflection passes.
    if(trip.noticeAt){
-     if(done>=total-3||performance.now()<trip.noticeAt)return;
+     if(done>=total-(trip.contact?0:3)||performance.now()<trip.noticeAt)return;
      trip.noticeAt=0
    }
    if(!mask){
@@ -40,15 +48,20 @@ const WorldStream=(()=>{
    const {x,z,y}=o;
    if(!CDTerrain.inBounds(x,z))return false;
    if(trip&&abs(trip.x-x)+abs(trip.z-z)<32&&abs(trip.y-y)<120){
-     if(!driving&&trip.noticeAt&&!settled){trip.noticeAt=0;show(trip.done)}
+     if(!mobile&&!driving&&trip.noticeAt&&!settled){trip.noticeAt=0;show(trip.done)}
      return true
    }
    if(trip)hide();
+   if(mobile)grant=null;
    focus={x,z,y};
-   const work=CDRoads.plan(x,z,y,true)+(Horizon.needed?.(x,z)||0)+(Longquan.arrival?.(x,z)||0)+(places?.arrival(x,z)||0);
+   const roads=CDRoads.plan(x,z,y,true);
+   // A cold jump needs a safe foothold. The surrounding districts and
+   // distant mountains use the same background path as normal movement.
+   const work=(mobile?CDRoads.frontier(x,z,38):roads+(Horizon.needed?.(x,z)||0))+
+     (Longquan.arrival?.(x,z,0,mobile)||0)+(places?.arrival(x,z,0,mobile)||0);
    if(!work)return false;
    firstStep=true;lastFrame=healthy=limited=0;
-   trip={x,z,y,total:work+3,pass:0,noticeAt:driving?performance.now()+roadDelay:0};
+   trip={x,z,y,total:work+3,pass:0,noticeAt:mobile?performance.now()+320:driving?performance.now()+roadDelay:0};
    show(0);
    return true
  }
@@ -77,18 +90,33 @@ const WorldStream=(()=>{
    if(!focus||moved||abs(focus.x-x)+abs(focus.z-z)>160||abs(focus.y-y)>290)travel(o);
    // Never suspend a moving vehicle or skip a simulation tick just to
    // paint a facade. Explicit landings still wait for nearby geometry.
-   else if(!trip&&(CDRoads.contactDue(x,z)||Horizon.needed?.(x,z,8420)))travel(o,!!vehicle);
+   else if(!trip&&!mobile&&(CDRoads.contactDue(x,z)||Horizon.needed?.(x,z,8420)))travel(o,!!vehicle);
    if(focus){focus.x=x;focus.z=z;focus.y=y}
+   if(mobile&&(!trip||trip.contact)){
+     const pad=safetyMargin(o);
+     const need=CDRoads.priority&&CDRoads.frontier(x,z,pad);
+     if(!need){if(trip)hide();return false}
+     // If the final slice fits, run this frame's input and physics as usual.
+     // Never force shadow/reflection passes for a normal road crossing.
+     const saved=seed;
+     let left;
+     try{left=CDRoads.frontier(x,z,pad,performance.now()+(trip?3:.65))}
+     finally{seed=saved}
+     if(!left){if(trip)hide();return false}
+     if(!trip)trip={x,z,y,contact:true,total:need,noticeAt:performance.now()+320};
+     firstStep=true;lastFrame=0;
+     show(trip.total-left);return true
+   }
    if(!trip)return false;
    // High packet/input work must not starve a landing. Carry each draw
    // pass into the next frame at most once, even with a slow controller.
    const saved=seed,end=max(start+10,performance.now()+3);
    try{
      if(!trip.pass){
-       const remaining=CDRoads.pump(end,true);
-       if(!remaining&&Horizon.needed(x,z))Horizon.pump(end,x,z);
-       const east=Longquan.arrival?.(x,z,remaining?0:end)||0;
-       const n=remaining+Horizon.needed(x,z)+east+(places?.arrival(x,z,remaining?0:end)||0);
+       const remaining=mobile?CDRoads.frontier(x,z,38,end):CDRoads.pump(end,true);
+       if(!mobile&&!remaining&&Horizon.needed(x,z))Horizon.pump(end,x,z);
+       const east=Longquan.arrival?.(x,z,remaining?0:end,mobile)||0;
+       const n=remaining+(mobile?0:Horizon.needed(x,z))+east+(places?.arrival(x,z,remaining?0:end,mobile)||0);
        if(n||!trip.staged&&performance.now()>end-5){
          trip.staged=!n;
          show(trip.total-3-n);return true
@@ -132,10 +160,32 @@ const WorldStream=(()=>{
  }
  // At most one callback can be outstanding. A missed frame, a new player,
  // a trip or queued input revokes its allowance before any optional work.
- let posted=false,grant=null,quietUntil=0,turn=0;
+ let posted=false,grant=null,quietUntil=0,turn=0,phoneTurn=0;
  function defer(ms=850){
    grant=null;healthy=limited=0;
    quietUntil=performance.now()+ms
+ }
+ // Retire and prepare in small alternating slices. Even a slow handset
+ // should get contacts ahead of the vehicle. Only a fresh grant can run.
+ function phoneWork(q,end){
+   const p=landmarkFocus(q.o),phase=phoneTurn++%6;
+   if(CDRoads.priority)CDRoads.pump(min(end,performance.now()+.67),true);
+   if(performance.now()>=end||StreetStart.inputPending())return;
+   if((phase%2||!q.close)&&(places?.retiring||CDRoads.retiring)){
+     const until=min(end,performance.now()+.42);
+     if(places?.retiring&&(!CDRoads.retiring||phase===1))places.recycle(p.x,p.z,until);
+     else CDRoads.recycle(until)
+   }
+   // A slow display can spend every frame above the normal CPU budget.
+   // Keep the middle ring and skyline moving even at that cadence.
+   if(q.limited&&phase===2&&CDRoads.queued&&performance.now()<end)CDRoads.pump(end);
+   if(phase===0&&CDRoads.vista?.pending&&performance.now()<end)
+     CDRoads.vista.pump(min(end,performance.now()+.52));
+   if(phase===4&&q.horizon&&performance.now()<end)Horizon.pump?.(end,q.o.x,q.o.z);
+   if(q.close&&performance.now()<end&&!StreetStart.inputPending())places.pump(p.x,p.z,end,340);
+   if(phase!==4&&q.horizon&&performance.now()<end)Horizon.pump?.(end,q.o.x,q.o.z);
+   if(CDRoads.vista?.pending&&performance.now()<end&&!StreetStart.inputPending())
+     CDRoads.vista.pump(min(end,performance.now()+.52))
  }
  function idle(deadline){
    posted=false;
@@ -143,18 +193,29 @@ const WorldStream=(()=>{
    if(!q||q.o!==(vehicle||player)||trip||capturing||document.hidden||!StreetStart.ready||
       guard?.awaitStart||gate==='auth'||Subway.active()||StreetStart.inputPending())return;
    const now=performance.now();
-   const left=deadline?deadline.timeRemaining()-.7:1;
+   const left=!deadline?1:mobile&&deadline.didTimeout ? .75 : deadline.timeRemaining()-.7;
    const end=min(q.latest,now+min(left,q.slack));
-   if(end-now<.3||CDRoads.priority)return;
+   if(end-now<.3||!mobile&&CDRoads.priority)return;
    const {x,z}=q.o,saved=seed;
    try{
+     if(mobile){
+       phoneWork(q,end);
+       // Some engines offer no idle callback and present just a few
+       // frames per second. Hand control back to the browser between
+       // slices. A newer frame replaces this grant, even at rest.
+       if(q.more>0&&performance.now()+2<q.latest&&!StreetStart.inputPending()){
+         q.more--;grant=q;post()
+       }
+       if(q.limited||CDRoads.priority||performance.now()+.25>=end||StreetStart.inputPending())return
+     }
      // Give the next district a turn before the long road queue. Remote
      // ranges can only use background time, including their first dispatch.
      if(++turn%5===0&&!q.horizon&&Horizon.idle)
        Horizon.idle(min(now+.55,end),x,z);
      if(places?.queued&&!q.close&&++detailTurn%3===0){
        const t=performance.now();
-       if(end>t+.35)places.pump(x,z,min(t+.55,(t+end)*.5))
+       const p=landmarkFocus(q.o);
+       if(end>t+.35)places.pump(p.x,p.z,min(t+.55,(t+end)*.5))
      }
      if(StreetStart.inputPending())return;
      if(performance.now()+.31<end)CDRoads.detail?.(end);
@@ -170,7 +231,7 @@ const WorldStream=(()=>{
  function post(){
    if(posted)return;
    posted=true;
-   if(window.requestIdleCallback)window.requestIdleCallback(idle);
+   if(window.requestIdleCallback)window.requestIdleCallback(idle,mobile?{timeout:45}:undefined);
    else if(window.scheduler?.postTask)window.scheduler.postTask(()=>idle(),{priority:'background'});
    else setTimeout(()=>idle(),0)
  }
@@ -185,15 +246,30 @@ const WorldStream=(()=>{
    const horizon=Horizon.needed?.(o.x,o.z,10900);
    // Low-end handsets may never offer a spare 60 Hz frame. Protect the
    // next tile along the route even there, without draining distant jobs.
-   const close=places?.approaching(o.x,o.z,340);
+   const p=landmarkFocus(o),close=places?.approaching(p.x,p.z,340);
    const free=now>=quietUntil?allowance(start,raw,now):0;
+   if(mobile){
+     // No decorative work inside the player's frame. RequestIdleCallback,
+     // a background task or a timer runs after this turn has returned.
+     // Only an imminent physical contact gets a last-chance slice here.
+     if(urgent&&CDRoads.contactDue(o.x,o.z)){
+       const saved=seed;
+       try{CDRoads.pump(now+.55,true)}finally{seed=saved}
+     }
+     const slack=free-performance.now(),limited=slack<.3;
+     if(limited&&!urgent&&!close&&!horizon&&!places?.retiring&&!CDRoads.retiring&&
+        !CDRoads.vista?.pending&&(!CDRoads.queued||now<quietUntil))return;
+     const more=limited&&now>=quietUntil?min(6,Math.floor(raw/24)):0;
+     grant={o,horizon,close,limited,more,slack:limited ? .9 : slack,latest:now+min(120,max(8,raw-1.5))};
+     post();return
+   }
    const end=urgent||horizon||close?max(now+.65,free):free;
    if(end<now+.15)return;
    const saved=seed;
    try{
      if(urgent)CDRoads.pump(end,true);
      if(horizon&&performance.now()<end)Horizon.pump?.(end,o.x,o.z);
-     if(close&&performance.now()<end)places.pump(o.x,o.z,end,340);
+     if(close&&performance.now()<end)places.pump(p.x,p.z,end,340);
      const slack=free-performance.now();
      if(slack<.3||StreetStart.inputPending())return;
      grant={o,horizon,close,slack,latest:start+min(33,max(7,raw))-1.5};
@@ -228,9 +304,11 @@ const WorldStream=(()=>{
      }else prior[0]=-1
    }
  }
- function pause(){
+ // On foot we only reset the driving meter. A real pause or visibility
+ // change also restarts the grace period for a delayed landing notice.
+ function pause(suspend=true){
    lastFrame=0;
-   if(trip?.noticeAt)trip.noticeAt=performance.now()+roadDelay
+   if(suspend&&trip?.noticeAt)trip.noticeAt=performance.now()+(mobile?320:roadDelay)
  }
  return {travel,waiting,spare,stepTime,mark,sample,defer,get moving(){return !!trip},pause,reset(){focus=null;hide();grant=null;quietUntil=0;firstStep=true;lastFrame=healthy=limited=0;budget.drivingPeak=null}}
 })();

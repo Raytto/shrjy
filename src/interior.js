@@ -21,7 +21,7 @@ const Interior=(()=>{
  // otherwise block several metres of open space in a rotated stairwell.
  function fitSolid(o){
    if(o.ow||!o.solid)return;
-   const m=o.draw[0]?.m.elements;
+   const m=o.draw[0]&&originalElements(o.draw[0]);
    if(!m||abs(m[1])+abs(m[4])+abs(m[6])+abs(m[9])>.02||
       abs(o.x-m[12])+abs(o.z-m[14])>.03||abs(o.h-abs(m[5]))>.05||
       abs(o.w-abs(m[0])-abs(m[8]))+abs(o.d-abs(m[2])-abs(m[10]))>.055)return;
@@ -30,7 +30,7 @@ const Interior=(()=>{
    o.oc=m[0]/w;o.os=-m[2]/w;o.ow=w;o.od=d
  }
  function dims(o,b){
-   const m=o.draw[0]?.m.elements;
+   const m=o.draw[0]&&originalElements(o.draw[0]);
    if(!m||abs(m[1])+abs(m[4])+abs(m[6])+abs(m[9])>.02)return null;
    const [x,z]=project(b,m[12],m[14]),w=hypot(m[0],m[2]),d=hypot(m[8],m[10]),a=atan2(-m[2],m[0])-b.rot;
    if(w<1.55||d<1.55||o.h>1.28)return null;

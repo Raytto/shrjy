@@ -2,7 +2,7 @@
  // collider here. Streamed streets immediately supersede the silhouette.
  const Vista=(()=>{
    const cache=new Map(),active=[],waiting=[];
-   let x=1e9,z=x,dirty=false,revision=0,tier=-1,drawn=0,roads=0;
+   let x=1e9,z=x,dirty=false,revision=0,tier=-1,drawn=0,roads=0,radius=0;
    function read(t){
      const shapes=[];
      function collect(b){
@@ -32,11 +32,17 @@
      cache.set(t,shapes);
      return shapes.length+routes.length
    }
-   function update(X,Z){
-     if(abs(X-x)+abs(Z-z)>154||quality!==tier){
+   function update(X,Z,managed=false){
+     const view=typeof MobileScene==='undefined'?null:MobileScene?.view;
+     const r=view?.radius??(quality===0?16:18);
+     if(abs(X-x)+abs(Z-z)>154||quality!==tier||radius!==r){
        x=X;z=Z;tier=quality;
+       radius=r;
+       if(view)for(const t of cache.keys()){
+         if((x-t.x)**2+(z-t.z)**2>((r+1)*tileSpan)**2)cache.delete(t)
+       }
        active.length=waiting.length=0;
-       const i=floor(x/tileSpan),j=floor(z/tileSpan),r=tier===0?16:18;
+       const i=floor(x/tileSpan),j=floor(z/tileSpan);
        const m=camera.matrixWorld.elements;
        for(let u=i-r;u<=i+r;u++)for(let v=j-r;v<=j+r;v++){
          const t=tiles.get(id(u,v));
@@ -51,8 +57,10 @@
        waiting.sort((a,b)=>b.rank-a.rank);active.sort((a,b)=>a.d-b.d);dirty=true;
        return
      }
-     if(!waiting.length)return;
-     const end=performance.now()+.52;
+     if(!managed||!view)pump(performance.now()+.52)
+   }
+   function pump(end){
+     if(!waiting.length||performance.now()>=end)return;
      let changed=false;
      for(let n=0;n<12&&waiting.length;n++){
        const {t}=waiting.pop();
@@ -86,6 +94,6 @@
        }
      }
    }
-   return {update,draw,get dirty(){return dirty},invalidate(){dirty=true},
+   return {update,draw,pump,get pending(){return waiting.length},get dirty(){return dirty},invalidate(){dirty=true},
      stats:()=>({drawn,roads,tiles:cache.size,pending:waiting.length})}
  })();

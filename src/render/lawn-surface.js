@@ -77,7 +77,7 @@ const LawnSurface=(()=>{
    // The static 4 m grid includes trunks and furniture. Upper floors of a
    // tower share these cells, so skip them without assembling a ray scene.
    for(let i=floor((x-r)/4);i<=floor((x+r)/4);i++)for(let j=floor((z-r)/4);j<=floor((z+r)/4);j++){
-     const row=grid.get(cellID(i,j));if(!row)continue;
+     const key=cellID(i,j),row=grid.read?grid.read(key):grid.get(key);if(!row)continue;
      for(const o of row){
        if(o.y+o.h*.5<y-.02||o.y-o.h*.5>y+(o.b&&o.type==='floor'?7:.43))continue;
        if(abs(o.x-x)<=o.w*.5+r&&abs(o.z-z)<=o.d*.5+r)return true

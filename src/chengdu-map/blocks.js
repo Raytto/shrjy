@@ -373,7 +373,7 @@
      if(!CDTerrain.plain(x,z)&&typeof grid!=='undefined'){
        for(let u=floor((x-3.2)/4);u<=floor((x+3.2)/4);u++){
          for(let v=floor((z-3.2)/4);v<=floor((z+3.2)/4);v++){
-           const old=grid.get(cellID(u,v));
+           const id=cellID(u,v),old=grid.read?grid.read(id):grid.get(id);
            if(old&&old.some(p=>p.type==='tree'&&!p.streamed&&(x-p.x)**2+(z-p.z)**2<10.24))return
          }
        }

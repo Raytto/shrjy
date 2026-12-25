@@ -121,7 +121,10 @@
   const requestedLite=/(?:^|[?&])lite=1(?:&|$)/.test(window.location?.search||'');
   // Some mobile browsers reject a large allocation before the first
   // scene marker can be written. Start small on those devices.
-  const lowMemory=mobile&&globalThis.navigator?.deviceMemory>0&&navigator.deviceMemory<=3;
+  // A phone with no capacity hint must survive its first scene. The player
+  // can still change this choice in Settings before creating the renderer.
+  const capacity=Number(globalThis.navigator?.deviceMemory)||0;
+  const lowMemory=mobile&&(capacity>0?capacity<=3:!!window.parkAppleMobile);
   window.parkMemorySaver=!!(interrupted||requestedLite||lowMemory);
   window.parkBeginScene=()=>{
     if(!mobile||started)return;
