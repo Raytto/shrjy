@@ -28,8 +28,8 @@
        mode('joinOnline','online','Online','<circle cx="9" cy="8" r="3.4"/><path d="M2.5 20v-1.4a6.5 5 0 0 1 13 0V20M15 5a3.2 3.2 0 0 1 0 6m2 3q5 1 4.5 6"/>')+
        mode('playNow','resume','单人爽打','<circle cx="12" cy="12" r="9"/><path d="m16 8-2.4 5.6L8 16l2.4-5.6Z"/>')+
        (listArena?mode('joinArena','arena','吃鸡战场','<path d="M2 12a10 10 0 0 1 20 0M2 12q2.5-2 5 0 5-2 10 0 2.5-2 5 0l-8 8h-4l-8-8m5 0 3 8m7-8-3 8M7 12Q8 4 12 2q4 2 5 10"/>'):'')+
-       '</div>'+settings+download+
-       '<button type="button" data-go="credits" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21 3.8 13C-2 6.6 6.4.3 12 6.5 17.6.3 26 6.6 20.2 13Z"/></svg>贡献者名单</button>'+
+       '</div>'+settings+'<div class="modeFooter">'+
+       '<button type="button" data-go="credits" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 21 3.8 13C-2 6.6 6.4.3 12 6.5 17.6.3 26 6.6 20.2 13Z"/></svg>贡献者名单</button>'+download+'</div>'+
        document.querySelector('#splash [data-language]').outerHTML+'</div>'
  }
  function showCredits(trigger){
@@ -37,7 +37,7 @@
   dialog.id='modeCredits';
   dialog.setAttribute('aria-labelledby','creditsTitle');
   dialog.innerHTML='<h2 id="creditsTitle">贡献者名单</h2>'+
-   '<ul translate="no"><li>PP</li><li>DM</li><li>WH</li><li>Alan</li><li>海盗</li><li>LYH</li></ul>'+
+   '<ul translate="no"><li>PP</li><li>DM</li><li>WH</li><li>Alan</li><li>海盗</li><li>LYH</li><li>秋秋Q30</li><li>942</li></ul>'+
    '<button type="button" autofocus>返回模式选择</button>';
   document.body.append(dialog);
   if(window.parkLanguage.en)UI.refresh(dialog);

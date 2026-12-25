@@ -1,11 +1,13 @@
 /* Shared city interface */
+#sheet .modeFooter{
+ grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:6px;white-space:nowrap
+}
 #sheet .modeSelect [data-go=credits]{
- grid-column:1/-1;justify-self:center;margin:0;min-height:40px;padding:6px 16px;gap:8px;
+ margin:0;min-height:40px;padding:6px;gap:7px;
  color:#ffdfa0;background:transparent;border-color:transparent;font-size:15px
 }
 #sheet .modeSelect [data-go=credits] svg{fill:none;stroke:currentColor;color:inherit;width:17px;height:17px}
 #sheet .modeSelect [data-go=credits]:is(:hover,:focus-visible){background:#ffdc8520;color:#fff0c8}
-#sheet .pcDownload+[data-go=credits]{margin-top:-10px}
 @media(max-height:460px){
  #sheet .modeSelect:has([data-go=credits]){row-gap:5px}
  #sheet .modeSelect [data-go=credits]{min-height:33px;margin:0;padding-block:4px}
@@ -26,7 +28,7 @@
 }
 #modeCredits h2::after{transform:rotate(180deg)}
 #modeCredits ul{
- list-style:none;padding:0;margin:0;font:normal clamp(20px,4.6dvh,46px)/1.65 Georgia,"Songti SC",SimSun,serif;
+ list-style:none;padding:0;margin:0;font:500 clamp(17px,3.6dvh,36px)/2 "Microsoft YaHei","PingFang SC","Noto Sans CJK SC",SimHei,sans-serif;
  letter-spacing:.09em;text-indent:.09em;text-shadow:0 2px 12px #0009
 }
 #modeCredits button{
@@ -34,9 +36,12 @@
  background:#ffffff08;color:#f0e9db;font-size:14px;font-weight:500
 }
 #modeCredits button:hover{background:#ffe8bb24}
-@media(max-height:400px){
+@media(max-height:460px){
  #modeCredits[open]{gap:2.5dvh}
  #modeCredits ul{line-height:1.5}
+}
+@media(max-height:310px){
+ #modeCredits ul{line-height:1.25}
 }
 @media(prefers-reduced-motion:no-preference){
  #modeCredits ul{animation:creditRise .65s ease-out}
@@ -79,14 +84,17 @@
 #sheet .modeSelect [data-go=page-settings]{grid-column:1/-1;margin:0;min-height:48px;gap:8px;color:#e8f3ff;font-size:16px}
 #sheet .modeSelect [data-go=page-settings] svg{color:currentColor}
 #sheet .pcDownload{
- grid-column:1/-1;justify-self:center;display:inline-flex;align-items:center;gap:7px;
+ display:inline-flex;align-items:center;gap:7px;
  color:#92f2d2;font-size:14px;font-weight:750;line-height:1.2;text-decoration:none;
- padding:6px 10px;min-height:32px;border-radius:7px;touch-action:manipulation
+ padding:6px;min-height:40px;border-radius:7px;touch-action:manipulation
 }
 #sheet .pcDownload svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-#sheet .pcDownload small{color:#bdd0df;font:600 12px var(--num)}
+@media(max-height:460px){#sheet .pcDownload{min-height:33px;padding-block:4px}}
+@media(max-width:380px){
+ #sheet .modeSelect .modeFooter :is([data-go=credits],.pcDownload){padding-inline:2px;gap:4px;font-size:13px}
+}
+@media(max-width:350px){#sheet .modeSelect .modeFooter svg{display:none}}
 #sheet .pcDownload:is(:hover,:focus-visible){background:#92f2d218;color:white;outline:1px solid #92f2d28a}
-@media(pointer:coarse) and (max-height:460px){#sheet .pcDownload{display:none}}
 #sheet.pause button[data-go=page-controls]>svg{pointer-events:none}
 :root:lang(en) #sheet .modeList .modeEntry{font-size:clamp(16px,min(4.5vw,3.4dvh),23px);letter-spacing:0}
 :root:lang(en) .modeSelect h2{font-size:clamp(16px,4vw,23px);letter-spacing:0}

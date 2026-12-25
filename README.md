@@ -2,7 +2,7 @@
 
 **成都开放街区 · 自由探索 · 城市竞速 · 物理破坏 · 单人与联机**
 
-**贡献者名单**　PP、DM、WH、Alan、海盗、LYH
+**贡献者名单**　PP、DM、WH、Alan、海盗、LYH、秋秋Q30、942
 
 [进入游戏](https://tfgta.com/) · [Windows 版](docs/windows.md) · [游玩指南](docs/play.md) · [驾驶与赛道](驾驶与赛道指南.md) · [版本沿革](HISTORY.md)
 

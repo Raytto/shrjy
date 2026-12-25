@@ -4,7 +4,7 @@
 const matchLabels=new Map(`
 单人爽打|Solo Rampage
 Online|Online
-下载 PC 版|Download for PC
+下载 PC（Win）版|Download for PC (Win)
 单人火力全开 · 开|Solo boost · On
 单人火力全开 · 关|Solo boost · Off
 按 A 进入联机，按 ↓ 选择单人爽打。|A for online play · ↓ for Solo Rampage
