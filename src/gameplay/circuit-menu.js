@@ -2,7 +2,7 @@
 // puts the selected vehicle on the apron without starting the race clock.
 let meeting=null,group='formula',difficulty=1,rounds=2;
 const records=new Map(),categories={
-  formula:['F1 方程式',[22]],sport:['跑车',[2,5,6,29,28]],bike:['摩托车',[20,21]],
+  formula:['F1 方程式',[22]],sport:['跑车',[2,5,6,29,28]],bike:['摩托车',[20,21,44,43,42,40,41]],
   kart:['卡丁车',[23,32,33]],road:['街车',[0,1,3,4,7,24,25,26,27,30,31]]
 };
 const trackOf=()=>race?.circuit||GlobalTrack;
@@ -129,14 +129,23 @@ function meetingAction(k){
 function classRival(q,style,i){
  const k=category(style);
  const choices=categories[k][1];
- const id=k==='formula'||k==='kart'||k==='bike'||k==='road'?style:choices[(i+2)%choices.length];
+ let id=k==='formula'||k==='kart'||k==='road'?style:choices[(i+2)%choices.length];
+ if(k==='bike'){
+   const tier=[20,43,44].includes(style)?[44,43,20]:[21,42].includes(style)?[42,21]:[40,41];
+   id=tier[i%tier.length]
+ }
  const [name,,color,speed]=rivals[i];
  // No rubber banding. Novice drivers brake early, the club field
  // has a wider spread, and the professional field runs close to the
  // envelope. Karts and heavy cruisers use their own lower top speeds.
- const pace=k==='kart'?[.60,.773,.937]:k==='road'?[.54,.69,.88]:style===20?[.55,.688,.859]:style===21?[.63,.787,.944]:[.574,.728,.933];
+ const pace=k==='kart'?[.60,.773,.937]:k==='road'?[.54,.69,.88]:
+   id===44?[.535,.670,.840]:id===43?[.542,.678,.848]:id===20?[.55,.688,.859]:
+   id===42?[.65,.810,.965]:id===21?[.63,.787,.944]:
+   id===40?(style===41?[.58,.725,.855]:[.66,.820,.960]):
+   id===41?[.72,.890,.990]:[.574,.728,.933];
  const spread=difficulty===2?.89:1.7;
- return [name,id,color,(1+(speed-1)*spread)*pace[difficulty]]
+ const bikePaint=k==='bike'&&id>=40&&id<=44&&i<3?drivingProfiles[id].color:color;
+ return [name,id,bikePaint,(1+(speed-1)*spread)*pace[difficulty]]
 }
 function driveCircuitBot(r,p,t){
  const q=r.circuit,f=p.car.def,plan=Circuits.profile(q,f),s=p.progress,corner=q.curve(s),kart=Circuits.isKart(q);

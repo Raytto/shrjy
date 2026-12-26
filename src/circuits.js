@@ -4,7 +4,7 @@ const Circuits=(()=>{
  /* @include city/circuit-lines.js */
  // The two eastern grids face south. The park grid on the river faces east.
  const gp={key:'gp',name:'成都天府国际赛道',short:'天府赛车场',title:'TIANFU   /   GRAND PRIX',width:7.5,run:6.2,
-   ox:34409,oz:5300,level:8.02,steps:7,accent:0x31e2d1,laps:2,field:9,choices:[22,2,5,6,29,28,20,21],
+   ox:34409,oz:5300,level:8.02,steps:7,accent:0x31e2d1,laps:2,field:9,choices:[22,2,5,6,29,28,20,21,44,43,42,40,41],
    entry:[34460,5376,8],arrival:[34433,5363,8],box:[34434,5300,8],
    bounds:[34155,4835,34862,5850],apron:[34422.4,5181,34465.2,5419],
    turns:[282,454,643,706,802,904,1225,1305,1371,1433,1500,1726,2072,2202,2373,2663,2768,2830,2913]};

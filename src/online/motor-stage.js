@@ -121,7 +121,7 @@
    function turn(dp){motion=null;yaw+=dp;repaint()}
    function magnify(){zoom=zoom>1?1:1.34;repaint();return zoom}
    function make(el,m){
-     stand=el;stamp='';drag=motion=null;focus=1;yaw=m.style>=15&&m.style<=21?-1.924:-2.172;tilt=.243;zoom=1;
+     stand=el;stamp='';drag=motion=null;focus=1;yaw=(m.style>=15&&m.style<=21)||(m.style>=40&&m.style<=44)?-1.924:-2.172;tilt=.243;zoom=1;
      modelCar=buildCar(0,0,yaw,m.color,m.style);
      modelCar.y=Y;modelCar.shopPreview=true;
      view=new T.PerspectiveCamera(36,1,.056,36);

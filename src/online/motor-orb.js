@@ -5,7 +5,7 @@
  function orbChance(c){
    if(c.motorOwner&&c.motorOwner===self()||!Online.active&&c.owned)return 1;
    if(c.rig)return .65;
-   if([15,16,20,21,23,32,33,36,37,38].includes(c.style))return .83;
+   if([15,16,20,21,23,32,33,36,37,38,40,41,42,43,44].includes(c.style))return .83;
    return [2,5,6,22,29].includes(c.style)?.65:.77
  }
  function orbBody(item){

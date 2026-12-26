@@ -1,22 +1,61 @@
-// Ground styles 20 and 21. Indices 17..19 are reserved for boat and aircraft cockpits.
+// Ground styles 20, 21, 40, 41 and 42. Indices 17..19 are reserved for boat and aircraft cockpits.
 const Motorbikes=(()=>{
  const specs=[
-   {name:'赤影 · 赛摩',color:0xdc2730,w:.872,d:2.154,h:1.343,axle:1.448,track:.193,r:.326,tyre:.194,
-    speed:37.8,accel:20.7,steer:1.147,hull:92,mass:.553,smokeX:.161,smokeY:.512,smokeZ:.235,motorbike:true},
+   {name:'迪卡杜 V4',color:0xe41919,w:.78,d:2.04,h:1.26,axle:1.390,track:.20,r:.310,frontR:.305,rearR:.315,tyre:.258,
+    speed:44.2,accel:20.8,steer:1.21,hull:124,mass:.54,smokeX:.200,smokeY:.355,smokeZ:.552,motorbike:true,v4:true},
    {name:'铁隼 · 美式巡航',color:0x333d4d,w:.989,d:2.541,h:1.369,axle:1.739,track:.222,r:.348,tyre:.215,
     speed:30.4,accel:17.2,steer:1.035,hull:119,mass:.762,smokeX:.19,smokeY:.53,smokeZ:.174,motorbike:true}
  ];
+ const advSpec={
+   name:'绅士 368G',color:0xdde4ea,w:.92,d:2.23,h:1.455,axle:1.558,track:.21,
+   r:.314,frontR:.332,rearR:.295,tyre:.160,
+   speed:32.3,accel:8.6,steer:1.12,hull:126,mass:.68,
+   smokeX:.272,smokeY:.642,smokeZ:.98,motorbike:true,adv:true
+ };
+ const tx250Spec={
+   name:'天影 TX250',color:0xd6dce2,w:.88,d:1.975,h:1.41,axle:1.377,track:.195,
+   r:.27,frontR:.282,rearR:.258,tyre:.142,
+   speed:27.4,accel:7.9,steer:1.20,hull:112,mass:.60,
+   smokeX:.25,smokeY:.54,smokeZ:.82,motorbike:true,tx250:true
+ };
+ const rkSpec={
+   name:'路王-猫王定制版',color:0xff9b22,w:.953,d:2.45,h:1.51,axle:1.677,track:.22,
+   r:.332,frontR:.340,rearR:.325,tyre:.156,
+   speed:30.8,accel:9.8,steer:1.02,hull:155,mass:.88,
+   smokeX:.26,smokeY:.25,smokeZ:1.18,motorbike:true,roadking:true
+ };
+ const ktmSpec={
+   name:'MTK 1290 超级公爵 EVO',color:0xff5a00,w:.84,d:2.04,h:1.24,axle:1.370,track:.20,
+   r:.310,frontR:.305,rearR:.315,tyre:.162,
+   speed:40.5,accel:17.8,steer:1.18,hull:132,mass:.62,
+   smokeX:.263,smokeY:.575,smokeZ:.81,motorbike:true,ktm:true
+ };
+ const zx820Spec={
+   name:'冠军 820RR',color:0xf03a1e,w:.76,d:2.04,h:1.25,axle:1.390,track:.19,
+   r:.310,frontR:.305,rearR:.315,tyre:.178,
+   speed:42.5,accel:18.8,steer:1.20,hull:118,mass:.56,
+   smokeX:.260,smokeY:.635,smokeZ:.925,motorbike:true,zx820:true
+ };
  function register(profiles,names){
     for(let i=0;i<2;i++){profiles[i+20]=specs[i];names[i+20]=specs[i].name}
+    profiles[40]=advSpec;names[40]=advSpec.name;
+    profiles[41]=tx250Spec;names[41]=tx250Spec.name;
+    profiles[42]=rkSpec;names[42]=rkSpec.name;
+    profiles[43]=ktmSpec;names[43]=ktmSpec.name;
+    profiles[44]=zx820Spec;names[44]=zx820Spec.name
  }
  function park(){
     // Append these after the original traffic so existing car handles stay stable.
-    for(const [x,z,a,id,color] of [
-       [-62.1,166.4,.03,20],[-58.8,166.4,.03,21],[-56.2,166.4,.03,20,0x1783be],
+    // D4 西侧橙色超跑车头正前方人行道停车排（x∈[-178.79,-174.89]，z∈[170.5,183.1]，车头朝东面向 D 区西路与 D4 西门）
+    for(const [x,z,a,id,color,fixed] of [
+       [-177.62,170.50,HPI,20,0xe41919,true],[-177.43,172.30,HPI,21,null,true],
+       [-177.58,174.10,HPI,40,0xdde4ea,true],[-177.71,175.90,HPI,41,0xd6dce2,true],[-177.47,177.70,HPI,42,0xff9b22,true],[-177.68,179.50,HPI,43,0xff5a00,true],[-177.68,181.30,HPI,44,0xf03a1e,true],
        [-787,-3101,-HPI,21,0x8b2924],[-787,-3104.5,-HPI,20],[-787,-3108,-HPI,21]
     ]){
-       const [X,Z]=openParking(x,z,a,id);
-       if(Number.isFinite(X))addCar(X,Z,a,color??specs[id-20].color,id,false,false)
+       const f=drivingProfiles[id];
+       const [X,Z]=fixed&&f&&!obAt(x,max(0,groundAt(x,z)),z,f.w*.5,f.h)?[x,z]:openParking(x,z,a,id);
+       const defColor=id===44?zx820Spec.color:id===43?ktmSpec.color:id===42?rkSpec.color:id===41?tx250Spec.color:id===40?advSpec.color:specs[id-20].color;
+       if(Number.isFinite(X))addCar(X,Z,a,color??defColor,id,false,false)
     }
  }
  const ink=0x101825,black=0x111519,slate=0x35404c,steel=0x717e8b,chrome=0xc6d5db,ice=0xdeedec,
@@ -38,14 +77,14 @@ const Motorbikes=(()=>{
     const t=sim-s.last;
     const rider=!!(c===vehicle||c.cupBot||c.motorPeople?.[0]||c.driver||c.bot);
     if(t===0&&s.occupied===rider)return s;
-    const reset=t<0||t>.54||s.occupied!==rider,v=abs(c.sp),cruise=c.style===21;
+    const reset=t<0||t>.54||s.occupied!==rider,v=abs(c.sp),cruise=c.style===21||c.style===42,adv=c.style===40,tx=c.style===41;
     s.occupied=rider;
     const yaw=c.cupBot&&!reset?clamp(ang(s.a,c.a)/t,-3.2,3.2):c.spinSteer||0;
     const circuit=c.cupBot;
     const steer=clamp((circuit?-c.turn:c.turn)||-yaw*.224,-.52,.52);
-    const bank=yaw?-.84*Math.atan(yaw*c.sp/(cruise?27:21)):steer*clamp(v/8)*1.29;
+    const bank=yaw?-.84*Math.atan(yaw*c.sp/(cruise?27:adv?23.5:tx?22:21)):steer*clamp(v/8)*1.29;
     const rest=c.grounded===false?0:clamp(1-v*.76);
-    const limit=cruise?.456:.635;
+    const limit=cruise?.456:adv?.52:tx?.56:.635;
     const roll=clamp((c.roll||0)*.35+bank,-limit,limit)+(rider?.031:.131)*rest;
     s.roll=reset?roll:damp(s.roll,roll,8.1,t);
     s.rest=reset?rest:damp(s.rest,rest,11.3,t);
@@ -56,8 +95,8 @@ const Motorbikes=(()=>{
     return s
  }
  function eye(c,o){
-    const s=motion(c),tour=c.style===21,v=clamp(abs(c.sp)/30),grade=c.roadSight??c.roadAngle??0;
-    const h=tour?1.527:1.496-.086*v,forward=tour?-.104:.238+.103*v,side=-sin(s.roll)*h*.78;
+    const s=motion(c),tour=c.style===21||c.style===42,adv=c.style===40,tx=c.style===41,v=clamp(abs(c.sp)/30),grade=c.roadSight??c.roadAngle??0;
+    const h=c.style===42?1.54:adv?1.61:tx?1.56:tour?1.527:1.496-.086*v,forward=c.style===42?-.12:adv?-.04:tx?-.02:tour?-.104:.238+.103*v,side=-sin(s.roll)*h*.78;
     camera.position.set(c.x+sin(c.a)*forward+cos(c.a)*side,c.y+h+.53*h*(cos(s.roll)-1)+sin(c.pitch)*forward,c.z-cos(c.a)*forward+sin(c.a)*side);
     camera.rotation.set(clamp(o.p+.142+grade*.31+(c.pitch-grade)*.22,-1.05,.83),-driveCam,s.roll*.214,'YXZ');
     c.eyeAt=sim;return true
@@ -74,35 +113,53 @@ const Motorbikes=(()=>{
     model(m,(x+X)*.5,(y+Y)*.5,(z+Z)*.5,w,hypot(dx,dy,dz)+.009,w,col,id,atan2(dx,dz),atan2(hypot(dx,dz),dy),0,metal)
  }
  function wheelSet(c,s,tour,front,level,color){
-    const f=c.def,r=f.r,z=(front?-1:1)*f.axle*.5,w=f.tyre*(front?.782:1);
+    const f=c.def,v4=c.style===20,adv=c.style===40,tx=c.style===41,rk=c.style===42,ktm=c.style===43,zx=c.style===44,r=front?(f.frontR||f.r):(f.rearR||f.r);
+    const z=v4||zx?(front?-.695:.695):ktm?(front?-.695:.675):rk?(front?-.908:.769):tx?(front?-.721:.656):adv?(front?-.783:.775):(front?-1:1)*f.axle*.5;
+    const w=f.tyre*(v4?(front?.67:1.00):zx?(front?.66:1.00):ktm?(front?.65:1.00):rk?(front?.95:1.06):tx?(front?.94:1.06):adv?(front?.78:1.00):front?.782:1);
     const j=front?0:2,dy=clamp(((c.susp?.[j]||0)+(c.susp?.[j+1]||0))*.5,-.078,.095);
     const parent=front?fork:root;
     spin.multiplyMatrices(parent,trs(local,0,r+dy,z,1,1,1,0,c===vehicle&&c.wheels?c.wheels[front?0:1].phase:s.wheel));
     box(spin,0,0,0,w/.152,r*2,r*2,rubber,4,0,0,0,tire);
-    if(level===2){tube(spin,0,0,0,r*1.42,w*.61,r*1.42,steel,0,HPI);return}
+    if(level===2){tube(spin,0,0,0,r*1.42,w*.61,r*1.42,v4?0xcfa03e:zx?0x5c5346:ktm?0xff5a00:rk?0xffffff:tx?0xc99c3e:adv?0x171b21:steel,0,HPI);return}
     if(!level&&c.mods?.rubber)GaragePlus.bikeCompound(c,spin,w,r,true);
-    const radius=r*(tour?.654:.731),custom=c.mods?.rim,finish=custom===1?0xe3b769:custom===2?0x86bccb:null;
+    const radius=r*(v4?.585:zx?.745:ktm?.755:rk?.64:tx?.69:adv?.71:tour?.654:.731),custom=c.mods?.rim,finish=custom===1?0xe3b769:custom===2?0x86bccb:null;
+    const rimTone=finish??(v4?0xcfa03e:zx?0x5c5346:ktm?0xff5a00:rk?0xeef4f8:tx?0xc99c3e:adv?0x171b21:tour?chrome:color);
     for(const k of sides){
-       box(spin,k*w*.352,0,0,1.26,2*radius,2*radius,finish??(tour?chrome:color),5,0,0,0,rim);
+       // 路王-猫王定制版专属：宽阔雪白复古轮胎侧面抛边环（贴于黑胎外侧，中心镂空透出全部镀铬辐条！）
+       if(rk){
+          box(spin,k*w*.455,0,0,.95,r*1.68,r*1.68,0xffffff,5,0,0,0,rim);
+          box(spin,k*w*.462,0,0,.90,r*1.52,r*1.52,0xffffff,5,0,0,0,rim)
+       }
+       box(spin,k*w*.352,0,0,1.26,2*radius,2*radius,rimTone,5,0,0,0,rim);
        if(!level){
-          box(spin,k*w*.392,0,0,.56,radius*1.944,radius*1.944,tour?0xe8dac8:ice,5,0,0,0,rim);
-          box(spin,k*w*.475,0,0,.58,radius*1.28,radius*1.28,steel,5,0,0,0,rim)
+          box(spin,k*w*.392,0,0,.56,radius*1.944,radius*1.944,v4?0xe2b755:zx?0x726758:ktm?0xff6e1a:rk?0xffffff:tx?0xdfb55a:adv?0x262d37:tour?0xe8dac8:ice,5,0,0,0,rim);
+          box(spin,k*w*.475,0,0,.58,radius*1.28,radius*1.28,v4?0xcfa03e:zx?0x5c5346:ktm?0xff5a00:rk?chrome:tx?0xc99c3e:adv?0x1c222a:steel,5,0,0,0,rim)
        }
     }
-    const count=level?5:custom===1?5:custom===2?10:tour?13:7;
+    const count=level?5:custom===1?5:custom===2?10:v4||zx||ktm?5:rk?16:tx?5:adv?16:tour?13:7;
     for(let i=0;i<count;i++){
-       const u=TAU*i/count,v=u+(tour?.118:.236);
-       rod(spin,0,.033*sin(u),.033*cos(u),0,radius*sin(v),radius*cos(v),tour?.024:.054,finish??(tour?chrome:slate),tour?.013:.031);
-       if(!level&&!tour)rod(spin,0,.102*sin(u),.102*cos(u),0,radius*sin(u-.108),radius*cos(u-.108),.036,steel,.019)
+       const u=TAU*i/count,v=u+(ktm?.11:rk?.16:v4||tx||zx?0:adv?.16:tour?.118:.236);
+       if(ktm){
+          // KTM 1290 爆裂橙 5 辐直星形刀锋轮毂
+          rod(spin,0,.04*sin(u),.04*cos(u),0,radius*sin(v),radius*cos(v),.044,rimTone,.024)
+       }else if(v4||tx||zx){
+          const mid=radius*.44;
+          rod(spin,0,.04*sin(u),.04*cos(u),0,mid*sin(u),mid*cos(u),v4||zx?.036:.042,rimTone,v4||zx?.022:.026);
+          for(const k2 of sides)rod(spin,0,mid*sin(u),mid*cos(u),0,radius*sin(u+k2*.21),radius*cos(u+k2*.21),v4||zx?.026:.030,rimTone,v4||zx?.018:.020)
+       }else{
+          rod(spin,0,.033*sin(u),.033*cos(u),0,radius*sin(v),radius*cos(v),rk?.017:adv?.016:tour?.024:.054,finish??(rk||adv||tour?chrome:slate),rk?.010:adv?.010:tour?.013:.031);
+          if(!level&&!tour&&!adv&&!rk)rod(spin,0,.102*sin(u),.102*cos(u),0,radius*sin(u-.108),radius*cos(u-.108),.036,steel,.019)
+       }
     }
-    tube(spin,0,0,0,.153,w*.945,.153,slate,0,HPI);
+    tube(spin,0,0,0,.153,w*.945,.153,v4||zx||ktm?0x1c222a:rk?chrome:slate,0,HPI);
     tube(spin,0,0,0,.086,w+.096,.086,chrome,0,HPI);
     if(!level){
        const side=front?-1:1;
-       tube(spin,w*.41*side,0,0,.241,.018,.241,steel,0,HPI);
+       tube(spin,w*.41*side,0,0,v4?.285:zx||ktm?.31:rk?.29:tx?.28:adv?.295:.241,.018,v4?.285:zx||ktm?.31:rk?.29:tx?.28:adv?.295:.241,steel,0,HPI);
+       if((v4||zx||ktm)&&front)tube(spin,-w*.41*side,0,0,v4?.285:.31,.018,v4?.285:.31,steel,0,HPI);
        tube(spin,w*.482*side,0,0,.107,.016,.107,ink,0,HPI);
        const grade=c.mods?.brakes||0;
-       box(parent,w*.526*side,r+dy+.076,z+.105,.057,.127+.014*grade,.057,grade?[0,0x539de0,0xfe5034,0xffbe48][grade]:tour?slate:gold,5,-.42);
+       box(parent,w*.526*side,r+dy+.076,z+.105,.057,.127+.014*grade,.057,grade?[0,0x539de0,0xfe5034,0xffbe48][grade]:v4||zx||ktm||rk?chrome:tx||adv?slate:tour?slate:gold,5,-.42);
        for(let i=0;i<8;i++){
           const u=TAU*i/8;
           box(spin,w*.47*side,.096*sin(u),.096*cos(u),.018,.019,.029,ink,4,-u)
@@ -156,6 +213,12 @@ const Motorbikes=(()=>{
     }
  }
  function bodywork(c,s,tour,level,paint,light,stop){
+    if(c.style===20)return typeof GaragePlus!=='undefined'&&GaragePlus.ducatiV4Draw(c,root,fork,paint);
+    if(c.style===44)return typeof GaragePlus!=='undefined'&&GaragePlus.zx820rrDraw(c,root,fork,paint);
+    if(c.style===43)return typeof GaragePlus!=='undefined'&&GaragePlus.ktm1290Draw(c,root,fork,paint);
+    if(c.style===42)return typeof GaragePlus!=='undefined'&&GaragePlus.roadKingDraw(c,root,fork,paint);
+    if(c.style===41)return typeof GaragePlus!=='undefined'&&GaragePlus.tx250Draw(c,root,fork,paint);
+    if(c.style===40)return typeof GaragePlus!=='undefined'&&GaragePlus.g368Draw(c,root,fork,paint);
     const f=c.def,r=root,z=f.axle*.5,bright=light?7:5,tail=stop?0xff3924:light?0xd52227:0x8c252d;
     const saddle=tour?leather:black;
     // Chassis, swingarm, split seat and tail.
@@ -287,12 +350,13 @@ const Motorbikes=(()=>{
     }
  }
  function rider(c,s,tour,level,paint,back=false){
-    const hero=c===vehicle&&!back,v=clamp(abs(c.sp)/30),brace=back?0:s.rest,lean=s.roll*(back||tour?.052:.154);
+    const adv=c.style===40,tx=c.style===41,rk=c.style===42,ktm=c.style===43,zx=c.style===44,hero=c===vehicle&&!back,v=clamp(abs(c.sp)/30),brace=back?0:s.rest,lean=s.roll*(back||tour||adv||tx||rk?.052:ktm?.115:.154);
     const person=c.motorPeople?.[back?1:0]||(back?c.passenger:hero?player:c.driver)||c;
     const style=People.of(person),art=People.art;
     const stripe=style.trim;
-    const py=back?(tour?.831:.956):tour?.757:.873,pz=back?(tour?.626:.553):tour?.237:.169;
-    const bend=back?-.171:tour?-.057-v*.11:-.594-v*.193;
+    const py=back?(zx||c.style===20?.96:ktm?.92:adv?.94:tx?.88:rk?.86:tour?.831:.956):zx||c.style===20?.83:ktm?.81:adv?.81:tx?.77:rk?.76:tour?.757:.873;
+    const pz=back?(zx||c.style===20?.66:ktm?.64:adv?.68:tx?.62:rk?.68:tour?.626:.553):zx||c.style===20?.28:ktm?.25:adv?.20:tx?.21:rk?.33:tour?.237:.169;
+    const bend=back?-.15:rk?-.02-v*.06:ktm?-.26-v*.12:adv||tx?-.09-v*.06:tour?-.057-v*.11:-.594-v*.193;
     body.multiplyMatrices(root,trs(local,0,py,pz,1,1,1,0,bend,lean*1.49));
     const jacket=BModel.frame(body,0,91,0,0,0,PI).scale(V(.812,.835,.862));
     art.torso(style,jacket,jacket,level,true);
@@ -321,10 +385,10 @@ const Motorbikes=(()=>{
     for(const k of sides){
        const shoulder=V(k*.269,.394,0).applyMatrix4(trs(local,0,py,pz,1,1,1,0,bend,lean*1.49));
        if(back)grip.set(k*.223,py+.129,pz-.237);
-       else grip.set(k*(tour?.391:.306),tour?1.151:1.023,tour?-.144:-.342)
+       else grip.set(k*(zx||c.style===20?.30:ktm?.345:rk?.42:adv?.365:tx?.34:tour?.391:.306),zx||c.style===20?.85:ktm?1.02:rk?1.14:adv?1.145:tx?1.06:tour?1.151:1.023,zx||c.style===20?-.45:ktm?-.35:rk?-.25:adv?-.305:tx?-.25:tour?-.144:-.342)
           .sub(stem).applyAxisAngle(up,s.steer).add(stem);
-       const ax=k*(back?.249:tour?.335:.346)+lean*.144,ay=(shoulder.y+grip.y)*.5-(back?.113:tour?.103:.087);
-       const az=(shoulder.z+grip.z)*.5+(back?.053:tour?.048:.112);
+       const ax=k*(back?.249:rk?.36:adv||tx?.31:tour?.335:.346)+lean*.144,ay=(shoulder.y+grip.y)*.5-(back?.113:tour||rk?.103:.087);
+       const az=(shoulder.z+grip.z)*.5+(back?.053:tour||rk?.048:.112);
        art.arm(style,root,-k,shoulder,V(ax,ay,az),grip,level,false,PI);
        roundPart(root,grip.x,grip.y,grip.z,.15,.115,.151,black,4);
        if(level<2){
@@ -333,13 +397,13 @@ const Motorbikes=(()=>{
        }
        // A stationary rider drops the left foot, then draws it back to the peg.
        const down=k===-1?brace:0;
-       const fx=k*mix(back?.299:.255,.374,down);
-       const fy=mix(back?.451:.351,.079,down),fz=mix(back?.443:tour?-.316:.189,.114,down);
-       const kx=k*(back?.298:tour?.26:.291)+lean*.11,ky=mix(py-.186,py*.558,down);
-       const kz=mix(back?pz-.275:tour?-.119:-.149,.005,down);
+       const fx=k*mix(back?.299:zx||c.style===20?.25:ktm?.245:rk?.265:adv?.24:tx?.225:.255,.374,down);
+       const fy=mix(back?.451:zx||c.style===20?.42:ktm?.34:rk?.27:adv?.295:tx?.285:.351,.079,down),fz=mix(back?.443:zx||c.style===20?.26:ktm?.22:rk?-.22:adv?-.22:tx?-.16:tour?-.316:.189,.114,down);
+       const kx=k*(back?.298:rk?.285:adv?.255:tx?.235:tour?.26:.291)+lean*.11,ky=mix(rk?py-.15:adv?py-.10:tx?py-.14:py-.186,py*.558,down);
+       const kz=mix(back?pz-.275:rk?-.04:adv?-.12:tx?-.08:tour?-.119:-.149,.005,down);
        const sole=BModel.frame(root,fx*1000,fy*1000+24,fz*1000,-.087*k,0,PI).scale(V(.816,.816,.816));
        art.leg(style,root,-k,V(k*.122,py+.027,pz),V(kx,ky,kz),V(fx,fy+.045,fz),sole,level,PI);
-       if(level<2)box(root,kx+k*.097,ky,kz,.034,.081,.112,tour?steel:stripe,5,-.181)
+       if(level<2)box(root,kx+k*.097,ky,kz,.034,.081,.112,tour||adv||tx||rk?steel:stripe,5,-.181)
     }
  }
  const stem=V(0,0,-.448),up=V(0,1,0);
@@ -359,7 +423,7 @@ const Motorbikes=(()=>{
     const lights=hp>.28&&(occupied||uniforms.cycle.value.z>.27);
     wheelSet(c,s,tour,false,level,paint);wheelSet(c,s,tour,true,level,paint);
     bodywork(c,s,tour,level,paint,lights,c.brake>.025);
-    if(c.mods?.stripe&&level<2)for(const side of sides){
+    if(c.mods?.stripe&&level<2&&c.style===21)for(const side of sides){
        const accent=c.mods.stripe===1?0xfbf4db:0x17212e;
        if(tour)box(root,side*.384,.569,.699,.02,.07,.49,accent,5,.054);
        else box(root,side*.264,.682,-.399,.019,.064,.337,accent,5,.385);

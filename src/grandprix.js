@@ -3,10 +3,10 @@
 /* @include gameplay/race-contact.js */
 const GrandPrix=(()=>{
  const rivals=[
-  ['折线',20,0x22ccde,1.025],['蓝调',2,0x366eed,1.015],
-  ['四喜',21,0xdf943f,.976],['红杉',2,0xe84557,.983],
-  ['九眼桥',20,0xffcf34,1.011],['斑马',0,0xe1e8eb,.952],
-  ['阿柠',2,0x83d747,.99],['夜班',21,0x754fd9,.968]
+  ['折线',44,0xf03a1e,1.025],['蓝调',2,0x366eed,1.015],
+  ['四喜',42,0xff9b22,.976],['红杉',2,0xe84557,.983],
+  ['九眼桥',43,0xff5a00,1.011],['斑马',0,0xe1e8eb,.952],
+  ['阿柠',2,0x83d747,.99],['夜班',20,0x754fd9,.968]
  ];
  const pits=[[-902,-3009,0],[-898,-3009,0],[-894,-3009,0],[-890,-3009,0]], rentals=new Map();
  const invite=document.createElement('button');
@@ -30,8 +30,8 @@ const GrandPrix=(()=>{
   districts.push({id:pinId,name:'环球飞环 · 双层赛车场',short:'环球飞环',x:-875,z:-3040,a:-896,b:-3004,h:1.46,side:-1,u:invU(-875),v:invV(-3040),shot:[-744,-2847,121,-865,-3100,3,52],hint:'在停车区按提示上车，选择报名两圈赛'});
  }
  const road=c=>c&&!c.dead&&!c.rig&&c.def&&cars.includes(c);
- const styles=()=>Array.from(new Set([road(vehicle)?vehicle.style:2,20,21,2]));
- const isBike=id=>id===20||id===21;
+ const styles=()=>Array.from(new Set([road(vehicle)?vehicle.style:2,44,43,42,40,41,20,21,2]));
+ const isBike=id=>id===20||id===21||(id>=40&&id<=44);
  const clock=t=>CupView.resultTime(t);
  function park(){
   rentals.clear();
@@ -135,7 +135,7 @@ const GrandPrix=(()=>{
   let c=rentals.get(style);
   if(!road(c)||c.passenger||c.driver||c.bot||c===guard?.newRide){
    const p=GlobalTrack.at(-22);
-   c=addCar(p.x,p.z,p.a,style===20?0xef4523:style===21?0x232b35:0xf7c32a,style,false,false);rentals.set(style,c)
+   c=addCar(p.x,p.z,p.a,style===20?0xef4523:style===21?0x232b35:style===2?0xf7c32a:(drivingProfiles[style]?.color??0xf7c32a),style,false,false);rentals.set(style,c)
   }
   return c
  }

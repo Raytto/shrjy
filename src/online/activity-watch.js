@@ -37,7 +37,7 @@ function watch(dt){
      c.tyrePhase-=c.sp*dt/c.def.r;
      const d=c.sp<1?0:clamp(ang(c.a,p.a)/max(dt,.004),-2,2);
      c.turn=mix(c.turn,clamp(d*c.def.axle/max(4,c.sp),-.42,.42),.26);
-     c.roll=mix(c.roll,d*(c.style===20||c.style===21?-.22:.037),.26);
+     c.roll=mix(c.roll,d*(c.style===20||c.style===21||(c.style>=40&&c.style<=44)?-.22:.037),.26);
      c.pitch=mix(c.pitch,clamp(Math.atan2(p.y-c.y,max(delta,.1)),-.35,.35),.25);
      Object.assign(c,{x:p.x,y:p.y,z:p.z,a:p.a,seen:stamp})
    }

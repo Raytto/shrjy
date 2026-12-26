@@ -52,7 +52,7 @@ const Tyres=(()=>{
  [93,.44,0,.83,.912,2.86,46,130,1,'pedal',0,33],
  [184,.45,0,.634,.963,3.58,62,5900,1,'moped',0,31],
  null,null,null,
- [269,.51,0,.583,1.29,14.73,298,13900,6,'sportbike',.21,38],
+ [172,.41,0,.48,1.42,20.8,315,16500,6,'v4',.022,38],
  [411,.43,0,.546,1.128,9.52,196,6180,6,'twin',.008,26],
  [806,.455,0,.297,1.748,23.4,349,13500,8,'formula',1.41,48],
  [171,.437,0,.235,1.337,9.31,99,12800,1,'kart',0,49],
@@ -70,7 +70,12 @@ const Tyres=(()=>{
  [573,.365,0,.612,.893,2.99,43,4350,1,'electric',0,24],
  [602,.416,0,.641,.917,3.16,48,4850,1,'electric',0,26],
  [260,.47,0,.25,1.23,7.4,31,6200,1,'electric',0,37],
- [14800,.41,0,1.21,.98,3.36,92,2350,8,'bus',0,20]
+ [14800,.41,0,1.21,.98,3.36,92,2350,8,'bus',0,20],
+ [192,.45,0,.54,1.18,8.6,156,8200,1,'advscooter',.025,31],
+ [165,.45,0,.51,1.24,7.9,132,8800,1,'tx250',.022,33],
+ [375,.44,0,.53,1.15,9.8,192,5800,6,'roadking',.012,24],
+ [200,.43,0,.52,1.32,17.8,275,10200,6,'ktm1290',.018,34],
+ [178,.42,0,.49,1.38,18.8,285,14000,6,'zx820',.024,36]
  ];
  // Wheel speed at the limiter in each gear, expressed as a fraction
  // of design speed. Long first gears for the superbike and formula car,
@@ -85,10 +90,13 @@ const Tyres=(()=>{
     5:[.268,.424,.572,.71,.831,.931,1],
     6:[.238,.346,.479,.636,.782,.905,1],
     7:[.204,.319,.462,.587,.724,.834,.926,1],
-   20:[.472,.596,.718,.834,.922,1],21:[.312,.474,.615,.748,.877,1],
+   20:[.22,.35,.49,.65,.82,1],21:[.312,.474,.615,.748,.877,1],
    22:[.309,.448,.569,.671,.765,.852,.93,1],
    29:[.247,.397,.536,.675,.806,.926,1],
-   39:[.126,.205,.294,.402,.527,.668,.829,1]
+   39:[.126,.205,.294,.402,.527,.668,.829,1],
+   42:[.22,.36,.51,.67,.84,1],
+   43:[.21,.34,.49,.65,.82,1],
+   44:[.22,.35,.50,.66,.83,1]
  };
  // Effective power at the driven tyres in kW and the fraction used
  // to overcome drag at the speed limiter. A limited luxury car has
@@ -101,7 +109,7 @@ const Tyres=(()=>{
    [126,0.846],[64,0.805],[618,0.837],[19.8,0.85],[273,0.57],
    [377,0.554],[731,0.57],[190,0.559],[493,0.656],[451,0.876],
    [358,0.531],[341,0.479],[18.4,0.788],[10.3,0.83],null,[62,.8],
-   [4.6,.66],[5.4,.59],[5.6,.64],[218,.54]
+   [4.6,.66],[5.4,.59],[5.6,.64],[218,.54],[28.5,.72],[19.5,.74],[69,.78],[132,.85],[112,.86]
  ];
  // Passenger vehicles act on the rear axle. Tracked vehicles alone
  // require both tracks to stop, with no independent rear caliper.
@@ -111,12 +119,12 @@ const Tyres=(()=>{
  for(let id=0;id<tables.length;id++){
   if(!tables[id])continue;
   const f=drivingProfiles[id],[kg,front,drive,cg,mu,pull,kph,limit,gears,voice,aero,spring]=tables[id],top=kph/3.6;
-  const bike=id===15||id===16||!!f.motorbike,ev=f.trike||id===16||[26,27,28,30,32,38].includes(id),trail=[3,4,7,9,10,11,26].includes(id);
+  const bike=id===15||id===16||!!f.motorbike,ev=f.trike||id===16||[26,27,28,30,32,38].includes(id),trail=[3,4,7,9,10,11,26,40].includes(id);
   const ratios=sports[id]||stacks[gears];
   const [kW,dragShare]=powerMap[id],specific=1000*kW/kg;
   f.specificPower=specific;
   f.dragAtTop=max(.027,(specific/top-.137)*dragShare);
-  const shiftTime=id===22?.038:id===20?.052:id===5?.063:gears===1?0:kg>3600?.18:sports[id]?.078:kg>2000?.138:.115;
+  const shiftTime=id===22?.038:id===44?.085:id===20?.085:id===43?.105:id===42?.165:id===5?.063:gears===1?0:kg>3600?.18:sports[id]?.078:kg>2000?.138:.115;
   Object.assign(f,{kg,front,drive,cg,mu,pull,top,limit,gears,voice,aero,spring,bike,ev,trail,ratios,shiftTime,
     // The long-wheelbase V12 has a separate straight-line service-brake
     // calibration. Keep its rear drive, wheelspin and cornering unchanged.

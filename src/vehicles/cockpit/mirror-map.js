@@ -8,7 +8,7 @@
  const rearLanes=[],rearTowers=[],rearPoly=new Float64Array(8);
  // A single depth on each two-pixel column masks actors and trees behind the facing buildings.
  const rearDepth=new Float32Array(256);
- const mirrorEye=()=>id===8||id===14?2.04:id===9||id===10||id===11||id===13?1.86:id===15||id===16?1.65:id===20||id===21?1.46:1.336;
+ const mirrorEye=()=>id===8||id===14?2.04:id===9||id===10||id===11||id===13?1.86:id===15||id===16?1.65:id===20||id===21||(id>=40&&id<=44)?1.46:1.336;
  const obscured=(x,z,pad=.44)=>x>0&&x<512&&rearDepth[x>>1]+pad<z;
  let rearLegs=0;
  // At most the surrounding nine tiles contribute to a new-area mirror.

@@ -3,7 +3,7 @@
  const titleOf=spec=>flyers[spec.flight]||carNames[spec.style]||'城市座驾';
  const money=n=>'¥'+n.toLocaleString('zh-CN');
  const power=s=>({gas:'燃油',dual:'油电',pedal:'脚踏',ev:'纯电',air:'飞行',pact:'骑乘'})[s.power];
- const band=s=>s.flight?5:s.style===15||s.style===16||s.style===20||s.style===21?1:
+ const band=s=>s.flight?5:s.style===15||s.style===16||s.style===20||s.style===21||(s.style>=40&&s.style<=44)?1:
    [3,4,7,11,26,30,35].includes(s.style)?3:[2,5,6,29].includes(s.style)?4:2;
  const badge=s=>power(s)+' · '+s.seats+' 座'+(s.range?' · 满'+(s.power==='ev'?'电':'箱')+' '+(s.range/1000).toFixed(1)+' km':'');
  const energy=s=>s.power==='ev'?'电量':s.power==='dual'?'能源':'油量';

@@ -55,7 +55,7 @@
    if(Circuits.inLegou(player.x,player.z)&&(player.swim||RaceProtection.inside(player)||
       !Circuits.onLegou(player.x,player.y,player.z)&&
       (overWater(player.x,player.z)||deckBrowser(player.x,player.z,Circuits.legou.level+.04)>0)))return null;
-   const small=[15,16,20,21].includes(style);
+   const small=[15,16,20,21,40,41,42,43,44].includes(style);
    const a=road?.a??player.a,si=sin(a),co=cos(a);
    const carrier=style===11;
    const length=carrier?2.84:small?.86:2.02,side=carrier?1.58:small?.45:1.1;

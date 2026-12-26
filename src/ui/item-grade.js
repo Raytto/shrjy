@@ -21,7 +21,8 @@ const ItemGrade=(()=>{
  const styles=[
    2,0,3,2,0,1,3,1,1,2,1,3,1,1,2, // road vehicles 0..14
    0,1,2,3,4,2,2,3,1,3,4,3,2,2,3,3,1,0,0,4,1,
-   0,0,0 // street-only electric vehicles 36..38
+   0,0,0, // street-only electric vehicles 36..38
+   0,2,1,4,3,3 // service rig 39 & custom motorcycles 40..44
  ];
  const vehicle=i=>styles[i]??0;
  const ride=i=>i<15?vehicle(i):({15:2,16:3,17:4})[i]??0;

@@ -75,6 +75,90 @@
     cluster(c)
  }
  function cluster(c){
+    if(id===42){
+       // 路王专属：将复古镀铬三联表无缝嵌入油箱前端中控台，彻底让出上方复古双色大风挡视野
+       const w=162,h=63,chrome=0xeef4f8,chromeHi=0xf8fbff;
+       place(consoleM,deck,0,-48,118,.92,0,-.36);
+       // 镀铬流线中控仪表底座 + 抛光镀铬表圈
+       piece(consoleM,0,-2,-5,w+36,h+22,22,0x22262c);
+       piece(consoleM,0,-1,3,w+24,h+16,14,chrome,.22);
+       piece(consoleM,0,0,9,w+14,h+10,8,0x14171c);
+       // 上缘纤薄镀铬遮阳檐（防止反光，不遮视野）
+       piece(consoleM,0,h*.5+8,10,w+22,6,22,chromeHi,.24);
+       screen(consoleM,0,0,15,w,h,0,128,332,128);
+       // 底部精致镀铬压条与刹车/警示氛围灯带
+       const rev=!c.rig&&reverseGear(c),warning=hp<.243,stopping=!c.rig&&brake>.25&&!rev;
+       piece(consoleM,0,-h*.5-8,10,w+14,5,12,chrome,.20);
+       piece(consoleM,0,h*.5+7,22,w*.48,2.8,2.5,stopping?red:warning?orange:0xffb84d,stopping?1:.62);
+       return
+    }
+    if(id===40){
+       // 绅士 368G：8 寸悬浮式 ADV 横屏 TFT（固定在风挡 Y 形支架前，科技窄边 + 遮阳檐）
+       const w=166,h=65,rev=!c.rig&&reverseGear(c),stopping=!c.rig&&brake>.25&&!rev;
+       place(consoleM,deck,0,66,54,.93,0,-.18);
+       piece(consoleM,0,0,-4,w+24,h+18,22,0x14181e);
+       piece(consoleM,0,0,5,w+14,h+11,10,0x252e3a);
+       piece(consoleM,0,h*.5+9,11,w+18,7,28,0x171c23);
+       // 底部电光蓝科技线条点缀
+       piece(consoleM,0,-h*.5-6,10,w*.68,3.2,4,0x1d88ff,.72);
+       screen(consoleM,0,0,12,w,h,0,128,332,128);
+       piece(consoleM,0,h*.5+8,25,w*.45,3,3,stopping?red:0x3ad8ff,stopping?1:.78);
+       return
+    }
+    if(id===41){
+       // 天影 TX250：内嵌 GT 摩旅大屏 TFT（嵌入风挡下阶梯遮光罩内，沉稳耐看）
+       const w=164,h=64,rev=!c.rig&&reverseGear(c),stopping=!c.rig&&brake>.25&&!rev;
+       place(consoleM,deck,0,38,68,.92,0,-.22);
+       piece(consoleM,0,2,-8,w+40,h+24,30,0x12161c);
+       piece(consoleM,0,0,4,w+20,h+14,12,0x2a333e);
+       piece(consoleM,0,h*.5+11,10,w+32,9,36,0x181e26);
+       for(const k of sides)piece(consoleM,k*(w*.5+12),0,8,6,h+4,8,0xc4cdd6,.18);
+       screen(consoleM,0,0,13,w,h,0,128,332,128);
+       piece(consoleM,0,h*.5+10,27,w*.42,3,3,stopping?red:0x38dcff,stopping?1:.75);
+       return
+    }
+    if(id===43){
+       // MTK 1290 超级公爵 EVO：街车极简悬浮 5 寸 TFT（安装在车把上联板前，随转向一起转动！）
+       const w=150,h=58,rev=!c.rig&&reverseGear(c),stopping=!c.rig&&brake>.25&&!rev;
+       place(consoleM,controls,0,44,-22,.94,0,-.24);
+       piece(consoleM,0,0,-5,w+20,h+16,18,0x14171c);
+       piece(consoleM,0,0,3,w+10,h+9,8,0x252b34);
+       // 街车顶部窄橙色换挡提示灯带
+       const revbar=max(startBand(c),c.dynamics?.rev??clamp((v/(c.def?.speed||45)/1.34*6.91)%1));
+       piece(consoleM,0,h*.5+7,9,w+14,5,16,0x181c22);
+       piece(consoleM,0,h*.5+7,17,w*.56,3.4,3,stopping||revbar>.88?red:0xff5a00,stopping||revbar>.88?1:.75);
+       screen(consoleM,0,0,10,w,h,0,128,332,128);
+       return
+    }
+    if(id===20){
+       // 迪卡杜 V4：1:1 复刻图5 实车驾驶舱 5 寸赛用 TFT（窄碳纤框 + 顶部红白竞速换挡灯排，稳嵌于双泡风挡下）
+       const w=164,h=64,rev=!c.rig&&reverseGear(c),stopping=!c.rig&&brake>.25&&!rev;
+       place(consoleM,deck,0,66,44,.94,0,-.20);
+       piece(consoleM,0,0,-5,w+18,h+14,16,0x11151b);
+       piece(consoleM,0,0,3,w+10,h+8,6,0x242c38);
+       const revbar=max(startBand(c),c.dynamics?.rev??clamp((v/(c.def?.speed||52)/1.34*6.91)%1));
+       for(let i=-3;i<=3;i++){
+          const on=revbar>(i+4)/8.5;
+          piece(consoleM,i*16,h*.5+6,9,9,3.5,3,stopping||i>=1?red:0xf4f8fc,on||stopping?1:.18)
+       }
+       screen(consoleM,0,0,9,w,h,0,128,332,128);
+       return
+    }
+    if(id===44){
+       // 冠军 820RR：1:1 实车中空赛用驾驶舱 TFT 仪表（紧嵌在双泡透明风挡正下方，零多余黑边）
+       const w=164,h=64,rev=!c.rig&&reverseGear(c),stopping=!c.rig&&brake>.25&&!rev;
+       place(consoleM,deck,0,66,44,.94,0,-.20);
+       piece(consoleM,0,0,-5,w+18,h+14,16,0x11151b);
+       piece(consoleM,0,0,3,w+10,h+8,6,0x242c38);
+       // 顶部竞赛红蓝 LED 换挡提示灯珠排
+       const revbar=max(startBand(c),c.dynamics?.rev??clamp((v/(c.def?.speed||50)/1.34*6.91)%1));
+       for(let i=-3;i<=3;i++){
+          const on=revbar>(i+4)/8.5;
+          piece(consoleM,i*16,h*.5+6,9,9,3.5,3,stopping||i>=2?red:0x38bbfa,on||stopping?1:.18)
+       }
+       screen(consoleM,0,0,9,w,h,0,128,332,128);
+       return
+    }
     const w=air?218:two?159:race?207:189,h=w*.386;
     const k=air?.21:two?.13:.02;
     place(consoleM,deck,0,two?49:5,two?108:-2,two?.928:1,0,-k);

@@ -275,7 +275,7 @@ function park(){
  for(const q of venues){
    q.rental=new Map();q.slots=[];
    const big=q===gp,river=q===legou,yaw=river?PI:-HPI;
-   const line=big?[22,2,5,6,20,21,29,28,27,26,24,25,31,30,7,4,0,1,3]:[23,32,33,23,32];
+   const line=big?[22,2,5,6,20,21,44,43,42,40,41,29,28,27,26,24,25,31,30,7,4,0,1,3]:[23,32,33,23,32];
    for(let i=0;i<line.length;i++){
      const id=line[i],f=drivingProfiles[id];
      const x=big?q.ox+34:q.box[0]+(river?(i-2)*3.04:0),z=big?q.oz-80+i*5:q.box[1]+(river?0:(i-2)*3.04);
@@ -286,7 +286,7 @@ function park(){
      if(!q.rental.has(id))q.rental.set(id,c)
    }
    for(let i=0;i<(big?6:4);i++){
-      const x=big?q.ox+34:river?q.ox+3+i*3.04:q.box[0],z=big?q.oz+15+i*5:river?q.box[1]:q.oz+3+i*3.04;
+      const x=big?q.ox+34:river?q.ox+3+i*3.04:q.box[0],z=big?q.oz+40+i*5:river?q.box[1]:q.oz+3+i*3.04;
       q.slots.push({x,z,a:yaw,y:contactY(x,z,q.level)})
    }
  }

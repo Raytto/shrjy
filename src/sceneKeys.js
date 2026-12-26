@@ -126,6 +126,10 @@ const SceneKeys=(()=>{
      if(kick&&(!kick.pitch||kick.pitch!==nearPitchBall()))
        add('kick',40,()=>StreetKick.kick('foot',kick),kick.id??kick,null,kick.ball?'踢足球':'踢罐子')
    }
+   if(!vehicle&&car?.style===42&&!car.dead&&car.motorEnergy!==0&&typeof DriveTone!=='undefined'&&DriveTone.toggleIdle){
+     add('rk-idle',52,()=>DriveTone.toggleIdle(car),car,null,car.idleRun?'熄火':'原地着车');
+     if(car.idleRun)add('rk-rev',53,()=>DriveTone.revIdle(car,true),car,()=>DriveTone.revIdle(car,false),'按住轰油门')
+   }
    if(vehicle||verb){
      const title=vehicle?(vehicle.wyrm?'落地':vehicle.support>=2&&vehicle.rig?'降落':vehicle.jinjiang?'下船':'下车'):verb;
      const passenger=!vehicle&&verb==='坐车'&&MotorNet.curb?.taxiSeat?.(car);
@@ -172,7 +176,7 @@ const SceneKeys=(()=>{
    const panel=$('streetAction'),anchored=!panel?.hidden&&panel?.dataset.action;
    const taxi=$('streetRide'),bank=$('shoreChoices');
    const extra=rows.filter(a=>{
-     if(a.id==='waiting')return true;
+     if(a.id==='waiting'||a.id==='rk-idle'||a.id==='rk-rev')return true;
      if(a.id!=='main'&&a.id!=='ride')return false;
      if(anchored===a.id||bank&&!bank.hidden||a.id==='ride'&&taxi&&!taxi.hidden)return false;
      if(!a.key)return true;

@@ -55,10 +55,15 @@ const lampsByStyle=[
  [.654,.594,-2.341,.567,.811,2.453],
  [.809,1.019,-2.981,.989,1.167,3.054],
  [1.017,1.076,-3.621,1.026,1.052,3.642],
- [0,.849,-.835,0,.644,.809],
+ [0,.75,-.91,0,1.03,.96],
  [0,1.049,-.747,0,.707,.986]
 ];
 lampsByStyle[39]=[.984,.844,-4.119,.949,.824,4.118];
+lampsByStyle[40]=[0,.91,-.86,0,.90,.99];
+lampsByStyle[41]=[0,.83,-.73,0,.80,.96];
+lampsByStyle[42]=[0,.94,-.82,0,.59,1.18];
+lampsByStyle[43]=[0,.86,-.77,0,.90,.86];
+lampsByStyle[44]=[0,.77,-.90,0,1.01,.95];
 markers[39]=[1.127,.823,4.119,.795,.823,4.119];
 function lights(c,k){
  const id=c.style,info=lampsByStyle[id];
@@ -70,7 +75,7 @@ function lights(c,k){
  const front=angle>0,visibility=clamp((abs(angle)-.035)*1.42);
  if(visibility<.022||!Number.isFinite(visibility))return true;
  const broken=lampCode(c)<0&&(hp<.33||hp<.529&&sin(sim*8.1+info[front?2:5])<-.654);
- const bike=id>=15&&id<=21,small=bike?.693:id===8||id===10||id===13||id===14||id===39?1.143:1;
+ const bike=(id>=15&&id<=21)||id===40||id===41||id===42||id===43||id===44,small=bike?.693:id===8||id===10||id===13||id===14||id===39?1.143:1;
   const b=brakeMode(c),brakes=b>0,backing=b<0,f=signal(c);
  const stage=clamp((dist-6)/36),near=stage<.436;
  const radius=small*((front?.618:brakes?.668:.531)+stage*.673);
@@ -124,7 +129,7 @@ function shaderMesh(){
  m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(3),3);
  return m
 }
-return {doorway,draw,lights,signal,ignition,skin,heavyMotion,aeroPlan,aero,cyclePlan,cycleParts,rimCycle,bikeCompound,ruin,shaderMesh,
+return {doorway,draw,lights,signal,ignition,skin,heavyMotion,aeroPlan,aero,cyclePlan,cycleParts,rimCycle,g368Draw,tx250Draw,roadKingDraw,ktm1290Draw,zx820rrDraw,ducatiV4Draw,bikeCompound,ruin,shaderMesh,
  prepareBodies,pump,rearPane:id=>rearPanes[id]}
 })();
 // GARAGEPLUS END

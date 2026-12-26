@@ -28,7 +28,7 @@ const CabView=(()=>{
    [8,0xf58b2f,0x62f8ff,0x233e55,0xd5e5ec],   // runabout
    [9,0xe5802a,0x85ffdb,0x294251,0xffda7d],   // rotorcraft
    [10,0x2287bf,0x63f4ff,0x23374b,0xc5e2f0],  // flight
-   [7,0xdc2730,0x6de9ff,0x152433,0xffcb59],   // sport motorcycle
+   [7,0xe41919,0xff3a30,0x16191f,0xdca41c],   // Dicadu V4 superbike
    [7,0x333d4d,0xffbd62,0x2e2024,0xd5dfe2],   // touring twin
    [2,0x14eed1,0x78ffdf,0x0c1b2a,0xffdc35],
    [2,0xfb4322,0xffcf42,0x141c26,0x95ecff],
@@ -43,7 +43,12 @@ const CabView=(()=>{
    [2,0x13ebbf,0x75ffdc,0x141b26,0x16dffc],
    [2,0xffbe37,0xffcc13,0x182233,0xfb4322],
    null,[3,0x84949b,0xffbf78,0x363f44,0xcecec2],   // compact petrol van
-   null,null,null,[3,0xbc4135,0xffc360,0x403c3c,0xafa395]
+   null,null,null,[3,0xbc4135,0xffc360,0x403c3c,0xafa395],
+   [7,0xf2f4f0,0x62f2ff,0x1a2633,0xffaa33],   // 368G ADV scooter
+   [7,0xd6dce2,0x38dcff,0x161d26,0xc99c3e],   // TX250 touring scooter
+   [7,0xff9b22,0xffd27a,0x1a1d22,0xf4f6fa],   // Road King Elvis Custom
+   [7,0xff5a00,0xff7a24,0x181c22,0xdde2e8],   // KTM 1290 Super Duke R EVO
+   [7,0xf03a1e,0x38bbfa,0x14171d,0x2ba0ea]    // ZXMOTO 820RR
  ];
  const cab=new T.Scene(),eye=new T.PerspectiveCamera(64,1,14,3700);
  const trim=M(),tmp=M(),mat=M(),stand=M(),consoleM=M(),deck=M(),helm=M(),controls=M(),arm=M(),post=M(),glass=M(),pivot=M();
@@ -64,7 +69,7 @@ const CabView=(()=>{
     eye.updateProjectionMatrix()
  }
  const sun={value:new T.Vector4(1,0,0,0)};
- let cabActors,solid,disk,tile,chip,inkwell,clock=-99,atlasStep=0;
+ let cabActors,solid,disk,tile,paneGlass,chip,inkwell,clock=-99,atlasStep=0;
  let unit=0,last=-100,spin=0,brake=0,hit=0,life=1,lastType=-1;
  let dialSpeed=-1,dialHealth=-1,dialMode=-1;
  function statusMode(c){
@@ -78,14 +83,17 @@ const CabView=(()=>{
  const tone=c=>'#'+c.toString(16).padStart(6,'0');
  const soft=(c,k)=>((min(255,(c>>16)*k)|0)<<16)|((min(255,((c>>8)&255)*k)|0)<<8)|(min(255,(c&255)*k)|0);
  
- function batch(g,n,texture=false){
+ function batch(g,n,texture=false,translucent=false){
    const attr=new T.InstancedBufferAttribute(new Float32Array(n*4),4);
    attr.setUsage(T.DynamicDrawUsage);g.setAttribute('detail',attr);
-   const material=new T.ShaderMaterial({uniforms:{tone:sun,atlas:{value:texture?chip:null}},
+   const material=new T.ShaderMaterial({
+    transparent:translucent,depthWrite:!translucent,
+    uniforms:{tone:sun,atlas:{value:texture?chip:null}},
     vertexShader:`
       attribute vec4 detail;
       varying vec3 dye;
       varying vec2 coord;
+      varying float opacity;
       uniform vec4 tone;
       void main(){
          mat4 mv=viewMatrix*instanceMatrix;
@@ -100,18 +108,23 @@ const CabView=(()=>{
          vec3 shaded=pigment*(facing*light)+shine*(.069+.191*edge)+vec3(.23,.145,.081)*tone.z;
          shaded+=tone.w>0.?vec3(.14,.028,.01)*tone.w:vec3(.016,.066,.191)*(-tone.w);
          dye=mix(shaded,pigment,clamp(glow,0.,1.));
+         ${translucent?'dye+=vec3(.35,.42,.48)*edge*(.38+.62*tone.x);opacity=clamp(detail.y+edge*.18,0.,1.);':'opacity=1.;'}
          coord=vec2((detail.x+uv.x*detail.z)/512.,1.-(detail.y+(1.-uv.y)*detail.w)/256.);
          gl_Position=projectionMatrix*vec4(p,1.);
       }`,
     fragmentShader:texture?`
       uniform sampler2D atlas; varying vec2 coord;
       void main(){gl_FragColor=texture2D(atlas,coord);}
+    `:translucent?`
+      varying vec3 dye; varying float opacity;
+      void main(){gl_FragColor=vec4(dye,opacity);}
     `:`
       varying vec3 dye;
       void main(){gl_FragColor=vec4(dye,1.);}
     `
    });
    const m=new T.InstancedMesh(g,material,n);m.count=0;m.frustumCulled=false;
+   if(translucent)m.renderOrder=2;
    m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(n*3),3);
    for(const at of [m.instanceMatrix,m.instanceColor])at.setUsage(T.DynamicDrawUsage);
    cab.add(m);pools.push(m);
@@ -123,8 +136,9 @@ const CabView=(()=>{
     chip=new T.CanvasTexture(canvas);chip.colorSpace=T.NoColorSpace;chip.generateMipmaps=false;
     chip.minFilter=chip.magFilter=T.LinearFilter;
     solid=batch(new T.BoxGeometry(),1024);
-    disk=batch(new T.CylinderGeometry(.5,.5,1,14),92);
+    disk=batch(new T.CylinderGeometry(.5,.5,1,14),200);
     tile=batch(new T.PlaneGeometry(1,1),8,true);
+    paneGlass=batch(new T.BoxGeometry(),96,false,true);
     const actors=BModel.geometry().map(g=>batch(g,180));
     cabActors=BModel.render((i,m,c)=>{
        const group=actors[i],slot=group.count++;
@@ -156,6 +170,13 @@ const CabView=(()=>{
     piece(b,x,y,z,w,h,1,0xffffff,0,0,0,0,tile);
     tile.detail.setXYZW(tile.count-1,u+.5,v+.5,s-1,t-1)
  }
+ function tint(b,x,y,z,w,h,d,c,alpha,l=.16,a=0,p=0,r=0){
+    if(!paneGlass||paneGlass.count>=paneGlass.instanceMatrix.count)return;
+    const i=paneGlass.count++;
+    paneGlass.setMatrixAt(i,mat.multiplyMatrices(b,trs(tmp,x,y,z,w,h,d,a,p,r)));
+    paneGlass.setColorAt(i,palette.setHex(c,T.LinearSRGBColorSpace));
+    paneGlass.detail.setXYZW(i,l,alpha,0,0)
+ }
 
  /* @include vehicles/cockpit/mirror-map.js */
  /* @include vehicles/cockpit/mirror-traffic.js */
@@ -177,7 +198,7 @@ const CabView=(()=>{
     phoneInRightHand=holdingPhone;
     if(!solid)init();
     kind=spec[0];paint=spec[1];led=spec[2];body=spec[3];edge=spec[4];
-    two=kind===7;marine=kind===8;air=kind>=9;race=kind===2||id===20||id===21;
+    two=kind===7;marine=kind===8;air=kind>=9;race=kind===2||id===20||id===21||id===43||id===44;
     if(two||id===4||race)paint=c.color??paint;
     sky=uniforms.cycle.value.z;v=vehicleSpeed(c);
     hp=c.hullMax>0?clamp(c.hull/c.hullMax):clamp(1-(c.dmg||0)/26);
@@ -202,7 +223,7 @@ const CabView=(()=>{
     pose(c);
     s=clamp(ratio*1.06,.56,1.026);
     if(touchUI)s*=Tall?.933:.963;
-    B=(Tall?-158:compact?-194:-197)+(id===20?17:id===21?3:two?-17:air?-5:0);
+    B=(Tall?-158:compact?-194:-197)+(id===20||id===43||id===44?17:id===40||id===41?9:id===21||id===42?3:two?-17:air?-5:0);
     const pulse=kind===6&&c.siren?(floor(sim*4.12)%2?1:-1)*(.611+.239*cos(sim*21)):0;
     const cy=uniforms.cycle.value;sun.value.set(cy.x,cy.y,hit,pulse);
     // Update changed digits immediately. The rear mirror keeps its own cadence.

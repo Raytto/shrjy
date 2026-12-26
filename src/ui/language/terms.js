@@ -115,10 +115,16 @@ G318 盘山公路|G318 Mountain Road
 城南街景|Streets of south Chengdu
 锦江共享单车|锦江 Bike
 桔风电动踏板车|Citrus Scooter
-赤影|Crimson
+迪卡杜 V4|Dicadu V4
 赛摩|Sport bike
 铁隼|Iron Falcon
 美式巡航|Cruiser
+绅士 368G|Gentleman 368G
+ADV踏板|ADV Scooter
+天影 TX250|Tianying TX250
+路王-猫王定制版|Road King Elvis Custom
+MTK 1290 超级公爵 EVO|MTK 1290 Super Duke R EVO
+冠军 820RR|Champion 820RR
 散落一地|Scattered
 冲开路障|Clear a roadblock
 站台拆除|Stop removed

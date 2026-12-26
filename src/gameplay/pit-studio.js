@@ -92,7 +92,13 @@ const PitStudio=(()=>{
    30:['流线 MPV · 安静，长轴距，缓回弹','Electric MPV · quiet and softly sprung'],
    31:['双色长轴轿车 · 柔顺换挡，动力充足','Two-tone limousine · gentle shifts'],
    32:['电动直驱 · 即时扭矩，收油即减速','Electric · instant torque and regeneration'],
-   33:['俱乐部入门车 · 线性油门，易于控弯','Club kart · gentle and predictable']
+   33:['俱乐部入门车 · 线性油门，易于控弯','Club kart · gentle and predictable'],
+   20:['意式碳纤 V4 旗舰仿赛 · 16500 转干离合声浪，双层定风翼极速贴地','Italian carbon V4 flagship superbike · 16.5k rpm dry-clutch wail and biplane wings'],
+  40:['跨界 ADV 踏板 · 无级变速，稳健压弯与长行程减震','ADV scooter · smooth CVT and long-travel suspension'],
+   41:['摩旅踏板 · 轻巧灵活，窄弯与低速掉头利落','Touring scooter · nimble turn-in and easy throttle'],
+   42:['美式重机巡航 · 低转大扭力，长轴距稳重巡航','Heavy V-twin cruiser · deep low-end torque and long wheelbase'],
+   43:['公升 V 双街车 · 暴力中段扭矩，快排轻盈攻弯','Liter V-twin naked · fierce midrange pull and quickshifter'],
+   44:['三缸赛用仿赛 · 14000 转高转爆发，定风翼高速贴地','Track triple superbike · 14k rpm wail, quickshifter and aero wings']
  };
  function panel(id){
    const f=drivingProfiles[id];
