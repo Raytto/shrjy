@@ -597,7 +597,7 @@ function boardingVerb(c){
  if(c.wyrm)return '骑乘';
  if(c.support===1)return '上艇';
  if(c.support>=2)return '登机';
- if(!c.rig&&c.driver)return MotorNet.curb?.eligible(c)?'坐车':'借车';
+ if(!c.rig&&(c.driver||c.style===48))return MotorNet.curb?.eligible(c)?(c.style===48?'乘坐':'坐车'):'借车';
  return c.style===15?'骑车':'驾驶'
 }
 function board(target=null){
@@ -627,7 +627,8 @@ function board(target=null){
  if(c.dead||blip(c,player)>(c.rig?7.6:6.71)||acrossKartDeck(c))return;
  if(c.jinjiang)return JinjiangBoats.board(c);
  if(c.rig)return takeParked(c);
- if(c.driver&&MotorNet.curb.eligible(c))return MotorNet.curb.boardCar(c);
+ if((c.driver||c.style===48)&&MotorNet.curb.eligible(c))return MotorNet.curb.boardCar(c);
+ if(c.style===48){toast('赛博出租 · Cybercab 为无方向盘全自动驾驶车型');return}
  if(c.driver)return Takeover.begin(c);
  enterRoadVehicle(c,false)
 }

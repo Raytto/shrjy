@@ -113,7 +113,13 @@
     }
     if(!marine&&!air){
        piece(trim,0,514,4,A*2.31,52,21,coal);
-       if(!busy){
+       if(id===48){
+          // Cybercab 实车无内后视镜：顶置流线黑壳双目 FSD 视觉摄像头模组
+          piece(trim,0,470,12,min(220,A*.30),66,46,0x11151c);
+          piece(trim,0,450,24,min(176,A*.24),28,32,0x191f28);
+          for(const k of sides)dot(trim,k*26,454,40,14,8,0x274c6b,.35);
+          dot(trim,0,454,41,8,5,0x38d8ff,.75)
+       }else if(!busy){
           const w=Tall?A*(W<401?.632:.666):clamp(A*.395,163,326),h=w*.247;
           const x=A*(Tall?W<401?.087:.181:.137);
           const y=(Tall&&W<401?379:466)-h*.52;

@@ -154,8 +154,128 @@
     print(g,166,57,String(kmh),kmh>99?57:72,'#f5faff');
     print(g,166,99,stop?'BRAKE':'KM/H',18,stop?'#ff7954':'#ffc36d')
  }
+ function drawCybercabGraffitiMini(g,x,y,sc,col){
+    g.save();g.translate(x,y);g.scale(sc,sc);
+    g.strokeStyle=col;g.lineWidth=11;g.lineCap='round';g.lineJoin='round';
+    const strokes=[
+      [[-310,-28],[-356,8],[-292,10]],
+      [[-286,-30],[-270,2],[-248,-34]],[[-268,2],[-288,52]],
+      [[-228,-56],[-242,16]],[[-236,-16],[-200,-20],[-222,0],[-192,10],[-242,18]],
+      [[-174,-22],[-128,-26]],[[-168,-22],[-186,12],[-134,6]],[[-176,-4],[-138,-8]],
+      [[-116,-24],[-128,18]],[[-118,-22],[-76,-28],[-108,-2],[-74,20]],
+      [[-38,-26],[-80,6],[-22,12]],
+      [[-6,16],[34,-36],[42,18]],[[-14,0],[54,-8]],
+      [[84,-76],[62,16]],[[66,-12],[118,-18],[80,14],[126,8]],
+      [[-46,-18],[16,62]],[[42,-8],[136,-20]]
+    ];
+    for(const s of strokes){
+      g.beginPath();g.moveTo(s[0][0],s[0][1]);
+      for(let i=1;i<s.length;i++)g.lineTo(s[i][0],s[i][1]);
+      g.stroke()
+    }
+    g.restore()
+ }
+ function cybercabAtlas(g,c,kmh){
+    const ui=window.CybercabUI||{mode:'trip',simAudio:false};
+    const mode=ui.mode||'trip',simOn=!!ui.simAudio;
+    const info=typeof MotorNet!=='undefined'&&MotorNet.curb?.cyberInfo?MotorNet.curb.cyberInfo():null;
+    const dstName=info?.name||'待选目的地';
+    const leftM=info?.left??0,totalM=info?.meter??0;
+    const leftStr=leftM>=1000?(leftM/1000).toFixed(1)+' km':leftM>0?round(leftM)+' m':'--';
+    const etaMin=leftM>0?max(1,ceil(leftM/580)):0;
+    const bat=c.motorEnergy!=null?round(c.motorEnergy):94;
+    const exitKey=typeof SceneKeys!=='undefined'&&SceneKeys.label?SceneKeys.label('ride','F'):'F';
+
+    g.save();
+    if(mode==='welcome'){
+       // 界面 3：暗黑极简 CYBERCAB 涂鸦待机欢迎屏
+       g.fillStyle='#050608';g.fillRect(0,0,512,256);
+       print(g,18,18,'FSD AUTOPILOT',10,'#6e7b8e','left');
+       print(g,494,18,bat+'% · '+(simOn?'模拟声浪：开':'静音行驶')+' · 23°C',10,'#7b8b9e','right');
+       drawCybercabGraffitiMini(g,322,120,.66,'#e8eef6')
+    }else if(mode==='fsd'){
+       // 界面 2：FSD 实时 3D 车道感知 + 成都路线导航
+       g.fillStyle='#0a1018';g.fillRect(0,0,512,256);
+       g.fillStyle='#0f1722';g.fillRect(0,0,215,222);
+       g.fillStyle='#3fb8ff';g.beginPath();g.arc(22,24,6.5,0,TAU);g.fill();
+       print(g,35,24,info?.active?'FSD 自动驾驶中':'FSD 就绪待命',11,'#eaf4ff','left');
+       print(g,18,74,String(kmh),46,'#ffffff','left');
+       print(g,kmh>=100?116:kmh>=10?84:54,84,'km/h',11,'#8da3bc','left');
+       const sw=clamp((c.turn||0)*35,-24,24);
+       g.strokeStyle='rgba(130,170,220,.38)';g.lineWidth=2;
+       g.beginPath();g.moveTo(58+sw*.4,110);g.lineTo(14,222);g.stroke();
+       g.beginPath();g.moveTo(157+sw*.4,110);g.lineTo(201,222);g.stroke();
+       g.fillStyle='rgba(56,184,255,.32)';
+       g.beginPath();
+       g.moveTo(88+sw*.5,112);g.lineTo(127+sw*.5,112);
+       g.lineTo(148,220);g.lineTo(67,220);g.closePath();g.fill();
+       g.strokeStyle='rgba(120,220,255,.72)';g.lineWidth=2;
+       const phase=(sim*(1+kmh*.08))%1;
+       for(let i=0;i<3;i++){
+          const f=(i+phase)/3,y0=114+f*92,y1=min(214,y0+16);
+          g.beginPath();g.moveTo(107+sw*(1-f)*.4,y0);g.lineTo(107+sw*(1-f-.15)*.4,y1);g.stroke()
+       }
+       g.fillStyle='#d4b164';g.fillRect(91,170,33,46);
+       g.fillStyle='#16212e';g.fillRect(95,180,25,13);
+       g.fillStyle='#223042';g.fillRect(215,0,2,222);
+       g.fillStyle='#121923';g.fillRect(217,0,295,222);
+       g.strokeStyle='#222f40';g.lineWidth=5;
+       for(let gx=240;gx<510;gx+=55){g.beginPath();g.moveTo(gx,0);g.lineTo(gx,222);g.stroke()}
+       for(let gy=44;gy<222;gy+=48){g.beginPath();g.moveTo(217,gy);g.lineTo(512,gy);g.stroke()}
+       g.strokeStyle='#38d8ff';g.lineWidth=6;g.lineCap='round';g.lineJoin='round';
+       g.beginPath();g.moveTo(295,204);g.lineTo(295,132);g.lineTo(405,132);g.lineTo(405,72);g.stroke();
+       g.fillStyle='#ffd15c';g.beginPath();g.arc(405,72,7,0,TAU);g.fill();
+       g.fillStyle='rgba(12,19,29,.93)';g.fillRect(228,12,272,48);
+       g.strokeStyle='#344c66';g.lineWidth=1.5;g.strokeRect(228,12,272,48);
+       print(g,240,28,dstName.slice(0,14),14,'#ffffff','left');
+       print(g,240,47,info?.active&&leftM>0?'剩余 '+leftStr+' · 约 '+etaMin+' 分钟 · 自动驾驶':'按 M 打开地图选择目的地',10,'#6ce0ff','left');
+       g.fillStyle='rgba(10,16,24,.88)';g.fillRect(228,192,272,22);
+       print(g,364,203,'地图(M)  ·  '+(simOn?'模拟声浪：关(R)':'模拟声浪：开(R)')+'  ·  下车('+exitKey+')',10,'#a8bed6')
+    }else{
+       // 界面 1（默认主屏）：赛博出租行程与控制中心（打开地图(M) / 模拟声浪：开(R)↔关(R) / 下车(F)）
+       g.fillStyle='#0c141e';g.fillRect(0,0,512,256);
+       g.fillStyle='#182433';g.fillRect(0,0,512,32);
+       g.fillStyle='#4be7b5';g.beginPath();g.arc(20,16,5,0,TAU);g.fill();
+       print(g,32,16,'CYBERCAB · 全自动驾驶',12,'#eef5ff','left');
+       print(g,496,16,'电量 '+bat+'% · '+kmh+' km/h',11,'#a4b7cc','right');
+       g.fillStyle='rgba(255,255,255,.045)';g.fillRect(16,42,274,170);
+       g.strokeStyle='rgba(218,180,98,.45)';g.lineWidth=1.5;g.strokeRect(16,42,274,170);
+       print(g,30,64,'当前目的地',11,'#e6c26e','left');
+       print(g,30,98,dstName.slice(0,10),21,'#ffffff','left');
+       print(g,30,130,leftM>0?'剩余 '+leftStr+' · 约 '+etaMin+' 分钟':'停靠待命 · 按 M 打开地图',12,'#8fa6c2','left');
+       const prog=totalM>1?clamp(1-leftM/totalM,0.06,1):.08;
+       g.fillStyle='#1d2b3b';g.fillRect(30,154,244,9);
+       g.fillStyle='#4be7b5';g.fillRect(30,154,244*prog,9);
+       print(g,30,186,simOn?'模拟声浪：静谧头等舱运行中':'绝对静音行驶 · 仅保留环境音',10,'#c0d0e2','left');
+       const cards=[
+         [info?.active?'改目的地(M)':'打开地图(M)','#24405a','#76d4ff',44],
+         [simOn?'模拟声浪：关(R)':'模拟声浪：开(R)',simOn?'#174736':'#262d38',simOn?'#4be7b5':'#6f7c8e',102],
+         ['下车('+exitKey+')','#3a2b20','#ffd275',160]
+       ];
+       for(const [lbl,fill,col,by] of cards){
+          g.fillStyle=fill;g.fillRect(306,by,190,48);
+          g.strokeStyle=col;g.lineWidth=1.5;g.strokeRect(306,by,190,48);
+          print(g,401,by+25,lbl,13,'#ffffff')
+       }
+    }
+    // 底部 3 页统一切换 Dock（按 C 切换页面）
+    g.fillStyle='rgba(10,14,20,.95)';g.fillRect(0,222,512,34);
+    g.fillStyle='#253244';g.fillRect(0,222,512,1.5);
+    const tabs=[['trip','行程 · 控制'],['fsd','FSD 导航'],['welcome','待机标']];
+    tabs.forEach(([k,lbl],idx)=>{
+       const act=mode===k,bx=26+idx*160;
+       g.fillStyle=act?'rgba(226,184,92,.24)':'rgba(255,255,255,.04)';
+       g.fillRect(bx,227,142,24);
+       g.strokeStyle=act?'#e6c26e':'#324256';g.lineWidth=1.2;g.strokeRect(bx,227,142,24);
+       print(g,bx+71,239,(act?'● ':'')+lbl,11,act?'#ffe29a':'#9ab0c8')
+    });
+    g.restore();
+    dialSpeed=kmh;dialMode=statusMode(c);dialHealth=round(hp*100);dialCyberVer=ui.ver;
+    chip.needsUpdate=true;clock=sim;atlasStep++
+ }
  function atlas(c,kmh){
     const g=inkwell,cool=tone(led),warm=tone(edge);
+    if(id===48)return cybercabAtlas(g,c,kmh);
     const flow=clamp(v/(c.def?.speed||[1,20,16,34][c.support])/1.34);
     const test=startBand(c);
     const gear=flow*6.91,phase=gear-floor(gear),driveLoad=clamp(c.engineLoad||0);

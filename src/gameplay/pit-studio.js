@@ -99,7 +99,8 @@ const PitStudio=(()=>{
    44:['三缸仿赛 · 轻量车身，赛道定风翼','Track triple · light chassis and aero wings'],
    45:['跨界踏板 · 长行程减震，可装全地形胎','ADV scooter · long travel and optional all-terrain tyres'],
    46:['V4 仿赛 · 高转快排，双层定风翼','V4 superbike · quickshifter and biplane wings'],
-   40:['轻量后驱 · 轻拉手刹，反打收尾','Light RWD · tap the handbrake, then countersteer']
+   40:['轻量后驱 · 轻拉手刹，反打收尾','Light RWD · tap the handbrake, then countersteer'],
+   48:['纯电双座无方向盘 Robotaxi · 蝴蝶门与全城自动驾驶','Driverless electric robotaxi · butterfly doors and autonomous cruising']
  };
  function panel(id){
    const f=drivingProfiles[id];

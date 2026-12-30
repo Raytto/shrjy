@@ -87,7 +87,7 @@ const AutoFlow=(()=>{
  }
  function enterAvenue(c,commit=false){
    const f=c.metroLane;
-   if(!f||!c.driver?.seated||!c.grounded||c.autoFlow)return false;
+   if(!f||c.style!==48&&!c.driver?.seated||!c.grounded||c.autoFlow)return false;
    const l=get('avenue',f.s.si>0?1:-1,min(3,floor(f.side*4)));
    if(!l)return false;
    const p=at(l,0);
@@ -108,7 +108,7 @@ const AutoFlow=(()=>{
  }
  // A hand-over retains lane arc position and any committed turn.
  function restore(c,index,s,link,pace){
-   const l=lanes[index];if(!l||!c.driver||s<0||s>l.len+190)return false;
+   const l=lanes[index];if(!l||c.style!==48&&!c.driver||s<0||s>l.len+190)return false;
    const f={id:++serial,l,s,link:null,pace:sat(pace,.7,1.2),sense:0,lag:0,wait:0,dwell:0,shift:0,stopAt:Infinity,
       slow:0,kind:'',acc:0,age:0,close:[],driftX:0,driftZ:0,last:-15,hold:0};
    c.autoFlow=f;segue(c);if(link>=0)f.link=l.gates[link]||null;

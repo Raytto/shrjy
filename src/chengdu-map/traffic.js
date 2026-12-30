@@ -10,11 +10,11 @@
      c.metroLane=null;if(!c.response)c.bot=false
    }
    function retire(c){
-     if(!owns(c)||!c.driver?.seated||c.driver===buddy)return false;
+     if(!owns(c)||c.style!==48&&!c.driver?.seated||c.driver===buddy)return false;
      const j=cars.indexOf(c);if(j<0)return false;
      if(nearCar===c)nearCar=null;
      if(Online.active)FleetNet.retire(c);
-     pool.push(c.driver);c.driver=null;release(c);
+     if(c.driver)pool.push(c.driver);c.driver=null;release(c);
      cars.splice(j,1);return true
    }
    function reset(){
@@ -124,7 +124,7 @@
    }
    function takeAvenue(c,l,commit=false){
      const s=avenueEdge(l);
-     if(!s||!c.driver?.seated||c.hull!==c.hullMax||c.tagged||!c.grounded||c.metroLane)return false;
+     if(!s||c.style!==48&&!c.driver?.seated||c.hull!==c.hullMax||c.tagged||!c.grounded||c.metroLane)return false;
      const side=(l.i+.5)/4;
      // The normal fixed-grid lookahead ends at the seam. Check the
      // receiving strip as well, including missing pavement and flooding.
@@ -144,10 +144,13 @@
      return true
    }
    function enlist(s,u,side,speed,x,y,z,a,pitch,color,style,sp){
-     const seat=pool.pop(),c=addCar(x,z,a,color,style,true,!seat);
-     if(seat)c.driver=seat;
+     const unmanned=style===48;
+     const seat=unmanned?null:pool.pop(),c=addCar(x,z,a,color,style,true,!unmanned&&!seat);
      Object.defineProperty(c,'metroLane',{value:{s,u,side,speed,serial:++serial,idle:0},writable:true});
-     Object.assign(c.driver,{x,y,z,a:c.a,seated:true,life:64,vital:64,rescuedDown:0,pooled:false});
+     if(!unmanned){
+       if(seat)c.driver=seat;
+       Object.assign(c.driver,{x,y,z,a:c.a,seated:true,life:64,vital:64,rescuedDown:0,pooled:false})
+     }else c.driver=null;
      c.sp=sp;c.y=y;c.pitch=c.roadAngle=pitch;
      // The surface trunk in Huayang also has controlled cross streets.
      if(!s.loopStep&&(s.k>=2||tianfuCross(s)))c.sp=min(c.sp,signalSpeed(c,c.metroLane,next));
@@ -164,8 +167,9 @@
      if(!TrafficLead.safe(x,z,y)||!CDTerrain.plain(x,z)||abs(contactY(x,z,y)-y)>.28||obAt(x,y+.05,z,1.05,1.84,.47)||
         obAt(x+s.co*4.2,y+.05,z+s.si*4.2,.98,1.71,.51))return false;
      if(cars.some(c=>!c.dead&&abs(c.y-y)<2.75&&(c.x-x)**2+(c.z-z)**2<17**2))return false;
-     const style=dice()<.2?1:dice()<.6?0:dice()<.5?3:2;
-     const color=style===1?0xf6b831:colours[floor(dice()*colours.length)];
+     const roll=dice();
+     const style=!Online.active&&roll<.08?48:roll<.26?1:dice()<.6?0:dice()<.5?3:2;
+     const color=style===48?0xcba45a:style===1?0xf6b831:colours[floor(dice()*colours.length)];
      const speed=(s.k<2?14.8:9.37)*(.84+dice()*.24);
      return enlist(s,u,side,speed,x,y,z,atan2(s.co,-s.si),Math.atan(s.dy/s.len),color,style,speed*.78)
    }
@@ -298,7 +302,7 @@
      if(abs(y-c.y)>.78||obAt(x,y+.04,z,.94,c.def.h,.57)){c.sp=0;c.brake=.27;return}
      f.s=s;f.u=u;c.trip+=travel;c.x=x;c.y=y;c.z=z;c.a=a;c.pitch=c.roadAngle=Math.atan(s.dy/s.len);
      c.tyrePhase+=travel/c.def.r;
-     Object.assign(c.driver,{x,y,z,a:c.a})
+     if(c.driver)Object.assign(c.driver,{x,y,z,a:c.a})
    }
    function tick(dt){
      const p=vehicle||player;
@@ -317,7 +321,7 @@
      if(!local.length&&!allowed)return;
      for(let i=local.length-1;i>=0;i--){
        const c=local[i],far=(c.x-p.x)**2+(c.z-p.z)**2>(range+84)**2;
-       if(!owns(c)||!c.driver?.seated||vortices.some(v=>(v.p.x-c.x)**2+(v.p.z-c.z)**2<110)){
+       if(!owns(c)||c.style!==48&&!c.driver?.seated||vortices.some(v=>(v.p.x-c.x)**2+(v.p.z-c.z)**2<110)){
          release(c);local.splice(i,1);continue
        }
        if(c.metroLane.s.loopStep){
@@ -391,7 +395,7 @@
    function restore(c,index,u,side,speed){
      const s=loop(index)?.resume(index,u,c.x,c.y,c.z)||
        (index<0?reverse(segments[-1-index]):segments[index]);
-     if(!s||!c.driver||u<0)return false;
+     if(!s||c.style!==48&&!c.driver||u<0)return false;
      if(s.loopStep){
        if(c.style!==s.style)return false
      }else if(!through(s)||u>s.len+3||hypot(c.x-s.a[0]-u*s.co,c.z-s.a[1]-u*s.si)>s.half+5)return false;

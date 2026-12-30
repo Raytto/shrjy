@@ -51,8 +51,30 @@ const CabView=(()=>{
    [7,0xf03a1e,0x38bbfa,0x14171d,0x2ba0ea],
    [7,0xdde4ea,0x62f2ff,0x1a2633,0xffaa33],
    [7,0xe41919,0xff3a30,0x16191f,0xdca41c],
-   [3,0x217ac4,0xffc36d,0x344453,0xdbe5e3]
+   [3,0x217ac4,0xffc36d,0x344453,0xdbe5e3],
+   [0,0xcba45a,0x4be7b5,0x222730,0xd8e0ea]    // 赛博出租 · Cybercab
  ];
+ // Cybercab 车机交互状态（默认：行程·控制主屏 + 模拟声浪关闭[静音行驶]）
+ const cyberScreenModes=['trip','fsd','welcome'];
+ const cyberUI=window.CybercabUI={
+   mode:'trip',
+   simAudio:false,
+   ver:1,
+   rect:null,
+   cycle(){
+     const i=(cyberScreenModes.indexOf(this.mode)+1)%cyberScreenModes.length;
+     this.mode=cyberScreenModes[i];this.ver++;
+     return this.mode
+   },
+   setMode(m){if(cyberScreenModes.includes(m)&&this.mode!==m){this.mode=m;this.ver++}},
+   toggleAudio(){
+     this.simAudio=!this.simAudio;this.ver++;
+     return this.simAudio
+   },
+   modeLabel(){
+     return this.mode==='fsd'?'FSD 导航':this.mode==='trip'?'行程 · 控制':'待机屏'
+   }
+ };
  const cab=new T.Scene(),eye=new T.PerspectiveCamera(64,1,14,3700);
  const trim=M(),tmp=M(),mat=M(),stand=M(),consoleM=M(),deck=M(),helm=M(),controls=M(),arm=M(),post=M(),glass=M(),pivot=M();
  const pools=[],palette=new T.Color(),serials=new WeakMap();
@@ -74,7 +96,7 @@ const CabView=(()=>{
  const sun={value:new T.Vector4(1,0,0,0)};
  let cabActors,solid,disk,tile,paneGlass,chip,inkwell,clock=-99,atlasStep=0;
  let unit=0,last=-100,spin=0,brake=0,hit=0,life=1,lastType=-1;
- let dialSpeed=-1,dialHealth=-1,dialMode=-1;
+ let dialSpeed=-1,dialHealth=-1,dialMode=-1,dialCyberVer=-1;
  function statusMode(c){
     if(c.rig)return 0;
     if(reverseGear(c))return 2;
@@ -232,14 +254,17 @@ const CabView=(()=>{
     // Update changed digits immediately. The rear mirror keeps its own cadence.
     const kmh=speedKmh(v),age=sim-clock;
     if(age>.083||age<0||reset||age>.034&&startBand(c)>.001||statusMode(c)!==dialMode||round(hp*100)!==dialHealth||
-       kmh!==dialSpeed)atlas(c,kmh);
+       kmh!==dialSpeed||(id===48&&cyberUI.ver!==dialCyberVer))atlas(c,kmh);
     if(c.def?.open)openWheelCockpit(c);else{
     pane.draw(c,t,reset);
     if(!two)windows(c);
-    surround(c);rider(c);
+    surround(c);if(id!==48)rider(c);
     anchor(deck,0,B,-33,s,.021);
     if(two)bars(c);
-    else{
+    else if(id===48){
+       // 赛博出租 Cybercab：100% 无方向盘、无转向柱、无踏板！极简中控台正对超大悬浮横屏
+       deckBody(c)
+    }else{
        deckBody(c);
        // The controls stay in front of the driver when looking from another seat.
        if(c.motorSeat>0)anchor(deck,-A*(c.motorSeat===2?.12:.693),B-24,-33,s*.77,.021);
@@ -255,6 +280,14 @@ const CabView=(()=>{
           a.needsUpdate=true
        }
     }
+    if(id===48){
+       // 投影 3D 车机悬浮大屏四角到屏幕像素坐标，支持自由光标/触屏直接点击大屏按钮！
+       const sw=Tall?340:narrow?400:448,sh=sw*.5;
+       const p1=V(-sw*.5,sh*.5,11).applyMatrix4(consoleM).project(eye);
+       const p2=V(sw*.5,-sh*.5,11).applyMatrix4(consoleM).project(eye);
+       const x1=(p1.x*.5+.5)*W,y1=(.5-p1.y*.5)*H,x2=(p2.x*.5+.5)*W,y2=(.5-p2.y*.5)*H;
+       cyberUI.rect={x0:min(x1,x2),y0:min(y1,y2),x1:max(x1,x2),y1:max(y1,y2)};
+    }else cyberUI.rect=null;
     renderer.clearDepth();renderer.render(cab,eye);
     return true
  }
@@ -265,6 +298,7 @@ const CabView=(()=>{
  eyeHeight[39]=2.44;
  eyeHeight[40]=1.112;
  eyeHeight[47]=1.991;
+ eyeHeight[48]=1.17;
  function roadEye(c,t,o){
     if(c?.def?.motorbike&&!viewer&&!director)return Motorbikes.eye(c,o);
     if(!c||c.rig||c.dead||c!==vehicle||viewer||director||mutedUI||typeof GaragePlus==='undefined')return false;
@@ -276,10 +310,10 @@ const CabView=(()=>{
        const gap=ang(driveCam,c.a),r=clamp((.712-abs(gap))/.495);
        driveCam+=gap*(1-exp(-11.3*t*r*r*(3-2*r)))
     }
-    const si=sin(c.a),co=cos(c.a),sports=c.style===2||c.style===5||c.style===6||c.style===29;
+    const si=sin(c.a),co=cos(c.a),sports=c.style===2||c.style===5||c.style===6||c.style===29,cyber=c.style===48;
     const right=c.motorSeat===1||c.motorSeat===3,rear=c.def.trike?c.motorSeat>0:c.motorSeat>1;
-    const offset=c.def.trike?(rear?(right?.284:-.284):0):c.def.open?0:(right?1:-1)*(c.style===39?.615:c.style===47?.493:sports?.248:.286);
-    const front=c.style===39?3.017:c.style===47?1.963:c.def.trike?(rear?-.682:.428):
+    const offset=cyber?0:c.def.trike?(rear?(right?.284:-.284):0):c.def.open?0:(right?1:-1)*(c.style===39?.615:c.style===47?.493:sports?.248:.286);
+    const front=cyber?.04:c.style===39?3.017:c.style===47?1.963:c.def.trike?(rear?-.682:.428):
       (c.def.open?(c.def.kart?-.091:-.136):(c.style===4?.127:sports?-.018:.081)-(rear?.81:0))+.102*aimBlend;
     const grade=c.roadSight??c.roadAngle??0,p=c.pitch||0,r=c.roll||0;
     const dy=clamp((c.heave||0)*.917+sin(p)*front+sin(r)*offset*.461,-.142,.162);

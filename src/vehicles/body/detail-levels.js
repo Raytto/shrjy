@@ -90,6 +90,7 @@ function draw(c,base){
  if(!c||c.rig||c.style>=15&&c.style<22)return base(c);
  if(c.style===39)return drawTipper(c);
  if(c.style===47)return drawQingjiang(c);
+ if(c.style===48)return drawCybercab(c);
  if(c.def?.open)return RaceBodies.draw(c);
  const p=coach(c.style);
  if(!p)return base(c);

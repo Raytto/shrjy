@@ -54,6 +54,12 @@ const Motorbikes=(()=>{
        const [X,Z]=openParking(x,z,a,id,id>=41);
        if(Number.isFinite(X))addCar(X,Z,a,color??drivingProfiles[id].color,id,false,false)
     }
+    // 软件园 D4 停车区停放 1 台专属赛博出租 · Cybercab（无真人司机，随时靠近乘坐体验蝴蝶门与全城自动驾驶！）
+    const [cx,cz]=openParking(-177.2,185.6,HPI,48);
+    if(Number.isFinite(cx)){
+       const cab=addCar(cx,cz,HPI,0xcba45a,48,false,false);
+       cab.cybercabPark=true
+    }
  }
  const ink=0x101825,black=0x111519,slate=0x35404c,steel=0x717e8b,chrome=0xc6d5db,ice=0xdeedec,
        rubber=0x1d222a,gold=0xffae37,amber=0xf27a22,red=0xe92525,leather=0x312127,brown=0x825338;

@@ -118,6 +118,14 @@ function atlasFare(chart,en,hiring,guideTo){
        sub.style.cssText='display:block;margin-top:3px;color:#dcf1f9;font-size:11px;white-space:pre-line;font-weight:600';
        sub.textContent=info.join('\n');button.append(sub)
      }
+     // 单机地图打车时同时提供一键呼叫赛博出租 · Cybercab（无方向盘无人驾驶出租车）！
+     if(!Online.active&&button.dataset.ride==='taxi'){
+       const cyb=document.createElement('span');
+       cyb.dataset.cybercab='1';
+       cyb.style.cssText='display:block;margin-top:6px;padding:5px 10px;border-radius:8px;background:linear-gradient(135deg,#e2b95c,#b88934);color:#121820;font-weight:800;font-size:12px;border:1px solid #ffe49e;text-align:center';
+       cyb.innerHTML=(en?'Call Cybercab Robotaxi (':'呼叫 Cybercab 无人出租（')+price+(en?')':'）');
+       button.append(cyb)
+     }
      redraw()
  }
  button.onclick=e=>{
@@ -127,9 +135,11 @@ function atlasFare(chart,en,hiring,guideTo){
    if(!hiring&&!!vehicle!==(button.dataset.state==='navigation'))return select(point);
    if(button.dataset.state==='navigation')return guideTo(point);
    if(!quote)return select(point);
+   const wantCyber=!!e.target.closest?.('[data-cybercab]');
+   quote.cybercab=wantCyber;
    const ticket=serial;
    pending=true;status('booking',quote.change?(en?'Updating route…':'更新线路中…'):quote.street?(en?'Leaving…':'出发中…'):
-     quote.valet?(en?'Calling driver…':'呼叫代驾中…'):(en?'Booking…':'叫车中…'));
+     quote.valet?(en?'Calling driver…':'呼叫代驾中…'):wantCyber?(en?'Calling Cybercab…':'呼叫 Cybercab 中…'):(en?'Booking…':'叫车中…'));
    MotorNet.bookMap(quote,result=>{
      pending=false;
      if(ticket!==serial||!button.isConnected||gate!=='map'||result?.ok)return;

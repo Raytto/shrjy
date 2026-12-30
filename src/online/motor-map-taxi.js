@@ -140,7 +140,10 @@ function bookMap(quote,cb,refreshed=false){
      change&&!sameTaxi(change)||street&&!valet&&!change&&Curb.waiting()!==street)return reject('行程已结束，请重新选点');
   if(!street&&(!park&&blocked()||booked()))return reject('请先结束当前行程或活动');
   if(pending)return reject('请稍后再试');
-  if(!Online.active&&mapTicket.local)return Curb.start(mapTicket,cb);
+  if(!Online.active&&mapTicket.local){
+    mapTicket.cybercab=!!quote.cybercab;
+    return Curb.start(mapTicket,cb)
+  }
   if(!ready||!Online.active&&!valet)return reject('车辆服务正在连接');
   if(change){
     // The cab continues along its old route during selection. A changed

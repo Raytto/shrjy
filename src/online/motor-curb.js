@@ -5,14 +5,19 @@
    const en=()=>window.parkLanguage.en;
    const text=(cn,english)=>en()?english:cn;
    function passengerCab(c){
-     if(!c||c.dead||c.motorId||c.rig||!c.driver?.seated||(c.style!==1&&c.style!==37)||
+     if(!c||c.dead||c.motorId||c.rig||
+        (c.style===48?false:(!c.driver?.seated||(c.style!==1&&c.style!==37)))||
         c.trackCar||c.onlineRace||c.cupBot||c.response||c.passenger||c.hull<=0||c.motorEnergy===0||
         player.swim||abs(c.y-player.y)>1.27||abs(c.vy)>2.5||abs(c.roll||0)>1.25||race||director)return false;
-     if(Online.active&&(!enabled||!ready||Online.arena||!c.streetId||busy()||Online.me?.activity||
+     if(Online.active&&(c.style===48||!enabled||!ready||Online.arena||!c.streetId||busy()||Online.me?.activity||
        DriverDesk.job||booked()))return false;
      return true
    }
-   function eligible(c){return passengerCab(c)&&takeoverReady(c)}
+   function eligible(c){
+     if(!passengerCab(c))return false;
+     if(c.style===48)return !vehicle&&!player.stool&&!player.fly&&!player.swim&&!Takeover.active();
+     return takeoverReady(c)
+   }
    // Booked cabs expose one door at a time. A private car with a free
    // passenger seat uses the usual vehicle key instead.
    function taxiSeat(c){return c?.motorId?!!fleet.get(c.motorId)?.data.cab:passengerCab(c)}
@@ -61,8 +66,9 @@
      return door>.5?(side>0?3:2):1
    }
    function seatPassenger(c){
-     c.bot=false;c.motorRemote=true;c.motorSeat=taxiDoorSeat(player,c);
-     c.motorPeople=[c.driver,null,null];
+     c.bot=false;c.motorRemote=true;
+     c.motorSeat=c.style===48?1:taxiDoorSeat(player,c);
+     c.motorPeople=[c.driver||null,null,null];
      c.motorPeople[c.motorSeat]=player
    }
    function boardCar(c){
@@ -76,8 +82,16 @@
      if(c.autoFlow)AutoFlow.untrack(c);
      seatPassenger(c);
      c.sp=c.vx=c.vy=c.vz=c.spin=c.turn=0;
+     if(c.style===48)c.cyberDoorSide=0;
      solo={c,route:null};
      enterRoadVehicle(c,false,true,false);
+     if(c.style===48){
+       // 坐进 Cybercab 自动切入第一人称车内视角，正对无方向盘悬浮大屏（仍可随时按 X 切车外）
+       modeCam=1;
+       c.door=1.35;
+       if(window.CybercabUI)window.CybercabUI.setMode('trip');
+       if(typeof DriveTone!=='undefined'&&DriveTone.cyberChime)DriveTone.cyberChime('ready')
+     }
      return true
    }
    function choose(rob,expected=null){
@@ -85,7 +99,7 @@
      closestActors();
      const c=boardingTarget();
      if(!eligible(c)||expected&&c!==expected||blip(c,player)>6.71)return false;
-     if(rob)Takeover.begin(c);
+     if(rob&&c.style!==48)Takeover.begin(c);
      else if(boardCar(c)){if(!Online.active){if(guard)rideReady();else syncUI()}}
      else return false;
      hide();return true
@@ -93,7 +107,7 @@
    // The shared boarding verb already checked the water and door. Do not
    // rescan actors while collecting keys, or switch to a new taxi on press.
    function sceneKeys(add,c,verb){
-     if(verb!=='坐车'||vehicle||pending||!passengerCab(c)||!available()||blip(c,player)>6.71)return;
+     if(verb!=='坐车'||c.style===48||vehicle||pending||!passengerCab(c)||!available()||blip(c,player)>6.71)return;
      add('rob',61,()=>choose(true,c),c,null,'借车')
    }
    function leave(c){
@@ -140,13 +154,22 @@
      }else if(!ticket.street){
        if(solo||!Online.solo||blip(actor(),at)>18||vehicle&&vehicle!==ticket.park)
          return cb({error:'上车位置已变化，请重新选点'});
-       if(!Online.spendSolo(route.price,'地图打车 · '+route.name))return cb({error:'余额不足，请核对费用'});
+       if(!Online.spendSolo(route.price,(ticket.cybercab?'赛博出租 · ':'地图打车 · ')+route.name))return cb({error:'余额不足，请核对费用'});
        if(vehicle){board();Solo.current()}
-       const c=addCar(at.x,at.z,at.a,0x32a690,1,false,false);
-       c.y=at.y;c.driver=cabDriver('solo-map-'+ticket.ref);c.driver.seated=true;
+       const isCyber=!!ticket.cybercab;
+       const c=addCar(at.x,at.z,at.a,isCyber?0xcba45a:0x32a690,isCyber?48:1,false,false);
+       c.y=at.y;
+       if(isCyber){c.driver=null;c.cyberDoorSide=0}
+       else{c.driver=cabDriver('solo-map-'+ticket.ref);c.driver.seated=true}
        seatPassenger(c);
        c.sp=c.vx=c.vy=c.vz=c.spin=c.turn=0;solo={c,hired:true};
        enterRoadVehicle(c,false,true,false);
+       if(isCyber){
+         modeCam=1;
+         c.door=1.35;
+         if(window.CybercabUI)window.CybercabUI.setMode('trip');
+         if(typeof DriveTone!=='undefined'&&DriveTone.cyberChime)DriveTone.cyberChime('ready')
+       }
        if(guard)rideReady();else syncUI()
      }
      mapStop(ticket);
@@ -155,6 +178,11 @@
      if(first)globalThis.ParkStats?.taxiStart(solo.c.style,solo.hired?'map':'curb');
      resumeGame();cb({ok:true});
      toast((ticket.change?text('改往 ','Now heading to '):text('出发 · ','Off to '))+solo.route.name);
+   }
+   function cyberInfo(){
+     if(!solo||solo.c!==vehicle||solo.c.style!==48)return null;
+     const r=solo.route;
+     return {active:!!r,name:r?.name||'',left:r?.left||0,meter:r?.meter||0}
    }
    // Match the room's final 20 m search, with the local street geometry
    // available here for parked traffic, bollards and low riverbanks.
@@ -195,6 +223,7 @@
      if(p!==c)Object.assign(c,{x:p.x,y:p.y,z:p.z,a:p.a});
      const nearby=blip(c,route.path.at(-1))>1;
      c.sp=c.vx=c.vz=0;
+     if(c.style===48&&typeof DriveTone!=='undefined'&&DriveTone.cyberChime)DriveTone.cyberChime('arrive');
      board();if(guard)rideReady();else syncUI();
      if(skip&&vehicle!==c)globalThis.ParkStats?.taxiSkip(c.style);
      toast(nearby?text('目的地附近已安全靠边','Pulled over safely near your destination.'):text('已到达 ','Arrived at ')+route.name)
@@ -356,6 +385,16 @@
      let title='',tags='';
      const button=(id,caption,off=false)=>'<button type="button" data-curb="'+id+'"'+(off?' disabled':'')+'>'+caption+'</button>';
      target=null;
+     const isCyber=vehicle?.style===48;
+     if(isCyber&&!asking){
+       // Cybercab 极简外部提示：所有功能键（地图、声浪、下车）均收进车内 3D 大屏，外部仅轻提示「按 C 切换页面」
+       const tip=touchUI?text('点大屏或点此切换页面','Tap screen or here to switch UI'):text('按 C 切换页面','Press C to switch display');
+       const html=touchUI?button('cyb-scr',tip):'<span>'+tip+'</span>';
+       if(last!==html){shell.innerHTML=html;last=html}
+       shell.dataset.mode='cyber';
+       shell.hidden=false;
+       return
+     }
      if(waitingHere){
        title=text('师傅问，去哪儿？','Driver · Where to?');
        tags=button('map',(padActive?'→  ':touchUI?'':'M · ')+text('打开地图选点','Choose on map'))
@@ -364,6 +403,8 @@
        tags=button('change',(padActive||touchUI?'':'M · ')+text('改终点','Change stop'))+
          button('skip',(padActive?'<kbd>→</kbd> ':touchUI?'':'<kbd>K</kbd> ')+text('跳过行程','Skip ride')+(solo.hired?' +'+quoteCost(skipFee):''))
      }else if(eligible(candidate)&&blip(candidate,player)<=6.71&&!pending){
+       // 靠近 Cybercab 时不弹额外大框，只保留游戏原生极简悬浮胶囊「E 乘坐」！
+       if(candidate.style===48){hide();return}
        target=candidate;
        const hint=(id,fallback,pad)=>{
          if(padActive)return pad+' · ';
@@ -402,6 +443,9 @@
        if((op==='ride'||op==='rob')&&target)choose(op==='rob',target);
        if(op==='map'||op==='skip')action();
        if(op==='change'&&changing()&&!pending){hide();openAtlas(null,false,false,true)}
+       if(op==='cyb-scr'&&window.CybercabUI){
+         window.CybercabUI.cycle();refresh=0;show()
+       }
      });
      const css=document.createElement('style');
      css.textContent=`
@@ -416,10 +460,13 @@
        #streetRide:not([hidden])[data-mode=near],#streetRide:not([hidden])[data-mode=local]{
          top:65%;padding:5px 6px;border-radius:14px;font-size:12px;
        }
-       #streetRide:not([hidden])[data-mode=local]{
+       #streetRide:not([hidden])[data-mode=local],#streetRide:not([hidden])[data-mode=cyber]{
          top:auto;bottom:calc(88px + env(safe-area-inset-bottom));transform:translateX(-50%)
        }
-       #streetRide:not([hidden])[data-mode=local]>span{flex:initial;padding:0 4px}
+       #streetRide:not([hidden])[data-mode=cyber]{
+         bottom:calc(28px + env(safe-area-inset-bottom));padding:5px 14px;border-radius:999px;font-size:12px;background:#0c1c2bb8;border-color:#57728788;pointer-events:auto
+       }
+       #streetRide:not([hidden])[data-mode=local]>span,#streetRide:not([hidden])[data-mode=cyber]>span{flex:initial;padding:0 4px}
        @media(max-width:700px),(max-height:530px){
          #streetRide:not([hidden])[data-mode=local]{bottom:calc(76px + env(safe-area-inset-bottom))}
        }
@@ -441,11 +488,47 @@
        body:has(#rideConfirm[open]) :is(#releaseGuide,#escapeText,#releaseNote){visibility:hidden}
        body:has(#sheet:not([hidden])) #streetRide:not([hidden]){display:none}
      `;
-     document.head.append(css);document.body.append(shell)
+     document.head.append(css);document.body.append(shell);
+     const toggleCyberAudio=()=>{
+       if(!window.CybercabUI)return;
+       const on=window.CybercabUI.toggleAudio();
+       if(on&&typeof DriveTone!=='undefined'&&DriveTone.cyberChime)DriveTone.cyberChime('ready');
+       toast(on?text('模拟声浪：开（静谧头等舱）','Simulated EV audio ON'):text('模拟声浪：关（静音行驶）','Simulated EV audio OFF'),1.5)
+     };
+     // 方案 A：车内单键直达（C 切页 / R 模拟声浪；M 地图 / K 跳过 / F 下车已原生直达）
+     window.addEventListener('keydown',e=>{
+       if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;
+       if(!vehicle||vehicle.style!==48||!available()||Online?.writingChat)return;
+       const tag=document.activeElement?.tagName;
+       if(tag==='INPUT'||tag==='TEXTAREA')return;
+       if(e.code==='KeyC'&&window.CybercabUI){
+         e.preventDefault();window.CybercabUI.cycle();refresh=0;show()
+       }else if(e.code==='KeyR'){
+         e.preventDefault();toggleCyberAudio()
+       }
+     });
+     // 方案 A 双兼容：非锁指针态（触屏或自由鼠标光标）直接点击 3D 中控大屏对应区域触发按钮与底栏切页！
+     window.addEventListener('pointerdown',e=>{
+       if(!vehicle||vehicle.style!==48||modeCam!==1||!available()||document.pointerLockElement)return;
+       if(e.target?.closest?.('button,#streetRide,#sheet,#atlas,#phone'))return;
+       const r=window.CybercabUI?.rect;
+       if(!r||e.clientX<r.x0||e.clientX>r.x1||e.clientY<r.y0||e.clientY>r.y1)return;
+       const ux=((e.clientX-r.x0)/max(1,r.x1-r.x0))*512;
+       const uy=((e.clientY-r.y0)/max(1,r.y1-r.y0))*256;
+       if(uy>=220){
+         const targetMode=ux<180?'trip':ux<340?'fsd':'welcome';
+         window.CybercabUI.setMode(targetMode);e.stopPropagation();return
+       }
+       if(window.CybercabUI.mode==='trip'&&ux>=302&&ux<=500){
+         if(uy>=42&&uy<=92){hide();openAtlas(null,false,false,!!solo?.route);e.stopPropagation()}
+         else if(uy>=100&&uy<=150){toggleCyberAudio();e.stopPropagation()}
+         else if(uy>=158&&uy<=208){board();e.stopPropagation()}
+       }
+     })
    }
    function tick(dt){
      if(solo){
-       if(Online.active||vehicle!==solo.c||vehicle.dead||!vehicle.driver?.seated)leave(solo.c);
+       if(Online.active||vehicle!==solo.c||vehicle.dead||(solo.c.style!==48&&!vehicle.driver?.seated))leave(solo.c);
        else drive(dt)
      }
      if(!vehicle&&!nearCar&&!target&&shell?.hidden)return;
@@ -456,5 +539,5 @@
      enabled=false;refresh=0;hide()
    }
    return {enable:x=>{enabled=x===1},eligible,taxiSeat,waiting,changing,boardCar,take:c=>choose(true,c),sceneKeys,leave,quote,start,ask,action,
-     init,tick,reset,hide,drive,passenger,get confirming(){return !!asking||pending?.cmd==='skip'}}
+     init,tick,reset,hide,drive,passenger,cyberInfo,get confirming(){return !!asking||pending?.cmd==='skip'}}
  })();

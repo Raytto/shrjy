@@ -75,6 +75,19 @@
     cluster(c)
  }
  function cluster(c){
+    if(id===48){
+       // 赛博出租 · Cybercab：100% 无方向盘正中超大 2:1 窄边框悬浮横屏（独占 512×256 全分辨率高清画面！）
+       const w=Tall?340:narrow?400:448,h=w*.5;
+       place(consoleM,deck,0,Tall?10:18,74,Tall?.86:.94,0,-.13);
+       // 极简短悬臂支架
+       piece(consoleM,0,-h*.5-22,-22,52,58,42,0x141820);
+       // 极窄哑光黑金属背壳边框
+       piece(consoleM,0,0,-4,w+16,h+14,16,0x0e1218);
+       piece(consoleM,0,0,4,w+8,h+7,8,0x1d232d);
+       // 全尺寸 512×256 车机大屏（行程·控制 / FSD 实时导航 / CYBERCAB 待机 3页可切）
+       screen(consoleM,0,0,11,w,h,0,0,512,256);
+       return
+    }
     if(id===42){
        const w=162,h=63,chrome=0xeef4f8,chromeHi=0xf8fbff;
        place(consoleM,deck,0,-48,118,.92,0,-.36);
@@ -215,6 +228,18 @@
  }
  function deckBody(c){
     if(two)return;
+    if(id===48){
+       // Cybercab 极简无方向盘横向深炭灰中控台 + 贯穿全宽拉丝亮银装饰槽
+       const X=(A+28)/s;
+       piece(deck,0,-292,-44,X*2.32,490,78,0x11151b);
+       piece(deck,0,-124,-18,X*2.24,142,64,0x222730);
+       piece(deck,0,-78,-22,X*2.26,64,86,0x272d37,0,0,-.06);
+       // 贯穿全宽拉丝亮银装饰槽与暗槽细缝
+       piece(deck,0,-96,24,X*2.22,12,8,0xd8e0ea,.28);
+       piece(deck,0,-88,22,X*2.22,6,8,0x0b0e13);
+       piece(deck,0,-108,20,X*2.24,9,10,0x161b23);
+       return
+    }
     const X=(A+26)/s;
     const high=marine?39:air?46:race?18:0;
     piece(deck,0,-299,-41,X*2.3,527,78,ink);

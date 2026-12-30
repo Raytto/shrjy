@@ -31,6 +31,9 @@ const Tyres=(()=>{
   carNames[id]=name;
   drivingProfiles[id]={name,color,w,d,h,axle,track,r,tyre,steer,hull,mass,trike:id===36||id===37,kart:id===23||id===32||id===33,bumper:id===38,open:id===38||id<=23||id===32||id===33||id===36,smokeX:.4,smokeY:h*.48,smokeZ:-d*.28}
  }
+ // 48: 赛博出租 · Cybercab（纯电双座无方向盘自动驾驶出租车）
+ carNames[48]='赛博出租 · Cybercab';
+ drivingProfiles[48]={name:'赛博出租 · Cybercab',color:0xcba45a,w:1.92,d:4.22,h:1.36,axle:2.60,track:1.67,r:.38,tyre:.23,steer:1.08,hull:118,mass:1.48,autonomous:true,smokeX:0,smokeY:.52,smokeZ:1.9};
  // Game tuning by model. kg, static front load, front drive split, CoG height,
  // peak dry mu, axle torque/r/m, electronic cut (km/h), rev limit, gears,
  // synth voice, aerodynamic load at 60 m/s (weight fraction), spring frequency.
@@ -81,7 +84,8 @@ const Tyres=(()=>{
  [193,.46,0,.49,1.28,11.2,255,14000,6,'zx820',.102,36],
  [192,.45,0,.54,1.16,6.6,150,8200,1,'advscooter',.025,31],
  [191,.46,0,.48,1.38,16.2,315,16500,6,'v4',.19,38],
- [2580,.555,0,.744,.996,3.93,90,3600,6,'diesel4',0,23]
+ [2580,.555,0,.744,.996,3.93,90,3600,6,'diesel4',0,23],
+ [1580,.48,0,.41,1.16,6.2,180,14000,1,'cybercab',.06,31]
  ];
  // Wheel speed at the limiter in each gear, expressed as a fraction
  // of design speed. Long first gears for the superbike and formula car,
@@ -119,7 +123,7 @@ const Tyres=(()=>{
    [377,0.554],[731,0.57],[190,0.559],[493,0.656],[451,0.876],
    [358,0.531],[341,0.479],[18.4,0.788],[10.3,0.83],null,[62,.8],
    [4.6,.66],[5.4,.59],[5.6,.64],[218,.54],[82,.72],
-   [15.1,.71],[63,.75],[118,.76],[90,.78],[24,.72],[145,.79],[68,.714]
+   [15.1,.71],[63,.75],[118,.76],[90,.78],[24,.72],[145,.79],[68,.714],[185,.56]
  ];
  // Passenger vehicles act on the rear axle. Tracked vehicles alone
  // require both tracks to stop, with no independent rear caliper.
@@ -143,7 +147,7 @@ const Tyres=(()=>{
  for(let id=0;id<tables.length;id++){
   if(!tables[id])continue;
   const f=drivingProfiles[id],[kg,front,drive,cg,mu,pull,kph,limit,gears,voice,aero,spring]=tables[id],top=kph/3.6;
-  const bike=id===15||id===16||!!f.motorbike,ev=f.trike||id===16||[26,27,28,30,32,38].includes(id),trail=[3,4,7,9,10,11,26,45].includes(id);
+  const bike=id===15||id===16||!!f.motorbike,ev=f.trike||id===16||[26,27,28,30,32,38,48].includes(id),trail=[3,4,7,9,10,11,26,45].includes(id);
   const ratios=sports[id]||stacks[gears];
   const [kW,dragShare]=powerMap[id],specific=1000*kW/kg;
   f.specificPower=specific;

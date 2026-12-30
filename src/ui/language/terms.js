@@ -134,6 +134,7 @@ ADV踏板|ADV Scooter
 路王-猫王定制版|Road King Elvis Custom
 MTK 1290 超级公爵 EVO|MTK 1290 Super Duke R EVO
 冠军 820RR|Champion 820RR
+赛博出租 · Cybercab|Cybercab Robotaxi
 原地着车|Start engine
 按住轰油门|Hold to rev
 熄火|Stop engine

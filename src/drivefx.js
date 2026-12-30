@@ -9,6 +9,8 @@ const DriveTone=(()=>{
  let mtAirBp=null,mtAirG=null,mtChopOsc=null,mtChopG=null,mtRaspBp=null,mtRaspG=null;
  let mtClG=null,mtClLfo=null,mtClLfoG=null;
  let mtNext=0,mtCyl=0,mtPrevRpm=1400,mtPopAt=0,mtStyle=-1,mtCurveKey='',mtGearPrev=0,mtBlipUntil=0;
+ // 赛博出租 · Cybercab 独立纯电永磁电机嗡鸣总线（按需创建，默认绝对静音，仅车内开启“模拟声浪”后激活！）
+ let cybLp=null,cybOut=null,cybFund=null,cybMain=null,cybHarm=null,cybAvas=null,cybFundG=null,cybMainG=null,cybHarmG=null,cybAvasG=null,cybPrevSp=0,cybUntil=0;
  const mtCurveCache={};
  const mtSpecs={
    46:{idle:1400,max:16500,angles:[90,200,90,340],gain:.52,baseLoad:.28},
@@ -67,7 +69,25 @@ const DriveTone=(()=>{
    ];
    roadCurve=wave([0,1,-.122,.183,-.038,.132,.091,-.034,.056,-.039,.019]);
    hum.s.setPeriodicWave(roadCurve);identity=null;stage=-1;loaded=0;revCode=-1;
-   rkOut=mtOut=null;
+   rkOut=mtOut=cybOut=null;
+ }
+ function cyberBus(){
+   cybLp=ac.createBiquadFilter();cybLp.type='lowpass';cybLp.frequency.value=1200;cybLp.Q.value=.72;
+   cybOut=ac.createGain();cybOut.gain.value=0;
+   cybLp.connect(cybOut);cybOut.connect(master);
+   cybFund=ac.createOscillator();cybFund.type='sine';
+   cybMain=ac.createOscillator();cybMain.type='sine';
+   cybHarm=ac.createOscillator();cybHarm.type='triangle';
+   cybAvas=ac.createOscillator();cybAvas.type='sine';
+   cybFundG=ac.createGain();cybFundG.gain.value=0;
+   cybMainG=ac.createGain();cybMainG.gain.value=0;
+   cybHarmG=ac.createGain();cybHarmG.gain.value=0;
+   cybAvasG=ac.createGain();cybAvasG.gain.value=0;
+   cybFund.connect(cybFundG);cybFundG.connect(cybLp);
+   cybMain.connect(cybMainG);cybMainG.connect(cybLp);
+   cybHarm.connect(cybHarmG);cybHarmG.connect(cybLp);
+   cybAvas.connect(cybAvasG);cybAvasG.connect(cybLp);
+   cybFund.start();cybMain.start();cybHarm.start();cybAvas.start();cybPrevSp=0
  }
  // Synthesis uses persistent noise and oscillator sources only while in range.
  function cruiserBus(){
@@ -658,6 +678,52 @@ const DriveTone=(()=>{
    }
    return chainNoise.get(c)
  }
+ function cyberChime(kind='ready'){
+   if(!ac||!master)return;
+   const t=ac.currentTime,notes=kind==='arrive'?[659.25,783.99,1046.5]:[523.25,659.25];
+   notes.forEach((hz,i)=>{
+     const s=t+i*.095,o=ac.createOscillator(),g=ac.createGain();
+     o.type='sine';o.frequency.setValueAtTime(hz,s);
+     g.gain.setValueAtTime(.0001,s);
+     g.gain.linearRampToValueAtTime(kind==='arrive'?.075:.095,s+.016);
+     g.gain.exponentialRampToValueAtTime(.0008,s+.28);
+     o.connect(g);g.connect(master);o.start(s);o.stop(s+.3)
+   })
+ }
+ function cyberUpdate(c,p,t){
+   const isCyb=!!(c&&!c.rig&&c.style===48&&!c.dead&&c.motorEnergy!==0);
+   const simOn=isCyb&&soundOn&&!!(typeof window!=='undefined'&&window.CybercabUI?.simAudio);
+   if(simOn){
+     if(!cybOut)cyberBus();
+     cybUntil=t+.4
+   }else{
+     if(cybOut){
+       set(cybOut.gain,0,t,.04);
+       if(t>cybUntil){
+         for(const o of [cybFund,cybMain,cybHarm,cybAvas])try{o.stop()}catch{}
+         cybOut.disconnect();cybOut=null
+       }
+     }
+     cybPrevSp=isCyb?abs(c.sp||0):0;
+     return isCyb
+   }
+   const sp=abs(c.sp||0),move=clamp(sp/26,0,1),acc=clamp((sp-cybPrevSp)*8,0,1);
+   const regen=cybPrevSp>sp+.08?clamp((cybPrevSp-sp)*6,0,1):0;
+   cybPrevSp=sp;
+   const torque=clamp(.22+move*.65+acc*.55+regen*.38,0.16,1.15);
+   const avasEnv=clamp(move*5.5,0,1)*clamp(1.22-move*2.2,0,1);
+   set(cybOut.gain,.32,t,.05);
+   set(cybLp.frequency,860+move*1380+acc*360,t,.05);
+   set(cybFund.frequency,62+move*210,t,.04);
+   set(cybMain.frequency,128+move*540,t,.04);
+   set(cybHarm.frequency,(192+move*815)*(1-regen*.03),t,.04);
+   set(cybAvas.frequency,256+move*162,t,.05);
+   set(cybFundG.gain,.004+move*.165*torque,t,.045);
+   set(cybMainG.gain,.003+Math.pow(move,.74)*.175*torque,t,.04);
+   set(cybHarmG.gain,Math.pow(move,.86)*.062*(.62+acc*.55+regen*.42),t,.04);
+   set(cybAvasG.gain,avasEnv*.068,t,.05);
+   return true
+ }
  function update(c,t,wet){
    if(!ac||!master||!motor)return;
    if(ctx!==ac)setup();
@@ -693,16 +759,18 @@ const DriveTone=(()=>{
    loaded=p.speed;
    const rkLive=rkUpdate(c,p,t,shift,idleFlare);
    const mtLive=motoUpdate(c,p,t,shift,idleFlare);
-   const customLive=rkLive||mtLive;
+   const cybLive=!rkLive&&!mtLive&&cyberUpdate(c,p,t);
+   const customLive=rkLive||mtLive||cybLive;
+   const cybQuiet=cybLive&&!(typeof window!=='undefined'&&window.CybercabUI?.simAudio);
    set(motor.s.frequency,p.f,t,shift?.023:c?.def?.open?.031:.063);
    set(hum.s.frequency,p.hz,t,.066);
    set(motor.low.frequency,p.cutoff,t);
    set(hum.low.frequency,min(380,p.hz*2.91),t);
    set(motor.g.gain,customLive?0:p.motor*(shift?.43:1),t,!p.motor||customLive?.022:shift?.028:.083);
    set(hum.g.gain,customLive?0:p.hum,t,p.hum&&!customLive?.08:.022);
-   set(tyres.gain,p.tyres,t);set(tyres.filter.frequency,p.roadHz,t,.11);
-   set(skid.gain,p.skid,t,.067);set(skid.filter.frequency,p.skidHz,t);
-   set(air.gain,p.draft,t,.135);set(air.filter.frequency,p.edge,t,.154);
+   set(tyres.gain,cybQuiet?0:cybLive?p.tyres*.32:p.tyres,t);set(tyres.filter.frequency,p.roadHz,t,.11);
+   set(skid.gain,cybQuiet?0:p.skid,t,.067);set(skid.filter.frequency,p.skidHz,t);
+   set(air.gain,cybQuiet?0:cybLive?p.draft*.42:p.draft,t,.135);set(air.filter.frequency,p.edge,t,.154);
    bystander(c,t)
  }
  function horn(c){
@@ -869,5 +937,5 @@ const DriveTone=(()=>{
      osc.start(t);if(!held)osc.stop(t+1.41)
    }
  }
- return {update,horn,characterize,preview,stopPreview,releasePreview,toggleIdle,revIdle}
+ return {update,horn,characterize,preview,stopPreview,releasePreview,toggleIdle,revIdle,cyberChime}
 })();

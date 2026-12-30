@@ -36,6 +36,7 @@ const lens=V();
 /* @include vehicles/body/service-vehicles.js */
 /* @include vehicles/body/tipper.js */
 /* @include vehicles/body/qingjiang.js */
+/* @include vehicles/body/cybercab.js */
 
 /* @include vehicles/body/heavy-equipment.js */
 /* @include vehicles/body/boats-and-aircraft.js */
@@ -69,6 +70,7 @@ lampsByStyle[41]=[0,.83,-.73,0,.80,.96];
 lampsByStyle[42]=[0,.94,-.82,0,.59,1.18];
 lampsByStyle[43]=[0,.86,-.77,0,.90,.86];
 lampsByStyle[44]=[0,.77,-.90,0,1.01,.95];
+lampsByStyle[48]=[.64,.56,-2.12,.60,.88,2.08];
 markers[39]=[1.127,.823,4.119,.795,.823,4.119];
 markers[47]=[.899,.753,2.949,.562,.753,2.949];
 function lights(c,k){
@@ -117,6 +119,7 @@ function lights(c,k){
 // Body-space seat, door pin and exterior pull. Body variants are lazily
 // baked, so these anchors are also available before the first visible frame.
 function doorway(id){
+ if(id===48)return {sx:.405,sy:.48,sz:.14,hinge:-.82,pin:-.86,hx:-.95,hy:.78,hz:.10};
  if(id===47)return {sx:-.493,sy:1.43,sz:-1.897,hinge:qingjiangPin[2],pin:qingjiangPin[0],
    hx:-1.033,hy:1.171,hz:-1.738,tall:true};
  if(id===36||id===37)return {sx:0,sy:id===36?.965:.929,sz:-.395,hinge:-.872,pin:-.603,hx:-.649,hy:.938,hz:-.095};

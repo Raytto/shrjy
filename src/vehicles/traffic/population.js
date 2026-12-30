@@ -40,15 +40,19 @@
     return Number.isFinite(y)
  }
  function spawn(l,s,style,first=false){
+    if(style===48&&Online.active)style=1;
     const m=at(l,s),profile=drivingProfiles[style];
     if(!TrafficLead.safe(m.x,m.z,m.y??focus.y)||!birthSafe(m,l,profile))return null;
     const a=atan2(m.dx,-m.dz),d=ap.signal({x:m.x,y:m.y,z:m.z,a,def:profile,sp:0},0);
     const pace=min(m.paceCap,sqrt(max(0,d-.98)*5.14)),free=style===8?8:l.speed*(first?.69:.87);
     if(m.rear>min(pace,style===8?8:free*.86)**2)return null;
     const c0=style===1?0xf6c13d:style>=4?profile.color:palette[floor(dice()*palette.length)];
-    const n=seats.pop(),c=addCar(m.x,m.z,a,c0,style,true,!n);
-    if(n)c.driver=n;
-    Object.assign(c.driver,{life:64,vital:64,rescuedDown:0,x:m.x,y:m.y,z:m.z,a,seated:true,pooled:false});
+    const unmanned=style===48;
+    const n=unmanned?null:seats.pop(),c=addCar(m.x,m.z,a,c0,style,true,!unmanned&&!n);
+    if(!unmanned){
+      if(n)c.driver=n;
+      Object.assign(c.driver,{life:64,vital:64,rescuedDown:0,x:m.x,y:m.y,z:m.z,a,seated:true,pooled:false})
+    }else c.driver=null;
     const f={id:++serial,l,s,link:null,pace:.86+dice()*.225,sense:0,lag:0,wait:0,dwell:0,shift:0,stopAt:Infinity,slow:0,kind:'',acc:0,age:0,close:[],driftX:0,driftZ:0,last:-15,hold:0};
     Object.defineProperty(c,'autoFlow',{value:f,writable:true,configurable:true});
     segue(c);decide(c);c.y=m.y;
@@ -59,12 +63,12 @@
     return c
  }
  function retire(c){
-    if(!owns(c)||!c.driver?.seated||c.driver===buddy||c.dmg>0||c.hull<c.hullMax||c.tagged)return false;
+    if(!owns(c)||c.style!==48&&!c.driver?.seated||c.driver===buddy||c.dmg>0||c.hull<c.hullMax||c.tagged)return false;
     const i=cars.indexOf(c);
     if(i<0)return false;
     if(nearCar===c)nearCar=null;
     if(Online.active)FleetNet.retire(c);
-    seats.push(c.driver);c.driver=null;c.bot=false;c.autoFlow=null;
+    if(c.driver)seats.push(c.driver);c.driver=null;c.bot=false;c.autoFlow=null;
     cars.splice(i,1);stat.retired++;
     return true
  }
@@ -96,7 +100,7 @@
     }
     return true
  }
- const styles=[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2,3,3,4,5,6,7,7,7,7,24,24,25,26,27,27,27,28,28,29,30,31,22,23];
+ const styles=[0,0,0,0,0,0,0,0,1,1,1,1,1,2,2,2,3,3,4,5,6,7,7,7,7,24,24,25,26,27,27,27,28,28,29,30,31,22,23,48,48,48];
  const buds=[],shuttle=[],runIn=[],meetIn=[];
  let travelZ=0,advance=0;
  const south=[],northbound=[],inlets=[northbound,south];
