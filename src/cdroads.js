@@ -32,6 +32,7 @@ const CDRoads=(()=>{
  /* @include chengdu-map/west-roads.js */
  /* @include chengdu-map/huayang-roads.js */
  /* @include chengdu-map/swufe-roads.js */
+ /* @include chengdu-map/swun-roads.js */
  /* @include chengdu-map/outer-joins.js */
  /* @include chengdu-map/city-edges.js */
  /* @include chengdu-map/survey.js */
@@ -136,6 +137,7 @@ const CDRoads=(()=>{
    }
    if(expansion&&CDData.pidu?.roads.length)connectPiduApproach(CDData.pidu.roads);
    if(expansion){outerJoins();cityEdges();brt.joins()}
+   if(expansion)yield* swunRoads();
    yield* finishJoints();
    yield* RiverMouths.join();
    yield* buildSurvey();

@@ -173,11 +173,17 @@ const AtlasPlaces=(()=>{
      const label=c.title+' · 网球 '+(c.floorY?c.id-40:i+1)+' 号场';
      extra(1250+i,'tennis',label,label,c.x,c.z,a,b,'进场按提示打网球',live).yaw=-c.a
    });
-   let repeated=0;
+   let repeated=0,swunBasket=0;
+   const en=window.parkLanguage.en;
    courts.forEach((c,i)=>{
      const alive=()=>c.hoops.some(h=>!h.pole.dead&&!h.pole.falling);
      const original=districts.find(d=>(d.id===21||d.sportsSpot)&&hypot(d.x-c.x,d.z-c.z)<.5);
      if(original){add(original,'basket',c.x,c.z,alive);return}
+     if(c.swun){
+       const n=++swunBasket,name=en?'SMU · Court '+n:'西南民大 · '+n+' 号全场';
+       extra(81000540+n,'basket',en?name+' · Hoops':name+' · 篮球',name,c.x,c.z,c.x,c.z+2,en?'Step onto the court · Five-shot challenge':'场内开球 · 完成五球挑战',alive);
+       return
+     }
      const name=c.title+(c.title==='菁蓉运动场'?' '+(++repeated)+' 号场':'');
      extra(c.uestc>34?1980+c.uestc-35:c.uestc?1815+c.uestc:1200+i,'basket',name+' · 篮球',name,c.x,c.z,c.x,c.z+2,'场内开球 · 完成五球挑战',alive)
    });
@@ -257,5 +263,5 @@ const AtlasPlaces=(()=>{
    }
    return id
  }
- return {types,label,get,site,sync,refreshFood,live,near,all,fishingBanks:fish}
+ return {types,label,get,site,sync,refreshFood,live,near,all,byId,fishingBanks:fish}
 })();

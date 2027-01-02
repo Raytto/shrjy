@@ -207,6 +207,7 @@
  }
  function names(g,x,z,scale,w,h){
    if(!ready||scale<.027)return;
+   const swunMapRoads=new Set(['大件路文星段','民大路','民大路辅道','西南民族大学隧道','西航港大道中二段','机场南四路','机场东二路','团结路','航枢大道']);
    const used=[],seen=new Set(),rx=w*.5/scale,rz=h*.5/scale;
    g.save();g.lineJoin='round';g.font='600 11px "Microsoft YaHei UI",sans-serif';g.textAlign='center';g.textBaseline='middle';
    g.strokeStyle='#172b39';g.lineWidth=3.4;
@@ -216,11 +217,12 @@
      for(const l of t.lines){
        if(l.k>4||l.k>=2&&scale<.064||l.k>=3&&scale<.172||l.r.link||l.len*scale<13&&scale>.2)continue;
        const n=displayName(l.r.name);if(!n||seen.has(n)||n.length>13)continue;
+       const text=globalThis.parkLanguage?.en&&typeof UI!=='undefined'&&swunMapRoads.has(n)?(UI.swunText?UI.swunText(n):UI.text(n)):n;
        const u=(l.x-x)*scale+w*.5,v=(l.z-z)*scale+h*.5;
        if(u<66||v<52||u>w-64||v>h-56||used.some(p=>abs(u-p[0])<108&&abs(v-p[1])<47))continue;
        seen.add(n);used.push([u,v]);
        g.fillStyle=l.k<0?'#8decfc':l.k<2?'#ffda8a':'#cce2e9';
-       g.strokeText(n,u,v);g.fillText(n,u,v)
+       g.strokeText(text,u,v);g.fillText(text,u,v)
      }
    }
    g.restore()

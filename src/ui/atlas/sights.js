@@ -152,5 +152,25 @@ const AtlasSights=(()=>{
    '川大望江 · 文华大道银杏','SCU Wangjiang · Wenhua Avenue','文华大道','Wenhua Avenue',
    '朝着树列尽头取景，把两边的银杏留在画面上方。','Look down the avenue and frame the walkway with both rows of ginkgo trees.',
    ['川大银杏','文华大道','银杏林','Wangjiang ginkgo']);
- return {spots}
+ const swun=frame(-10075,-2565,-.218);
+ spot(34,swun,[278,224,0],[225.7,298.5,13,62],
+   '西南民大 · 南大门银弧','SMU · South Gate silver arc','南门银弧','South Gate Arc',
+   '站在大件路北侧门内安全广场仰拍银弧、校名立柱与门亭，避开车流。','From the safe plaza inside the gate, look up at the silver arc, name pillar and gate lodges away from traffic.',
+   ['西南民族大学南门','民大南门','南大门','航空港校区','银弧','校名立柱','SMU','Southwest Minzu']);
+ spot(35,swun,[246,159,0],[223.2,144,4.8,58],
+   '西南民大 · 腾飞广场双翼与南馆钟塔','SMU · Tengfei wings and South Library clock tower','腾飞双翼','Tengfei Wings',
+   '站在腾飞广场东南侧，正对太阳纹圆盘、双翼雕塑、南馆与钟塔轴线。','Stand on the southeast side of Tengfei Plaza and frame the sun disc, twin wings, South Library and clock tower.',
+   ['腾飞广场','南馆','南馆钟塔','钟塔','太阳纹圆盘','双翼雕塑','Tengfei Plaza','South Library','Clock Tower']);
+ spot(36,swun,[-50.5,138.7,.33],[-106,138.7,8.5,58],
+   '西南民大 · 梦云湖民族团结碑','SMU · Mengyun Lake Unity Monument','团结碑景','Unity Monument',
+   '从中心圆岛或东桥西望，直拍深黑花岗岩民族团结纪念碑。','From the central island or east bridge, look west at the deep-black granite Unity Monument.',
+   ['梦云湖','梦云湖三桥','民族团结碑','民族团结纪念碑','中心圆岛','东桥','Mengyun Lake','Unity Monument']);
+ spot(37,swun,[204,14,0],[174,13,8.5,58],
+   '西南民大 · 北馆弧形玻璃与仿古观景门','SMU · North Library curved glass and antique gate','北馆弧幕','Library Rotunda',
+   '从图书馆 B 前场直拍大弧形玻璃幕墙、圖書館景石与仿古观景门。','From the Library B forecourt, frame the curved glass hall, the Library stone and the antique viewing gate.',
+   ['图书馆北馆','西南民大图书馆','北馆','圖書館','仿古观景门','石榴籽广场','弧形玻璃幕墙','SMU library']);
+ spot(38,swun,[225.7,-220,0],[225.7,-168,5.5,60],
+   '西南民大 · 春晖广场四博楼轴线','SMU · Chunhui Plaza and Four Bo buildings','春晖四博','Chunhui Axis',
+   '从春晖广场黑石回字纹轴线直拍四博楼，也可转向映月潭倒影视角。','Stand on the key-pattern axis at Chunhui Plaza and frame the Four Bo buildings, with an alternate view toward Yingyue Pond.',
+   ['春晖广场','博学楼','博闻楼','博才楼','博识楼','英华广场','黑石回字纹','映月潭','Chunhui Plaza','Four Bo buildings']); return {spots}
 })();

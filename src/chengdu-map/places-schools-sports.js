@@ -65,7 +65,7 @@
    done()
  }
  function badminton(x,z,a=0,col=0xb55449){
-   if(model.avenue===69)return fittedShuttle(x,z,a,col);
+   if(model.avenue===69||model.avenue===2100)return fittedShuttle(x,z,a,col);
    sportsCourt(x,z,5.63,12.36,ivory,col,a);
    fine(()=>{
      for(const b of [-1,1]){
@@ -106,21 +106,21 @@
    for(let i=-36;i<=36;i++)trim(x+i*.13,z,.016,1.58,.86,iron);
    done()
  }
- function hoop(x,z,dir,a=0){
+ function hoop(x,z,dir,a=0,ext=0){
    const first=model.hit.length,done=fixture(0x245662);
    const co=cos(a),si=sin(a),u=-si*dir,v=co*dir;
    const at=(d,off=0)=>[x+u*d+co*off,z+v*d+si*off];
    const P=(d,h,off=0)=>{const [X,Z]=at(d,off);return [X,h,Z]};
-   const board=1.52,rim=1.9,height=3.16,inner=.224,outer=.266;
-   block(x,z,.92,1.19,.08,.68,0x245662,0,a);
-   rod(P(-.27,.65),P(.31,2.62),.205,0x265863);
-   rod(P(.31,2.6),P(1.46,3.21),.154,iron);
-   hit(x,z,.44,.51,.68,2.69,a);
+   const board=1.52,rim=1.9,height=3.16,inner=.224,outer=.266,base=-ext;
+   block(...at(base),.92,1.19,.08,.68,0x245662,0,a);
+   rod(P(base-.27,.65),P(base+.31,2.62),.205,0x265863);
+   rod(P(base+.31,2.6),P(1.46,3.21),.154,iron);
+   hit(...at(base),.44,.51,.68,2.69,a);
    block(...at(board),1.81,.103,2.98,4.06,0xd3deda,mirrorGlass,a);
    hit(...at(.87),.273,1.27,2.59,3.26,a);
    hit(...at(rim),.541,.531,2.83,3.18,a);
    {
-     rod(P(.18,.63),P(.28,1.92),.07,ash);
+     rod(P(base+.18,.63),P(base+.28,1.92),.07,ash);
      for(const [w,h,y] of [[1.78,1.08,2.98],[.68,.48,3.11]]){
        for(let j=0;j<2;j++){
          box(...at(1.586),w,.047,y+j*h,y+j*h+.045,ivory,0,a);
@@ -133,7 +133,7 @@
        const strand=(q,r,y)=>P(rim+r*cos(q),y,r*sin(q));
        const end=strand(b+.65,.143,2.79);
        rod(strand(b,.24,3.15),end,.012,ivory,0,3);
-       if(model.avenue===69||model.avenue===83){
+       if(model.avenue===69||model.avenue===83||model.avenue===2100){
          // A cross-linked net is visible from the basketball sideline.
          // Keep it in the rim's own damage span, including the bottom tie.
          rod(strand(b+PI*.5,.24,3.15),end,.009,ivory,0,3);
@@ -150,12 +150,12 @@
    return {x:X,z:Z,y:height,s:-dir,pole,bx,bz,radius:(inner+outer)*.5}
  }
  function basketArea(x,z,a,length,hoops){
-   if(model.avenue!==69&&model.avenue!==83||hoops.some(h=>!h))return;
+   if(model.avenue!==69&&model.avenue!==83&&model.avenue!==2100||hoops.some(h=>!h))return;
    const [X,Z]=world(x,z),axisX=-sin(model.angle+a),axisZ=cos(model.angle+a);
    const list=model.basketCourts??=[],number=1+list.filter(c=>c.hoops.length===hoops.length).length;
-   const title=(model.avenue===83?'清水河 · ':'四中 · ')+number+(hoops.length===1?' 号半场':' 号全场');
+   const title=(model.avenue===83?'清水河 · ':model.avenue===2100?'西南民大 · ':'四中 · ')+number+(hoops.length===1?' 号半场':' 号全场');
    for(const h of hoops)h.back=h.bx*axisX+h.bz*axisZ;
-   list.push({x:X,z:Z,title,hoops,uestc:model.avenue===83?number:0,axisX,axisZ,halfWidth:6.48,halfLength:length/2,courtY:.18,three:5.625})
+   list.push({x:X,z:Z,title,hoops,uestc:model.avenue===83?number:0,swun:model.avenue===2100?number:0,axisX,axisZ,halfWidth:6.48,halfLength:length/2,courtY:.18,three:5.625})
  }
  function halfCourt(x,z,b,tone=0x609ea8){
    const at=d=>z+d*b;
@@ -174,14 +174,14 @@
      ring(x,at(5.01),.179,5.58,5.67,ivory,0,18,1,a,a+PI)
    })
  }
- function basketball(x,z,a=0,paint=0x609ea8,inset=0){
+ function basketball(x,z,a=0,paint=0x609ea8,inset=0,hoopOut=0){
    const hoops=[],length=23.72-inset*2;
    sportsCourt(x,z,12.96,length,ivory,paint,a);
    const co=cos(a),si=sin(a);
    ring(x,z,.18,1.51,1.6,ivory,0,16);
    for(const b of [-1,1]){
      const at=d=>[x-b*(d-inset)*si,z+b*(d-inset)*co];
-     hoops.push(hoop(...at(12.38),-b,a));
+     hoops.push(hoop(...at(12.38),-b,a,hoopOut));
      patch(...at(9.4),4.51,4.75,.163,0xb75443,0,a);
      fine(()=>{
        for(const k of [-1,1]){

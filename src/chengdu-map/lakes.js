@@ -22,6 +22,7 @@ const SouthLakes=(()=>{
  // The northern cuts share one terrain sheet. Keep the site order by
  // increasing Z so the rectangles between cuts never cover either lake.
  const campus=typeof qingshuiWater!=='undefined'?region(qingshuiWater):null;
+ let swun=[];
  // These base reaches are already included in the triangulated lake.
  // Both the street server's fishing grid and client skip the old ribbons.
  const replacesRiver=id=>!!campus&&(id===75||id===78||id===79||id===80||id===84);
@@ -33,6 +34,7 @@ const SouthLakes=(()=>{
  const southStart=2803;
  let wangjiang,jiangan,waterway,xinchuan,yixin,southern;
  function campusPools(){
+   swun=typeof CDData!=='undefined'&&CDData.swunWater?CDData.swunWater.map(region).sort((a,b)=>a.x-b.x):[];
    wangjiang=typeof CDData!=='undefined'&&CDData.wangjiangWater?CDData.wangjiangWater.map(region):[];
    jiangan=typeof CDData!=='undefined'&&CDData.jianganWater?CDData.jianganWater.map(region):[];
    xinchuan=typeof CDData!=='undefined'&&CDData.xinchuanWater?region(CDData.xinchuanWater):null;
@@ -43,18 +45,18 @@ const SouthLakes=(()=>{
    if(xinchuan)all.push(xinchuan);
    if(jiangan.length)waterway={x:jiangan[0].x,X:jiangan.at(-1).X,
      z:Math.min(...jiangan.map(l=>l.z)),Z:Math.max(...jiangan.map(l=>l.Z))};
-   downtown.push(...wangjiang);westLakes.unshift(...jiangan);
-   all.push(...wangjiang,...jiangan);
+   downtown.push(...wangjiang);westLakes.unshift(...swun,...jiangan);
+   all.push(...swun,...wangjiang,...jiangan);
    if(yixin)all.push(yixin)
  }
  function at(x,z){
    if(!wangjiang)campusPools();
-   const local=z< -20000?campus:z< -10700?park:z< -9900?wangjiang[z<=wangjiang[0]?.Z?0:1]:
+   const local=swun.length&&x>=swun[0].x&&x<=swun.at(-1).X&&z>=-2800&&z<=-2000?swun.find(l=>x>=l.x&&x<=l.X&&z>=l.z&&z<=l.Z):z< -20000?campus:z< -10700?park:z< -9900?wangjiang[z<=wangjiang[0]?.Z?0:1]:
      waterway&&x<=waterway.X&&x>=waterway.x&&z>=waterway.z&&z<=waterway.Z?jiangan.find(l=>x<=l.X):dayuan;
    if(z<southStart?(!local||z<local.z||z>local.Z||x<local.x||x>local.X):z>16630||x>2600)return null;
    if(z>=southStart&&x< -3020&&(!yixin||x<yixin.x||x>yixin.X||z<yixin.z||z>yixin.Z))return null;
    if(z>=southStart&&z<4100&&(!xinchuan||x<xinchuan.x||x>xinchuan.X||z<xinchuan.z||z>xinchuan.Z))return null;
-   for(const l of z<southStart?(z< -9900?downtown:westLakes):southern){
+   for(const l of local&&swun.includes(local)?swun:z<southStart?(z< -9900?downtown:westLakes):southern){
      if(x<l.x||x>l.X||z<l.z||z>l.Z)continue;
      const row=l.rows[floor((z-l.z)/32)];if(!row)return null;
      let inside=false;
@@ -129,7 +131,7 @@ const SouthLakes=(()=>{
    const columns=central==='dayuan'&&jiangan.length;
    const sheet=[],idx=[];let cursor=columns?lft:top;
    for(const l of central==='dayuan'?westLakes:central?downtown:southern){
-     const reflective=l===campus||l===xinchuan||l===yixin||wangjiang.includes(l)||jiangan.includes(l);
+     const reflective=l===campus||l===xinchuan||l===yixin||wangjiang.includes(l)||jiangan.includes(l)||swun.includes(l);
      const {x,z,X,Z,v}=l,land=a.length/3,water=sheet.length/3;
      // Each dry mesh exactly complements a lake group and all its islands.
      // No dynamic cut textures are needed even in high-altitude flight.

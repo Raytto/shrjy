@@ -112,11 +112,12 @@
    const g=atlas.getContext('2d',{willReadFrequently:true});g.scale(scale,scale);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';
    // The historic vertical name uses six separate atlas rows. The two
    // long plaques read right to left. Keep modern signs in their own script.
-   const inscriptions=new Set(['學','室石翁文漢','堂講翁文','求實求真','大氣大為','逸　夫　藝　術　樓']);
+   const inscriptions=new Set(['學','室石翁文漢','堂講翁文','求實求真','大氣大為','逸　夫　藝　術　樓','圖','書','館']);
    const wenmiao=new Set([...'成都石室中','成都石室中学','室石翁文',
      '文庙前街93号','古今一校　扬辉千秋','季羡林','体育馆']);
    for(let j=0;j<signs.length;j++){
-     const line=signs[j],historic=inscriptions.has(line),school=wenmiao.has(line);
+     const line=signs[j],glyph=line.trim(),historic=inscriptions.has(glyph),school=wenmiao.has(glyph);
+     const kaitiSingle=['西','南','民','族','大','学','团','结','碑'].includes(glyph);
      const col=Math.floor(j/rows),mid=col?1024+256*(col-.5):512;
      g.save();
      if(line[0]==='~'){
@@ -124,13 +125,22 @@
        lightPanel(g,line);g.restore();continue
      }
      if((school||historic)&&'lang' in g)g.lang=historic?'zh-Hant':'zh-Hans';
-     g.font=(j===0||['电子科技大学','四川大学','文翁石室','石室蜀华'].includes(line)?'bold 57px "KaiTi",':'bold 53px ')+
+     g.font=(kaitiSingle?'bold 54px "KaiTi",':j===0||['电子科技大学','四川大学','文翁石室','石室蜀华','和合偕习　自信自强','博知堂','映月潭','和立方'].includes(glyph)?'bold 57px "KaiTi",':'bold 53px ')+
        (historic?'"KaiTi","STKaiti","DFKai-SB","PingFang TC","Noto Sans CJK TC","Microsoft YaHei",sans-serif':
         school?'"Microsoft YaHei","PingFang SC","Noto Sans CJK SC","Noto Sans SC",sans-serif':'"Microsoft YaHei",sans-serif');
-     g.translate(mid,32+(j%rows)*64);g.scale((col?240:990)/Math.max(1,g.measureText(line).width),1);
-     g.fillText(line,0,1);g.restore()
+     // Leave space between the white strokes on the two narrow SWUN fascias.
+     if(glyph==='一站式学生社区综合服务中心'||glyph==='“一站式”学生社区师生共享空间'){
+       g.font='59px "Microsoft YaHei",sans-serif';
+       const advance=(col?240:990)/glyph.length;
+       g.translate(mid,32+(j%rows)*64);
+       for(let i=0;i<glyph.length;i++)g.fillText(glyph[i],(i-(glyph.length-1)*.5)*advance,1,advance*.83);
+       g.restore();continue
+     }
+     const boxW=kaitiSingle?(col?224:940):(col?240:990);
+     g.translate(mid,32+(j%rows)*64);g.scale(boxW/Math.max(1,g.measureText(glyph).width),1);
+     g.fillText(glyph,0,1);g.restore()
    }
-   const tex=yield* letteringTexture(atlas,g);tex.anisotropy=2;
+   const tex=yield* letteringTexture(atlas,g);tex.anisotropy=16;
    const cuts=typeof CDRoads==='undefined'?null:CDRoads.earth;
    const vars=Object.assign({},uniforms,cuts?.uniforms,cuts&&CDRoads.uniforms,{lettering:{value:tex},signGrid:{value:[1024/width,rows]},cityHour:{value:14},
      classCenter:{value:[0,0,0,0]},classAxis:{value:[0,0,0,0]},roomBlend:{value:[1,1]}});
@@ -405,7 +415,7 @@
          float label=abs(f)-16.;
          float column=floor(label/signGrid.y);
          float u=column<.5?st.x:1.+.25*(column-1.+st.x);
-         vec2 labelUV=vec2(u*signGrid.x,1.-(mod(label,signGrid.y)+1.-st.y)/signGrid.y);
+         vec2 labelUV=vec2(u*signGrid.x,1.-(mod(label,signGrid.y)+1.-clamp(st.y,.04,.96))/signGrid.y);
          float alpha=texture2D(lettering,labelUV,-.35).${tex.isDataTexture?'r':'a'};
          if(alpha<.328)discard;
          c=base*(.745+.266*smoothstep(.328,.782,alpha)+night*.34);

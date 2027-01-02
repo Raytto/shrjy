@@ -101,7 +101,8 @@ const QingshuiWinter=(()=>{
  function draw(){
    const p=camera.position;
    if(p.y<22&&(typeof WangjiangMobility!=='undefined'&&WangjiangMobility.near(p,30)||
-               typeof JianganMobility!=='undefined'&&JianganMobility.near(p,30))){
+               typeof JianganMobility!=='undefined'&&JianganMobility.near(p,30)||
+               typeof SwunMobility!=='undefined'&&SwunMobility.near(p,30))){
      ginkgoLeaves(p);return
    }
    const a=camera.position.x-ox,b=camera.position.z-oz;

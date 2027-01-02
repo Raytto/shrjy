@@ -26,7 +26,9 @@ const AtlasCheckins=(()=>{
      const d=extra(p.id,'checkin',english?p.en:p.name,english?p.shortEn:p.short,p.x,p.z,p.x,p.z,
        english?p.hintEn:p.hint,null,p.feet-.046);
      d.checkin=true;d.feet=p.feet;d.yaw=p.yaw;d.pitch=p.pitch;d.shot=p.shot;
-     d.aliases=[p.name,p.short,p.en,p.shortEn,...p.aliases]
+     const isSwun=p.id>=90000034&&p.id<=90000038;
+     if(isSwun)d.swun=true;
+     d.aliases=isSwun?[p.name,p.short,p.en,p.shortEn,'SMU','Southwest Minzu University',...p.aliases]:[p.name,p.short,p.en,p.shortEn,...p.aliases]
    }
  }
  // A bus may now occupy the viewpoint, or the river deck may be gone.

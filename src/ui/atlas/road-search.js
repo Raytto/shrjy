@@ -36,6 +36,18 @@ const StreetFinder=(()=>{
    [1676,['茂业','茂业百货']],[1677,['群光','群光广场']],[1678,['香槟广场']],[1679,['银石广场']],
    [1680,['盈嘉大厦','太古里大屏','裸眼3d','裸眼3d大屏']],[1681,['大慈寺']]
  ])for(const key of words)aliases.set(clean(key).replace(/^成都市?/,''),id);
+ // Scope aliases to the campus. Other atlas categories reuse some of these IDs.
+ const swunAliases=new Map();
+ for(const [id,words] of [
+   [81000500,['西南民族大学','西南民大','民大航空港','航空港校区','西南民族大学南门','民大南门','南大门','银弧','校名立柱','SMU','Southwest Minzu University','SMU Aviation Port Campus','SMU South Gate','SMU','Southwest Minzu University']],
+   [81000501,['腾飞广场','南馆','南馆钟塔','钟塔','太阳纹圆盘','双翼雕塑','群言堂','同辉堂','民大银杏道','银杏步道','Tengfei Plaza','South Library','South Library Clock Tower','Clock Tower','Qunyan Hall','Tonghui Hall','SMU Ginkgo Walk','SMU','Southwest Minzu University']],
+   [81000502,['梦云湖','梦云湖三桥','民族团结碑','民族团结纪念碑','中心圆岛','东桥','Mengyun Lake','Unity Monument','Minzu Unity Monument','SMU','Southwest Minzu University']],
+   [81000503,['图书馆北馆','民大北馆','西南民大图书馆','北馆','一站式学生社区综合服务中心','一站式学生社区','综合服务中心','仿古观景门','石榴籽广场','圖書館','弧形玻璃幕墙','弧形玻璃墙','North Library','SMU North Library','SMU Library','One-Stop Student Service Centre','Antique Viewing Gate','Pomegranate Seed Plaza','SMU','Southwest Minzu University']],
+   [81000504,['博知堂','博知堂礼堂','民大博知堂','北区行政楼','北行政楼','Bozhi Hall','Bozhi auditorium','North Administrative Building','North Admin','SMU','Southwest Minzu University']],
+   [81000505,['映月潭','映月潭步道','映月广场','和立方','智远楼','民大锦鲤','朱红栏杆','曲折桥','Yingyue Pond','Yingyue Pond Walk','Yingyue Plaza','He Lifang','Zhiyuan Building','SMU Yingyue Pond','SMU','Southwest Minzu University']],
+   [81000506,['春晖广场','博学楼','博闻楼','博才楼','博识楼','英华广场','红继木花台','黑石回字纹','Chunhui Plaza','Boxue Building','Bowen Building','Bocai Building','Boshi Building','Yinghua Plaza','SMU','Southwest Minzu University']],
+   [81000507,['民大体育馆','西南民大体育场','航空港西区体育场','西区体育场','体育馆','南区运动场','北区运动场','新星剧场','田径场','拼搏雕塑','SMU Gymnasium','SMU Sports Fields','West Sports Field','South Sports Field','North Sports Field','Xinxing Theatre','Running Track','SMU','Southwest Minzu University']]
+ ])for(const word of words)swunAliases.set(clean(word),id);
  // Native names, short campus names and English map searches share one pin.
  for(const [id,words] of [
    [1682,['电子科技大学','电子科大','成电','成电清水河','成电新校区','电子科大新校区','电子科大清水河','电子科技大学清水河校区','清水河校区','UESTC Qingshuihe','Xiyuan Avenue']],
@@ -143,9 +155,10 @@ const StreetFinder=(()=>{
    index=new Map();
    const add=(name,kind,s)=>{
      if(!name)return;
-     const key=name+'\0'+kind;
+     const swun=s.r.id>=65000&&s.r.id<=65017||s.local&&typeof SwunMobility!=='undefined'&&SwunMobility.near(s,30);
+     const key=(swun?'swun:':'')+name+'\0'+kind;
      let a=index.get(key);
-     if(!a)index.set(key,a={name,kind,key:clean(name),segments:[]});
+     if(!a)index.set(key,a={name,kind,key:clean(name),segments:[],swun});
      a.segments.push(s)
    };
    for(const s of CDRoads.segments){
@@ -173,7 +186,7 @@ const StreetFinder=(()=>{
    const key=roadsByName.get(clean(raw))||clean(raw).replace(/^(g4202|成都绕城高速|绕城(高速)?公路|绕城高速|绕城)$/,'四环路');
    if(!key)return [];
    const spot=key.replace(/打卡点?|取景点?|拍照点?|photo[- ]?spots?|check-?ins?/g,'');
-   const alias=aliases.get(key.replace(/^成都市?/,'')),found=[];
+   const query=key.replace(/^成都市?/,''),alias=aliases.get(query),swunAlias=swunAliases.get(query),genericSwun=query==='smu'||query==='southwestminzuuniversity',found=[];
    for(const p of pois){
      if(spot!==key){
        if(p.d.checkin&&p.d.aliases.some(s=>clean(s).includes(spot))){
@@ -186,15 +199,21 @@ const StreetFinder=(()=>{
      // must not displace or masquerade as the requested school.
      if(alias===1647&&p.d.id===1646||alias===1646&&p.d.id===1647)continue;
      const k=clean(p.d.name),short=clean(p.d.short);
-     const exact=k===key||short===key||(alias!=null&&p.d.id===alias);
-     if(exact||k.includes(key)||short.includes(key)||p.d.aliases?.some(s=>clean(s).includes(key))||alternate.get(p.d.id)?.some(s=>s.includes(key)))found.push({name:p.d.name,kind:AtlasPlaces.label(p.kind),p,
+     const match=p.d.swun?swunAlias:alias;
+     const exact=k===key||short===key||(match!=null&&p.d.id===match)||(genericSwun&&p.d.swun);
+     if(exact||k.includes(key)||short.includes(key)||p.d.aliases?.some(s=>clean(s).includes(key))||!p.d.swun&&alternate.get(p.d.id)?.some(s=>s.includes(key)))found.push({name:p.d.name,kind:AtlasPlaces.label(p.kind),p,
         gap:hypot(p.x-c.x,p.z-c.z),rank:exact?(p.d.checkin?-.8:-1):k.startsWith(key)?.3:1.5})
    }
-   if(spot===key)for(const v of names().values())if(v.key.includes(key)){
+   if((query==='smu'||query==='southwestminzuuniversity')&&spot===key){
+     for(const p of pois)if(p.d.swun&&!found.some(v=>v.p===p))found.push({name:p.d.name,kind:AtlasPlaces.label(p.kind),p,gap:hypot(p.x-c.x,p.z-c.z),rank:-1});
+   }
+   if(spot===key)for(const v of names().values()){
+     const name=v.swun?(typeof UI!=='undefined'&&UI.swunRoad?UI.swunRoad(v.name):v.name):v.name,translated=name===v.name?v.key:clean(name);
+     if(!v.key.includes(key)&&!translated.includes(key))continue;
      let gap=Infinity;
      for(const s of v.segments)gap=min(gap,(s.x-c.x)**2+(s.z-c.z)**2);
-     const rank=v.key===key?0:v.key.startsWith(key)?1:2;
-     found.push({...v,rank,gap:sqrt(gap)})
+     const rank=v.key===key||translated===key?0:v.key.startsWith(key)||translated.startsWith(key)?1:2;
+     found.push({...v,name,rank,gap:sqrt(gap)})
    }
    found.sort((a,b)=>a.rank-b.rank||a.gap-b.gap||a.name.length-b.name.length);
    // A photo search lists the entire collection, including unvisited
@@ -222,7 +241,9 @@ const StreetFinder=(()=>{
        }
        // Selected survey roads are created after the static city directory.
        // Keep the same proper name on the sign, map and arrival toast.
-       if(p)UI.locations([p.d],[],[])
+       if(p&&hit.swun){
+         p.d.short=hit.name;p.d.name=hit.name+' · '+level(hit)
+       }else if(p)UI.locations([p.d],[],[])
      }
      if(!p){results.textContent=en?'No safe landing found':'该处没有安全落点，请选其他路段';return}
      open(false);select(p.d.id,true)

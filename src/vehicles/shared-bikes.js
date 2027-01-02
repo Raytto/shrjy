@@ -40,7 +40,7 @@ const SharedBikes=(()=>{
    let rack=null;
    if(CDTerrain.plain(cx,cz)&&CDTerrain.inBounds(cx,cz,10)){
      const p=CDRoads.nearest(cx,cz,0,49,eligible);
-     if(p){
+     if(p&&!(typeof SwunMobility!=='undefined'&&SwunMobility.near(p,0))){
        const s=p.s,verge=margin(p),rnd=(Math.imul(i,9719)^Math.imul(j,54851))>>>0;
        const along=clamp((p.x-s.a[0])*s.co+(p.z-s.a[1])*s.si,3.42,s.len-3.42);
        // A rack on a corner can retreat along this same block. Try both
@@ -89,7 +89,10 @@ const SharedBikes=(()=>{
    // A parked moving vehicle, a tree, a missing kerb or a player taking
    // cover on the sidewalk can postpone a complete, previously empty bay.
    if(!required.length||required.some(q=>!clear(q)||abs(player.y)<2.1&&nearby(player,q,1.5)))return false;
-   if(!network&&free.size+required.length>38)return false;
+   // SMU campus stations must remain discoverable even when
+   // other campuses have already filled the shared free-bike budget.
+   // Preserve the global cap for procedural street bays.
+   if(!network&&free.size+required.length>38&&!required[0]?.id?.startsWith('cb.sw'))return false;
    for(const q of required){
      const c=addCar(q.x,q.z,q.a,q.color,15,false,false);
      c.y=groundAt(q.x,q.z,.4);c.originRack=q.id;
@@ -124,6 +127,8 @@ const SharedBikes=(()=>{
        for(const b of WangjiangMobility.bikes(bay))if(need(b))return;
      if(typeof JianganMobility!=='undefined'&&JianganMobility.near(p,156))
        for(const b of JianganMobility.bikes(bay))if(need(b))return;
+     if(typeof SwunMobility!=='undefined'&&SwunMobility.near(p,156))
+       for(const b of SwunMobility.bikes(bay))if(need(b))return;
      const u=floor(p.x/128),v=floor(p.z/128);
      for(let i=u-1;i<=u+1;i++)for(let j=v-1;j<=v+1;j++)if(need(site(i,j)))return
    }

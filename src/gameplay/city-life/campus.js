@@ -453,13 +453,18 @@ const CampusLife=(()=>{
    const a=camera.position,west=abs(a.x-origin[0])<1560&&abs(a.z-origin[1])<1620;
    const wangjiang=!west&&typeof WangjiangLife!=='undefined'&&WangjiangLife.near(a);
    const jiangan=!west&&typeof JianganLife!=='undefined'&&JianganLife.near(a);
-   if(!west&&!wangjiang&&!jiangan&&(abs(a.x-old[0])>480||abs(a.z-old[1])>680))return;
+   const swun=!west&&typeof SwunLife!=='undefined'&&SwunLife.near(a);
+   if(!west&&!wangjiang&&!jiangan&&!swun&&(abs(a.x-old[0])>480||abs(a.z-old[1])>680))return;
    if(observed>sim)said=-1;
    observed=sim;scene=options;time=scene.time??sim;hour=inGameTime();
    const day=hour>=6&&hour<21.75;
    reach=scene.reach??(budget.tier<1?38:budget.tier<3?59:94);
    if(jiangan){
      JianganLife.draw({use,nearby,person,bike,track,portrait,oval,reading,phone,say},time,reach,day);
+     return
+   }
+   if(swun){
+     SwunLife.draw({use,nearby,person,bike,track,portrait,oval,reading,phone,say},time,reach,day);
      return
    }
    if(wangjiang){

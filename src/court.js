@@ -442,8 +442,8 @@ function startPitchPlay(){
    add(p.ends,false,p.width,'清水河 · '+(i+1)+'号足球场',i<2?.145:.09);
  // Field 7 follows all four Qingshuihe pitches even if the site order changes.
  if(typeof CDPlaces!=='undefined')for(const s of CDPlaces.sites){
-   const p=s.ja?.football;
-   if(p)add(p.ends,false,p.width,p.tag,p.turf)
+   const fp=s.ja?.football||s.swun?.football;
+   if(fp)for(const p of Array.isArray(fp)?fp:[fp])add(p.ends,false,p.width,p.tag,p.turf)
  }
  while(fieldMeshes.length<fieldPlay.length)fieldMeshes.push(pitchMesh(fieldMeshes[0].geometry))
 }
