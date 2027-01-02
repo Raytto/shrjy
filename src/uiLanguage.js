@@ -56,7 +56,18 @@ const UI=(()=>{
    if(cache.size>1800)cache.clear();
    cache.set(t,text);return text
  }
+ function swunText(t){
+   if(!language.en||typeof t!=='string'||!han.test(t))return t;
+   const core=t.trim(),v=labels.get(core);
+   if(v)return t.slice(0,t.indexOf(core))+v+t.slice(t.trimEnd().length);
+   return en(t)
+ }
+ function swunRoad(t){
+   if(!language.en||typeof t!=='string')return t;
+   const core=t.trim();
+   return labels.get('swun:'+core)??swunText(t)
+ }
  const text=s=>language.en?en(s):s;
  /* @include ui/language/display.js */
- return {text,canvas,write,refresh,original,place,locations}
+ return {text,swunText,swunRoad,canvas,write,refresh,original,place,locations}
 })();

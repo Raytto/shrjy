@@ -158,7 +158,8 @@
  function inHand(q){
    return !!q.disc&&!q.flying&&q.chase?.phase!=='back'&&q.chase?.phase!=='out'
  }
- const petName=h=>h.id>=4?['摸摸猫','Pet cat']:['摸摸狗','Pet dog'];
+ const campusCopy=new Map((typeof swunCats==='function'?swunCats():[]).map(home=>[home.key,home]));
+ const petName=h=>campusCopy.get(h.campusKey)?.name||(h.id>=4?['摸摸猫','Pet cat']:['摸摸狗','Pet dog']);
  let badge,receiver,discBadge,pressedDisc;
  function hideDisc(){
    pressedDisc=null;
@@ -273,15 +274,17 @@
    const owner=q.patch?.petSpeaker;
    const nativeE=owner&&CityLife.near?.()===q.patch.stop?['搭话','Chat']:null;
    return {f:ready?['松手拿飞盘','Release for disc']:label,nativeE,hands:q.touching>0,
-     hint:extra?['轻碰摸摸，长按捡飞盘','Tap to pet. Hold for the disc.']:
+     hint:campusCopy.get(h?.campusKey)?.offer||(extra?['轻碰摸摸，长按捡飞盘','Tap to pet. Hold for the disc.']:
        h?(cat?['喵，耳朵动了一下','A little ear twitch']:['它正摇尾巴','Look at that tail!']):
-       ['草地上有个飞盘','A disc on the ground']}
+       ['草地上有个飞盘','A disc on the ground'])}
  }
  function pet(q,h){
    q.pat=h;q.touching=.83;h.patUntil=sim+.94;h.greet=sim;
    if(h.id>=4)h.callAt=sim+.076;
    const owner=q.pets.find(v=>v.h===h)?.n;
-   const words=h.mode==='dogPack'?['它探出头来蹭了蹭你的手。','A little nose nuzzles your hand.']:h.id>=4?['它把脑壳往手心里拱了拱。','A soft head bump.']:['给你搭了个爪爪。','A paw in your hand.'];
+   const lines=campusCopy.get(h.campusKey)?.pet;
+   const words=lines?lines[Math.floor(Math.random()*lines.length)]:
+     h.mode==='dogPack'?['它探出头来蹭了蹭你的手。','A little nose nuzzles your hand.']:h.id>=4?['它把脑壳往手心里拱了拱。','A soft head bump.']:['给你搭了个爪爪。','A paw in your hand.'];
    if(!owner||!say(q,owner,words))note(q,words,1.52);
    hiss(972,476,.125,.038)
  }

@@ -9,6 +9,7 @@ const CDData=(()=>{
  /* @include chengdu-map/jiangan-water.js */
  /* @include chengdu-map/xinchuan-water.js */
  /* @include chengdu-map/yixin-water.js */
+ /* @include chengdu-map/swun-water.js */
  /* @include chengdu-map/city-crossings.js */
  const roads=[],rivers=[],pidu={roads:[],rivers:[]},outer={roads:[],rivers:[]};
  const kinds=['motorway','trunk','primary','secondary','tertiary','unclassified','residential','service','living_street','pedestrian'];
@@ -159,5 +160,5 @@ const CDData=(()=>{
    }
    return {x,z,angle,top,fit}
  })();
- return {load,roads,rivers,pidu,outer,wangjiangWater,jianganWater,xinchuanWater,yixinWater,campusSpans,qBoardwalk,qDecks,campusDeck,campusTop,jiuyan,xy,lonlat,get baseRoads(){return baseRoads},get baseRivers(){return baseRivers}}
+ return {load,roads,rivers,pidu,outer,wangjiangWater,jianganWater,xinchuanWater,yixinWater,swunWater,campusSpans,qBoardwalk,qDecks,campusDeck,campusTop,jiuyan,xy,lonlat,get baseRoads(){return baseRoads},get baseRivers(){return baseRivers}}
 })();

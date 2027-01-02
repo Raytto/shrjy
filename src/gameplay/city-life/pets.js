@@ -266,7 +266,7 @@ const StreetPets=(()=>{
  }
  // One small, checked patch at a time. No shared random calls, no new
  // collision ids. The local arc stays inside the sampled dry ground.
- const campusHomes=typeof wangjiangCats==='function'?wangjiangCats():[];
+ const campusHomes=typeof campusCats==='function'?campusCats():typeof wangjiangCats==='function'?wangjiangCats():[];
  // The tabby and its neighbour share one intact seat on some daytime visits.
  // Avoid a visible change of cast in the middle of a greeting.
  function campusOpen(home){
@@ -276,18 +276,22 @@ const StreetPets=(()=>{
    return WangjiangLife.seat('e',36,502.06)&&!obAt(home.x,.65,home.z,.24,.77,.04)
  }
  function campusYards(p){
-   if(!campusHomes.length||abs(p.y)>3||!WangjiangLife.near(p))return;
+   if(!campusHomes.length||abs(p.y)>3)return;
    for(const [i,home] of campusHomes.entries()){
-     const {x,z,key,breed,bench}=home;
-     if(spotDistance(p,home)>38**2||reserved.has(key)||away.has(key)||
+     const {x,z,key,breed,bench,resting}=home;
+     if(spotDistance(p,home)>38**2)continue;
+     if(!(home.campus==='swun'?typeof SwunLife!=='undefined'&&SwunLife.near(p):WangjiangLife.near(p)))continue;
+     if(reserved.has(key)||away.has(key)||
         yards.some(q=>q.campusKey===key||spotDistance(q,home)<3**2)||!campusOpen(home))continue;
      if(bench&&MarketMoves.clock()%150>=62)continue;
+     // Beside the trunk and library stone, seated cats only need their own footprint.
      const y=bench?home.y:floorAt(x,.36,z,.17);
-     if(!bench&&(!Number.isFinite(y)||abs(y)>.16||obAt(x,y+.074,z,1.36,1,.11)||
+     // Huabi lives on the raised viewing platform by Yingyue Pond.
+     if(!bench&&(!Number.isFinite(y)||abs(y-(home.floorY??0))>.16||obAt(x,y+.074,z,resting?.43:1.36,1,.11)||
         currentAt(x,z).h>y+.13||groups.some(o=>spotDistance(o,home)<(o.r+1.46)**2)))continue;
      const a=bench?-.139:i*2.37;
-     yards.push({key:-42000001-i,campusKey:key,bench,arrival:sim,id:PetCircle.rigs[breed],breed,x,y,z,a,t:i*1.7,
-       X:x,Z:z,A:a,speed:0,sit:bench?1:0,cat:true,callAt:sim+1.9,meow:-1,greet:-9})
+     yards.push({key:-42000001-i,campusKey:key,coat:home.coat,resting,bench,arrival:sim,id:PetCircle.rigs[breed],breed,x,y,z,a,t:i*1.7,
+       X:x,Z:z,A:a,speed:0,sit:bench||resting?1:0,cat:true,callAt:sim+1.9,meow:-1,greet:-9})
    }
  }
  let revisit=0;
@@ -299,7 +303,7 @@ const StreetPets=(()=>{
        const home=campusHomes.find(h=>h.key===q.campusKey);
        if(spotDistance(p,q)>51**2||abs(p.y-q.y)>5||!campusOpen(home)||
           (q.bench?MarketMoves.clock()%150>=62&&spotDistance(p,q)>13**2:
-            abs(floorAt(q.x,.37,q.z,.15)-q.y)>.13||obAt(q.x,q.y+.06,q.z,1.39,.983,.11)||currentAt(q.x,q.z).h>q.y+.13))remove(q,null,q);
+            abs(floorAt(q.x,.37,q.z,.15)-q.y)>.13||obAt(q.x,q.y+.06,q.z,q.resting?.43:1.39,.983,.11)||currentAt(q.x,q.z).h>q.y+.13))remove(q,null,q);
        continue
      }
      if(q.orbKey){
@@ -437,7 +441,7 @@ const StreetPets=(()=>{
    for(const q of yards){
      if(q.fetch)continue;
      call(q,q.X,q.y,q.Z);
-     if(q.bench){
+     if(q.bench||q.resting){
        const d=spotDistance(player,q);
        const wave=clamp(1-abs((now%5.2)-.53)/.53);
        q.paw=d<16&&!(q.patUntil>sim)?sin(wave*HPI):0;

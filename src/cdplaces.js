@@ -3,6 +3,7 @@
 /* @include chengdu-map/cut-contact.js */
 /* @include chengdu-map/places-campus-scu-mobility.js */
 /* @include chengdu-map/jiangan-mobility.js */
+/* @include chengdu-map/swun-mobility.js */
 const CDPlaces=(()=>{
  const marks=[],sites=[],signs=[],footpaths=[],twice=Math.PI*2;
  const gold=0xeebc53,lamp=0xffcc79,cream=0xf0e9d4,glass=0x577787,
@@ -265,7 +266,24 @@ const CDPlaces=(()=>{
      /* @include chengdu-map/places-south-right-bank.js */
      return {sections,replaced,retired,drawMap,walkLinks,southCity:true}
    })();
-   const extras=[chunxi,uestc,scu,ringSites,innerMalls,zooPark,swufe,dongjiao,jiuyan,shanquan,retailCity,linyin,tianfuSeven,tongren,haichang,yulin,xinchuan,sanxingdui,southCity];
+   const swun=(()=>{
+     const {patch,trim,basketball,fittedShuttle,roofShape,fixture}=schools;
+     const {campusFrame,forestTree}=uestc;
+     /* @include chengdu-map/places-campus-swun-kit.js */
+     /* @include chengdu-map/places-campus-swun-d1-south-axis.js */
+     /* @include chengdu-map/places-campus-swun-d2-east-arts.js */
+     /* @include chengdu-map/places-campus-swun-d3-south-central.js */
+     /* @include chengdu-map/places-campus-swun-d4-sw-sports.js */
+     /* @include chengdu-map/places-campus-swun-d5-north-core.js */
+     /* @include chengdu-map/places-campus-swun-d6-ne-academic.js */
+     /* @include chengdu-map/places-campus-swun-d7-nw-sports.js */
+     /* @include chengdu-map/places-campus-swun-d8-north-dorms.js */
+     /* @include chengdu-map/places-campus-swun-d9-north-faculty.js */
+     /* @include chengdu-map/places-campus-swun.js */
+     /* @include chengdu-map/places-swun-meta.js */
+     return {sections,replaced,drawMap,walkLinks}
+   })();
+   const extras=[chunxi,uestc,scu,ringSites,innerMalls,zooPark,swufe,dongjiao,jiuyan,shanquan,retailCity,linyin,tianfuSeven,tongren,haichang,yulin,xinchuan,sanxingdui,southCity,swun];
    function* sections(){
      for(const create of [southAvenue,middleAvenue,centralAvenue,polarCoast,mallCircuit,
         luhuHomes,lakeside,gardenStops,conventionDistrict]){create();yield}
@@ -364,13 +382,14 @@ const CDPlaces=(()=>{
      const d2=(x-s.x)**2+(z-s.z)**2+Math.max(0,y-s.h)**2;
      // Keep the outline on screen until the complete mesh is attached.
      // Crossing a distance threshold can outpace a background decode.
-     s.base.visible=d2<s.far*s.far&&(!s.distant||!!s.base.parent);
+     const baseVisible=!!s.base&&d2<s.far*s.far&&(!s.distant||!!s.base.parent);
+     if(s.base)s.base.visible=baseVisible;
      if(s.uestc?.groves)for(const m of s.uestc.groves){
        const {center,radius}=m.geometry.boundingSphere;
-       m.visible=s.base.visible&&(x-center.x)**2+(z-center.z)**2<(1750+radius)**2
+       m.visible=baseVisible&&(x-center.x)**2+(z-center.z)**2<(1750+radius)**2
      }
-     const far=!s.base.visible&&d2<9070**2&&hasOutline(s);
-     if(s.distant&&SurfacePages.changed(s.base))SurfacePages.discardOutline(s);
+     const far=!baseVisible&&d2<9070**2&&hasOutline(s);
+     if(s.distant&&s.base&&SurfacePages.changed(s.base))SurfacePages.discardOutline(s);
      if(far&&needsOutline(s)&&made++<2&&SurfacePages.readyOutline(s,managed?performance.now()+.37:Infinity))silhouette(s);
      // Desktops retain intact silhouettes across trips and have no
      // mobile retirement queue. Retire only their edited projections,
@@ -707,7 +726,8 @@ const CDPlaces=(()=>{
        if(m.visible){visible++;triangles+=n}
      }
    }
-   return {locations:marks.length,sites:sites.length,frontages:Avenue.plots.size,hit,base,detail,visible,triangles}
+   return {locations:marks.length,sites:sites.length,frontages:Avenue.plots.size,hit,base,detail,visible,triangles,
+     signs:signs.length,uniqueSignCount:signs.length}
  }
  return {init,initSteps,warm,update,blocked,floor,ray,distance,reserve,marks,sites,footpaths,stats,frontages:Avenue.plots,clearance,homes,
    arrival,pump,approaching,recycle,get queued(){return awaiting.size},

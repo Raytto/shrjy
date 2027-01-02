@@ -708,4 +708,164 @@ D 区东路向南加速|Head south on D East Rd
 从彩色方塔下穿过，橙白小楼间有条林荫小街。顺着长廊可以走回天府大道。|Walk through the coloured tower to a leafy lane between the orange and white studios. Follow the colonnade back to Tianfu Avenue.
 从万顺路口沿圆角外墙走到方屏下。两边都能进，直走可以穿到楼后的树院。|At the Wanshun Road corner, follow the rounded walls to the square display. Enter either side or walk straight through to the garden.
 沿北岸靠近观察台，看水鸟觅食|Approach the lookout on the north bank to watch the waterbirds feed.
+西南民族大学（航空港校区南大门）|Southwest Minzu University · Aviation Port Campus South Gate
+民大南门|SMU gate
+从南门广场看银弧与金字门柱。|Look up at the silver arc and gold lettering from the south plaza.
+银杏大道（西南民大）|Ginkgo Avenue · SMU
+电子科大 · 银杏大道|UESTC · Ginkgo Avenue
+川大望江 · 文华大道|SCU Wangjiang · Wenhua Avenue
+民大银杏道|SMU Ginkgo Walk
+沿两排银杏向春晖广场走。|Walk between the rows of ginkgos to Chunhui Square.
+春晖广场 · 校训石|Chunhui Square · Motto Stone
+春晖广场|Chunhui Square
+在摊开的石书前看见校训。|Read the motto on the open stone book.
+博知堂|Bozhi Hall
+博知堂礼堂|Bozhi auditorium
+找找红砖圆鼓礼堂门口的金字横匾。|Look for the gold lettering above the entrance to the round red-brick hall.
+图书馆北馆（西南民大）|SMU · North Library
+民大北馆|North Library
+从卧石一侧看弧形玻璃幕墙。|Stand beside the stone to see the sweep of the glass facade.
+映月潭|Yingyue Pond
+映月潭步道|Yingyue Pond Walk
+沿朱红栏杆看水面和对岸楼影。|Follow the red railing to see the buildings reflected in the pond.
+一站式学生社区（综合服务中心 · 和立方）|Student Community Centre · He Lifang
+一站式社区|Student centre
+从服务中心门前看酒红横匾和一旁的和立方。|Look for the burgundy sign above the entrance and He Lifang next door.
+航空港西区体育场|Aviation Port Campus · West Sports Field
+西区体育场|West Sports Field
+沿环校路看红色跑道与看台。|Follow the ring road to the red track and the stands.
+西南民大 · 南大门银弧|SMU · South Gate arc
+退到广场中线偏东，把银色弧梁和金字门柱一起框进来。|Step back east of centre. Fit the silver arc and the gold-lettered pillar in one frame.
+西南民大 · 春晖广场校训石|SMU · Motto Stone, Chunhui Square
+校训石|Motto Stone
+正对摊开的石书，把“和合偕习　自信自强”八个字放在画面正中。|Face the open stone book and centre the eight red characters.
+西南民大 · 图书馆北馆|SMU · North Library
+斜着站，让弧形玻璃墙从卧石后面弯过去。|Stand at an angle so the curved glass sweeps behind the stone.
+西南民大 · 映月潭|SMU · Yingyue Pond
+顺着朱红栏杆往前拍，让对岸红楼倒映在水面上。|Follow the red railing and catch the far building’s reflection in the water.
+西南民大 · 一站式学生社区|SMU · Student Community Centre
+站在台阶前，把酒红门匾和右边的和立方一起拍进去。|From the steps, frame the red sign with He Lifang on the right.
+西南民族大学|Southwest Minzu University
+西南民大|SMU
+民大航空港|SMU Aviation Port Campus
+航空港校区|Aviation Port Campus
+西南民族大学（航空港校区）|Southwest Minzu University · Aviation Port Campus
+西南民族大学航空港校区环路|SMU Aviation Port Campus Ring Road
+大件路文星段·南门引道|Dajian Road, Wenxing Section · South Gate Approach
+大件路文星段·西南民大南门|Dajian Road, Wenxing Section · SMU South Gate
+银杏大道车行联络|Ginkgo Avenue Access Road
+图书馆北馆车行联络|North Library Access Road
+体育场与东区联络|Stadium and East Campus Link
+大件路文星段|Dajian Road, Wenxing Section
+民大路|Minzu Road
+民大路辅道|Minzu Road Service
+西南民族大学隧道|SMU Tunnel
+西航港大道中二段|Xihanggang Ave. Mid Sec. 2
+机场南四路|Jichang South 4th Rd.
+机场东二路|Jichang East 2nd Rd.
+团结路|Tuanjie Rd.
+航枢大道|Hangshu Avenue
+南门引道|South Gate Approach
+环校路|Campus Ring Road
+银杏大道|Ginkgo Avenue
+南门—银杏大道|South Gate to Ginkgo Avenue
+银杏大道中轴|Ginkgo Avenue Promenade
+春晖广场环线|Chunhui Square Loop
+图书馆步道|Library Walk
+学生社区步道|Student Community Walk
+博知堂步道|Bozhi Hall Walk
+西体育场入口|West Stadium Entrance
+北馆—映月潭林径|North Library to Yingyue Pond Woodland Trail
+环校路东段|Campus Ring Road East
+环校路北段|Campus Ring Road North
+环校路南段|Campus Ring Road South
+金杏大道|Jinxing Avenue
+银杏大道|Ginkgo Avenue
+swun:银杏大道|SMU Ginkgo Avenue
+昆明路|Kunming Road
+渝州路|Yuzhou Road
+蓉城路|Rongcheng Road
+西南门联络道|SMU West Gate Link
+西区体育路|West Sports Road
+红杏大道|Red Ginkgo Avenue
+南大门—腾飞广场—南馆|South Gate — Tengfei Plaza — South Library
+腾飞广场—南馆钟塔|Tengfei Plaza — South Library Clock Tower
+银杏大道中轴|SMU Ginkgo Avenue Axis
+梦云湖三桥—银杏大道|Mengyun Lake Bridges — Ginkgo Avenue
+明德—慧智—智远步道|Mingde — Huizhi — Zhiyuan Walk
+春晖广场环线|Chunhui Plaza Loop
+北馆—石榴籽广场—仿古观景门|North Library — Pomegranate Seed Plaza — Antique Viewing Gate
+北行政—博知堂—映月潭—春晖|North Admin — Bozhi Hall — Yingyue Pond — Chunhui
+映月潭步道|Yingyue Pond Walk
+西区体育馆与运动场|West Gymnasium and Sports Fields
+宿舍生活轴|Dormitory Life Axis
+从南门内安全广场看银弧、校名立柱与门亭。|View the Silver Arc, university name pillar and gate lodges from the safe plaza inside the south gate.
+从太阳纹圆盘轴线看双翼雕塑、南馆与钟塔。|View the twin-wing sculpture, South Library and clock tower along the Sun Disc axis.
+从中心圆岛或东桥西望民族团结纪念碑。|Look west from the central island or East Bridge at the Minzu Unity Monument.
+从石榴籽广场看弧形玻璃幕墙、景石与仿古观景门。|View the curved glass facade, landscape stone and antique viewing gate from Pomegranate Seed Plaza.
+从北区行政楼前看蓝玻璃竖条与红砖圆柱报告厅。|View the blue-glass vertical strips and red-brick cylindrical auditorium from North Administrative Building.
+沿曲桥与映月广场看和立方、智远楼倒影。|Follow the curved bridge and Yingyue Plaza to see reflections of He Lifang and Zhiyuan Building.
+从黑石回字纹轴线望向四博楼与英华广场。|Look along the Black Stone Key Pattern axis toward the Four Bo buildings and Yinghua Plaza.
+从体育馆口看拱壳银顶、泳池、南北跑道与新星剧场。|View the silver arched gym roof, pool, south and north tracks and Xinxing Theatre from the gym entrance.
+图书馆北馆|North Library
+圖書館|Library
+师生共享空间|Student and Faculty Commons
+一站式学生社区综合服务中心|One-Stop Student Service Centre
+和立方|He Lifang
+一站式学生社区|Student Community Centre
+综合服务中心|Service Centre
+智远楼|Zhiyuan Building
+南门内侧|Inside the South Gate
+银杏大道北口|North End of Ginkgo Avenue
+春晖广场东侧|East Side of Chunhui Square
+图书馆北馆前|North Library Forecourt
+映月潭东岸|East Bank of Yingyue Pond
+一站式社区门口|Student Community Entrance
+南大门|South Gate
+银弧|Silver Arc
+校名立柱|University Name Pillar
+腾飞广场|Tengfei Plaza
+南馆|South Library
+南馆钟塔|South Library Clock Tower
+钟塔|Clock Tower
+太阳纹圆盘|Sun Disc
+双翼雕塑|Twin-Wing Sculpture
+群言堂|Qunyan Hall
+同辉堂|Tonghui Hall
+梦云湖|Mengyun Lake
+梦云湖三桥|Mengyun Lake Three Bridges
+民族团结碑|Unity Monument
+民族团结纪念碑|Minzu Unity Monument
+中心圆岛|Central Island
+东桥|East Bridge
+一站式学生社区综合服务中心|One-Stop Student Service Centre
+仿古观景门|Antique Viewing Gate
+石榴籽广场|Pomegranate Seed Plaza
+北区行政楼|North Administrative Building
+北行政楼|North Admin Building
+映月广场|Yingyue Plaza
+曲折桥|Zigzag Bridge
+博学楼|Boxue Building
+博闻楼|Bowen Building
+博才楼|Bocai Building
+博识楼|Boshi Building
+英华广场|Yinghua Plaza
+红继木花台|Red Loropetalum Planter
+黑石回字纹|Black Stone Key Pattern
+民大体育馆|SMU Gymnasium
+南区运动场|South Sports Field
+北区运动场|North Sports Field
+新星剧场|Xinxing Theatre
+拼搏雕塑|Striving Sculpture
+田径场|Running Track
+SMU Gymnasium|SMU Gymnasium
+SMU Sports Fields|SMU Sports Fields
+东北门联络道|SMU Northeast Gate Link
+春晖环路西段|Chunhui Ring Road West
+春晖环路东段|Chunhui Ring Road East
+春晖环路南段|Chunhui Ring Road South
+北区生活大道|North Campus Life Avenue
+映月潭西路|Yingyue Pond West Road
+西南民大 · 南区足球场|SMU South Football Pitch
+西南民大 · 北区足球场|SMU North Football Pitch
 `);

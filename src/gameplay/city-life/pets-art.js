@@ -29,7 +29,7 @@ const AnimalArt=(()=>{
  const coarse=lump;
  function one(id,x,y,z,a,t,speed=0,sit=0,pet=false,action=null){
    const breed=id<8?(action?.actor?.breed??action?.breed??id):-1;
-   const [fur,accent,K]=extra[breed-8]||coats[id],cat=id>=4&&id<8,panda=id===8,lion=id===9,tiger=id===11;
+   const [fur,accent,K]=action?.coat||action?.actor?.coat||extra[breed-8]||coats[id],cat=id>=4&&id<8,panda=id===8,lion=id===9,tiger=id===11;
    const low=id===0,sleep=sit===2,rest=sit===1,mask=id===6;
    const eye=camera.position,d=(eye.x-x)**2+(eye.z-z)**2;
    if(d>(id>=8?94:42)**2)return;
@@ -263,7 +263,7 @@ const AnimalArt=(()=>{
    for(let j=-1;j<=1;j++)lump(f,j*.056,-.143,-.478,.028,.028,.012,rim)
  }
  function carry(pet,f,t,d){
-   const {id,cat,breed=id}=pet,[fur,accent]=extra[breed-8]||coats[id],held=pet.mode==='hug';
+   const {id,cat,breed=id}=pet,[fur,accent]=pet.coat||extra[breed-8]||coats[id],held=pet.mode==='hug';
    const lump=d<100?PetDetails.ball:coarse;
    const fine=d<13**2,breathe=.007*sin(2.46*t);
    const pat=pet.patUntil>sim?clamp((pet.patUntil-sim)/.94):0;

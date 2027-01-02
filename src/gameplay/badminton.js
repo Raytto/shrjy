@@ -5,18 +5,20 @@ const badminton=(()=>{
  function wire(register,onReady){
    onReady(()=>{
      if(typeof CDPlaces==='undefined')return;
+     let swunNumber=0;
      for(const site of CDPlaces.sites){
-      const west=site.avenue===83;
-      if(!west&&site.avenue!==69)continue;
+      const west=site.avenue===83,swun=site.avenue===2100;
+      if(!west&&!swun&&site.avenue!==69)continue;
       let number=0;
       for(const b of site.hit){
        if(!b.shuttle||!b.accessory)continue;
+       const n=swun?++swunNumber:++number;
        const a=-site.angle-atan2(b.t,b.c);
        const c={x:site.x+b.x*site.c-b.z*site.t,z:site.z+b.z*site.c+b.x*site.t,
-         a,C:cos(a),S:sin(a),net:[b.accessory],number:++number,shuttle:true,id:(west?52:26)+number};
-       const title=west?['清水河羽毛球 · '+number+' 号场','UESTC badminton · Court '+number]:
-         ['四中羽毛球 · '+number+' 号场','Shishi badminton · Court '+number];
-       register({id:(west?'uestc-shuttle-':'shuttle-')+number,title,shuttleCourt:c,x:c.x,z:c.z,r:8.2,height:.86,allSides:true,
+         a,C:cos(a),S:sin(a),net:[b.accessory],number:n,shuttle:true,id:(west?52:swun?81000520:26)+n};
+       const title=west?['清水河羽毛球 · '+n+' 号场','UESTC badminton · Court '+n]:swun?['西南民大羽毛球 · '+n+' 号场','SMU badminton · Court '+n]:
+         ['四中羽毛球 · '+n+' 号场','Shishi badminton · Court '+n];
+       register({id:(west?'uestc-shuttle-':swun?'swun-shuttle-':'shuttle-')+n,title,shuttleCourt:c,x:c.x,z:c.z,r:8.2,height:.86,allSides:true,
          enabled:()=>alive(c)&&!shootout,
          near:(_,p)=>r.inside(c,p)?{e:['打羽毛球','Play badminton']}:null,
          act:()=>open(c)})

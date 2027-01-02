@@ -58,6 +58,7 @@ const CityLife=(()=>{
  /* @include gameplay/city-life/street-alarm.js */
  /* @include gameplay/city-life/wangjiang.js */
  /* @include gameplay/city-life/jiangan.js */
+ /* @include gameplay/city-life/swun.js */
  /* @include gameplay/city-life/campus.js */
  function reset(){
    StreetAlarm.reset();AlarmVoice.reset();

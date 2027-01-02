@@ -16,6 +16,7 @@
  }
  function locations(rows,stops,roads){
    for(const d of rows){
+     if(d.swun)continue;
      place(d.name);place(d.short);keep(d.short);keep(d.name)
    }
    for(const stop of stops){keep(stop.name);keep(stop.name+'站')}

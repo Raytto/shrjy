@@ -2234,6 +2234,23 @@ function wangjiangCats(){
    {key:'campus:4',breed:12,x:1344.78642,z:-10039.63479,r:2}
  ]
 }
+function swunCats(){
+ return [
+  {key:'campus:5',campus:'swun',resting:true,breed:11,x:-10033.18,z:-2471.02,r:2,
+    coat:[0xf6f0e4,0xd9843c,.70],name:['摸摸六姨','Pet Liuyi'],offer:['六姨眯着眼看你，像在打分。','Liuyi squints at you, as if grading.'],
+    pet:[['六姨用脑壳顶了顶你的手心，算你及格。','Liuyi bumps your palm. You pass.'],['六姨甩了下尾巴，又去盯银杏叶了。','A flick of the tail, then back to watching the ginkgo leaves.']]},
+  {key:'campus:6',campus:'swun',breed:4,x:-9963.25,z:-2606.14,r:2,
+    coat:[0xe58a3a,0xf2c58c,.72],name:['摸摸橘右京','Pet Ukyo'],offer:['橘右京翻了个面，肚皮朝天晒太阳。','Ukyo rolls over to sun his belly.'],
+    pet:[['橘右京伸了个长长的懒腰，爪子都张开了。','Ukyo stretches long, toes spread wide.'],['它在石板上又滚了半圈，呼噜声停不下来。','Another half roll on the warm stone. The purring won’t stop.']]},
+  {key:'campus:7',campus:'swun',resting:true,floorY:0,breed:5,x:-9976.23,z:-2745.64,r:2,
+    coat:[0xf4f0e6,0x23212a,.69],name:['摸摸花臂','Pet Huabi'],offer:['花臂趴在栏杆边，亮黄的眼睛盯着锦鲤。','Huabi lies by the railing, yellow eyes on the koi.'],
+    pet:[['花臂抬起黑白分明的前爪，拍了拍你的袖口。','Huabi lifts a spotted paw and pats your sleeve.'],['它舒服得打了个滚，露出一身奶牛花纹。','It rolls over, showing off its cow-print coat.']]},
+  {key:'campus:8',campus:'swun',resting:true,breed:12,x:-9928.32,z:-2772.12,r:2,
+    coat:[0x9a8f80,0xe6e0d4,.71],name:['摸摸花花','Pet Huahua'],offer:['花花蹲在石碑旁边，乖乖地等人路过。','Huahua sits by the stone, waiting politely.'],
+    pet:[['花花眯起眼，喉咙里咕噜咕噜。','Huahua shuts her eyes and purrs.'],['它蹭了蹭你的鞋，又坐回原位。','A rub against your shoe, then back to her spot.']]}
+ ]
+}
+function campusCats(){return [...wangjiangCats(),...swunCats()]}
 function petOrb(key,breed){
  if(!Number.isInteger(breed)||breed<0||breed>=14)return;
  const [name,en,color]=[
